@@ -1,0 +1,66 @@
+Reference,Value,Footprint,Quantity
+"R204","0","R_0603_1608Metric",1
+"R319","0","R_0603_1608Metric_Pad0.98x0.95mm_HandSolder",1
+"R312 R313","100","R_0603_1608Metric",2
+"C309 C406 C201 C312 C310 C304 C307 C321 C323 C306 C324 C316 C318 C319 C314 C405 C317 C320 C315 C404 C401","100n","C_0402_1005Metric",21
+"C407 C403 C503 C505 C202 C501 C504 C506 C502","100n","C_0603_1608Metric",9
+"R311 R304 R401","10k","R_0402_1005Metric",3
+"R203 R306","10k","R_0603_1608Metric",2
+"C206","10n","C_0402_1005Metric",1
+"C305 C302","10p","C_0402_1005Metric",2
+"C205 C402","10u","CP_EIA-3216-10_Kemet-I_Pad1.58x1.35mm_HandSolder",2
+"C322","10u","C_0805_2012Metric_Pad1.18x1.45mm_HandSolder",1
+"Y301","16MHz|9p|10ppm","Crystal_SMD_3225-4Pin_3.2x2.5mm",1
+"R208","1K","R_0603_1608Metric",1
+"R308 R307","1k","R_0402_1005Metric",2
+"R507 R309 R509 R515 R505 R305 R513 R310 R501 R318 R503 R511 R302 R514","1k","R_0603_1608Metric",14
+"R301","1k","R_0603_1608Metric_Pad0.98x0.95mm_HandSolder",1
+"C203 C207","1u","C_0603_1608Metric",2
+"C303 C301","1u","C_0402_1005Metric",2
+"R303","22","R_0402_1005Metric",1
+"R315 R314 R316 R317","22","R_0603_1608Metric",4
+"R207","2k2","R_0603_1608Metric",1
+"C311 C313","2u2","C_0402_1005Metric",2
+"D205","3V3_LED","LED_0805_2012Metric",1
+"R508 R510 R504 R502 R512 R506","47","R_0805_2012Metric",6
+"C208","4u7","C_0603_1608Metric",1
+"C308 C204","4u7","C_0402_1005Metric",2
+"R206","51k","R_0603_1608Metric",1
+"R202 R201","5k1","R_0402_1005Metric",2
+"R205","82k","R_0603_1608Metric",1
+"D204","BATT_LED","LED_0805_2012Metric",1
+"SW306","BOOT","SW_Push_1P1T_NO_6x6mm_H9.5mm",1
+"J302","Conn_01x04","PinHeader_1x04_P2.54mm_Vertical",1
+"J602","Conn_01x05","PinHeader_1x05_P2.54mm_Vertical",1
+"J401 J402","Conn_01x06","PinHeader_1x06_P2.54mm_Vertical",2
+"J601","Conn_01x08","PinHeader_1x08_P2.54mm_Vertical",1
+"J301","Conn_02x05_Counter_Clockwise","PinHeader_2x05_P2.54mm_Vertical",1
+"D202 D201 D203","D_Schottky","D_SOD-123FL",3
+"D304","D_Schottky","D_SOD-323",1
+"IC302","ESP32-S3-MINI-1-N8","ESP32S3MINI1N8",1
+"SW305","ESP_RST","SW_PUSH_1P1T_6x3.5mm_H4.3_APEM_MJTP1243",1
+"JP201","Jumper_2_Bridged","PinHeader_1x02_P2.54mm_Vertical",1
+"U202","LDL1117S33R","SOT-223-3_TabPin2",1
+"D504 D506 D505 D503 D508 D502","LED","PinHeader_1x02_P2.54mm_Vertical",6
+"D302 D305 D307 D306 D303","LED_WHITE","D_0603_1608Metric",5
+"G***","LOGO","logokonar",1
+"REF** REF**","Motor","Motor",2
+"H401 H404 H403 H402","MountingHole","MountingHole_5mm",4
+"H203 H204 H201 H202","MountingHole","MountingHole_3mm",4
+"SW301","NRST","SW_PUSH_1P1T_6x3.5mm_H4.3_APEM_MJTP1243",1
+"FB301","Optionally","L_0603_1608Metric",1
+"Q201","PMOS","SOT-23-3",1
+"Q502 Q503 Q504 Q506 Q505","Q_Photo_NPN","PinHeader_1x02_P2.54mm_Vertical",5
+"Q501","SFH 300 FA-3/4","PinHeader_1x02_P2.54mm_Vertical",1
+"D509 D507 D501","SFH 4550","PinHeader_1x02_P2.54mm_Vertical",3
+"U301","STM32F405RGT6","LQFP-64_10x10mm_P0.5mm",1
+"SW302","SW_SPDT","SW_E-Switch_EG1271_SPDT",1
+"SW201","SW_SPDT","SW_Slide_1P2T_CK_OS102011MS2Q",1
+"U401","TB6612FNG","SSOP-24_5.3x8.2mm_P0.65mm",1
+"TP205 TP206 TP301 TP204 TP203 TP202","TestPoint","TestPoint_Pad_D1.0mm",6
+"IC501","ULN2003ADR","SOIC127P600X175-16N",1
+"U201","USBLC6-2SC6","SOT-23-6",1
+"J202","USB_C_Receptacle_USB2.0","USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",1
+"SW303 SW304","USER","SW_Push_1P1T_NO_6x6mm_H9.5mm",2
+"REF** REF**","Wheels","Wheels",2
+"J201","XT30","AMASS_XT30U-M_1x02_P5.0mm_Vertical",1

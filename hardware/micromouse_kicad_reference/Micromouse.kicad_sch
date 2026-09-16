@@ -8894,7 +8894,7 @@
     (effects (font (size 1 1) (thickness 0.254) bold) (justify left bottom))
     (uuid b34c1e10-cbf7-40a1-849d-d3bc511e0e63)
   )
-  (text "Schematics drawn by: Adam Iwachów" (at 181.61 175.26 0)
+  (text "Schematics drawn by: UET EMBEDDED TEAM" (at 181.61 175.26 0)
     (effects (font (size 2 2)) (justify left bottom))
     (uuid caacb8ad-ca75-4876-adb0-34b8cb88b09d)
   )

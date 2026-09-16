@@ -2001,7 +2001,7 @@
     (effects (font (size 1.27 1.27)) (justify left bottom))
     (uuid ef759b93-4f39-4401-a860-472554399680)
   )
-  (text "Drawn by: Adam Iwachów " (at 83.82 185.42 0)
+  (text "Drawn by: UET EMBEDDED TEAM " (at 83.82 185.42 0)
     (effects (font (size 2 2)) (justify left bottom))
     (uuid efb5c79c-ad1d-4954-b9e0-8849edb894b2)
   )
