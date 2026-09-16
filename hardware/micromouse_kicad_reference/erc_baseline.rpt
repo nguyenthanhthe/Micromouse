@@ -1,0 +1,671 @@
+ERC report (2026-09-17T00:23:16, Encoding UTF8)
+Report includes: Errors, Warnings
+
+***** Sheet /
+[label_dangling]: Label not connected
+    ; error
+    @(63.50 mm, 77.47 mm): Hierarchical Label 'VBatt'
+[pin_not_connected]: Hierarchical label 'VBatt' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(63.50 mm, 77.47 mm): Hierarchical Label 'VBatt'
+[label_dangling]: Label not connected
+    ; error
+    @(68.58 mm, 77.47 mm): Hierarchical Label '3V3'
+[pin_not_connected]: Hierarchical label '3V3' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(68.58 mm, 77.47 mm): Hierarchical Label '3V3'
+[label_dangling]: Label not connected
+    ; error
+    @(99.06 mm, 49.53 mm): Hierarchical Label 'VBatt'
+[pin_not_connected]: Hierarchical label 'VBatt' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(99.06 mm, 49.53 mm): Hierarchical Label 'VBatt'
+[label_dangling]: Label not connected
+    ; error
+    @(99.06 mm, 54.61 mm): Hierarchical Label '3V3'
+[pin_not_connected]: Hierarchical label '3V3' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(99.06 mm, 54.61 mm): Hierarchical Label '3V3'
+[label_dangling]: Label not connected
+    ; error
+    @(76.20 mm, 95.25 mm): Hierarchical Label 'IR EMITTERS'
+[pin_not_connected]: Hierarchical label 'IR EMITTERS' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(76.20 mm, 95.25 mm): Hierarchical Label 'IR EMITTERS'
+[label_dangling]: Label not connected
+    ; error
+    @(76.20 mm, 97.79 mm): Hierarchical Label 'IR RECEIVERS'
+[pin_not_connected]: Hierarchical label 'IR RECEIVERS' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(76.20 mm, 97.79 mm): Hierarchical Label 'IR RECEIVERS'
+[label_dangling]: Label not connected
+    ; error
+    @(106.68 mm, 85.09 mm): Hierarchical Label '3V3'
+[pin_not_connected]: Hierarchical label '3V3' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(106.68 mm, 85.09 mm): Hierarchical Label '3V3'
+[label_dangling]: Label not connected
+    ; error
+    @(106.68 mm, 95.25 mm): Hierarchical Label 'PWM'
+[pin_not_connected]: Hierarchical label 'PWM' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(106.68 mm, 95.25 mm): Hierarchical Label 'PWM'
+[label_dangling]: Label not connected
+    ; error
+    @(106.68 mm, 97.79 mm): Hierarchical Label 'ADC'
+[pin_not_connected]: Hierarchical label 'ADC' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(106.68 mm, 97.79 mm): Hierarchical Label 'ADC'
+[label_dangling]: Label not connected
+    ; error
+    @(88.90 mm, 125.73 mm): Hierarchical Label '3V3'
+[pin_not_connected]: Hierarchical label '3V3' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(88.90 mm, 125.73 mm): Hierarchical Label '3V3'
+[label_dangling]: Label not connected
+    ; error
+    @(144.78 mm, 64.77 mm): Hierarchical Label 'VBattLVL'
+[pin_not_connected]: Hierarchical label 'VBattLVL' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(144.78 mm, 64.77 mm): Hierarchical Label 'VBattLVL'
+[label_dangling]: Label not connected
+    ; error
+    @(106.68 mm, 121.92 mm): Hierarchical Label 'INTERRUPTS'
+[pin_not_connected]: Hierarchical label 'INTERRUPTS' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(106.68 mm, 121.92 mm): Hierarchical Label 'INTERRUPTS'
+[label_dangling]: Label not connected
+    ; error
+    @(93.98 mm, 134.62 mm): Hierarchical Label 'INTERRUPTS'
+[pin_not_connected]: Hierarchical label 'INTERRUPTS' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(93.98 mm, 134.62 mm): Hierarchical Label 'INTERRUPTS'
+[label_dangling]: Label not connected
+    ; error
+    @(154.94 mm, 54.61 mm): Hierarchical Label 'VBatt'
+[pin_not_connected]: Hierarchical label 'VBatt' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(154.94 mm, 54.61 mm): Hierarchical Label 'VBatt'
+[label_dangling]: Label not connected
+    ; error
+    @(106.68 mm, 125.73 mm): Hierarchical Label 'I2C SDA'
+[pin_not_connected]: Hierarchical label 'I2C SDA' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(106.68 mm, 125.73 mm): Hierarchical Label 'I2C SDA'
+[label_dangling]: Label not connected
+    ; error
+    @(140.97 mm, 86.36 mm): Hierarchical Label 'VBattLVL_Sense'
+[pin_not_connected]: Hierarchical label 'VBattLVL_Sense' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(140.97 mm, 86.36 mm): Hierarchical Label 'VBattLVL_Sense'
+[label_dangling]: Label not connected
+    ; error
+    @(93.98 mm, 137.16 mm): Hierarchical Label 'I2C SDA'
+[pin_not_connected]: Hierarchical label 'I2C SDA' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(93.98 mm, 137.16 mm): Hierarchical Label 'I2C SDA'
+[label_dangling]: Label not connected
+    ; error
+    @(139.70 mm, 91.44 mm): Hierarchical Label 'MOTOR R CONTROL'
+[pin_not_connected]: Hierarchical label 'MOTOR R CONTROL' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(139.70 mm, 91.44 mm): Hierarchical Label 'MOTOR R CONTROL'
+[label_dangling]: Label not connected
+    ; error
+    @(106.68 mm, 129.54 mm): Hierarchical Label 'I2C SCK'
+[pin_not_connected]: Hierarchical label 'I2C SCK' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(106.68 mm, 129.54 mm): Hierarchical Label 'I2C SCK'
+[label_dangling]: Label not connected
+    ; error
+    @(93.98 mm, 139.70 mm): Hierarchical Label 'I2C SCK'
+[pin_not_connected]: Hierarchical label 'I2C SCK' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(93.98 mm, 139.70 mm): Hierarchical Label 'I2C SCK'
+[label_dangling]: Label not connected
+    ; error
+    @(139.70 mm, 95.25 mm): Hierarchical Label 'MOTOR L CONTROL'
+[pin_not_connected]: Hierarchical label 'MOTOR L CONTROL' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(139.70 mm, 95.25 mm): Hierarchical Label 'MOTOR L CONTROL'
+[label_dangling]: Label not connected
+    ; error
+    @(162.56 mm, 80.01 mm): Hierarchical Label 'VBatt'
+[pin_not_connected]: Hierarchical label 'VBatt' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(162.56 mm, 80.01 mm): Hierarchical Label 'VBatt'
+[label_dangling]: Label not connected
+    ; error
+    @(162.56 mm, 82.55 mm): Hierarchical Label '3V3'
+[pin_not_connected]: Hierarchical label '3V3' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(162.56 mm, 82.55 mm): Hierarchical Label '3V3'
+[label_dangling]: Label not connected
+    ; error
+    @(162.56 mm, 91.44 mm): Hierarchical Label 'MOTOR R'
+[pin_not_connected]: Hierarchical label 'MOTOR R' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(162.56 mm, 91.44 mm): Hierarchical Label 'MOTOR R'
+[label_dangling]: Label not connected
+    ; error
+    @(140.97 mm, 123.19 mm): Hierarchical Label 'OTA'
+[pin_not_connected]: Hierarchical label 'OTA' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(140.97 mm, 123.19 mm): Hierarchical Label 'OTA'
+[label_dangling]: Label not connected
+    ; error
+    @(162.56 mm, 95.25 mm): Hierarchical Label 'MOTOR L'
+[pin_not_connected]: Hierarchical label 'MOTOR L' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(162.56 mm, 95.25 mm): Hierarchical Label 'MOTOR L'
+[label_dangling]: Label not connected
+    ; error
+    @(116.84 mm, 149.86 mm): Hierarchical Label 'I2C SDA'
+[pin_not_connected]: Hierarchical label 'I2C SDA' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(116.84 mm, 149.86 mm): Hierarchical Label 'I2C SDA'
+[label_dangling]: Label not connected
+    ; error
+    @(116.84 mm, 152.40 mm): Hierarchical Label 'I2C SCK'
+[label_dangling]: Label not connected
+    ; error
+    @(140.97 mm, 132.08 mm): Hierarchical Label 'SPI'
+[pin_not_connected]: Hierarchical label 'SPI' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(140.97 mm, 132.08 mm): Hierarchical Label 'SPI'
+[label_dangling]: Label not connected
+    ; error
+    @(151.13 mm, 120.65 mm): Hierarchical Label '3V3'
+[pin_not_connected]: Hierarchical label '3V3' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(151.13 mm, 120.65 mm): Hierarchical Label '3V3'
+[label_dangling]: Label not connected
+    ; error
+    @(151.13 mm, 123.19 mm): Hierarchical Label 'OTA'
+[pin_not_connected]: Hierarchical label 'OTA' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(151.13 mm, 123.19 mm): Hierarchical Label 'OTA'
+[label_dangling]: Label not connected
+    ; error
+    @(116.84 mm, 160.02 mm): Hierarchical Label '3V3'
+[pin_not_connected]: Hierarchical label '3V3' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(116.84 mm, 160.02 mm): Hierarchical Label '3V3'
+[label_dangling]: Label not connected
+    ; error
+    @(151.13 mm, 132.08 mm): Hierarchical Label 'SPI'
+[pin_not_connected]: Hierarchical label 'SPI' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(151.13 mm, 132.08 mm): Hierarchical Label 'SPI'
+[multiple_net_names]: Both ADC and IR RECEIVERS are attached to the same items; ADC will be used in the netlist
+    ; warning
+    @(106.68 mm, 97.79 mm): Hierarchical Label 'ADC'
+    @(76.20 mm, 97.79 mm): Hierarchical Label 'IR RECEIVERS'
+[multiple_net_names]: Both IR EMITTERS and PWM are attached to the same items; IR EMITTERS will be used in the netlist
+    ; warning
+    @(76.20 mm, 95.25 mm): Hierarchical Label 'IR EMITTERS'
+    @(106.68 mm, 95.25 mm): Hierarchical Label 'PWM'
+[multiple_net_names]: Both VBattLVL and VBattLVL_Sense are attached to the same items; VBattLVL will be used in the netlist
+    ; warning
+    @(144.78 mm, 64.77 mm): Hierarchical Label 'VBattLVL'
+    @(140.97 mm, 86.36 mm): Hierarchical Label 'VBattLVL_Sense'
+[multiple_net_names]: Both MOTOR R and MOTOR R CONTROL are attached to the same items; MOTOR R will be used in the netlist
+    ; warning
+    @(162.56 mm, 91.44 mm): Hierarchical Label 'MOTOR R'
+    @(139.70 mm, 91.44 mm): Hierarchical Label 'MOTOR R CONTROL'
+[multiple_net_names]: Both MOTOR L and MOTOR L CONTROL are attached to the same items; MOTOR L will be used in the netlist
+    ; warning
+    @(162.56 mm, 95.25 mm): Hierarchical Label 'MOTOR L'
+    @(139.70 mm, 95.25 mm): Hierarchical Label 'MOTOR L CONTROL'
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(88.90 mm, 66.04 mm): Symbol R501 [R_Small]
+[lib_symbol_issues]: The current configuration does not include the symbol library 'SamacSys_Parts'
+    ; warning
+    @(38.10 mm, 121.92 mm): Symbol IC501 [ULN2003ADR]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(114.30 mm, 66.04 mm): Symbol R503 [R_Small]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(88.90 mm, 101.60 mm): Symbol R502 [R_Small]
+[lib_symbol_mismatch]: Symbol 'LED' doesn't match copy in library 'Device'
+    ; warning
+    @(88.90 mm, 111.76 mm): Symbol D501 [LED]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(119.38 mm, 101.60 mm): Symbol R504 [R_Small]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(142.24 mm, 66.04 mm): Symbol R505 [R_Small]
+[lib_symbol_mismatch]: Symbol 'LED' doesn't match copy in library 'Device'
+    ; warning
+    @(119.38 mm, 111.76 mm): Symbol D502 [LED]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(147.32 mm, 101.60 mm): Symbol R506 [R_Small]
+[lib_symbol_mismatch]: Symbol 'LED' doesn't match copy in library 'Device'
+    ; warning
+    @(147.32 mm, 111.76 mm): Symbol D503 [LED]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(177.80 mm, 101.60 mm): Symbol R508 [R_Small]
+[lib_symbol_mismatch]: Symbol 'LED' doesn't match copy in library 'Device'
+    ; warning
+    @(177.80 mm, 111.76 mm): Symbol D504 [LED]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(200.66 mm, 66.04 mm): Symbol R509 [R_Small]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(205.74 mm, 101.60 mm): Symbol R510 [R_Small]
+[lib_symbol_mismatch]: Symbol 'LED' doesn't match copy in library 'Device'
+    ; warning
+    @(205.74 mm, 111.76 mm): Symbol D505 [LED]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(231.14 mm, 66.04 mm): Symbol R511 [R_Small]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(231.14 mm, 101.60 mm): Symbol R512 [R_Small]
+[lib_symbol_mismatch]: Symbol 'LED' doesn't match copy in library 'Device'
+    ; warning
+    @(231.14 mm, 111.76 mm): Symbol D506 [LED]
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(66.04 mm, 74.93 mm): Global Label 'M_DRDY'
+[lib_symbol_mismatch]: Symbol 'Conn_01x08' doesn't match copy in library 'Connector_Generic'
+    ; warning
+    @(74.93 mm, 69.85 mm): Symbol J601 [Conn_01x08]
+[lib_symbol_mismatch]: Symbol 'Conn_01x05' doesn't match copy in library 'Connector_Generic'
+    ; warning
+    @(151.13 mm, 71.12 mm): Symbol J602 [Conn_01x05]
+[footprint_link_issues]: Footprint 'SW_Slide_1P2T_CK_OS102011MS2Q' not found in library 'Button_Switch_THT'
+    ; warning
+    @(50.80 mm, 55.88 mm): Symbol SW201 [SW_SPDT]
+[lib_symbol_mismatch]: Symbol 'SW_SPDT' doesn't match copy in library 'Switch'
+    ; warning
+    @(50.80 mm, 55.88 mm): Symbol SW201 [SW_SPDT]
+[lib_symbol_mismatch]: Symbol 'PMOS' doesn't match copy in library 'Simulation_SPICE'
+    ; warning
+    @(66.04 mm, 55.88 mm): Symbol Q201 [PMOS]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(66.04 mm, 66.04 mm): Symbol R203 [R_Small]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(96.52 mm, 60.706 mm): Symbol C205 Pin 1 [Passive, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(96.52 mm, 53.34 mm): Vertical Wire, length 7.366 mm
+[footprint_link_issues]: Footprint 'CP_EIA-3216-10_Kemet-I_Pad1.58x1.35mm_HandSolder' not found in library 'Capacitor_Tantalum_SMD'
+    ; warning
+    @(96.52 mm, 63.246 mm): Symbol C205 [C_Polarized_Small]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(96.52 mm, 65.786 mm): Vertical Wire, length 5.334 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(60.198 mm, 104.14 mm): Vertical Wire, length 7.62 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(60.198 mm, 104.14 mm): Symbol #PWR0206 Hidden pin 1 [VBUS, Power input, Line]
+[lib_symbol_mismatch]: Symbol 'VBUS' doesn't match copy in library 'power'
+    ; warning
+    @(60.198 mm, 104.14 mm): Symbol #PWR0206 [VBUS]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(111.76 mm, 58.42 mm): Symbol R205 [R_Small]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(60.198 mm, 111.76 mm): Horizontal Wire, length 14.986 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(45.72 mm, 111.76 mm): Horizontal Wire, length 14.478 mm
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(50.80 mm, 116.84 mm): Symbol R201 [R_Small]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(50.80 mm, 119.38 mm): Symbol R202 [R_Small]
+[lib_symbol_issues]: Symbol 'USB_C_Receptacle_USB2.0' not found in symbol library 'Connector'
+    ; warning
+    @(30.48 mm, 127.00 mm): Symbol J202 [USB_C_Receptacle_USB2.0]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(111.76 mm, 68.58 mm): Symbol R206 [R_Small]
+[lib_symbol_mismatch]: Symbol 'LED' doesn't match copy in library 'Device'
+    ; warning
+    @(120.65 mm, 53.34 mm): Symbol D204 [LED]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(75.184 mm, 111.76 mm): Horizontal Wire, length 3.302 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(75.184 mm, 111.76 mm): Vertical Wire, length 3.81 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(78.486 mm, 111.76 mm): Symbol R204 Pin 1 [Passive, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(75.184 mm, 115.57 mm): Symbol C201 Pin 1 [Passive, Line]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(81.026 mm, 111.76 mm): Symbol R204 [R_Small]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(83.566 mm, 111.76 mm): Horizontal Wire, length 2.794 mm
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(129.54 mm, 53.34 mm): Symbol R207 [R_Small]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(75.184 mm, 120.65 mm): Vertical Wire, length 4.826 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(86.36 mm, 111.76 mm): Vertical Wire, length 4.064 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(86.36 mm, 115.824 mm): Symbol C204 Pin 1 [Passive, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(75.184 mm, 125.476 mm): Horizontal Wire, length 11.176 mm
+[footprint_link_issues]: The current configuration does not include the footprint library 'Adam_lib'
+    ; warning
+    @(95.25 mm, 111.76 mm): Symbol D201 [D_Schottky]
+[footprint_link_issues]: The current configuration does not include the footprint library 'Adam_lib'
+    ; warning
+    @(104.14 mm, 104.14 mm): Symbol D202 [D_Schottky]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(86.36 mm, 120.904 mm): Vertical Wire, length 4.572 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(86.36 mm, 125.476 mm): Vertical Wire, length 1.524 mm
+[footprint_link_issues]: The current configuration does not include the footprint library 'Adam_lib'
+    ; warning
+    @(102.87 mm, 120.65 mm): Symbol D203 [D_Schottky]
+[lib_symbol_mismatch]: Symbol 'VBUS' doesn't match copy in library 'power'
+    ; warning
+    @(43.18 mm, 170.18 mm): Symbol #PWR0203 [VBUS]
+[lib_symbol_mismatch]: Symbol 'USBLC6-2SC6' doesn't match copy in library 'Power_Protection'
+    ; warning
+    @(43.18 mm, 182.88 mm): Symbol U201 [USBLC6-2SC6]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(165.10 mm, 111.76 mm): Symbol R208 [R_Small]
+[lib_symbol_mismatch]: Symbol 'Jumper_2_Bridged' doesn't match copy in library 'Jumper'
+    ; warning
+    @(132.08 mm, 151.13 mm): Symbol JP201 [Jumper_2_Bridged]
+[lib_symbol_mismatch]: Symbol 'LED' doesn't match copy in library 'Device'
+    ; warning
+    @(170.18 mm, 118.11 mm): Symbol D205 [LED]
+[lib_symbol_mismatch]: Symbol 'Crystal_GND24_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(52.07 mm, 151.13 mm): Symbol Y301 [Crystal_GND24_Small]
+[lib_symbol_mismatch]: Symbol 'SW_SPDT' doesn't match copy in library 'Switch'
+    ; warning
+    @(106.68 mm, 124.46 mm): Symbol SW302 [SW_SPDT]
+[footprint_link_issues]: Footprint 'SW_Push_1P1T_NO_6x6mm_H9.5mm' not found in library 'Button_Switch_SMD'
+    ; warning
+    @(167.64 mm, 60.96 mm): Symbol SW303 [SW_MEC_5G]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(180.34 mm, 60.96 mm): Symbol R307 [R_Small]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(55.88 mm, 199.39 mm): Symbol R302 [R_Small]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(122.482 mm, 167.646 mm): Horizontal Wire, length 2.569 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(125.05 mm, 167.64 mm): Horizontal Wire, length 9.57 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(125.05 mm, 167.646 mm): Vertical Wire, length 0.006 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(122.729 mm, 170.18 mm): Horizontal Wire, length 11.891 mm
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(205.74 mm, 53.34 mm): Symbol R308 [R_Small]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(73.66 mm, 199.39 mm): Symbol R305 [R_Small]
+[lib_symbol_mismatch]: Symbol 'LED' doesn't match copy in library 'Device'
+    ; warning
+    @(55.88 mm, 208.28 mm): Symbol D302 [LED]
+[lib_symbol_mismatch]: Symbol 'LED' doesn't match copy in library 'Device'
+    ; warning
+    @(73.66 mm, 208.28 mm): Symbol D303 [LED]
+[lib_symbol_mismatch]: Symbol 'STM32F405RGTx' doesn't match copy in library 'MCU_ST_STM32F4'
+    ; warning
+    @(152.40 mm, 162.56 mm): Symbol U301 [STM32F405RGTx]
+[footprint_link_issues]: Footprint 'SW_Push_1P1T_NO_6x6mm_H9.5mm' not found in library 'Button_Switch_SMD'
+    ; warning
+    @(218.44 mm, 53.34 mm): Symbol SW304 [SW_MEC_5G]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(170.18 mm, 152.40 mm): Horizontal Wire, length 10.445 mm
+[lib_symbol_mismatch]: Symbol 'Conn_01x04' doesn't match copy in library 'Connector_Generic'
+    ; warning
+    @(59.69 mm, 246.38 mm): Symbol J302 [Conn_01x04]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(245.11 mm, 95.758 mm): Symbol #PWR0326 Hidden pin 1 [GND, Power input, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(245.11 mm, 87.63 mm): Vertical Wire, length 8.128 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(269.24 mm, 69.596 mm): Vertical Wire, length 5.334 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(269.24 mm, 69.596 mm): Symbol #PWR0329 Hidden pin 1 [+3.3V, Power input, Line]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(269.24 mm, 77.47 mm): Symbol R311 [R_Small]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(269.24 mm, 87.63 mm): Vertical Wire, length 3.048 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(269.24 mm, 90.678 mm): Symbol C320 Pin 1 [Passive, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(269.24 mm, 95.758 mm): Vertical Wire, length 2.032 mm
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(259.08 mm, 198.12 mm): Symbol R309 [R_Small]
+[lib_symbol_mismatch]: Symbol 'LED' doesn't match copy in library 'Device'
+    ; warning
+    @(259.08 mm, 207.01 mm): Symbol D305 [LED]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(276.86 mm, 198.12 mm): Symbol R310 [R_Small]
+[footprint_link_issues]: The current configuration does not include the footprint library ''
+    ; warning
+    @(334.01 mm, 67.31 mm): Symbol IC302 [ESP32-S3-MINI-1-N8]
+[lib_symbol_issues]: The current configuration does not include the symbol library 'SamacSys_Parts'
+    ; warning
+    @(334.01 mm, 67.31 mm): Symbol IC302 [ESP32-S3-MINI-1-N8]
+[lib_symbol_mismatch]: Symbol 'LED' doesn't match copy in library 'Device'
+    ; warning
+    @(276.86 mm, 207.01 mm): Symbol D306 [LED]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(344.17 mm, 85.09 mm): Symbol R312 [R_Small]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(294.64 mm, 198.12 mm): Symbol R318 [R_Small]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(344.17 mm, 87.63 mm): Symbol R313 [R_Small]
+[lib_symbol_mismatch]: Symbol 'LED' doesn't match copy in library 'Device'
+    ; warning
+    @(294.64 mm, 207.01 mm): Symbol D307 [LED]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(339.15 mm, 138.43 mm): Horizontal Wire, length 5.14 mm
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(341.63 mm, 135.89 mm): Symbol R315 [R_Small]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(353.06 mm, 102.87 mm): Symbol R319 [R_Small]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(341.69 mm, 138.43 mm): Symbol R314 [R_Small]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(341.63 mm, 140.97 mm): Symbol R316 [R_Small]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(341.63 mm, 143.51 mm): Symbol R317 [R_Small]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(350.52 mm, 138.43 mm): Horizontal Wire, length 6.29 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(344.23 mm, 138.43 mm): Symbol R314 Pin 1 [Passive, Line]
+[footprint_link_issues]: Footprint 'SW_Push_1P1T_NO_6x6mm_H9.5mm' not found in library 'Button_Switch_SMD'
+    ; warning
+    @(336.55 mm, 193.04 mm): Symbol SW306 [SW_MEC_5G]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(345.44 mm, 193.04 mm): Symbol R301 [R_Small]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(351.79 mm, 201.93 mm): Vertical Wire, length 2.032 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(351.79 mm, 203.962 mm): Symbol #PWR0338 Hidden pin 1 [GND, Power input, Line]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(33.02 mm, 66.04 mm): Symbol R401 [R_Small]
+[footprint_link_issues]: Footprint 'CP_EIA-3216-10_Kemet-I_Pad1.58x1.35mm_HandSolder' not found in library 'Capacitor_Tantalum_SMD'
+    ; warning
+    @(68.58 mm, 43.18 mm): Symbol C402 [C_Polarized_Small]
+[lib_symbol_mismatch]: Symbol 'TB6612FNG' doesn't match copy in library 'Driver_Motor'
+    ; warning
+    @(83.82 mm, 83.82 mm): Symbol U401 [TB6612FNG]
+[lib_symbol_issues]: The current configuration does not include the symbol library 'SamacSys_Parts'
+    ; warning
+    @(33.02 mm, 116.84 mm): Symbol M401 [Motor]
+[lib_symbol_issues]: The current configuration does not include the symbol library 'SamacSys_Parts'
+    ; warning
+    @(46.99 mm, 116.84 mm): Symbol M402 [Motor]
+[lib_symbol_mismatch]: Symbol 'Conn_01x06' doesn't match copy in library 'Connector_Generic'
+    ; warning
+    @(129.54 mm, 73.66 mm): Symbol J401 [Conn_01x06]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(27.94 mm, 165.10 mm): Symbol R402 [R_Small]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(43.18 mm, 165.10 mm): Symbol R403 [R_Small]
+[lib_symbol_mismatch]: Symbol 'LED' doesn't match copy in library 'Device'
+    ; warning
+    @(27.94 mm, 171.45 mm): Symbol D401 [LED]
+[lib_symbol_mismatch]: Symbol 'R_Small' doesn't match copy in library 'Device'
+    ; warning
+    @(58.42 mm, 165.10 mm): Symbol R404 [R_Small]
+[lib_symbol_mismatch]: Symbol 'Conn_01x06' doesn't match copy in library 'Connector_Generic'
+    ; warning
+    @(152.40 mm, 86.36 mm): Symbol J402 [Conn_01x06]
+[lib_symbol_mismatch]: Symbol 'LED' doesn't match copy in library 'Device'
+    ; warning
+    @(43.18 mm, 171.45 mm): Symbol D402 [LED]
+[lib_symbol_mismatch]: Symbol 'LED' doesn't match copy in library 'Device'
+    ; warning
+    @(58.42 mm, 171.45 mm): Symbol D403 [LED]
+
+***** Sheet /Power/
+[power_pin_not_driven]: Input Power pin not driven by any Output Power pins
+    ; error
+    @(43.18 mm, 170.18 mm): Symbol #PWR0203 Hidden pin 1 [VBUS, Power input, Line]
+[power_pin_not_driven]: Input Power pin not driven by any Output Power pins
+    ; error
+    @(137.16 mm, 111.76 mm): Symbol U202 Pin 3 [VI, Power input, Line]
+[power_pin_not_driven]: Input Power pin not driven by any Output Power pins
+    ; error
+    @(144.78 mm, 119.38 mm): Symbol U202 Pin 1 [GND, Power input, Line]
+
+***** Sheet /Microcontroller & wifi module/
+[duplicate_pins]: Pin 2 on symbol 'SW301' is connected to different nets: Net-(C304-Pad1) and GND
+    ; error
+    @(53.34 mm, 96.52 mm): Symbol SW301 Hidden pin 2 [A, Passive, Line]
+    @(43.18 mm, 96.52 mm): Symbol SW301 Pin 2 [B, Passive, Line]
+[duplicate_pins]: Pin 2 on symbol 'SW303' is connected to different nets: Net-(C316-Pad1) and GND
+    ; error
+    @(172.72 mm, 60.96 mm): Symbol SW303 Hidden pin 2 [A, Passive, Line]
+    @(162.56 mm, 60.96 mm): Symbol SW303 Pin 2 [B, Passive, Line]
+[power_pin_not_driven]: Input Power pin not driven by any Output Power pins
+    ; error
+    @(160.02 mm, 114.30 mm): Symbol U301 Pin 13 [VDDA, Power input, Line]
+[duplicate_pins]: Pin 2 on symbol 'SW304' is connected to different nets: Net-(C319-Pad2) and GND
+    ; error
+    @(213.36 mm, 53.34 mm): Symbol SW304 Hidden pin 2 [A, Passive, Line]
+    @(223.52 mm, 53.34 mm): Symbol SW304 Pin 2 [B, Passive, Line]
+[duplicate_pins]: Pin 2 on symbol 'SW305' is connected to different nets: Net-(IC302-EN) and GND
+    ; error
+    @(259.08 mm, 87.63 mm): Symbol SW305 Hidden pin 2 [A, Passive, Line]
+    @(248.92 mm, 87.63 mm): Symbol SW305 Pin 2 [B, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(334.01 mm, 107.95 mm): Symbol IC302 Pin 17 [IO13, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(334.01 mm, 110.49 mm): Symbol IC302 Pin 18 [IO14, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(334.01 mm, 113.03 mm): Symbol IC302 Pin 19 [IO15, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(334.01 mm, 115.57 mm): Symbol IC302 Pin 20 [IO16, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(334.01 mm, 118.11 mm): Symbol IC302 Pin 21 [IO17, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(334.01 mm, 120.65 mm): Symbol IC302 Pin 22 [IO18, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(334.01 mm, 128.27 mm): Symbol IC302 Pin 25 [IO21, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(334.01 mm, 130.81 mm): Symbol IC302 Pin 26 [IO26, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(334.01 mm, 133.35 mm): Symbol IC302 Pin 27 [IO47, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(334.01 mm, 146.05 mm): Symbol IC302 Pin 32 [IO36, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(334.01 mm, 148.59 mm): Symbol IC302 Pin 33 [IO37, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(334.01 mm, 158.75 mm): Symbol IC302 Pin 37 [IO41, Passive, Line]
+[duplicate_pins]: Pin 2 on symbol 'SW306' is connected to different nets: Net-(R301-Pad1) and GND
+    ; error
+    @(341.63 mm, 193.04 mm): Symbol SW306 Hidden pin 2 [A, Passive, Line]
+    @(331.47 mm, 193.04 mm): Symbol SW306 Pin 2 [B, Passive, Line]
+
+***** Sheet /Motors/
+[power_pin_not_driven]: Input Power pin not driven by any Output Power pins
+    ; error
+    @(88.90 mm, 58.42 mm): Symbol U401 Pin 13 [VM2, Power input, Line]
+
+***** Sheet /Distance_sensors/
+
+***** Sheet /IMU/
+
+ ** ERC messages: 213  Errors 87  Warnings 126
+
+ ** Ignored checks:
+    - Global label only appears once in the schematic
+    - Four connection points are joined together
+    - SPICE model issue
+    - Assigned footprint doesn't match footprint filters

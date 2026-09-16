@@ -1,0 +1,1175 @@
+** Drc report for Micromouse.kicad_pcb **
+** Created on 2026-09-17T00:24:23 **
+** Report includes: Errors, Warnings **
+
+** Found 340 DRC violations **
+[via_dangling]: Via is not connected or connected on only one layer
+    Local override; warning
+    @(191.5000 mm, 45.5000 mm): Via [+3.3V] on F.Cu - B.Cu
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(180.3500 mm, 41.7500 mm): Track [+3.3V] on B.Cu, length 0.6500 mm
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(165.8000 mm, 43.8000 mm): Track [+3.3V] on B.Cu, length 0.2828 mm
+[via_dangling]: Via is not connected or connected on only one layer
+    Local override; warning
+    @(189.0000 mm, 53.4000 mm): Via [M_DRDY] on F.Cu - B.Cu
+[silk_edge_clearance]: Silkscreen clipped by board edge (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(224.0000 mm, 25.0000 mm): Segment on Edge.Cuts
+    @(197.8000 mm, 40.7000 mm): Segment of IC302 on F.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(224.0000 mm, 25.0000 mm): Segment on Edge.Cuts
+    @(213.2000 mm, 20.2000 mm): Segment of IC302 on F.Silkscreen
+[lib_footprint_mismatch]: Footprint 'AMASS_XT30U-M_1x02_P5.0mm_Vertical' does not match copy in library 'Connector_AMASS'
+    Local override; warning
+    @(145.7500 mm, 39.5000 mm): Footprint J201
+[lib_footprint_mismatch]: Footprint 'PinHeader_1x06_P2.54mm_Vertical' does not match copy in library 'Connector_PinHeader_2.54mm'
+    Local override; warning
+    @(163.5500 mm, 56.2500 mm): Footprint J401
+[lib_footprint_mismatch]: Footprint 'R_0402_1005Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(160.4000 mm, 32.5000 mm): Footprint R202
+[lib_footprint_mismatch]: Footprint 'PinHeader_1x02_P2.54mm_Vertical' does not match copy in library 'Connector_PinHeader_2.54mm'
+    Local override; warning
+    @(161.0000 mm, 111.0000 mm): Footprint Q501
+[lib_footprint_mismatch]: Footprint 'D_0603_1608Metric' does not match copy in library 'Diode_SMD'
+    Local override; warning
+    @(222.4250 mm, 40.7500 mm): Footprint D302
+[lib_footprint_mismatch]: Footprint 'R_0603_1608Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(169.9215 mm, 51.7500 mm): Footprint R205
+[lib_footprint_mismatch]: Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(182.5000 mm, 46.3961 mm): Footprint C309
+[lib_footprint_mismatch]: Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(183.0000 mm, 48.4000 mm): Footprint C406
+[lib_footprint_mismatch]: Footprint 'R_0402_1005Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(216.2500 mm, 48.7800 mm): Footprint R308
+[lib_footprint_mismatch]: Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(170.2500 mm, 35.0000 mm): Footprint C201
+[lib_footprint_mismatch]: Footprint 'D_0603_1608Metric' does not match copy in library 'Diode_SMD'
+    Local override; warning
+    @(222.6750 mm, 33.0000 mm): Footprint D305
+[lib_footprint_mismatch]: Footprint 'R_0603_1608Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(216.5000 mm, 87.5000 mm): Footprint R507
+[lib_footprint_mismatch]: Footprint 'PinHeader_1x02_P2.54mm_Vertical' does not match copy in library 'Connector_PinHeader_2.54mm'
+    Local override; warning
+    @(161.0000 mm, 108.4600 mm): Footprint D504
+[lib_footprint_mismatch]: Footprint 'R_0603_1608Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(219.5000 mm, 33.0000 mm): Footprint R309
+[lib_footprint_mismatch]: Footprint 'USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal' does not match copy in library 'Connector_USB'
+    Local override; warning
+    @(166.7500 mm, 28.7500 mm): Footprint J202
+[lib_footprint_mismatch]: Footprint 'C_0603_1608Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(164.0000 mm, 36.8000 mm): Footprint C208
+[lib_footprint_mismatch]: Footprint 'C_0603_1608Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(172.0000 mm, 51.5000 mm): Footprint C407
+[lib_footprint_mismatch]: Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(181.2500 mm, 32.5000 mm): Footprint C312
+[lib_footprint_mismatch]: Footprint 'C_0603_1608Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(174.0000 mm, 51.5000 mm): Footprint C403
+[lib_footprint_mismatch]: Footprint 'R_0603_1608Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(149.7500 mm, 110.0000 mm): Footprint R509
+[lib_footprint_mismatch]: Footprint 'R_0603_1608Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(152.0000 mm, 80.4000 mm): Footprint R208
+[lib_footprint_mismatch]: Footprint 'R_0402_1005Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(178.0000 mm, 37.8343 mm): Footprint R303
+[lib_footprint_mismatch]: Footprint 'C_0603_1608Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(156.7500 mm, 36.7500 mm): Footprint C203
+[lib_footprint_mismatch]: Footprint 'R_0402_1005Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(159.2500 mm, 32.5100 mm): Footprint R201
+[lib_footprint_mismatch]: Footprint 'R_0402_1005Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(218.2500 mm, 48.7500 mm): Footprint R307
+[lib_footprint_mismatch]: Footprint 'C_0603_1608Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(210.2500 mm, 106.7500 mm): Footprint C503
+[lib_footprint_issues]: The current configuration does not include the footprint library 'SamacSys_Parts'
+    Local override; warning
+    @(155.0000 mm, 65.0000 mm): Footprint REF**
+[lib_footprint_mismatch]: Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(194.2500 mm, 34.5511 mm): Footprint C308
+[lib_footprint_mismatch]: Footprint 'LED_0805_2012Metric' does not match copy in library 'LED_SMD'
+    Local override; warning
+    @(155.4000 mm, 80.4000 mm): Footprint D205
+[lib_footprint_mismatch]: Footprint 'PinHeader_1x02_P2.54mm_Vertical' does not match copy in library 'Connector_PinHeader_2.54mm'
+    Local override; warning
+    @(150.5400 mm, 92.7750 mm): Footprint D506
+[lib_footprint_mismatch]: Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(193.2500 mm, 34.5843 mm): Footprint C310
+[lib_footprint_issues]: The current configuration does not include the footprint library 'SamacSys_Parts'
+    Local override; warning
+    @(147.5000 mm, 65.0000 mm): Footprint REF**
+[lib_footprint_mismatch]: Footprint 'PinHeader_1x02_P2.54mm_Vertical' does not match copy in library 'Connector_PinHeader_2.54mm'
+    Local override; warning
+    @(204.0000 mm, 111.0000 mm): Footprint Q502
+[lib_footprint_issues]: The current configuration does not include the footprint library 'SamacSys_Parts'
+    Local override; warning
+    @(211.0000 mm, 65.0000 mm): Footprint REF**
+[lib_footprint_mismatch]: Footprint 'C_0603_1608Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(153.0000 mm, 106.7500 mm): Footprint C505
+[lib_footprint_mismatch]: Footprint 'C_0603_1608Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(155.0000 mm, 36.7500 mm): Footprint C202
+[lib_footprint_mismatch]: Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(189.7500 mm, 46.5000 mm): Footprint C311
+[lib_footprint_mismatch]: Footprint 'PinHeader_1x02_P2.54mm_Vertical' does not match copy in library 'Connector_PinHeader_2.54mm'
+    Local override; warning
+    @(149.7770 mm, 101.0037 mm): Footprint D505
+[lib_footprint_mismatch]: Footprint 'Crystal_SMD_3225-4Pin_3.2x2.5mm' does not match copy in library 'Crystal'
+    Local override; warning
+    @(173.7500 mm, 36.3343 mm): Footprint Y301
+[lib_footprint_mismatch]: Footprint 'C_0603_1608Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(215.7500 mm, 96.0000 mm): Footprint C501
+[lib_footprint_mismatch]: Footprint 'C_0603_1608Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(169.8000 mm, 40.2000 mm): Footprint C207
+[lib_footprint_mismatch]: Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(149.0000 mm, 44.2700 mm): Footprint C304
+[lib_footprint_mismatch]: Footprint 'R_0402_1005Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(147.7500 mm, 47.5000 mm): Footprint R311
+[lib_footprint_mismatch]: Footprint 'R_0805_2012Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(153.5000 mm, 110.0000 mm): Footprint R508
+[lib_footprint_mismatch]: Footprint 'R_0603_1608Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(169.0000 mm, 49.2500 mm): Footprint R206
+[lib_footprint_mismatch]: Footprint 'LED_0805_2012Metric' does not match copy in library 'LED_SMD'
+    Local override; warning
+    @(155.5000 mm, 82.5000 mm): Footprint D204
+[lib_footprint_mismatch]: Footprint 'PinHeader_1x02_P2.54mm_Vertical' does not match copy in library 'Connector_PinHeader_2.54mm'
+    Local override; warning
+    @(181.2250 mm, 110.5000 mm): Footprint D509
+[lib_footprint_mismatch]: Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(176.2500 mm, 37.3343 mm): Footprint C305
+[lib_footprint_mismatch]: Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(177.2500 mm, 40.8343 mm): Footprint C307
+[lib_footprint_mismatch]: Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(195.7500 mm, 28.2500 mm): Footprint C321
+[lib_footprint_mismatch]: Footprint 'PinHeader_1x02_P2.54mm_Vertical' does not match copy in library 'Connector_PinHeader_2.54mm'
+    Local override; warning
+    @(191.0000 mm, 117.0000 mm): Footprint D507
+[lib_footprint_mismatch]: Footprint 'PinHeader_1x02_P2.54mm_Vertical' does not match copy in library 'Connector_PinHeader_2.54mm'
+    Local override; warning
+    @(216.9941 mm, 102.6383 mm): Footprint Q503
+[lib_footprint_mismatch]: Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(181.6000 mm, 82.4000 mm): Footprint C323
+[lib_footprint_mismatch]: Footprint 'D_0603_1608Metric' does not match copy in library 'Diode_SMD'
+    Local override; warning
+    @(222.6750 mm, 28.5000 mm): Footprint D307
+[lib_footprint_mismatch]: Footprint 'R_0603_1608Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(187.0000 mm, 111.0000 mm): Footprint R515
+[lib_footprint_mismatch]: Footprint 'PinHeader_1x02_P2.54mm_Vertical' does not match copy in library 'Connector_PinHeader_2.54mm'
+    Local override; warning
+    @(217.0400 mm, 92.7750 mm): Footprint Q504
+[lib_footprint_mismatch]: Footprint 'C_0603_1608Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(154.7500 mm, 106.7500 mm): Footprint C504
+[lib_footprint_mismatch]: Footprint 'R_0603_1608Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(215.2500 mm, 110.0000 mm): Footprint R505
+[lib_footprint_mismatch]: Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(174.5000 mm, 43.7500 mm): Footprint C306
+[lib_footprint_mismatch]: Footprint 'R_0603_1608Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(219.1750 mm, 38.5000 mm): Footprint R305
+[lib_footprint_issues]: The current configuration does not include the footprint library 'Adam_lib'
+    Local override; warning
+    @(186.2000 mm, 94.6000 mm): Footprint IC501
+[lib_footprint_mismatch]: Footprint 'PinHeader_1x02_P2.54mm_Vertical' does not match copy in library 'Connector_PinHeader_2.54mm'
+    Local override; warning
+    @(148.0000 mm, 92.7750 mm): Footprint Q506
+[lib_footprint_mismatch]: Footprint 'R_0402_1005Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(147.7500 mm, 44.2500 mm): Footprint R304
+[lib_footprint_mismatch]: Footprint 'R_0603_1608Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(151.8000 mm, 39.2000 mm): Footprint R203
+[lib_footprint_mismatch]: Footprint 'R_0603_1608Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(185.0000 mm, 117.0000 mm): Footprint R513
+[lib_footprint_mismatch]: Footprint 'C_0603_1608Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(149.7500 mm, 97.0000 mm): Footprint C506
+[lib_footprint_mismatch]: Footprint 'SOT-23-6' does not match copy in library 'Package_TO_SOT_SMD'
+    Local override; warning
+    @(174.5000 mm, 29.7500 mm): Footprint U201
+[lib_footprint_mismatch]: Footprint 'PinHeader_1x06_P2.54mm_Vertical' does not match copy in library 'Connector_PinHeader_2.54mm'
+    Local override; warning
+    @(202.9500 mm, 56.5000 mm): Footprint J402
+[lib_footprint_mismatch]: Footprint 'PinHeader_1x04_P2.54mm_Vertical' does not match copy in library 'Connector_PinHeader_2.54mm'
+    Local override; warning
+    @(178.5200 mm, 84.8000 mm): Footprint J302
+[lib_footprint_mismatch]: Footprint 'R_0603_1608Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(174.0000 mm, 32.5000 mm): Footprint R204
+[lib_footprint_mismatch]: Footprint 'R_0603_1608Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(219.4250 mm, 30.7500 mm): Footprint R310
+[lib_footprint_mismatch]: Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(214.7500 mm, 31.0000 mm): Footprint C324
+[lib_footprint_mismatch]: Footprint 'D_0603_1608Metric' does not match copy in library 'Diode_SMD'
+    Local override; warning
+    @(222.6750 mm, 30.7500 mm): Footprint D306
+[lib_footprint_mismatch]: Footprint 'R_0805_2012Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(151.5000 mm, 110.0000 mm): Footprint R510
+[lib_footprint_mismatch]: Footprint 'PinHeader_1x02_P2.54mm_Vertical' does not match copy in library 'Connector_PinHeader_2.54mm'
+    Local override; warning
+    @(204.0000 mm, 108.4600 mm): Footprint D503
+[lib_footprint_mismatch]: Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(218.2500 mm, 47.7500 mm): Footprint C316
+[lib_footprint_mismatch]: Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(194.0000 mm, 36.0843 mm): Footprint C313
+[lib_footprint_mismatch]: Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(178.2500 mm, 40.5000 mm): Footprint C303
+[lib_footprint_mismatch]: Footprint 'R_0805_2012Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(213.5000 mm, 110.2500 mm): Footprint R504
+[lib_footprint_mismatch]: Footprint 'SOT-23-3' does not match copy in library 'Package_TO_SOT_SMD'
+    Local override; warning
+    @(151.8000 mm, 36.4000 mm): Footprint Q201
+[lib_footprint_mismatch]: Footprint 'R_0603_1608Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(155.2500 mm, 110.0000 mm): Footprint R501
+[lib_footprint_mismatch]: Footprint 'PinHeader_2x05_P2.54mm_Vertical' does not match copy in library 'Connector_PinHeader_2.54mm'
+    Local override; warning
+    @(182.1750 mm, 29.7750 mm): Footprint J301
+[lib_footprint_mismatch]: Footprint 'D_0603_1608Metric' does not match copy in library 'Diode_SMD'
+    Local override; warning
+    @(222.4250 mm, 38.5000 mm): Footprint D303
+[lib_footprint_mismatch]: Footprint 'R_0805_2012Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(219.2500 mm, 96.0000 mm): Footprint R502
+[lib_footprint_mismatch]: Footprint 'PinHeader_1x02_P2.54mm_Vertical' does not match copy in library 'Connector_PinHeader_2.54mm'
+    Local override; warning
+    @(214.5000 mm, 92.7750 mm): Footprint D501
+[lib_footprint_mismatch]: Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(177.2500 mm, 32.5000 mm): Footprint C204
+[lib_footprint_mismatch]: Footprint 'R_0603_1608Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(219.4250 mm, 28.5000 mm): Footprint R318
+[lib_footprint_mismatch]: Footprint 'LQFP-64_10x10mm_P0.5mm' does not match copy in library 'Package_QFP'
+    Local override; warning
+    @(186.0000 mm, 38.8343 mm): Footprint U301
+[lib_footprint_mismatch]: Footprint 'R_0603_1608Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(209.7500 mm, 110.0000 mm): Footprint R503
+[lib_footprint_mismatch]: Footprint 'PinHeader_1x02_P2.54mm_Vertical' does not match copy in library 'Connector_PinHeader_2.54mm'
+    Local override; warning
+    @(147.9957 mm, 102.6383 mm): Footprint Q505
+[lib_footprint_mismatch]: Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(176.7233 mm, 35.4559 mm): Footprint C302
+[lib_footprint_issues]: Footprint 'CP_EIA-3216-10_Kemet-I_Pad1.58x1.35mm_HandSolder' not found in library 'Capacitor_Tantalum_SMD'
+    Local override; warning
+    @(158.7500 mm, 37.0000 mm): Footprint C205
+[lib_footprint_mismatch]: Footprint 'L_0603_1608Metric' does not match copy in library 'Inductor_SMD'
+    Local override; warning
+    @(175.0000 mm, 41.3343 mm): Footprint FB301
+[lib_footprint_mismatch]: Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(216.2500 mm, 49.7800 mm): Footprint C318
+[lib_footprint_mismatch]: Footprint 'PinHeader_1x02_P2.54mm_Vertical' does not match copy in library 'Connector_PinHeader_2.54mm'
+    Local override; warning
+    @(174.0000 mm, 117.0000 mm): Footprint D508
+[lib_footprint_mismatch]: Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(172.1000 mm, 41.3000 mm): Footprint C206
+[lib_footprint_mismatch]: Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(216.2300 mm, 47.7800 mm): Footprint C319
+[lib_footprint_mismatch]: Footprint 'R_0805_2012Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(146.2500 mm, 97.0000 mm): Footprint R512
+[lib_footprint_issues]: Footprint 'SW_Slide_1P2T_CK_OS102011MS2Q' not found in library 'Button_Switch_THT'
+    Local override; warning
+    @(148.2500 mm, 28.0000 mm): Footprint SW201
+[lib_footprint_issues]: The current configuration does not include the footprint library 'Adam_lib'
+    Local override; warning
+    @(163.0000 mm, 43.0000 mm): Footprint D202
+[lib_footprint_issues]: Footprint 'CP_EIA-3216-10_Kemet-I_Pad1.58x1.35mm_HandSolder' not found in library 'Capacitor_Tantalum_SMD'
+    Local override; warning
+    @(176.0000 mm, 51.0000 mm): Footprint C402
+[lib_footprint_mismatch]: Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(178.2500 mm, 35.0000 mm): Footprint C314
+[lib_footprint_mismatch]: Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(171.2000 mm, 54.2000 mm): Footprint C405
+[lib_footprint_mismatch]: Footprint 'PinHeader_1x05_P2.54mm_Vertical' does not match copy in library 'Connector_PinHeader_2.54mm'
+    Local override; warning
+    @(177.1750 mm, 80.0000 mm): Footprint J602
+[lib_footprint_mismatch]: Footprint 'C_0603_1608Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(212.0000 mm, 106.7500 mm): Footprint C502
+[lib_footprint_issues]: The current configuration does not include the footprint library 'SamacSys_Parts'
+    Local override; warning
+    @(205.5000 mm, 33.0000 mm): Footprint IC302
+[lib_footprint_mismatch]: Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(218.2500 mm, 49.7500 mm): Footprint C317
+[lib_footprint_mismatch]: Footprint 'D_SOD-323' does not match copy in library 'Diode_SMD'
+    Local override; warning
+    @(177.8954 mm, 29.7320 mm): Footprint D304
+[lib_footprint_mismatch]: Footprint 'R_0603_1608Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(149.0000 mm, 87.5000 mm): Footprint R511
+[lib_footprint_mismatch]: Footprint 'PinHeader_1x08_P2.54mm_Vertical' does not match copy in library 'Connector_PinHeader_2.54mm'
+    Local override; warning
+    @(173.4200 mm, 75.5000 mm): Footprint J601
+[lib_footprint_mismatch]: Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(174.5167 mm, 42.6415 mm): Footprint C301
+[lib_footprint_mismatch]: Footprint 'PinHeader_1x02_P2.54mm_Vertical' does not match copy in library 'Connector_PinHeader_2.54mm'
+    Local override; warning
+    @(169.7500 mm, 44.0000 mm): Footprint JP201
+[lib_footprint_mismatch]: Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(149.0000 mm, 47.5000 mm): Footprint C320
+[lib_footprint_mismatch]: Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(190.7500 mm, 45.5000 mm): Footprint C315
+[lib_footprint_mismatch]: Footprint 'R_0603_1608Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(219.1750 mm, 40.7500 mm): Footprint R302
+[lib_footprint_mismatch]: Footprint 'R_0805_2012Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(211.5000 mm, 110.2500 mm): Footprint R506
+[lib_footprint_mismatch]: Footprint 'SSOP-24_5.3x8.2mm_P0.65mm' does not match copy in library 'Package_SO'
+    Local override; warning
+    @(183.2500 mm, 54.2500 mm): Footprint U401
+[lib_footprint_issues]: The current configuration does not include the footprint library 'SamacSys_Parts'
+    Local override; warning
+    @(217.7500 mm, 65.0000 mm): Footprint REF**
+[lib_footprint_mismatch]: Footprint 'R_0603_1608Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(174.6000 mm, 27.2000 mm): Footprint R306
+[lib_footprint_mismatch]: Footprint 'R_0603_1608Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(152.0000 mm, 82.5000 mm): Footprint R207
+[lib_footprint_issues]: The current configuration does not include the footprint library 'Adam_lib'
+    Local override; warning
+    @(209.5220 mm, 78.2632 mm): Footprint G***
+[lib_footprint_mismatch]: Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(196.0000 mm, 54.4000 mm): Footprint C404
+[lib_footprint_mismatch]: Footprint 'R_0603_1608Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(180.0000 mm, 117.0000 mm): Footprint R514
+[lib_footprint_mismatch]: Footprint 'PinHeader_1x02_P2.54mm_Vertical' does not match copy in library 'Connector_PinHeader_2.54mm'
+    Local override; warning
+    @(215.2092 mm, 101.0037 mm): Footprint D502
+[lib_footprint_mismatch]: Footprint 'R_0603_1608Metric_Pad0.98x0.95mm_HandSolder' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(211.5000 mm, 32.5000 mm): Footprint R301
+[lib_footprint_mismatch]: Footprint 'R_0603_1608Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(207.5000 mm, 40.2500 mm): Footprint R315
+[lib_footprint_mismatch]: Footprint 'R_0603_1608Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(209.5000 mm, 40.2500 mm): Footprint R314
+[lib_footprint_mismatch]: Footprint 'R_0603_1608Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(202.2500 mm, 39.4000 mm): Footprint R312
+[lib_footprint_mismatch]: Footprint 'C_0805_2012Metric_Pad1.18x1.45mm_HandSolder' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(197.2000 mm, 27.5000 mm): Footprint C322
+[lib_footprint_mismatch]: Footprint 'R_0402_1005Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(182.2000 mm, 52.7323 mm): Footprint R401
+[lib_footprint_mismatch]: Footprint 'R_0603_1608Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(202.2500 mm, 42.0000 mm): Footprint R313
+[lib_footprint_issues]: Footprint 'SW_Push_1P1T_NO_6x6mm_H9.5mm' not found in library 'Button_Switch_SMD'
+    Local override; warning
+    @(219.0000 mm, 38.0000 mm): Footprint SW303
+[lib_footprint_mismatch]: Footprint 'SOT-223-3_TabPin2' does not match copy in library 'Package_TO_SOT_SMD'
+    Local override; warning
+    @(164.6000 mm, 38.5000 mm): Footprint U202
+[lib_footprint_mismatch]: Footprint 'C_0402_1005Metric' does not match copy in library 'Capacitor_SMD'
+    Local override; warning
+    @(182.1964 mm, 53.8100 mm): Footprint C401
+[lib_footprint_issues]: Footprint 'SW_Push_1P1T_NO_6x6mm_H9.5mm' not found in library 'Button_Switch_SMD'
+    Local override; warning
+    @(204.6000 mm, 30.0000 mm): Footprint SW306
+[lib_footprint_mismatch]: Footprint 'R_0603_1608Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(211.0000 mm, 40.2500 mm): Footprint R316
+[lib_footprint_mismatch]: Footprint 'R_0603_1608Metric_Pad0.98x0.95mm_HandSolder' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(197.2500 mm, 31.1750 mm): Footprint R319
+[lib_footprint_issues]: The current configuration does not include the footprint library 'Adam_lib'
+    Local override; warning
+    @(177.7500 mm, 39.2500 mm): Footprint D201
+[lib_footprint_issues]: The current configuration does not include the footprint library 'Adam_lib'
+    Local override; warning
+    @(177.0000 mm, 41.7500 mm): Footprint D203
+[lib_footprint_issues]: Footprint 'SW_Push_1P1T_NO_6x6mm_H9.5mm' not found in library 'Button_Switch_SMD'
+    Local override; warning
+    @(218.9750 mm, 30.7500 mm): Footprint SW304
+[lib_footprint_mismatch]: Footprint 'R_0603_1608Metric' does not match copy in library 'Resistor_SMD'
+    Local override; warning
+    @(212.7500 mm, 40.2500 mm): Footprint R317
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(207.6000 mm, 26.4000 mm): PCB text 'ESP BOOT' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(221.0000 mm, 26.7500 mm): PCB text 'USER2
+' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(220.7500 mm, 43.0000 mm): PCB text 'USER1' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(193.0505 mm, 34.9999 mm): PCB text 'DIO
+' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(193.2500 mm, 32.7500 mm): PCB text 'CLK' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(187.5505 mm, 34.9999 mm): PCB text '5V
+' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(185.0000 mm, 32.7500 mm): PCB text 'X' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(182.2500 mm, 32.7500 mm): PCB text 'X' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(190.7500 mm, 32.7500 mm): PCB text 'GND' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(185.5505 mm, 34.9999 mm): PCB text 'GND
+' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(187.7500 mm, 32.7500 mm): PCB text '5V' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(189.8005 mm, 34.9999 mm): PCB text 'X
+' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(161.0000 mm, 33.2500 mm): PCB text 'To use ST-LINK 
+slide to GND' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(189.2500 mm, 37.7500 mm): PCB text 'ST-LINK' on B.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(182.8005 mm, 34.9999 mm): PCB text 'RST' on B.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(162.0000 mm, 59.7500 mm): PCB text 'GND' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(162.0000 mm, 59.7500 mm): PCB text 'GND' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(182.4100 mm, 73.5000 mm): PCB text 'SDA' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(182.4100 mm, 73.5000 mm): PCB text 'SDA' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(157.7500 mm, 81.0000 mm): PCB text '3V3
+' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(166.5950 mm, 80.5000 mm): PCB text 'MPU6050' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(191.0000 mm, 85.2500 mm): PCB text 'GND' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(191.0000 mm, 85.2500 mm): PCB text 'GND' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(172.6600 mm, 73.5000 mm): PCB text 'X' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(172.6600 mm, 73.5000 mm): PCB text 'X' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(189.9100 mm, 73.5000 mm): PCB text 'DRDY
+' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(189.9100 mm, 73.5000 mm): PCB text 'DRDY
+' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(196.0000 mm, 85.2500 mm): PCB text 'SDA' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(196.0000 mm, 85.2500 mm): PCB text 'SDA' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(185.1600 mm, 73.5000 mm): PCB text 'Md' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(185.1600 mm, 73.5000 mm): PCB text 'Md' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(183.8050 mm, 78.2500 mm): PCB text 'SCK
+' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(183.8050 mm, 78.2500 mm): PCB text 'SCK
+' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(165.6700 mm, 75.7500 mm): PCB text 'BNO55
+' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(194.4000 mm, 59.8000 mm): PCB text '3V3
+' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(194.4000 mm, 59.8000 mm): PCB text '3V3
+' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(194.7500 mm, 45.0000 mm): PCB text 'Adam Iwachów
+' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(217.0000 mm, 26.7500 mm): PCB text 'ESP STATUS
+' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(167.6000 mm, 59.7500 mm): PCB text 'A1' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(167.6000 mm, 59.7500 mm): PCB text 'A1' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(195.2500 mm, 43.5000 mm): PCB text 'DESIGNED BY' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(178.3050 mm, 78.2500 mm): PCB text 'GND' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(178.3050 mm, 78.2500 mm): PCB text 'GND' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(195.7500 mm, 48.2500 mm): PCB text '2.0 CLASS' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(188.6000 mm, 59.8000 mm): PCB text 'BO1' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(188.6000 mm, 59.8000 mm): PCB text 'BO1' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(215.0073 mm, 42.5000 mm): PCB text 'D2
+
+' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(215.8542 mm, 34.7500 mm): PCB text 'D3
+
+' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(174.4100 mm, 73.5000 mm): PCB text '3V3
+' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(174.4100 mm, 73.5000 mm): PCB text '3V3
+' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(199.6000 mm, 59.8000 mm): PCB text 'B2' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(199.6000 mm, 59.8000 mm): PCB text 'B2' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(169.5000 mm, 85.0000 mm): PCB text 'OLED
+' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(157.5000 mm, 83.0000 mm): PCB text 'BATT
+' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(187.6600 mm, 73.5000 mm): PCB text 'A_1
+' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(187.6600 mm, 73.5000 mm): PCB text 'A_1
+' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(215.8542 mm, 29.0000 mm): PCB text 'D1
+' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(154.7500 mm, 32.0000 mm): PCB text 'BOOT
+' on F.Silkscreen
+[text_thickness]: Text thickness out of range (TrueType font characters with insufficient stroke weight)
+    Rule: board setup constraints silk text thickness; warning
+    @(167.4000 mm, 47.7000 mm): PCB text 'STM & ESP' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(167.4000 mm, 47.7000 mm): PCB text 'STM & ESP' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(191.4000 mm, 59.8000 mm): PCB text 'BO2' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(191.4000 mm, 59.8000 mm): PCB text 'BO2' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(172.6000 mm, 59.7500 mm): PCB text 'AO2' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(172.6000 mm, 59.7500 mm): PCB text 'AO2' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(201.8000 mm, 59.8000 mm): PCB text 'GND' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(201.8000 mm, 59.8000 mm): PCB text 'GND' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(179.6600 mm, 73.5000 mm): PCB text 'SCK
+' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(179.6600 mm, 73.5000 mm): PCB text 'SCK
+' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(165.2000 mm, 59.7500 mm): PCB text 'B1
+' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(165.2000 mm, 59.7500 mm): PCB text 'B1
+' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(149.5000 mm, 31.7500 mm): PCB text 'ON
+' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(215.8542 mm, 32.5000 mm): PCB text 'D2
+
+' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(175.4000 mm, 59.8000 mm): PCB text 'AO1' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(175.4000 mm, 59.8000 mm): PCB text 'AO1' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(215.7573 mm, 39.0000 mm): PCB text 'D1
+' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(193.5000 mm, 85.2500 mm): PCB text '3V3
+' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(193.5000 mm, 85.2500 mm): PCB text '3V3
+' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(219.5000 mm, 37.2500 mm): PCB text 'STM
+' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(205.3750 mm, 48.2500 mm): PCB text 'OTA FIRMWARE' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(175.8050 mm, 78.2500 mm): PCB text '3V3
+' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(175.8050 mm, 78.2500 mm): PCB text '3V3
+' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(151.7500 mm, 51.5000 mm): PCB text 'ESP nRST
+' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(151.7500 mm, 41.5000 mm): PCB text 'STM nRST
+' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(197.2000 mm, 59.8000 mm): PCB text 'A2' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(197.2000 mm, 59.8000 mm): PCB text 'A2' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(195.5000 mm, 46.5000 mm): PCB text 'Micromouse
+' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(181.0550 mm, 78.2500 mm): PCB text 'SDA' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(181.0550 mm, 78.2500 mm): PCB text 'SDA' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(152.2500 mm, 32.5000 mm): PCB text 'ON
+' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(169.6000 mm, 59.8000 mm): PCB text '3V3
+' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(169.6000 mm, 59.8000 mm): PCB text '3V3
+' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(198.7500 mm, 85.2500 mm): PCB text 'SCK
+' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(198.7500 mm, 85.2500 mm): PCB text 'SCK
+' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(176.9100 mm, 73.5000 mm): PCB text 'GND' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(176.9100 mm, 73.5000 mm): PCB text 'GND' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1000 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(186.8050 mm, 78.2500 mm): PCB text 'INT' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(186.8050 mm, 78.2500 mm): PCB text 'INT' on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1500 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(141.5000 mm, 39.5000 mm): Footprint text of J201 (-)
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1500 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(141.7500 mm, 34.2500 mm): Footprint text of J201 (+)
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1500 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(220.0000 mm, 98.0520 mm): Reference field of TP205
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(220.0000 mm, 98.0520 mm): Reference field of TP205
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1500 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(164.0000 mm, 48.2500 mm): Reference field of TP206
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(164.0000 mm, 48.2500 mm): Reference field of TP206
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1500 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(172.5000 mm, 40.0000 mm): Reference field of TP301
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.6000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(172.5000 mm, 40.0000 mm): Reference field of TP301
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1500 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(211.5000 mm, 31.0000 mm): Reference field of R301
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(211.5000 mm, 31.0000 mm): Reference field of R301
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1500 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(207.5000 mm, 37.0000 mm): Reference field of R315
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(207.5000 mm, 37.0000 mm): Reference field of R315
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1500 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(209.5000 mm, 37.0000 mm): Reference field of R314
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(209.5000 mm, 37.0000 mm): Reference field of R314
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1500 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(202.2500 mm, 38.0000 mm): Reference field of R312
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(202.2500 mm, 38.0000 mm): Reference field of R312
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1500 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(221.0000 mm, 92.3020 mm): Reference field of TP204
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(221.0000 mm, 92.3020 mm): Reference field of TP204
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1500 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(202.2500 mm, 43.4300 mm): Reference field of R313
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(202.2500 mm, 43.4300 mm): Reference field of R313
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1500 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(165.5000 mm, 44.0000 mm): Reference field of TP203
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(165.5000 mm, 44.0000 mm): Reference field of TP203
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1500 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(171.5000 mm, 40.2500 mm): Reference field of TP202
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(171.5000 mm, 40.2500 mm): Reference field of TP202
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1500 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(211.0000 mm, 37.0000 mm): Reference field of R316
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(211.0000 mm, 37.0000 mm): Reference field of R316
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1500 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(199.5000 mm, 30.2500 mm): Reference field of R319
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(199.5000 mm, 30.2500 mm): Reference field of R319
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.1600 mm; actual 0.1500 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(212.7500 mm, 37.0000 mm): Reference field of R317
+[text_height]: Text height out of range (board setup constraints silk text height min height 1.0000 mm; actual 0.8000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(212.7500 mm, 37.0000 mm): Reference field of R317
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0600 mm)
+    Rule: board setup constraints silk; warning
+    @(156.5000 mm, 81.5400 mm): Segment of D204 on F.Silkscreen
+    @(154.4000 mm, 81.3600 mm): Segment of D205 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(159.7300 mm, 109.6700 mm): Segment of Q501 on F.Silkscreen
+    @(159.7300 mm, 107.1300 mm): Segment of D504 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(159.7300 mm, 109.6700 mm): Segment of Q501 on F.Silkscreen
+    @(159.7300 mm, 109.7900 mm): Segment of D504 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(159.7300 mm, 109.6700 mm): Segment of Q501 on F.Silkscreen
+    @(157.1300 mm, 107.1300 mm): Segment of D504 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(159.7300 mm, 109.6700 mm): Segment of Q501 on F.Silkscreen
+    @(159.7300 mm, 107.1300 mm): Segment of D504 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(159.7300 mm, 109.6700 mm): Segment of Q501 on F.Silkscreen
+    @(159.7300 mm, 109.7900 mm): Segment of D504 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(157.1300 mm, 109.6700 mm): Segment of Q501 on F.Silkscreen
+    @(159.7300 mm, 109.7900 mm): Segment of D504 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(157.1300 mm, 107.1300 mm): Segment of D504 on F.Silkscreen
+    @(157.1300 mm, 109.6700 mm): Segment of Q501 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(147.9533 mm, 104.4768 mm): Segment of Q505 on F.Silkscreen
+    @(149.7345 mm, 102.8422 mm): Segment of D505 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.1246 mm)
+    Rule: board setup constraints silk; warning
+    @(149.8342 mm, 102.5959 mm): Segment of Q505 on F.Silkscreen
+    @(149.7345 mm, 102.8422 mm): Segment of D505 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(149.7918 mm, 106.3153 mm): Segment of Q505 on F.Silkscreen
+    @(149.7345 mm, 102.8422 mm): Segment of D505 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(149.7345 mm, 102.8422 mm): Segment of D505 on F.Silkscreen
+    @(147.9533 mm, 104.4768 mm): Segment of Q505 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(149.7345 mm, 102.8422 mm): Segment of D505 on F.Silkscreen
+    @(149.8342 mm, 102.5959 mm): Segment of Q505 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(149.8342 mm, 102.5959 mm): Segment of Q505 on F.Silkscreen
+    @(151.5730 mm, 104.6807 mm): Segment of D505 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(149.7918 mm, 106.3153 mm): Segment of Q505 on F.Silkscreen
+    @(151.5730 mm, 104.6807 mm): Segment of D505 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(151.8700 mm, 91.5050 mm): Segment of D506 on F.Silkscreen
+    @(149.3300 mm, 91.5050 mm): Segment of Q506 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(151.8700 mm, 91.5050 mm): Segment of D506 on F.Silkscreen
+    @(149.3300 mm, 91.5050 mm): Segment of Q506 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(149.3300 mm, 91.5050 mm): Segment of Q506 on F.Silkscreen
+    @(151.8700 mm, 88.9050 mm): Segment of D506 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(151.8700 mm, 88.9050 mm): Segment of D506 on F.Silkscreen
+    @(149.3300 mm, 88.9050 mm): Segment of Q506 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(149.2100 mm, 91.5050 mm): Segment of D506 on F.Silkscreen
+    @(149.3300 mm, 91.5050 mm): Segment of Q506 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(149.2100 mm, 91.5050 mm): Segment of D506 on F.Silkscreen
+    @(149.3300 mm, 91.5050 mm): Segment of Q506 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(149.2100 mm, 91.5050 mm): Segment of D506 on F.Silkscreen
+    @(149.3300 mm, 88.9050 mm): Segment of Q506 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.1400 mm)
+    Rule: board setup constraints silk; warning
+    @(218.4036 mm, 49.1300 mm): Segment of R307 on F.Silkscreen
+    @(218.1422 mm, 49.3900 mm): Segment of C317 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.1400 mm)
+    Rule: board setup constraints silk; warning
+    @(218.4036 mm, 48.3700 mm): Segment of R307 on F.Silkscreen
+    @(218.3578 mm, 48.1100 mm): Segment of C316 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.1400 mm)
+    Rule: board setup constraints silk; warning
+    @(216.1422 mm, 49.4200 mm): Segment of C318 on F.Silkscreen
+    @(216.4036 mm, 49.1600 mm): Segment of R308 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.1400 mm)
+    Rule: board setup constraints silk; warning
+    @(216.3378 mm, 48.1400 mm): Segment of C319 on F.Silkscreen
+    @(216.4036 mm, 48.4000 mm): Segment of R308 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.1250 mm)
+    Rule: board setup constraints silk; warning
+    @(217.6250 mm, 37.5000 mm): Rectangle on F.Silkscreen
+    @(223.9100 mm, 39.2350 mm): Segment of D303 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.1250 mm)
+    Rule: board setup constraints silk; warning
+    @(223.9100 mm, 37.7650 mm): Segment of D303 on F.Silkscreen
+    @(217.6250 mm, 37.5000 mm): Rectangle on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.1250 mm)
+    Rule: board setup constraints silk; warning
+    @(221.6250 mm, 41.4850 mm): Segment of D302 on F.Silkscreen
+    @(217.6250 mm, 37.5000 mm): Rectangle on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.1250 mm)
+    Rule: board setup constraints silk; warning
+    @(223.9100 mm, 41.4850 mm): Segment of D302 on F.Silkscreen
+    @(217.6250 mm, 37.5000 mm): Rectangle on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.1466 mm)
+    Rule: board setup constraints silk; warning
+    @(217.6250 mm, 37.5000 mm): Rectangle on F.Silkscreen
+    @(215.7573 mm, 39.0000 mm): PCB text 'D1
+' on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.1250 mm)
+    Rule: board setup constraints silk; warning
+    @(217.7500 mm, 27.2500 mm): Rectangle on F.Silkscreen
+    @(224.1600 mm, 33.7350 mm): Segment of D305 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.1250 mm)
+    Rule: board setup constraints silk; warning
+    @(221.8750 mm, 33.7350 mm): Segment of D305 on F.Silkscreen
+    @(217.7500 mm, 27.2500 mm): Rectangle on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(180.8450 mm, 25.9050 mm): Segment on F.Silkscreen
+    @(180.8450 mm, 28.5050 mm): Segment of J301 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(180.8450 mm, 25.9050 mm): Segment on F.Silkscreen
+    @(180.8450 mm, 25.9050 mm): Segment of J301 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(180.8450 mm, 31.1050 mm): Segment on F.Silkscreen
+    @(180.8450 mm, 31.1050 mm): Segment of J301 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(180.8450 mm, 31.1050 mm): Segment on F.Silkscreen
+    @(182.1750 mm, 31.1050 mm): Segment of J301 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.1188 mm)
+    Rule: board setup constraints silk; warning
+    @(180.8900 mm, 34.6743 mm): Segment of U301 on F.Silkscreen
+    @(179.5000 mm, 34.4000 mm): Circle on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(205.2700 mm, 109.7900 mm): Segment of D503 on F.Silkscreen
+    @(205.2700 mm, 109.6700 mm): Segment of Q502 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(205.2700 mm, 109.7900 mm): Segment of D503 on F.Silkscreen
+    @(205.2700 mm, 109.6700 mm): Segment of Q502 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(207.8700 mm, 109.7900 mm): Segment of D503 on F.Silkscreen
+    @(205.2700 mm, 109.6700 mm): Segment of Q502 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(205.2700 mm, 112.3300 mm): Segment of Q502 on F.Silkscreen
+    @(205.2700 mm, 109.7900 mm): Segment of D503 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(205.2700 mm, 112.3300 mm): Segment of Q502 on F.Silkscreen
+    @(205.2700 mm, 109.7900 mm): Segment of D503 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(205.2700 mm, 109.7900 mm): Segment of D503 on F.Silkscreen
+    @(207.8700 mm, 112.3300 mm): Segment of Q502 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(207.8700 mm, 109.7900 mm): Segment of D503 on F.Silkscreen
+    @(207.8700 mm, 112.3300 mm): Segment of Q502 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(215.8300 mm, 88.9050 mm): Segment of D501 on F.Silkscreen
+    @(215.7100 mm, 91.5050 mm): Segment of Q504 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(215.8300 mm, 91.5050 mm): Segment of D501 on F.Silkscreen
+    @(215.7100 mm, 91.5050 mm): Segment of Q504 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(215.8300 mm, 91.5050 mm): Segment of D501 on F.Silkscreen
+    @(215.7100 mm, 91.5050 mm): Segment of Q504 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(218.3700 mm, 88.9050 mm): Segment of Q504 on F.Silkscreen
+    @(215.8300 mm, 88.9050 mm): Segment of D501 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(218.3700 mm, 91.5050 mm): Segment of Q504 on F.Silkscreen
+    @(215.8300 mm, 91.5050 mm): Segment of D501 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(218.3700 mm, 91.5050 mm): Segment of Q504 on F.Silkscreen
+    @(215.8300 mm, 91.5050 mm): Segment of D501 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(218.3700 mm, 88.9050 mm): Segment of Q504 on F.Silkscreen
+    @(215.8300 mm, 91.5050 mm): Segment of D501 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.1220 mm)
+    Rule: board setup constraints silk; warning
+    @(215.2516 mm, 102.8422 mm): Segment of D502 on F.Silkscreen
+    @(215.1556 mm, 102.5959 mm): Segment of Q503 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(215.1556 mm, 102.5959 mm): Segment of Q503 on F.Silkscreen
+    @(213.3707 mm, 100.9613 mm): Segment of D502 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(215.1556 mm, 102.5959 mm): Segment of Q503 on F.Silkscreen
+    @(211.5322 mm, 102.7998 mm): Segment of D502 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(215.2516 mm, 102.8422 mm): Segment of D502 on F.Silkscreen
+    @(215.1556 mm, 102.5959 mm): Segment of Q503 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(215.1556 mm, 102.5959 mm): Segment of Q503 on F.Silkscreen
+    @(213.3707 mm, 100.9613 mm): Segment of D502 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(215.2516 mm, 102.8422 mm): Segment of D502 on F.Silkscreen
+    @(213.3172 mm, 104.4344 mm): Segment of Q503 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(211.5322 mm, 102.7998 mm): Segment of D502 on F.Silkscreen
+    @(213.3172 mm, 104.4344 mm): Segment of Q503 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.0000 mm)
+    Rule: board setup constraints silk; warning
+    @(148.2500 mm, 30.9600 mm): Segment on F.Silkscreen
+    @(147.7500 mm, 30.9600 mm): Segment of SW201 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance (board setup constraints silk clearance 0.1500 mm; actual 0.1040 mm)
+    Rule: board setup constraints silk; warning
+    @(148.2500 mm, 31.2500 mm): Segment on F.Silkscreen
+    @(149.5000 mm, 31.7500 mm): PCB text 'ON
+' on F.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(187.2500 mm, 58.5000 mm): Rectangle on F.Silkscreen
+    @(215.2500 mm, 57.5000 mm): NPTH pad of H402
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(187.2500 mm, 58.5000 mm): Rectangle on F.Silkscreen
+    @(215.2500 mm, 73.5000 mm): NPTH pad of H401
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(145.2500 mm, 58.5000 mm): Rectangle on F.Silkscreen
+    @(150.0000 mm, 57.0000 mm): NPTH pad of H403
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(145.2500 mm, 58.5000 mm): Rectangle on F.Silkscreen
+    @(150.0000 mm, 73.0000 mm): NPTH pad of H404
+[nonmirrored_text_on_back_layer]: Non-Mirrored text on back layer
+    Local override; warning
+    @(148.0000 mm, 120.0000 mm): Dimension '69.0000 mm' on B.Cu
+
+** Found 4 unconnected pads **
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(172.2900 mm, 44.0000 mm): Track [+3.3V] on B.Cu, length 0.2828 mm
+    @(169.5500 mm, 43.8000 mm): Track [+3.3V] on B.Cu, length 0.2828 mm
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(162.4300 mm, 27.6750 mm): PTH pad S1 [unconnected-(J202-SHIELD-PadS1)] of J202
+    @(162.4300 mm, 31.8550 mm): PTH pad S1 [unconnected-(J202-SHIELD-PadS1)] of J202
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(171.0700 mm, 27.6750 mm): PTH pad S1 [unconnected-(J202-SHIELD-PadS1)] of J202
+    @(162.4300 mm, 27.6750 mm): PTH pad S1 [unconnected-(J202-SHIELD-PadS1)] of J202
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(171.0700 mm, 31.8550 mm): PTH pad S1 [unconnected-(J202-SHIELD-PadS1)] of J202
+    @(171.0700 mm, 27.6750 mm): PTH pad S1 [unconnected-(J202-SHIELD-PadS1)] of J202
+
+** Found 0 Footprint errors **
+
+** Ignored checks **
+    - Courtyards overlap
+    - Footprint has no courtyard defined
+    - Track endpoint not centered on via
+    - Tuning profile track geometries
+    - Footprint doesn't match symbol's footprint filters
+    - PTH inside courtyard
+    - NPTH inside courtyard
+    - Footprint component type doesn't match footprint pads
+
+** End of Report **
