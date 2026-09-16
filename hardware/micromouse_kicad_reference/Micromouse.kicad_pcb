@@ -6433,15 +6433,15 @@
 			(uuid "04a24773-0239-40b8-ae43-e3fbc9525c72")
 		)
 		(embedded_fonts no)
-		(model "C:/Users/Adam/Downloads/micro-metal-gearmotor-extended-with-1086-bracket.step"
+		(model "D:/Project/Micromouse/hardware/micromouse_kicad_reference/Micromouse_LIB/3dmodels/micro-metal-gearmotor-extended-with-1086-bracket.step"
 			(offset
-				(xyz 0 0 5.5)
+				(xyz 0 0 0)
 			)
 			(scale
 				(xyz 1 1 1)
 			)
 			(rotate
-				(xyz -90 0 180)
+				(xyz 0 0 0)
 			)
 		)
 	)
@@ -7555,9 +7555,9 @@
 			(uuid "ea20df7a-b93a-42b8-b1e0-35164469114e")
 		)
 		(embedded_fonts no)
-		(model "C:/Users/Adam/Downloads/pololu-wheel-32×7mm/pololu-wheel-32x7mm-black.step"
+		(model "D:/Project/Micromouse/hardware/micromouse_kicad_reference/Micromouse_LIB/3dmodels/pololu-wheel-32x7mm-black.step"
 			(offset
-				(xyz -6 0 5)
+				(xyz 0 0 0)
 			)
 			(scale
 				(xyz 1 1 1)
@@ -7892,15 +7892,15 @@
 			(uuid "193e41aa-3311-486b-9058-40c4703e4512")
 		)
 		(embedded_fonts no)
-		(model "C:/Users/Adam/Downloads/micro-metal-gearmotor-extended-with-1086-bracket.step"
+		(model "D:/Project/Micromouse/hardware/micromouse_kicad_reference/Micromouse_LIB/3dmodels/micro-metal-gearmotor-extended-with-1086-bracket.step"
 			(offset
-				(xyz 0 0 5.5)
+				(xyz 0 0 0)
 			)
 			(scale
 				(xyz 1 1 1)
 			)
 			(rotate
-				(xyz -90 0 0)
+				(xyz 0 0 0)
 			)
 		)
 	)
@@ -33945,13 +33945,23 @@
 			(uuid "f35db208-a0cf-438c-a066-732ea257eb41")
 		)
 		(embedded_fonts no)
-		(model "${KICAD6_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x05_P2.54mm_Vertical.wrl"
-			(hide yes)
+		(model "${KICAD10_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x05_P2.54mm_Vertical.step"
 			(offset
 				(xyz 0 0 0)
 			)
 			(scale
 				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+		(model "D:/Project/Micromouse/hardware/micromouse_kicad_reference/Micromouse_LIB/3dmodels/GY-521_MPU6050.wrl"
+			(offset
+				(xyz 0 6.5 9)
+			)
+			(scale
+				(xyz 0.393701 0.393701 0.393701)
 			)
 			(rotate
 				(xyz 0 0 0)
@@ -38278,15 +38288,15 @@
 			(uuid "187908d0-0a56-44c9-bd7e-5302068e55a5")
 		)
 		(embedded_fonts no)
-		(model "C:/Users/Adam/Downloads/pololu-wheel-32×7mm/pololu-wheel-32x7mm-black.step"
+		(model "D:/Project/Micromouse/hardware/micromouse_kicad_reference/Micromouse_LIB/3dmodels/pololu-wheel-32x7mm-black.step"
 			(offset
-				(xyz 6 0 5)
+				(xyz 0 0 0)
 			)
 			(scale
 				(xyz 1 1 1)
 			)
 			(rotate
-				(xyz 0 90 180)
+				(xyz 0 90 0)
 			)
 		)
 	)
