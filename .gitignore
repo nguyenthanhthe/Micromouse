@@ -1,0 +1,23 @@
+# KiCad
+*.kicad_prl
+*.bak
+*-bak
+_autosave-*
+*.kicad_pcb-bak
+*.kicad_sch-bak
+
+# Build & Firmware
+build/
+*.o
+*.d
+*.elf
+*.bin
+*.hex
+*.map
+*.lst
+
+# IDEs & System
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
