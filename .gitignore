@@ -5,6 +5,8 @@
 _autosave-*
 *.kicad_pcb-bak
 *.kicad_sch-bak
+*.lck
+drc_ref.json
 
 # Build & Firmware
 build/

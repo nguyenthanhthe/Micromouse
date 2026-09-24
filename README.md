@@ -32,7 +32,11 @@
 
 Dự án mẫu đã được clone sẵn tại thư mục: `hardware/micromouse_kicad_reference/` (Mở file `Micromouse.kicad_pro` bằng KiCad 10).
 
-![Ảnh 3D mạch in PCB Micromouse 2.0](docs/micromouse_3d_render.png)
+### Mặt trước (Top View - 4K Raytracing)
+![Mặt trước PCB Micromouse 2.0 (Top View 4K)](docs/micromouse_3d_front_4k.png)
+
+### Mặt sau (Bottom View - 4K Raytracing)
+![Mặt sau PCB Micromouse 2.0 (Bottom View 4K)](docs/micromouse_3d_back_4k.png)
 
 ### Cấu trúc bố trí trên bo mạch:
 1. **Đầu xe**: 6 cặp mắt thu phát hồng ngoại (Góc 90° ngang sườn, 45° chéo trước, 0° thẳng trước).
