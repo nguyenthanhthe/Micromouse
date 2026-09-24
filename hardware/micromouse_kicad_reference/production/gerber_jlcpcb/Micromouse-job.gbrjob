@@ -5,7 +5,7 @@
       "Application": "Pcbnew",
       "Version": "10.0.0"
     },
-    "CreationDate": "2026-09-17T01:31:31+07:00"
+    "CreationDate": "2026-09-24T16:49:25+07:00"
   },
   "GeneralSpecs": {
     "ProjectId": {
@@ -35,47 +35,47 @@
   ],
   "FilesAttributes": [
     {
-      "Path": "Micromouse-F_Cu.gbr",
+      "Path": "Micromouse-F_Cu.gtl",
       "FileFunction": "Copper,L1,Top",
       "FilePolarity": "Positive"
     },
     {
-      "Path": "Micromouse-B_Cu.gbr",
+      "Path": "Micromouse-B_Cu.gbl",
       "FileFunction": "Copper,L2,Bot",
       "FilePolarity": "Positive"
     },
     {
-      "Path": "Micromouse-F_Paste.gbr",
+      "Path": "Micromouse-F_Paste.gtp",
       "FileFunction": "SolderPaste,Top",
       "FilePolarity": "Positive"
     },
     {
-      "Path": "Micromouse-B_Paste.gbr",
+      "Path": "Micromouse-B_Paste.gbp",
       "FileFunction": "SolderPaste,Bot",
       "FilePolarity": "Positive"
     },
     {
-      "Path": "Micromouse-F_Silkscreen.gbr",
+      "Path": "Micromouse-F_Silkscreen.gto",
       "FileFunction": "Legend,Top",
       "FilePolarity": "Positive"
     },
     {
-      "Path": "Micromouse-B_Silkscreen.gbr",
+      "Path": "Micromouse-B_Silkscreen.gbo",
       "FileFunction": "Legend,Bot",
       "FilePolarity": "Positive"
     },
     {
-      "Path": "Micromouse-F_Mask.gbr",
+      "Path": "Micromouse-F_Mask.gts",
       "FileFunction": "SolderMask,Top",
       "FilePolarity": "Negative"
     },
     {
-      "Path": "Micromouse-B_Mask.gbr",
+      "Path": "Micromouse-B_Mask.gbs",
       "FileFunction": "SolderMask,Bot",
       "FilePolarity": "Negative"
     },
     {
-      "Path": "Micromouse-Edge_Cuts.gbr",
+      "Path": "Micromouse-Edge_Cuts.gm1",
       "FileFunction": "Profile",
       "FilePolarity": "Positive"
     }
