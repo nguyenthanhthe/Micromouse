@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+
+  (lib (name "Mircomouse") (type "KiCad") (uri "${KIPRJMOD}/Mircomouse.pretty") (options "") (descr "")))

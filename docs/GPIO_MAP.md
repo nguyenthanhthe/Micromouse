@@ -92,6 +92,12 @@
 
 ## 2. BẢNG VỊ TRÍ HEADER 2×20 (tạm thời — xác nhận ở GATE V1)
 
+> 🚨 **CẢNH BÁO ĐÃ KIỂM CHỨNG (Phase 1):** ảnh `recon/pcb_full.png` cho thấy silkscreen
+> J1 của **nguyên mẫu ghi `F103C`** (STM32F103C), và **hàng B vị trí 1–3 là `3V3` / `GND` /
+> `5V`** — không phải `PB12` / `PB13` / `PB14` như bảng dưới. Bảng này vì vậy **chưa đúng**;
+> vị trí vật lý thật chỉ xác định được khi cắm kit ở **GATE V1**.
+> Chi tiết + checklist: [`RECON_FINDINGS.md`](RECON_FINDINGS.md) §3 và §5.
+
 | Pos | Hàng A (trái) | Net | Hàng B (phải) | Net |
 |:---:|---|---|:---:|---|
 | 1 | VBAT | +3V3 | PB12 | XSHUT_1 |
