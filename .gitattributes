@@ -1,0 +1,20 @@
+# Chuẩn hoá line-ending: repo lưu LF, checkout LF (tránh churn do CRLF trên Windows)
+* text=auto eol=lf
+
+# File nhị phân — không đụng tới
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.pdf binary
+*.step binary
+*.stp binary
+*.glb binary
+*.zip binary
+
+# KiCad: text, diff được
+*.kicad_sch text
+*.kicad_pcb text
+*.kicad_pro text
+*.kicad_sym text
+*.kicad_mod text
