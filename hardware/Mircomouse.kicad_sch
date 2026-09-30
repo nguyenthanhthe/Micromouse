@@ -1,5 +1,5 @@
 (kicad_sch
-	(version 20250610)
+	(version 20260306)
 	(generator "konnect")
 	(generator_version "10")
 	(uuid "b24e8d52-353f-4da8-b2fb-4b704bc507e2")
@@ -21,7 +21,7 @@
 		(property "Sheetfile" "01_Power.kicad_sch" (at 25.4 77.47 0) (effects (font (size 1.27 1.27)) (justify left top)))
 		(instances
 			(project "Mircomouse"
-				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2/a1111111-1111-4111-8111-111111111111" (page "2"))
+				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2" (page "2"))
 			)
 		)
 	)
@@ -32,7 +32,7 @@
 		(property "Sheetfile" "02_MCU_Socket.kicad_sch" (at 101.6 77.47 0) (effects (font (size 1.27 1.27)) (justify left top)))
 		(instances
 			(project "Mircomouse"
-				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2/a2222222-2222-4222-8222-222222222222" (page "3"))
+				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2" (page "3"))
 			)
 		)
 	)
@@ -43,7 +43,7 @@
 		(property "Sheetfile" "03_Motor_Drive.kicad_sch" (at 177.8 77.47 0) (effects (font (size 1.27 1.27)) (justify left top)))
 		(instances
 			(project "Mircomouse"
-				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2/a3333333-3333-4333-8333-333333333333" (page "4"))
+				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2" (page "4"))
 			)
 		)
 	)
@@ -54,7 +54,7 @@
 		(property "Sheetfile" "04_Sensors_ToF.kicad_sch" (at 63.5 140.97 0) (effects (font (size 1.27 1.27)) (justify left top)))
 		(instances
 			(project "Mircomouse"
-				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2/a4444444-4444-4444-8444-444444444444" (page "5"))
+				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2" (page "5"))
 			)
 		)
 	)
@@ -65,7 +65,7 @@
 		(property "Sheetfile" "05_User_Interface.kicad_sch" (at 139.7 140.97 0) (effects (font (size 1.27 1.27)) (justify left top)))
 		(instances
 			(project "Mircomouse"
-				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2/a5555555-5555-4555-8555-555555555555" (page "6"))
+				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2" (page "6"))
 			)
 		)
 	)

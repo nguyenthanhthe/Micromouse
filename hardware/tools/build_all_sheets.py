@@ -106,7 +106,7 @@ def gen_sheet_01():
     lib_defs = "\n".join(["    " + get_sym_def(s) for s in used_syms])
     
     sch = f"""(kicad_sch
-	(version 20250610)
+	(version 20260306)
 	(generator "konnect")
 	(generator_version "10.0")
 	(uuid "{sheet_uuid}")
@@ -493,7 +493,7 @@ def gen_sheet_02():
 """)
 
     sch = f"""(kicad_sch
-	(version 20250610)
+	(version 20260306)
 	(generator "konnect")
 	(generator_version "10.0")
 	(uuid "{sheet_uuid}")
@@ -732,7 +732,7 @@ def gen_sheet_03():
 """)
 
     sch = f"""(kicad_sch
-	(version 20250610)
+	(version 20260306)
 	(generator "konnect")
 	(generator_version "10.0")
 	(uuid "{sheet_uuid}")
@@ -872,7 +872,7 @@ def gen_sheet_04():
 """)
 
     sch = f"""(kicad_sch
-	(version 20250610)
+	(version 20260306)
 	(generator "konnect")
 	(generator_version "10.0")
 	(uuid "{sheet_uuid}")
@@ -1184,7 +1184,7 @@ def gen_sheet_05():
 """)
 
     sch = f"""(kicad_sch
-	(version 20250610)
+	(version 20260306)
 	(generator "konnect")
 	(generator_version "10.0")
 	(uuid "{sheet_uuid}")
@@ -1227,7 +1227,7 @@ def gen_root_sheet():
 		(property "Sheetfile" "{sfile}" (at {sx} {sy+39.37} 0) (effects (font (size 1.27 1.27)) (justify left top)))
 		(instances
 			(project "Mircomouse"
-				(path "/{ROOT_UUID}/{suuid}" (page "{page_num}"))
+				(path "/{ROOT_UUID}" (page "{page_num}"))
 			)
 		)
 	)
@@ -1235,7 +1235,7 @@ def gen_root_sheet():
         sheet_blocks.append(block)
 
     sch = f"""(kicad_sch
-	(version 20250610)
+	(version 20260306)
 	(generator "konnect")
 	(generator_version "10.0")
 	(uuid "{ROOT_UUID}")

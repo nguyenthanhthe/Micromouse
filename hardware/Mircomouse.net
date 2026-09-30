@@ -1,0 +1,5413 @@
+(export
+	(version "E")
+	(design
+		(source "D:\\Project\\Mircomouse\\hardware\\Mircomouse.kicad_sch")
+		(date "2026-09-30T17:11:52")
+		(tool "Eeschema 10.0.0")
+		(sheet
+			(number "1")
+			(name "/01_Power/")
+			(tstamps "/a1111111-1111-4111-8111-111111111111/")
+			(title_block
+				(title "01 - Power Architecture & Battery Monitor")
+				(company "UET Micromouse Team")
+				(rev "v2")
+				(date "2026-09-30")
+				(source "01_Power.kicad_sch")
+				(comment
+					(number "1")
+					(value "LiPo 2S 7.4V -> Buck 5V 3A -> Black Pill Kit AMS1117-3.3V")
+				)
+				(comment
+					(number "2")
+					(value "Battery Sense Divider to PA4 (ADC1_IN4)")
+				)
+				(comment
+					(number "3")
+					(value "")
+				)
+				(comment
+					(number "4")
+					(value "")
+				)
+				(comment
+					(number "5")
+					(value "")
+				)
+				(comment
+					(number "6")
+					(value "")
+				)
+				(comment
+					(number "7")
+					(value "")
+				)
+				(comment
+					(number "8")
+					(value "")
+				)
+				(comment
+					(number "9")
+					(value "")
+				)
+			)
+		)
+		(sheet
+			(number "2")
+			(name "/02_MCU_Socket/")
+			(tstamps "/a2222222-2222-4222-8222-222222222222/")
+			(title_block
+				(title "02 - MCU Core Socket & Pin Mapping")
+				(company "UET Micromouse Team")
+				(rev "v2")
+				(date "2026-09-30")
+				(source "02_MCU_Socket.kicad_sch")
+				(comment
+					(number "1")
+					(value "STM32F401RCT6 Black Pill 2x20 Socket")
+				)
+				(comment
+					(number "2")
+					(value "Hardware Timer assignments: TIM2=PWM, TIM3/4=Encoders")
+				)
+				(comment
+					(number "3")
+					(value "")
+				)
+				(comment
+					(number "4")
+					(value "")
+				)
+				(comment
+					(number "5")
+					(value "")
+				)
+				(comment
+					(number "6")
+					(value "")
+				)
+				(comment
+					(number "7")
+					(value "")
+				)
+				(comment
+					(number "8")
+					(value "")
+				)
+				(comment
+					(number "9")
+					(value "")
+				)
+			)
+		)
+		(sheet
+			(number "3")
+			(name "/03_Motor_Drive/")
+			(tstamps "/a3333333-3333-4333-8333-333333333333/")
+			(title_block
+				(title "03 - Motor Drive & Quadrature Encoders")
+				(company "UET Micromouse Team")
+				(rev "v2")
+				(date "2026-09-30")
+				(source "03_Motor_Drive.kicad_sch")
+				(comment
+					(number "1")
+					(value "DRV8833 Dual H-Bridge & Dual N20 Motors")
+				)
+				(comment
+					(number "2")
+					(value "Hardware Protection: R3 2.2k on EEP, R4 10k on FLT")
+				)
+				(comment
+					(number "3")
+					(value "")
+				)
+				(comment
+					(number "4")
+					(value "")
+				)
+				(comment
+					(number "5")
+					(value "")
+				)
+				(comment
+					(number "6")
+					(value "")
+				)
+				(comment
+					(number "7")
+					(value "")
+				)
+				(comment
+					(number "8")
+					(value "")
+				)
+				(comment
+					(number "9")
+					(value "")
+				)
+			)
+		)
+		(sheet
+			(number "4")
+			(name "/04_Sensors_ToF/")
+			(tstamps "/a4444444-4444-4444-8444-444444444444/")
+			(title_block
+				(title "04 - Laser ToF Sensor Array (VL53L0X)")
+				(company "UET Micromouse Team")
+				(rev "v2")
+				(date "2026-09-30")
+				(source "04_Sensors_ToF.kicad_sch")
+				(comment
+					(number "1")
+					(value "4x VL53L0X Headers on Shared I2C1 Bus")
+				)
+				(comment
+					(number "2")
+					(value "Independent XSHUT control lines with 10k pull-ups")
+				)
+				(comment
+					(number "3")
+					(value "")
+				)
+				(comment
+					(number "4")
+					(value "")
+				)
+				(comment
+					(number "5")
+					(value "")
+				)
+				(comment
+					(number "6")
+					(value "")
+				)
+				(comment
+					(number "7")
+					(value "")
+				)
+				(comment
+					(number "8")
+					(value "")
+				)
+				(comment
+					(number "9")
+					(value "")
+				)
+			)
+		)
+		(sheet
+			(number "5")
+			(name "/05_User_Interface/")
+			(tstamps "/a5555555-5555-4555-8555-555555555555/")
+			(title_block
+				(title "05 - User Interface & Expansion Ports")
+				(company "UET Micromouse Team")
+				(rev "v2")
+				(date "2026-09-30")
+				(source "05_User_Interface.kicad_sch")
+				(comment
+					(number "1")
+					(value "4x LEDs (1 Power, 3 Status), 2x Buttons with HW Debounce")
+				)
+				(comment
+					(number "2")
+					(value "3-Pos DIP Switch, J9 4-Pin Male Jumpers, J10 Debug Port")
+				)
+				(comment
+					(number "3")
+					(value "")
+				)
+				(comment
+					(number "4")
+					(value "")
+				)
+				(comment
+					(number "5")
+					(value "")
+				)
+				(comment
+					(number "6")
+					(value "")
+				)
+				(comment
+					(number "7")
+					(value "")
+				)
+				(comment
+					(number "8")
+					(value "")
+				)
+				(comment
+					(number "9")
+					(value "")
+				)
+			)
+		)
+		(sheet
+			(number "6")
+			(name "/")
+			(tstamps "/")
+			(title_block
+				(title "UET Micromouse Carrier Board - Main System")
+				(company "UET Micromouse Team")
+				(rev "v2")
+				(date "2026-09-30")
+				(source "Mircomouse.kicad_sch")
+				(comment
+					(number "1")
+					(value "Hierarchical Schematic: Power, MCU, Motors, Sensors, UI")
+				)
+				(comment
+					(number "2")
+					(value "Target MCU: STM32F401RCT6 Type-C Kit (Black Pill)")
+				)
+				(comment
+					(number "3")
+					(value "")
+				)
+				(comment
+					(number "4")
+					(value "")
+				)
+				(comment
+					(number "5")
+					(value "")
+				)
+				(comment
+					(number "6")
+					(value "")
+				)
+				(comment
+					(number "7")
+					(value "")
+				)
+				(comment
+					(number "8")
+					(value "")
+				)
+				(comment
+					(number "9")
+					(value "")
+				)
+			)
+		)
+	)
+	(components
+		(comp
+			(ref "C3")
+			(value "100uF 16V")
+			(footprint "Mircomouse:CP_Tantalum_7343-31_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:CP_Tantalum_7343-31_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "CP_Tantalum")
+				(description "Polarized Tantalum capacitor 7343 (Case D)")
+			)
+			(property
+				(name "Sheetname")
+				(value "01_Power")
+			)
+			(property
+				(name "Sheetfile")
+				(value "01_Power.kicad_sch")
+			)
+			(sheetpath
+				(names "/01_Power/")
+				(tstamps "/a1111111-1111-4111-8111-111111111111/")
+			)
+			(tstamps "17227c2b-2fc9-5a46-9181-e90dc195091f")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C14")
+			(value "100nF")
+			(footprint "Mircomouse:C_0603_1608Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:C_0603_1608Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "C_0603")
+				(description "Unpolarized capacitor 0603")
+			)
+			(property
+				(name "Sheetname")
+				(value "01_Power")
+			)
+			(property
+				(name "Sheetfile")
+				(value "01_Power.kicad_sch")
+			)
+			(sheetpath
+				(names "/01_Power/")
+				(tstamps "/a1111111-1111-4111-8111-111111111111/")
+			)
+			(tstamps "07ac634c-743b-58a1-a3d4-324a925a0811")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C16")
+			(value "10uF")
+			(footprint "Mircomouse:C_0805_2012Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:C_0805_2012Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "C_0805")
+				(description "Unpolarized capacitor 0805")
+			)
+			(property
+				(name "Sheetname")
+				(value "01_Power")
+			)
+			(property
+				(name "Sheetfile")
+				(value "01_Power.kicad_sch")
+			)
+			(sheetpath
+				(names "/01_Power/")
+				(tstamps "/a1111111-1111-4111-8111-111111111111/")
+			)
+			(tstamps "d0d6c479-ee7a-5444-ba75-83809608f4a5")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "J11")
+			(value "LiPo_Conn_2P")
+			(footprint "Mircomouse:Connector_J11_LiPo_2pad_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:Connector_J11_LiPo_2pad_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "LiPo_Conn_2P")
+				(description "")
+			)
+			(property
+				(name "Sheetname")
+				(value "01_Power")
+			)
+			(property
+				(name "Sheetfile")
+				(value "01_Power.kicad_sch")
+			)
+			(sheetpath
+				(names "/01_Power/")
+				(tstamps "/a1111111-1111-4111-8111-111111111111/")
+			)
+			(tstamps "a72b072f-5018-55b7-ae50-51a979e8a17d")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "J12")
+			(value "Buck 5V 3A Type-C")
+			(footprint "Mircomouse:Buck_Module_17.5x12mm_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:Buck_Module_17.5x12mm_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "Buck_Module_17.5x12mm")
+				(description "")
+			)
+			(property
+				(name "Sheetname")
+				(value "01_Power")
+			)
+			(property
+				(name "Sheetfile")
+				(value "01_Power.kicad_sch")
+			)
+			(sheetpath
+				(names "/01_Power/")
+				(tstamps "/a1111111-1111-4111-8111-111111111111/")
+			)
+			(tstamps "03c2a20e-5bea-52ba-8160-1b9c6ae21894")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "4")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R1")
+			(value "100k")
+			(footprint "Mircomouse:R_0805_2012Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:R_0805_2012Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "R_0805")
+				(description "Resistor 0805")
+			)
+			(property
+				(name "Sheetname")
+				(value "01_Power")
+			)
+			(property
+				(name "Sheetfile")
+				(value "01_Power.kicad_sch")
+			)
+			(sheetpath
+				(names "/01_Power/")
+				(tstamps "/a1111111-1111-4111-8111-111111111111/")
+			)
+			(tstamps "7b2a899b-fe5a-52bf-a436-b729b9391e51")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R2")
+			(value "33k")
+			(footprint "Mircomouse:R_0805_2012Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:R_0805_2012Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "R_0805")
+				(description "Resistor 0805")
+			)
+			(property
+				(name "Sheetname")
+				(value "01_Power")
+			)
+			(property
+				(name "Sheetfile")
+				(value "01_Power.kicad_sch")
+			)
+			(sheetpath
+				(names "/01_Power/")
+				(tstamps "/a1111111-1111-4111-8111-111111111111/")
+			)
+			(tstamps "6461f869-1520-53e4-8d06-07315085afaa")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "SW1")
+			(value "SW_SPDT_Slide")
+			(footprint "Mircomouse:SW_SPDT_Slide_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:SW_SPDT_Slide_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "SW_SPDT_Slide")
+				(description "")
+			)
+			(property
+				(name "Sheetname")
+				(value "01_Power")
+			)
+			(property
+				(name "Sheetfile")
+				(value "01_Power.kicad_sch")
+			)
+			(sheetpath
+				(names "/01_Power/")
+				(tstamps "/a1111111-1111-4111-8111-111111111111/")
+			)
+			(tstamps "39d9ac7e-c050-59ea-b5e2-44495e5f875c")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "3")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C1")
+			(value "10uF")
+			(footprint "Mircomouse:C_0805_2012Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:C_0805_2012Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "C_0805")
+				(description "Unpolarized capacitor 0805")
+			)
+			(property
+				(name "Sheetname")
+				(value "02_MCU_Socket")
+			)
+			(property
+				(name "Sheetfile")
+				(value "02_MCU_Socket.kicad_sch")
+			)
+			(sheetpath
+				(names "/02_MCU_Socket/")
+				(tstamps "/a2222222-2222-4222-8222-222222222222/")
+			)
+			(tstamps "980a1fa2-dfbe-52cc-8bcd-5bc084d6f42a")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C2")
+			(value "100nF")
+			(footprint "Mircomouse:C_0603_1608Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:C_0603_1608Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "C_0603")
+				(description "Unpolarized capacitor 0603")
+			)
+			(property
+				(name "Sheetname")
+				(value "02_MCU_Socket")
+			)
+			(property
+				(name "Sheetfile")
+				(value "02_MCU_Socket.kicad_sch")
+			)
+			(sheetpath
+				(names "/02_MCU_Socket/")
+				(tstamps "/a2222222-2222-4222-8222-222222222222/")
+			)
+			(tstamps "6dc1e63e-b9eb-546e-8a0d-40c018b237b5")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C4")
+			(value "100nF")
+			(footprint "Mircomouse:C_0603_1608Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:C_0603_1608Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "C_0603")
+				(description "Unpolarized capacitor 0603")
+			)
+			(property
+				(name "Sheetname")
+				(value "02_MCU_Socket")
+			)
+			(property
+				(name "Sheetfile")
+				(value "02_MCU_Socket.kicad_sch")
+			)
+			(sheetpath
+				(names "/02_MCU_Socket/")
+				(tstamps "/a2222222-2222-4222-8222-222222222222/")
+			)
+			(tstamps "58ea19c7-202f-596a-89a9-eaad1c04dfd9")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "U1")
+			(value "STM32F401RCT6_Kit")
+			(footprint "Mircomouse:Socket_2x20_P2.54mm_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:Socket_2x20_P2.54mm_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "STM32F401RCT6_Kit")
+				(description "")
+			)
+			(property
+				(name "Sheetname")
+				(value "02_MCU_Socket")
+			)
+			(property
+				(name "Sheetfile")
+				(value "02_MCU_Socket.kicad_sch")
+			)
+			(sheetpath
+				(names "/02_MCU_Socket/")
+				(tstamps "/a2222222-2222-4222-8222-222222222222/")
+			)
+			(tstamps "6aa36bde-2d0e-5639-b419-d0ae54995144")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "5")
+						)
+						(pin
+							(num "7")
+						)
+						(pin
+							(num "9")
+						)
+						(pin
+							(num "11")
+						)
+						(pin
+							(num "13")
+						)
+						(pin
+							(num "15")
+						)
+						(pin
+							(num "17")
+						)
+						(pin
+							(num "19")
+						)
+						(pin
+							(num "21")
+						)
+						(pin
+							(num "23")
+						)
+						(pin
+							(num "25")
+						)
+						(pin
+							(num "27")
+						)
+						(pin
+							(num "29")
+						)
+						(pin
+							(num "31")
+						)
+						(pin
+							(num "33")
+						)
+						(pin
+							(num "35")
+						)
+						(pin
+							(num "37")
+						)
+						(pin
+							(num "39")
+						)
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "4")
+						)
+						(pin
+							(num "6")
+						)
+						(pin
+							(num "8")
+						)
+						(pin
+							(num "10")
+						)
+						(pin
+							(num "12")
+						)
+						(pin
+							(num "14")
+						)
+						(pin
+							(num "16")
+						)
+						(pin
+							(num "18")
+						)
+						(pin
+							(num "20")
+						)
+						(pin
+							(num "22")
+						)
+						(pin
+							(num "24")
+						)
+						(pin
+							(num "26")
+						)
+						(pin
+							(num "28")
+						)
+						(pin
+							(num "30")
+						)
+						(pin
+							(num "32")
+						)
+						(pin
+							(num "34")
+						)
+						(pin
+							(num "36")
+						)
+						(pin
+							(num "38")
+						)
+						(pin
+							(num "40")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C5")
+			(value "100uF 16V")
+			(footprint "Mircomouse:CP_Tantalum_7343-31_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:CP_Tantalum_7343-31_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "CP_Tantalum")
+				(description "Polarized Tantalum capacitor 7343 (Case D)")
+			)
+			(property
+				(name "Sheetname")
+				(value "03_Motor_Drive")
+			)
+			(property
+				(name "Sheetfile")
+				(value "03_Motor_Drive.kicad_sch")
+			)
+			(sheetpath
+				(names "/03_Motor_Drive/")
+				(tstamps "/a3333333-3333-4333-8333-333333333333/")
+			)
+			(tstamps "d470e09d-fead-5cc4-a30d-eedf58b1c957")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C6")
+			(value "10uF")
+			(footprint "Mircomouse:C_0805_2012Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:C_0805_2012Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "C_0805")
+				(description "Unpolarized capacitor 0805")
+			)
+			(property
+				(name "Sheetname")
+				(value "03_Motor_Drive")
+			)
+			(property
+				(name "Sheetfile")
+				(value "03_Motor_Drive.kicad_sch")
+			)
+			(sheetpath
+				(names "/03_Motor_Drive/")
+				(tstamps "/a3333333-3333-4333-8333-333333333333/")
+			)
+			(tstamps "eb66082c-fb66-5071-97a5-9af345036b1e")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C7")
+			(value "100nF")
+			(footprint "Mircomouse:C_0603_1608Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:C_0603_1608Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "C_0603")
+				(description "Unpolarized capacitor 0603")
+			)
+			(property
+				(name "Sheetname")
+				(value "03_Motor_Drive")
+			)
+			(property
+				(name "Sheetfile")
+				(value "03_Motor_Drive.kicad_sch")
+			)
+			(sheetpath
+				(names "/03_Motor_Drive/")
+				(tstamps "/a3333333-3333-4333-8333-333333333333/")
+			)
+			(tstamps "94df24aa-5207-54a2-9fdc-420b9751c01a")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C8")
+			(value "100nF")
+			(footprint "Mircomouse:C_0603_1608Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:C_0603_1608Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "C_0603")
+				(description "Unpolarized capacitor 0603")
+			)
+			(property
+				(name "Sheetname")
+				(value "03_Motor_Drive")
+			)
+			(property
+				(name "Sheetfile")
+				(value "03_Motor_Drive.kicad_sch")
+			)
+			(sheetpath
+				(names "/03_Motor_Drive/")
+				(tstamps "/a3333333-3333-4333-8333-333333333333/")
+			)
+			(tstamps "45a8a85a-2291-540b-a5cb-823e509369d6")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C15")
+			(value "100nF")
+			(footprint "Mircomouse:C_0603_1608Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:C_0603_1608Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "C_0603")
+				(description "Unpolarized capacitor 0603")
+			)
+			(property
+				(name "Sheetname")
+				(value "03_Motor_Drive")
+			)
+			(property
+				(name "Sheetfile")
+				(value "03_Motor_Drive.kicad_sch")
+			)
+			(sheetpath
+				(names "/03_Motor_Drive/")
+				(tstamps "/a3333333-3333-4333-8333-333333333333/")
+			)
+			(tstamps "7b336a2b-dde8-5ec3-96e5-0ff60845db20")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "J2")
+			(value "DRV8833_Module")
+			(footprint "Mircomouse:Socket_2x06_P2.54mm_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:Socket_2x06_P2.54mm_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "DRV8833_Module")
+				(description "")
+			)
+			(property
+				(name "Sheetname")
+				(value "03_Motor_Drive")
+			)
+			(property
+				(name "Sheetfile")
+				(value "03_Motor_Drive.kicad_sch")
+			)
+			(sheetpath
+				(names "/03_Motor_Drive/")
+				(tstamps "/a3333333-3333-4333-8333-333333333333/")
+			)
+			(tstamps "182f1a10-33f2-5ea9-908b-020bf87a64c1")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "5")
+						)
+						(pin
+							(num "7")
+						)
+						(pin
+							(num "9")
+						)
+						(pin
+							(num "11")
+						)
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "4")
+						)
+						(pin
+							(num "6")
+						)
+						(pin
+							(num "8")
+						)
+						(pin
+							(num "10")
+						)
+						(pin
+							(num "12")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "J7")
+			(value "N20_Left")
+			(footprint "Mircomouse:PinHeader_1x06_P2.54mm_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:PinHeader_1x06_P2.54mm_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "N20_Motor_Encoder")
+				(description "")
+			)
+			(property
+				(name "Sheetname")
+				(value "03_Motor_Drive")
+			)
+			(property
+				(name "Sheetfile")
+				(value "03_Motor_Drive.kicad_sch")
+			)
+			(sheetpath
+				(names "/03_Motor_Drive/")
+				(tstamps "/a3333333-3333-4333-8333-333333333333/")
+			)
+			(tstamps "d25a7cf5-84a5-5485-bfa7-6aa541474b2c")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "4")
+						)
+						(pin
+							(num "5")
+						)
+						(pin
+							(num "6")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "J8")
+			(value "N20_Right")
+			(footprint "Mircomouse:PinHeader_1x06_P2.54mm_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:PinHeader_1x06_P2.54mm_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "N20_Motor_Encoder")
+				(description "")
+			)
+			(property
+				(name "Sheetname")
+				(value "03_Motor_Drive")
+			)
+			(property
+				(name "Sheetfile")
+				(value "03_Motor_Drive.kicad_sch")
+			)
+			(sheetpath
+				(names "/03_Motor_Drive/")
+				(tstamps "/a3333333-3333-4333-8333-333333333333/")
+			)
+			(tstamps "8c2992b8-f6e6-50ca-897a-ba2cca19435c")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "4")
+						)
+						(pin
+							(num "5")
+						)
+						(pin
+							(num "6")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R3")
+			(value "2.2k")
+			(footprint "Mircomouse:R_0805_2012Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:R_0805_2012Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "R_0805")
+				(description "Resistor 0805")
+			)
+			(property
+				(name "Sheetname")
+				(value "03_Motor_Drive")
+			)
+			(property
+				(name "Sheetfile")
+				(value "03_Motor_Drive.kicad_sch")
+			)
+			(sheetpath
+				(names "/03_Motor_Drive/")
+				(tstamps "/a3333333-3333-4333-8333-333333333333/")
+			)
+			(tstamps "8fe04758-7ab1-5349-ae49-de96bc444939")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R4")
+			(value "10k")
+			(footprint "Mircomouse:R_0805_2012Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:R_0805_2012Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "R_0805")
+				(description "Resistor 0805")
+			)
+			(property
+				(name "Sheetname")
+				(value "03_Motor_Drive")
+			)
+			(property
+				(name "Sheetfile")
+				(value "03_Motor_Drive.kicad_sch")
+			)
+			(sheetpath
+				(names "/03_Motor_Drive/")
+				(tstamps "/a3333333-3333-4333-8333-333333333333/")
+			)
+			(tstamps "cc9b3c96-6293-503f-ab7b-49e2cc7629fd")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C9")
+			(value "100nF")
+			(footprint "Mircomouse:C_0603_1608Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:C_0603_1608Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "C_0603")
+				(description "Unpolarized capacitor 0603")
+			)
+			(property
+				(name "Sheetname")
+				(value "04_Sensors_ToF")
+			)
+			(property
+				(name "Sheetfile")
+				(value "04_Sensors_ToF.kicad_sch")
+			)
+			(sheetpath
+				(names "/04_Sensors_ToF/")
+				(tstamps "/a4444444-4444-4444-8444-444444444444/")
+			)
+			(tstamps "82b1e3dc-bafb-580c-b392-2542d2870f9d")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C10")
+			(value "100nF")
+			(footprint "Mircomouse:C_0603_1608Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:C_0603_1608Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "C_0603")
+				(description "Unpolarized capacitor 0603")
+			)
+			(property
+				(name "Sheetname")
+				(value "04_Sensors_ToF")
+			)
+			(property
+				(name "Sheetfile")
+				(value "04_Sensors_ToF.kicad_sch")
+			)
+			(sheetpath
+				(names "/04_Sensors_ToF/")
+				(tstamps "/a4444444-4444-4444-8444-444444444444/")
+			)
+			(tstamps "ea61fb90-0584-599b-abc8-cab20884c4a7")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C11")
+			(value "100nF")
+			(footprint "Mircomouse:C_0603_1608Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:C_0603_1608Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "C_0603")
+				(description "Unpolarized capacitor 0603")
+			)
+			(property
+				(name "Sheetname")
+				(value "04_Sensors_ToF")
+			)
+			(property
+				(name "Sheetfile")
+				(value "04_Sensors_ToF.kicad_sch")
+			)
+			(sheetpath
+				(names "/04_Sensors_ToF/")
+				(tstamps "/a4444444-4444-4444-8444-444444444444/")
+			)
+			(tstamps "8d848822-fa98-5975-b1b9-5b7e6e018d13")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C17")
+			(value "100nF")
+			(footprint "Mircomouse:C_0603_1608Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:C_0603_1608Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "C_0603")
+				(description "Unpolarized capacitor 0603")
+			)
+			(property
+				(name "Sheetname")
+				(value "04_Sensors_ToF")
+			)
+			(property
+				(name "Sheetfile")
+				(value "04_Sensors_ToF.kicad_sch")
+			)
+			(sheetpath
+				(names "/04_Sensors_ToF/")
+				(tstamps "/a4444444-4444-4444-8444-444444444444/")
+			)
+			(tstamps "011a522c-24b3-5c45-a6d1-ddb15bd8517a")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "J3")
+			(value "VL53L0X_FrontLeft")
+			(footprint "Mircomouse:PinHeader_1x06_P2.54mm_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:PinHeader_1x06_P2.54mm_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "VL53L0X_ToF_Module")
+				(description "")
+			)
+			(property
+				(name "Sheetname")
+				(value "04_Sensors_ToF")
+			)
+			(property
+				(name "Sheetfile")
+				(value "04_Sensors_ToF.kicad_sch")
+			)
+			(sheetpath
+				(names "/04_Sensors_ToF/")
+				(tstamps "/a4444444-4444-4444-8444-444444444444/")
+			)
+			(tstamps "f11d6b18-1ee1-502a-a2a9-602ce8801814")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "4")
+						)
+						(pin
+							(num "5")
+						)
+						(pin
+							(num "6")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "J4")
+			(value "VL53L0X_FrontCenter")
+			(footprint "Mircomouse:PinHeader_1x06_P2.54mm_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:PinHeader_1x06_P2.54mm_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "VL53L0X_ToF_Module")
+				(description "")
+			)
+			(property
+				(name "Sheetname")
+				(value "04_Sensors_ToF")
+			)
+			(property
+				(name "Sheetfile")
+				(value "04_Sensors_ToF.kicad_sch")
+			)
+			(sheetpath
+				(names "/04_Sensors_ToF/")
+				(tstamps "/a4444444-4444-4444-8444-444444444444/")
+			)
+			(tstamps "5c91e280-411e-5d10-8783-ef294a599d2d")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "4")
+						)
+						(pin
+							(num "5")
+						)
+						(pin
+							(num "6")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "J5")
+			(value "VL53L0X_DiagRight")
+			(footprint "Mircomouse:PinHeader_1x06_P2.54mm_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:PinHeader_1x06_P2.54mm_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "VL53L0X_ToF_Module")
+				(description "")
+			)
+			(property
+				(name "Sheetname")
+				(value "04_Sensors_ToF")
+			)
+			(property
+				(name "Sheetfile")
+				(value "04_Sensors_ToF.kicad_sch")
+			)
+			(sheetpath
+				(names "/04_Sensors_ToF/")
+				(tstamps "/a4444444-4444-4444-8444-444444444444/")
+			)
+			(tstamps "7650f0c2-4542-5c4c-9eea-71f8ff6a7f68")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "4")
+						)
+						(pin
+							(num "5")
+						)
+						(pin
+							(num "6")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "J6")
+			(value "VL53L0X_Right")
+			(footprint "Mircomouse:PinHeader_1x06_P2.54mm_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:PinHeader_1x06_P2.54mm_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "VL53L0X_ToF_Module")
+				(description "")
+			)
+			(property
+				(name "Sheetname")
+				(value "04_Sensors_ToF")
+			)
+			(property
+				(name "Sheetfile")
+				(value "04_Sensors_ToF.kicad_sch")
+			)
+			(sheetpath
+				(names "/04_Sensors_ToF/")
+				(tstamps "/a4444444-4444-4444-8444-444444444444/")
+			)
+			(tstamps "d5a91b70-338e-5119-b251-4263545cc546")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "4")
+						)
+						(pin
+							(num "5")
+						)
+						(pin
+							(num "6")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R5")
+			(value "4.7k")
+			(footprint "Mircomouse:R_0805_2012Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:R_0805_2012Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "R_0805")
+				(description "Resistor 0805")
+			)
+			(property
+				(name "Sheetname")
+				(value "04_Sensors_ToF")
+			)
+			(property
+				(name "Sheetfile")
+				(value "04_Sensors_ToF.kicad_sch")
+			)
+			(sheetpath
+				(names "/04_Sensors_ToF/")
+				(tstamps "/a4444444-4444-4444-8444-444444444444/")
+			)
+			(tstamps "60922db2-a642-5019-8fa5-26e0098de230")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R6")
+			(value "4.7k")
+			(footprint "Mircomouse:R_0805_2012Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:R_0805_2012Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "R_0805")
+				(description "Resistor 0805")
+			)
+			(property
+				(name "Sheetname")
+				(value "04_Sensors_ToF")
+			)
+			(property
+				(name "Sheetfile")
+				(value "04_Sensors_ToF.kicad_sch")
+			)
+			(sheetpath
+				(names "/04_Sensors_ToF/")
+				(tstamps "/a4444444-4444-4444-8444-444444444444/")
+			)
+			(tstamps "a52469ae-6009-548c-85a8-ed0e209a9618")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R13")
+			(value "10k")
+			(footprint "Mircomouse:R_0805_2012Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:R_0805_2012Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "R_0805")
+				(description "Resistor 0805")
+			)
+			(property
+				(name "Sheetname")
+				(value "04_Sensors_ToF")
+			)
+			(property
+				(name "Sheetfile")
+				(value "04_Sensors_ToF.kicad_sch")
+			)
+			(sheetpath
+				(names "/04_Sensors_ToF/")
+				(tstamps "/a4444444-4444-4444-8444-444444444444/")
+			)
+			(tstamps "36808c30-b87f-5886-899d-ca9e93b1e0ad")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R14")
+			(value "10k")
+			(footprint "Mircomouse:R_0805_2012Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:R_0805_2012Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "R_0805")
+				(description "Resistor 0805")
+			)
+			(property
+				(name "Sheetname")
+				(value "04_Sensors_ToF")
+			)
+			(property
+				(name "Sheetfile")
+				(value "04_Sensors_ToF.kicad_sch")
+			)
+			(sheetpath
+				(names "/04_Sensors_ToF/")
+				(tstamps "/a4444444-4444-4444-8444-444444444444/")
+			)
+			(tstamps "320d05c3-869d-590c-9cb8-0128f1e0c1b2")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R15")
+			(value "10k")
+			(footprint "Mircomouse:R_0805_2012Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:R_0805_2012Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "R_0805")
+				(description "Resistor 0805")
+			)
+			(property
+				(name "Sheetname")
+				(value "04_Sensors_ToF")
+			)
+			(property
+				(name "Sheetfile")
+				(value "04_Sensors_ToF.kicad_sch")
+			)
+			(sheetpath
+				(names "/04_Sensors_ToF/")
+				(tstamps "/a4444444-4444-4444-8444-444444444444/")
+			)
+			(tstamps "7151a51e-c0b4-5896-9a8f-c5626257f26d")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R16")
+			(value "10k")
+			(footprint "Mircomouse:R_0805_2012Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:R_0805_2012Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "R_0805")
+				(description "Resistor 0805")
+			)
+			(property
+				(name "Sheetname")
+				(value "04_Sensors_ToF")
+			)
+			(property
+				(name "Sheetfile")
+				(value "04_Sensors_ToF.kicad_sch")
+			)
+			(sheetpath
+				(names "/04_Sensors_ToF/")
+				(tstamps "/a4444444-4444-4444-8444-444444444444/")
+			)
+			(tstamps "2685d6b3-41db-5f6f-b260-8610e159be82")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C12")
+			(value "100nF")
+			(footprint "Mircomouse:C_0603_1608Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:C_0603_1608Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "C_0603")
+				(description "Unpolarized capacitor 0603")
+			)
+			(property
+				(name "Sheetname")
+				(value "05_User_Interface")
+			)
+			(property
+				(name "Sheetfile")
+				(value "05_User_Interface.kicad_sch")
+			)
+			(sheetpath
+				(names "/05_User_Interface/")
+				(tstamps "/a5555555-5555-4555-8555-555555555555/")
+			)
+			(tstamps "8d2b0850-1b7c-50bc-b29b-d96304f27079")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C13")
+			(value "100nF")
+			(footprint "Mircomouse:C_0603_1608Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:C_0603_1608Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "C_0603")
+				(description "Unpolarized capacitor 0603")
+			)
+			(property
+				(name "Sheetname")
+				(value "05_User_Interface")
+			)
+			(property
+				(name "Sheetfile")
+				(value "05_User_Interface.kicad_sch")
+			)
+			(sheetpath
+				(names "/05_User_Interface/")
+				(tstamps "/a5555555-5555-4555-8555-555555555555/")
+			)
+			(tstamps "eb343b80-a8c7-50d6-9932-09587cb9c51e")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "J9")
+			(value "Jumpers_4P")
+			(footprint "Mircomouse:PinHeader_1x04_P2.54mm_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:PinHeader_1x04_P2.54mm_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "PinHeader_1x04")
+				(description "Pin header 1x04 P2.54mm (J9 Jumpers)")
+			)
+			(property
+				(name "Sheetname")
+				(value "05_User_Interface")
+			)
+			(property
+				(name "Sheetfile")
+				(value "05_User_Interface.kicad_sch")
+			)
+			(sheetpath
+				(names "/05_User_Interface/")
+				(tstamps "/a5555555-5555-4555-8555-555555555555/")
+			)
+			(tstamps "c521d1d2-142f-506e-b3f2-70ef363e9731")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "4")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "J10")
+			(value "Debug_Port")
+			(footprint "Mircomouse:PinHeader_2x03_P2.54mm_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:PinHeader_2x03_P2.54mm_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "PinHeader_2x03")
+				(description "Pin header 2x03 P2.54mm debug connector (J10)")
+			)
+			(property
+				(name "Sheetname")
+				(value "05_User_Interface")
+			)
+			(property
+				(name "Sheetfile")
+				(value "05_User_Interface.kicad_sch")
+			)
+			(sheetpath
+				(names "/05_User_Interface/")
+				(tstamps "/a5555555-5555-4555-8555-555555555555/")
+			)
+			(tstamps "db2bec2d-eeae-539d-a453-4899a1f04be9")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "5")
+						)
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "4")
+						)
+						(pin
+							(num "6")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "LED1")
+			(value "Green")
+			(footprint "Mircomouse:LED_0805_2012Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:LED_0805_2012Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "LED_0805")
+				(description "Light emitting diode 0805")
+			)
+			(property
+				(name "Sheetname")
+				(value "05_User_Interface")
+			)
+			(property
+				(name "Sheetfile")
+				(value "05_User_Interface.kicad_sch")
+			)
+			(sheetpath
+				(names "/05_User_Interface/")
+				(tstamps "/a5555555-5555-4555-8555-555555555555/")
+			)
+			(tstamps "7c7eb0ae-613b-561e-b305-8b6ced94dfa1")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "1")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "LED2")
+			(value "White")
+			(footprint "Mircomouse:LED_0805_2012Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:LED_0805_2012Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "LED_0805")
+				(description "Light emitting diode 0805")
+			)
+			(property
+				(name "Sheetname")
+				(value "05_User_Interface")
+			)
+			(property
+				(name "Sheetfile")
+				(value "05_User_Interface.kicad_sch")
+			)
+			(sheetpath
+				(names "/05_User_Interface/")
+				(tstamps "/a5555555-5555-4555-8555-555555555555/")
+			)
+			(tstamps "cbc0c0d0-2bad-5dc5-92f8-c6ca621b8550")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "1")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "LED3")
+			(value "White")
+			(footprint "Mircomouse:LED_0805_2012Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:LED_0805_2012Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "LED_0805")
+				(description "Light emitting diode 0805")
+			)
+			(property
+				(name "Sheetname")
+				(value "05_User_Interface")
+			)
+			(property
+				(name "Sheetfile")
+				(value "05_User_Interface.kicad_sch")
+			)
+			(sheetpath
+				(names "/05_User_Interface/")
+				(tstamps "/a5555555-5555-4555-8555-555555555555/")
+			)
+			(tstamps "f4a64d15-f873-5c25-a0bf-d024fff56f57")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "1")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "LED4")
+			(value "White")
+			(footprint "Mircomouse:LED_0805_2012Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:LED_0805_2012Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "LED_0805")
+				(description "Light emitting diode 0805")
+			)
+			(property
+				(name "Sheetname")
+				(value "05_User_Interface")
+			)
+			(property
+				(name "Sheetfile")
+				(value "05_User_Interface.kicad_sch")
+			)
+			(sheetpath
+				(names "/05_User_Interface/")
+				(tstamps "/a5555555-5555-4555-8555-555555555555/")
+			)
+			(tstamps "0587547f-9480-58ed-a23c-d74da03d0efa")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "1")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R7")
+			(value "470R")
+			(footprint "Mircomouse:R_0805_2012Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:R_0805_2012Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "R_0805")
+				(description "Resistor 0805")
+			)
+			(property
+				(name "Sheetname")
+				(value "05_User_Interface")
+			)
+			(property
+				(name "Sheetfile")
+				(value "05_User_Interface.kicad_sch")
+			)
+			(sheetpath
+				(names "/05_User_Interface/")
+				(tstamps "/a5555555-5555-4555-8555-555555555555/")
+			)
+			(tstamps "9bcf032f-8bdf-586a-a197-64d6b558af02")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R8")
+			(value "10k")
+			(footprint "Mircomouse:R_0805_2012Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:R_0805_2012Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "R_0805")
+				(description "Resistor 0805")
+			)
+			(property
+				(name "Sheetname")
+				(value "05_User_Interface")
+			)
+			(property
+				(name "Sheetfile")
+				(value "05_User_Interface.kicad_sch")
+			)
+			(sheetpath
+				(names "/05_User_Interface/")
+				(tstamps "/a5555555-5555-4555-8555-555555555555/")
+			)
+			(tstamps "ae6d7e33-3ff2-5349-848e-9eee8c6837e2")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R9")
+			(value "10k")
+			(footprint "Mircomouse:R_0805_2012Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:R_0805_2012Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "R_0805")
+				(description "Resistor 0805")
+			)
+			(property
+				(name "Sheetname")
+				(value "05_User_Interface")
+			)
+			(property
+				(name "Sheetfile")
+				(value "05_User_Interface.kicad_sch")
+			)
+			(sheetpath
+				(names "/05_User_Interface/")
+				(tstamps "/a5555555-5555-4555-8555-555555555555/")
+			)
+			(tstamps "e42a99ec-6997-5d14-8846-33dfdcc3ae28")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R10")
+			(value "10k")
+			(footprint "Mircomouse:R_0805_2012Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:R_0805_2012Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "R_0805")
+				(description "Resistor 0805")
+			)
+			(property
+				(name "Sheetname")
+				(value "05_User_Interface")
+			)
+			(property
+				(name "Sheetfile")
+				(value "05_User_Interface.kicad_sch")
+			)
+			(sheetpath
+				(names "/05_User_Interface/")
+				(tstamps "/a5555555-5555-4555-8555-555555555555/")
+			)
+			(tstamps "c5616ab6-c877-5395-a7c3-ccc4ff7979b1")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R11")
+			(value "10k")
+			(footprint "Mircomouse:R_0805_2012Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:R_0805_2012Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "R_0805")
+				(description "Resistor 0805")
+			)
+			(property
+				(name "Sheetname")
+				(value "05_User_Interface")
+			)
+			(property
+				(name "Sheetfile")
+				(value "05_User_Interface.kicad_sch")
+			)
+			(sheetpath
+				(names "/05_User_Interface/")
+				(tstamps "/a5555555-5555-4555-8555-555555555555/")
+			)
+			(tstamps "f62c4f33-a62d-52a2-bdc5-268293e923ed")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R12")
+			(value "10k")
+			(footprint "Mircomouse:R_0805_2012Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:R_0805_2012Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "R_0805")
+				(description "Resistor 0805")
+			)
+			(property
+				(name "Sheetname")
+				(value "05_User_Interface")
+			)
+			(property
+				(name "Sheetfile")
+				(value "05_User_Interface.kicad_sch")
+			)
+			(sheetpath
+				(names "/05_User_Interface/")
+				(tstamps "/a5555555-5555-4555-8555-555555555555/")
+			)
+			(tstamps "127439e5-777d-5a1e-833c-644d7cb3da1e")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R17")
+			(value "390R")
+			(footprint "Mircomouse:R_0805_2012Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:R_0805_2012Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "R_0805")
+				(description "Resistor 0805")
+			)
+			(property
+				(name "Sheetname")
+				(value "05_User_Interface")
+			)
+			(property
+				(name "Sheetfile")
+				(value "05_User_Interface.kicad_sch")
+			)
+			(sheetpath
+				(names "/05_User_Interface/")
+				(tstamps "/a5555555-5555-4555-8555-555555555555/")
+			)
+			(tstamps "79c22d41-9296-5fed-a12e-a4e80ea75227")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R18")
+			(value "390R")
+			(footprint "Mircomouse:R_0805_2012Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:R_0805_2012Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "R_0805")
+				(description "Resistor 0805")
+			)
+			(property
+				(name "Sheetname")
+				(value "05_User_Interface")
+			)
+			(property
+				(name "Sheetfile")
+				(value "05_User_Interface.kicad_sch")
+			)
+			(sheetpath
+				(names "/05_User_Interface/")
+				(tstamps "/a5555555-5555-4555-8555-555555555555/")
+			)
+			(tstamps "22ff4d06-7a02-5399-99d6-fe3e2dd90417")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R19")
+			(value "390R")
+			(footprint "Mircomouse:R_0805_2012Metric_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:R_0805_2012Metric_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "R_0805")
+				(description "Resistor 0805")
+			)
+			(property
+				(name "Sheetname")
+				(value "05_User_Interface")
+			)
+			(property
+				(name "Sheetfile")
+				(value "05_User_Interface.kicad_sch")
+			)
+			(sheetpath
+				(names "/05_User_Interface/")
+				(tstamps "/a5555555-5555-4555-8555-555555555555/")
+			)
+			(tstamps "f46dd318-136e-5aff-aff0-56e4a53a0be9")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "SW2")
+			(value "DIP_Switch_x03")
+			(footprint "Mircomouse:SW_DIP_x03_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:SW_DIP_x03_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "DIP_Switch_x03")
+				(description "")
+			)
+			(property
+				(name "Sheetname")
+				(value "05_User_Interface")
+			)
+			(property
+				(name "Sheetfile")
+				(value "05_User_Interface.kicad_sch")
+			)
+			(sheetpath
+				(names "/05_User_Interface/")
+				(tstamps "/a5555555-5555-4555-8555-555555555555/")
+			)
+			(tstamps "df486e5a-3ac7-5234-a8f7-c331ebaedd74")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "6")
+						)
+						(pin
+							(num "5")
+						)
+						(pin
+							(num "4")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "SW3")
+			(value "BTN_MODE")
+			(footprint "Mircomouse:SW_Push_SMD_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:SW_Push_SMD_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "SW_Push_SMD")
+				(description "")
+			)
+			(property
+				(name "Sheetname")
+				(value "05_User_Interface")
+			)
+			(property
+				(name "Sheetfile")
+				(value "05_User_Interface.kicad_sch")
+			)
+			(sheetpath
+				(names "/05_User_Interface/")
+				(tstamps "/a5555555-5555-4555-8555-555555555555/")
+			)
+			(tstamps "e9dfe221-f138-570a-81dd-851c8a9cf0ad")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "SW4")
+			(value "BTN_START")
+			(footprint "Mircomouse:SW_Push_SMD_Mircomouse")
+			(fields
+				(field
+					(name "Footprint") "Mircomouse:SW_Push_SMD_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Mircomouse")
+				(part "SW_Push_SMD")
+				(description "")
+			)
+			(property
+				(name "Sheetname")
+				(value "05_User_Interface")
+			)
+			(property
+				(name "Sheetfile")
+				(value "05_User_Interface.kicad_sch")
+			)
+			(sheetpath
+				(names "/05_User_Interface/")
+				(tstamps "/a5555555-5555-4555-8555-555555555555/")
+			)
+			(tstamps "a9d2abd9-7f14-5c89-a1b4-709000f4dcae")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+	)
+	(groups)
+	(variants)
+	(libparts
+		(libpart
+			(lib "Mircomouse")
+			(part "Buck_Module_17.5x12mm")
+			(fields
+				(field
+					(name "Reference") "J")
+				(field
+					(name "Value") "Buck_Module_17.5x12mm")
+				(field
+					(name "Footprint") "Mircomouse:Buck_Module_17.5x12mm_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "IN+")
+					(type "power_in")
+				)
+				(pin
+					(num "2")
+					(name "IN-")
+					(type "power_in")
+				)
+				(pin
+					(num "3")
+					(name "OUT+")
+					(type "power_out")
+				)
+				(pin
+					(num "4")
+					(name "OUT-")
+					(type "power_in")
+				)
+			)
+		)
+		(libpart
+			(lib "Mircomouse")
+			(part "CP_Tantalum")
+			(description "Polarized Tantalum capacitor 7343 (Case D)")
+			(docs "~")
+			(fields
+				(field
+					(name "Reference") "C")
+				(field
+					(name "Value") "CP_Tantalum")
+				(field
+					(name "Footprint") "Mircomouse:CP_Tantalum_7343-31_Mircomouse")
+				(field
+					(name "Datasheet") "~")
+				(field
+					(name "Description") "Polarized Tantalum capacitor 7343 (Case D)")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "+")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "-")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "Mircomouse")
+			(part "C_0603")
+			(description "Unpolarized capacitor 0603")
+			(docs "~")
+			(fields
+				(field
+					(name "Reference") "C")
+				(field
+					(name "Value") "C_0603")
+				(field
+					(name "Footprint") "Mircomouse:C_0603_1608Metric_Mircomouse")
+				(field
+					(name "Datasheet") "~")
+				(field
+					(name "Description") "Unpolarized capacitor 0603")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "~")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "~")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "Mircomouse")
+			(part "C_0805")
+			(description "Unpolarized capacitor 0805")
+			(docs "~")
+			(fields
+				(field
+					(name "Reference") "C")
+				(field
+					(name "Value") "C_0805")
+				(field
+					(name "Footprint") "Mircomouse:C_0805_2012Metric_Mircomouse")
+				(field
+					(name "Datasheet") "~")
+				(field
+					(name "Description") "Unpolarized capacitor 0805")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "~")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "~")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "Mircomouse")
+			(part "DIP_Switch_x03")
+			(fields
+				(field
+					(name "Reference") "SW")
+				(field
+					(name "Value") "DIP_Switch_x03")
+				(field
+					(name "Footprint") "Mircomouse:SW_DIP_x03_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "1")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "2")
+					(type "passive")
+				)
+				(pin
+					(num "3")
+					(name "3")
+					(type "passive")
+				)
+				(pin
+					(num "4")
+					(name "4")
+					(type "passive")
+				)
+				(pin
+					(num "5")
+					(name "5")
+					(type "passive")
+				)
+				(pin
+					(num "6")
+					(name "6")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "Mircomouse")
+			(part "DRV8833_Module")
+			(docs "https://www.ti.com/lit/ds/symlink/drv8833.pdf")
+			(fields
+				(field
+					(name "Reference") "J")
+				(field
+					(name "Value") "DRV8833_Module")
+				(field
+					(name "Footprint") "Mircomouse:Socket_2x06_P2.54mm_Mircomouse")
+				(field
+					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/drv8833.pdf")
+				(field
+					(name "Description")
+				)
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "EEP")
+					(type "input")
+				)
+				(pin
+					(num "2")
+					(name "IN4")
+					(type "input")
+				)
+				(pin
+					(num "3")
+					(name "OUT1")
+					(type "output")
+				)
+				(pin
+					(num "4")
+					(name "IN3")
+					(type "input")
+				)
+				(pin
+					(num "5")
+					(name "OUT2")
+					(type "output")
+				)
+				(pin
+					(num "6")
+					(name "GND")
+					(type "power_in")
+				)
+				(pin
+					(num "7")
+					(name "OUT3")
+					(type "output")
+				)
+				(pin
+					(num "8")
+					(name "VCC")
+					(type "power_in")
+				)
+				(pin
+					(num "9")
+					(name "OUT4")
+					(type "output")
+				)
+				(pin
+					(num "10")
+					(name "IN2")
+					(type "input")
+				)
+				(pin
+					(num "11")
+					(name "FLT")
+					(type "open_collector")
+				)
+				(pin
+					(num "12")
+					(name "IN1")
+					(type "input")
+				)
+			)
+		)
+		(libpart
+			(lib "Mircomouse")
+			(part "LED_0805")
+			(description "Light emitting diode 0805")
+			(docs "~")
+			(fields
+				(field
+					(name "Reference") "D")
+				(field
+					(name "Value") "LED_0805")
+				(field
+					(name "Footprint") "Mircomouse:LED_0805_2012Metric_Mircomouse")
+				(field
+					(name "Datasheet") "~")
+				(field
+					(name "Description") "Light emitting diode 0805")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "K")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "A")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "Mircomouse")
+			(part "LiPo_Conn_2P")
+			(fields
+				(field
+					(name "Reference") "J")
+				(field
+					(name "Value") "LiPo_Conn_2P")
+				(field
+					(name "Footprint") "Mircomouse:Connector_J11_LiPo_2pad_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "+")
+					(type "power_in")
+				)
+				(pin
+					(num "2")
+					(name "-")
+					(type "power_in")
+				)
+			)
+		)
+		(libpart
+			(lib "Mircomouse")
+			(part "N20_Motor_Encoder")
+			(fields
+				(field
+					(name "Reference") "J")
+				(field
+					(name "Value") "N20_Motor_Encoder")
+				(field
+					(name "Footprint") "Mircomouse:PinHeader_1x06_P2.54mm_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "M+")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "3V3")
+					(type "power_in")
+				)
+				(pin
+					(num "3")
+					(name "A")
+					(type "output")
+				)
+				(pin
+					(num "4")
+					(name "B")
+					(type "output")
+				)
+				(pin
+					(num "5")
+					(name "GND")
+					(type "power_in")
+				)
+				(pin
+					(num "6")
+					(name "M-")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "Mircomouse")
+			(part "PinHeader_1x04")
+			(description "Pin header 1x04 P2.54mm (J9 Jumpers)")
+			(fields
+				(field
+					(name "Reference") "J")
+				(field
+					(name "Value") "PinHeader_1x04")
+				(field
+					(name "Footprint") "Mircomouse:PinHeader_1x04_P2.54mm_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Pin header 1x04 P2.54mm (J9 Jumpers)")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "1")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "2")
+					(type "passive")
+				)
+				(pin
+					(num "3")
+					(name "3")
+					(type "passive")
+				)
+				(pin
+					(num "4")
+					(name "4")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "Mircomouse")
+			(part "PinHeader_2x03")
+			(description "Pin header 2x03 P2.54mm debug connector (J10)")
+			(fields
+				(field
+					(name "Reference") "J")
+				(field
+					(name "Value") "PinHeader_2x03")
+				(field
+					(name "Footprint") "Mircomouse:PinHeader_2x03_P2.54mm_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Pin header 2x03 P2.54mm debug connector (J10)")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "1")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "2")
+					(type "passive")
+				)
+				(pin
+					(num "3")
+					(name "3")
+					(type "passive")
+				)
+				(pin
+					(num "4")
+					(name "4")
+					(type "passive")
+				)
+				(pin
+					(num "5")
+					(name "5")
+					(type "passive")
+				)
+				(pin
+					(num "6")
+					(name "6")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "Mircomouse")
+			(part "R_0805")
+			(description "Resistor 0805")
+			(docs "~")
+			(fields
+				(field
+					(name "Reference") "R")
+				(field
+					(name "Value") "R_0805")
+				(field
+					(name "Footprint") "Mircomouse:R_0805_2012Metric_Mircomouse")
+				(field
+					(name "Datasheet") "~")
+				(field
+					(name "Description") "Resistor 0805")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "~")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "~")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "Mircomouse")
+			(part "STM32F401RCT6_Kit")
+			(docs "https://www.st.com/resource/en/datasheet/stm32f401rc.pdf")
+			(fields
+				(field
+					(name "Reference") "J")
+				(field
+					(name "Value") "STM32F401RCT6_Kit")
+				(field
+					(name "Footprint") "Mircomouse:Socket_2x20_P2.54mm_Mircomouse")
+				(field
+					(name "Datasheet") "https://www.st.com/resource/en/datasheet/stm32f401rc.pdf")
+				(field
+					(name "Description")
+				)
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "VBAT")
+					(type "power_in")
+				)
+				(pin
+					(num "2")
+					(name "PB12")
+					(type "bidirectional")
+				)
+				(pin
+					(num "3")
+					(name "PC13")
+					(type "bidirectional")
+				)
+				(pin
+					(num "4")
+					(name "PB13")
+					(type "bidirectional")
+				)
+				(pin
+					(num "5")
+					(name "PC14")
+					(type "bidirectional")
+				)
+				(pin
+					(num "6")
+					(name "PB14")
+					(type "bidirectional")
+				)
+				(pin
+					(num "7")
+					(name "PC15")
+					(type "bidirectional")
+				)
+				(pin
+					(num "8")
+					(name "PB15")
+					(type "bidirectional")
+				)
+				(pin
+					(num "9")
+					(name "NRST")
+					(type "input")
+				)
+				(pin
+					(num "10")
+					(name "PA8")
+					(type "bidirectional")
+				)
+				(pin
+					(num "11")
+					(name "PA0")
+					(type "bidirectional")
+				)
+				(pin
+					(num "12")
+					(name "PA9")
+					(type "bidirectional")
+				)
+				(pin
+					(num "13")
+					(name "PA1")
+					(type "bidirectional")
+				)
+				(pin
+					(num "14")
+					(name "PA10")
+					(type "bidirectional")
+				)
+				(pin
+					(num "15")
+					(name "PA2")
+					(type "bidirectional")
+				)
+				(pin
+					(num "16")
+					(name "PA11")
+					(type "bidirectional")
+				)
+				(pin
+					(num "17")
+					(name "PA3")
+					(type "bidirectional")
+				)
+				(pin
+					(num "18")
+					(name "PA12")
+					(type "bidirectional")
+				)
+				(pin
+					(num "19")
+					(name "PA4")
+					(type "bidirectional")
+				)
+				(pin
+					(num "20")
+					(name "PA15")
+					(type "bidirectional")
+				)
+				(pin
+					(num "21")
+					(name "PA5")
+					(type "bidirectional")
+				)
+				(pin
+					(num "22")
+					(name "PB3")
+					(type "bidirectional")
+				)
+				(pin
+					(num "23")
+					(name "PA6")
+					(type "bidirectional")
+				)
+				(pin
+					(num "24")
+					(name "PB4")
+					(type "bidirectional")
+				)
+				(pin
+					(num "25")
+					(name "PA7")
+					(type "bidirectional")
+				)
+				(pin
+					(num "26")
+					(name "PB5")
+					(type "bidirectional")
+				)
+				(pin
+					(num "27")
+					(name "PB0")
+					(type "bidirectional")
+				)
+				(pin
+					(num "28")
+					(name "PB6")
+					(type "bidirectional")
+				)
+				(pin
+					(num "29")
+					(name "PB1")
+					(type "bidirectional")
+				)
+				(pin
+					(num "30")
+					(name "PB7")
+					(type "bidirectional")
+				)
+				(pin
+					(num "31")
+					(name "PB2")
+					(type "bidirectional")
+				)
+				(pin
+					(num "32")
+					(name "PB8")
+					(type "bidirectional")
+				)
+				(pin
+					(num "33")
+					(name "PB10")
+					(type "bidirectional")
+				)
+				(pin
+					(num "34")
+					(name "PB9")
+					(type "bidirectional")
+				)
+				(pin
+					(num "35")
+					(name "+3V3")
+					(type "power_in")
+				)
+				(pin
+					(num "36")
+					(name "+5V")
+					(type "power_in")
+				)
+				(pin
+					(num "37")
+					(name "GND")
+					(type "power_in")
+				)
+				(pin
+					(num "38")
+					(name "GND")
+					(type "power_in")
+				)
+				(pin
+					(num "39")
+					(name "+5V")
+					(type "power_in")
+				)
+				(pin
+					(num "40")
+					(name "+3V3")
+					(type "power_in")
+				)
+			)
+		)
+		(libpart
+			(lib "Mircomouse")
+			(part "SW_Push_SMD")
+			(fields
+				(field
+					(name "Reference") "SW")
+				(field
+					(name "Value") "SW_Push_SMD")
+				(field
+					(name "Footprint") "Mircomouse:SW_Push_SMD_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "1")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "2")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "Mircomouse")
+			(part "SW_SPDT_Slide")
+			(fields
+				(field
+					(name "Reference") "SW")
+				(field
+					(name "Value") "SW_SPDT_Slide")
+				(field
+					(name "Footprint") "Mircomouse:SW_SPDT_Slide_Mircomouse")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "A")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "COM")
+					(type "passive")
+				)
+				(pin
+					(num "3")
+					(name "B")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "Mircomouse")
+			(part "VL53L0X_ToF_Module")
+			(docs "https://www.st.com/resource/en/datasheet/vl53l0x.pdf")
+			(fields
+				(field
+					(name "Reference") "J")
+				(field
+					(name "Value") "VL53L0X_ToF_Module")
+				(field
+					(name "Footprint") "Mircomouse:PinHeader_1x06_P2.54mm_Mircomouse")
+				(field
+					(name "Datasheet") "https://www.st.com/resource/en/datasheet/vl53l0x.pdf")
+				(field
+					(name "Description")
+				)
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "VCC")
+					(type "power_in")
+				)
+				(pin
+					(num "2")
+					(name "GND")
+					(type "power_in")
+				)
+				(pin
+					(num "3")
+					(name "SCL")
+					(type "bidirectional")
+				)
+				(pin
+					(num "4")
+					(name "SDA")
+					(type "bidirectional")
+				)
+				(pin
+					(num "5")
+					(name "XSHUT")
+					(type "input")
+				)
+				(pin
+					(num "6")
+					(name "GPIO")
+					(type "output")
+				)
+			)
+		)
+	)
+	(libraries
+		(library
+			(logical "Mircomouse")
+			(uri "${KIPRJMOD}/Mircomouse.kicad_sym")
+		)
+	)
+	(nets
+		(net
+			(code "1")
+			(name "+3V3")
+			(class "Default")
+			(node
+				(ref "C1")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C10")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C11")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C17")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C2")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C4")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C7")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C8")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C9")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "J10")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "J3")
+				(pin "1")
+				(pinfunction "VCC_1")
+				(pintype "power_in")
+			)
+			(node
+				(ref "J4")
+				(pin "1")
+				(pinfunction "VCC_1")
+				(pintype "power_in")
+			)
+			(node
+				(ref "J5")
+				(pin "1")
+				(pinfunction "VCC_1")
+				(pintype "power_in")
+			)
+			(node
+				(ref "J6")
+				(pin "1")
+				(pinfunction "VCC_1")
+				(pintype "power_in")
+			)
+			(node
+				(ref "J7")
+				(pin "2")
+				(pinfunction "3V3_2")
+				(pintype "power_in")
+			)
+			(node
+				(ref "J8")
+				(pin "2")
+				(pinfunction "3V3_2")
+				(pintype "power_in")
+			)
+			(node
+				(ref "J9")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "LED1")
+				(pin "2")
+				(pinfunction "A_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R10")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R11")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R12")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R13")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R14")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R15")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R16")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R4")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R5")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R6")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R8")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R9")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "35")
+				(pinfunction "+3V3_35")
+				(pintype "power_in")
+			)
+			(node
+				(ref "U1")
+				(pin "40")
+				(pinfunction "+3V3_40")
+				(pintype "power_in")
+			)
+		)
+		(net
+			(code "2")
+			(name "+5V0")
+			(class "Default")
+			(node
+				(ref "C16")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "J12")
+				(pin "3")
+				(pinfunction "OUT+_3")
+				(pintype "power_out")
+			)
+			(node
+				(ref "R17")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R18")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R19")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "36")
+				(pinfunction "+5V_36")
+				(pintype "power_in")
+			)
+			(node
+				(ref "U1")
+				(pin "39")
+				(pinfunction "+5V_39")
+				(pintype "power_in")
+			)
+		)
+		(net
+			(code "3")
+			(name "+BATT")
+			(class "Default")
+			(node
+				(ref "C15")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C3")
+				(pin "1")
+				(pinfunction "+_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C5")
+				(pin "1")
+				(pinfunction "+_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C6")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "J12")
+				(pin "1")
+				(pinfunction "IN+_1")
+				(pintype "power_in")
+			)
+			(node
+				(ref "J2")
+				(pin "8")
+				(pinfunction "VCC_8")
+				(pintype "power_in")
+			)
+			(node
+				(ref "R1")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "SW1")
+				(pin "2")
+				(pinfunction "COM_2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "4")
+			(name "BTN_MODE")
+			(class "Default")
+			(node
+				(ref "C12")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R8")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "SW3")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "26")
+				(pinfunction "PB5_26")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "5")
+			(name "BTN_START")
+			(class "Default")
+			(node
+				(ref "C13")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R9")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "SW4")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "20")
+				(pinfunction "PA15_20")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "6")
+			(name "DIP_SW1")
+			(class "Default")
+			(node
+				(ref "R10")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "SW2")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "10")
+				(pinfunction "PA8_10")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "7")
+			(name "DIP_SW2")
+			(class "Default")
+			(node
+				(ref "R11")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "SW2")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "22")
+				(pinfunction "PB3_22")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "8")
+			(name "DIP_SW3")
+			(class "Default")
+			(node
+				(ref "R12")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "SW2")
+				(pin "3")
+				(pinfunction "3_3")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "24")
+				(pinfunction "PB4_24")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "9")
+			(name "ENC_L_A")
+			(class "Default")
+			(node
+				(ref "J7")
+				(pin "3")
+				(pinfunction "A_3")
+				(pintype "output")
+			)
+			(node
+				(ref "U1")
+				(pin "23")
+				(pinfunction "PA6_23")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "10")
+			(name "ENC_L_B")
+			(class "Default")
+			(node
+				(ref "J7")
+				(pin "4")
+				(pinfunction "B_4")
+				(pintype "output")
+			)
+			(node
+				(ref "U1")
+				(pin "25")
+				(pinfunction "PA7_25")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "11")
+			(name "ENC_R_A")
+			(class "Default")
+			(node
+				(ref "J8")
+				(pin "3")
+				(pinfunction "A_3")
+				(pintype "output")
+			)
+			(node
+				(ref "U1")
+				(pin "28")
+				(pinfunction "PB6_28")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "12")
+			(name "ENC_R_B")
+			(class "Default")
+			(node
+				(ref "J8")
+				(pin "4")
+				(pinfunction "B_4")
+				(pintype "output")
+			)
+			(node
+				(ref "U1")
+				(pin "30")
+				(pinfunction "PB7_30")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "13")
+			(name "GND")
+			(class "Default")
+			(node
+				(ref "C1")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C10")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C11")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C12")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C13")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C14")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C15")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C16")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C17")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C2")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C3")
+				(pin "2")
+				(pinfunction "-_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C4")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C5")
+				(pin "2")
+				(pinfunction "-_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C6")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C7")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C8")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C9")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "J10")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "J11")
+				(pin "2")
+				(pinfunction "-_2")
+				(pintype "power_in")
+			)
+			(node
+				(ref "J12")
+				(pin "2")
+				(pinfunction "IN-_2")
+				(pintype "power_in")
+			)
+			(node
+				(ref "J12")
+				(pin "4")
+				(pinfunction "OUT-_4")
+				(pintype "power_in")
+			)
+			(node
+				(ref "J2")
+				(pin "6")
+				(pinfunction "GND_6")
+				(pintype "power_in")
+			)
+			(node
+				(ref "J3")
+				(pin "2")
+				(pinfunction "GND_2")
+				(pintype "power_in")
+			)
+			(node
+				(ref "J4")
+				(pin "2")
+				(pinfunction "GND_2")
+				(pintype "power_in")
+			)
+			(node
+				(ref "J5")
+				(pin "2")
+				(pinfunction "GND_2")
+				(pintype "power_in")
+			)
+			(node
+				(ref "J6")
+				(pin "2")
+				(pinfunction "GND_2")
+				(pintype "power_in")
+			)
+			(node
+				(ref "J7")
+				(pin "5")
+				(pinfunction "GND_5")
+				(pintype "power_in")
+			)
+			(node
+				(ref "J8")
+				(pin "5")
+				(pinfunction "GND_5")
+				(pintype "power_in")
+			)
+			(node
+				(ref "J9")
+				(pin "4")
+				(pinfunction "4_4")
+				(pintype "passive")
+			)
+			(node
+				(ref "R2")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R7")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "SW2")
+				(pin "4")
+				(pinfunction "4_4")
+				(pintype "passive")
+			)
+			(node
+				(ref "SW2")
+				(pin "5")
+				(pinfunction "5_5")
+				(pintype "passive")
+			)
+			(node
+				(ref "SW2")
+				(pin "6")
+				(pinfunction "6_6")
+				(pintype "passive")
+			)
+			(node
+				(ref "SW3")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "SW4")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "37")
+				(pinfunction "GND_37")
+				(pintype "power_in")
+			)
+			(node
+				(ref "U1")
+				(pin "38")
+				(pinfunction "GND_38")
+				(pintype "power_in")
+			)
+		)
+		(net
+			(code "14")
+			(name "I2C1_SCL")
+			(class "Default")
+			(node
+				(ref "J10")
+				(pin "5")
+				(pinfunction "5_5")
+				(pintype "passive")
+			)
+			(node
+				(ref "J3")
+				(pin "3")
+				(pinfunction "SCL_3")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "J4")
+				(pin "3")
+				(pinfunction "SCL_3")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "J5")
+				(pin "3")
+				(pinfunction "SCL_3")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "J6")
+				(pin "3")
+				(pinfunction "SCL_3")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "R5")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "32")
+				(pinfunction "PB8_32")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "15")
+			(name "I2C1_SDA")
+			(class "Default")
+			(node
+				(ref "J10")
+				(pin "6")
+				(pinfunction "6_6")
+				(pintype "passive")
+			)
+			(node
+				(ref "J3")
+				(pin "4")
+				(pinfunction "SDA_4")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "J4")
+				(pin "4")
+				(pinfunction "SDA_4")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "J5")
+				(pin "4")
+				(pinfunction "SDA_4")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "J6")
+				(pin "4")
+				(pinfunction "SDA_4")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "R6")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "34")
+				(pinfunction "PB9_34")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "16")
+			(name "JUMP_PC14")
+			(class "Default")
+			(node
+				(ref "J9")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "5")
+				(pinfunction "PC14_5")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "17")
+			(name "JUMP_PC15")
+			(class "Default")
+			(node
+				(ref "J9")
+				(pin "3")
+				(pinfunction "3_3")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "7")
+				(pinfunction "PC15_7")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "18")
+			(name "LED_STATUS_1")
+			(class "Default")
+			(node
+				(ref "LED2")
+				(pin "1")
+				(pinfunction "K_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "27")
+				(pinfunction "PB0_27")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "19")
+			(name "LED_STATUS_2")
+			(class "Default")
+			(node
+				(ref "LED3")
+				(pin "1")
+				(pinfunction "K_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "29")
+				(pinfunction "PB1_29")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "20")
+			(name "LED_STATUS_3")
+			(class "Default")
+			(node
+				(ref "LED4")
+				(pin "1")
+				(pinfunction "K_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "33")
+				(pinfunction "PB10_33")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "21")
+			(name "MOT_EEP")
+			(class "Default")
+			(node
+				(ref "R3")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "21")
+				(pinfunction "PA5_21")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "22")
+			(name "MOT_FAULT")
+			(class "Default")
+			(node
+				(ref "J2")
+				(pin "11")
+				(pinfunction "FLT_11")
+				(pintype "open_collector")
+			)
+			(node
+				(ref "R4")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "31")
+				(pinfunction "PB2_31")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "23")
+			(name "MOT_IN1")
+			(class "Default")
+			(node
+				(ref "J2")
+				(pin "12")
+				(pinfunction "IN1_12")
+				(pintype "input")
+			)
+			(node
+				(ref "U1")
+				(pin "11")
+				(pinfunction "PA0_11")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "24")
+			(name "MOT_IN2")
+			(class "Default")
+			(node
+				(ref "J2")
+				(pin "10")
+				(pinfunction "IN2_10")
+				(pintype "input")
+			)
+			(node
+				(ref "U1")
+				(pin "13")
+				(pinfunction "PA1_13")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "25")
+			(name "MOT_IN3")
+			(class "Default")
+			(node
+				(ref "J2")
+				(pin "4")
+				(pinfunction "IN3_4")
+				(pintype "input")
+			)
+			(node
+				(ref "U1")
+				(pin "15")
+				(pinfunction "PA2_15")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "26")
+			(name "MOT_IN4")
+			(class "Default")
+			(node
+				(ref "J2")
+				(pin "2")
+				(pinfunction "IN4_2")
+				(pintype "input")
+			)
+			(node
+				(ref "U1")
+				(pin "17")
+				(pinfunction "PA3_17")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "27")
+			(name "MOT_L_N")
+			(class "Default")
+			(node
+				(ref "J2")
+				(pin "5")
+				(pinfunction "OUT2_5")
+				(pintype "output")
+			)
+			(node
+				(ref "J7")
+				(pin "6")
+				(pinfunction "M-_6")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "28")
+			(name "MOT_L_P")
+			(class "Default")
+			(node
+				(ref "J2")
+				(pin "3")
+				(pinfunction "OUT1_3")
+				(pintype "output")
+			)
+			(node
+				(ref "J7")
+				(pin "1")
+				(pinfunction "M+_1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "29")
+			(name "MOT_R_N")
+			(class "Default")
+			(node
+				(ref "J2")
+				(pin "9")
+				(pinfunction "OUT4_9")
+				(pintype "output")
+			)
+			(node
+				(ref "J8")
+				(pin "6")
+				(pinfunction "M-_6")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "30")
+			(name "MOT_R_P")
+			(class "Default")
+			(node
+				(ref "J2")
+				(pin "7")
+				(pinfunction "OUT3_7")
+				(pintype "output")
+			)
+			(node
+				(ref "J8")
+				(pin "1")
+				(pinfunction "M+_1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "31")
+			(name "Net-(J2-EEP)")
+			(class "Default")
+			(node
+				(ref "J2")
+				(pin "1")
+				(pinfunction "EEP_1")
+				(pintype "input")
+			)
+			(node
+				(ref "R3")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "32")
+			(name "Net-(J11-+)")
+			(class "Default")
+			(node
+				(ref "J11")
+				(pin "1")
+				(pinfunction "+_1")
+				(pintype "power_in")
+			)
+			(node
+				(ref "SW1")
+				(pin "1")
+				(pinfunction "A_1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "33")
+			(name "Net-(LED1-K)")
+			(class "Default")
+			(node
+				(ref "LED1")
+				(pin "1")
+				(pinfunction "K_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R7")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "34")
+			(name "Net-(LED2-A)")
+			(class "Default")
+			(node
+				(ref "LED2")
+				(pin "2")
+				(pinfunction "A_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R17")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "35")
+			(name "Net-(LED3-A)")
+			(class "Default")
+			(node
+				(ref "LED3")
+				(pin "2")
+				(pinfunction "A_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R18")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "36")
+			(name "Net-(LED4-A)")
+			(class "Default")
+			(node
+				(ref "LED4")
+				(pin "2")
+				(pinfunction "A_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R19")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "37")
+			(name "UART1_RX")
+			(class "Default")
+			(node
+				(ref "J10")
+				(pin "4")
+				(pinfunction "4_4")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "14")
+				(pinfunction "PA10_14")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "38")
+			(name "UART1_TX")
+			(class "Default")
+			(node
+				(ref "J10")
+				(pin "3")
+				(pinfunction "3_3")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "12")
+				(pinfunction "PA9_12")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "39")
+			(name "VBAT_SENSE")
+			(class "Default")
+			(node
+				(ref "C14")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R1")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R2")
+				(pin "1")
+				(pinfunction "~_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "19")
+				(pinfunction "PA4_19")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "40")
+			(name "XSHUT_1")
+			(class "Default")
+			(node
+				(ref "J3")
+				(pin "5")
+				(pinfunction "XSHUT_5")
+				(pintype "input")
+			)
+			(node
+				(ref "R13")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "2")
+				(pinfunction "PB12_2")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "41")
+			(name "XSHUT_2")
+			(class "Default")
+			(node
+				(ref "J4")
+				(pin "5")
+				(pinfunction "XSHUT_5")
+				(pintype "input")
+			)
+			(node
+				(ref "R14")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "4")
+				(pinfunction "PB13_4")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "42")
+			(name "XSHUT_3")
+			(class "Default")
+			(node
+				(ref "J5")
+				(pin "5")
+				(pinfunction "XSHUT_5")
+				(pintype "input")
+			)
+			(node
+				(ref "R15")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "6")
+				(pinfunction "PB14_6")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "43")
+			(name "XSHUT_4")
+			(class "Default")
+			(node
+				(ref "J6")
+				(pin "5")
+				(pinfunction "XSHUT_5")
+				(pintype "input")
+			)
+			(node
+				(ref "R16")
+				(pin "2")
+				(pinfunction "~_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "8")
+				(pinfunction "PB15_8")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "44")
+			(name "unconnected-(J3-GPIO-Pad6)")
+			(class "Default")
+			(node
+				(ref "J3")
+				(pin "6")
+				(pinfunction "GPIO_6")
+				(pintype "output+no_connect")
+			)
+		)
+		(net
+			(code "45")
+			(name "unconnected-(J4-GPIO-Pad6)")
+			(class "Default")
+			(node
+				(ref "J4")
+				(pin "6")
+				(pinfunction "GPIO_6")
+				(pintype "output+no_connect")
+			)
+		)
+		(net
+			(code "46")
+			(name "unconnected-(J5-GPIO-Pad6)")
+			(class "Default")
+			(node
+				(ref "J5")
+				(pin "6")
+				(pinfunction "GPIO_6")
+				(pintype "output+no_connect")
+			)
+		)
+		(net
+			(code "47")
+			(name "unconnected-(J6-GPIO-Pad6)")
+			(class "Default")
+			(node
+				(ref "J6")
+				(pin "6")
+				(pinfunction "GPIO_6")
+				(pintype "output+no_connect")
+			)
+		)
+		(net
+			(code "48")
+			(name "unconnected-(SW1-B-Pad3)")
+			(class "Default")
+			(node
+				(ref "SW1")
+				(pin "3")
+				(pinfunction "B_3")
+				(pintype "passive+no_connect")
+			)
+		)
+		(net
+			(code "49")
+			(name "unconnected-(U1-NRST-Pad9)")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "9")
+				(pinfunction "NRST_9")
+				(pintype "input+no_connect")
+			)
+		)
+		(net
+			(code "50")
+			(name "unconnected-(U1-PA11-Pad16)")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "16")
+				(pinfunction "PA11_16")
+				(pintype "bidirectional+no_connect")
+			)
+		)
+		(net
+			(code "51")
+			(name "unconnected-(U1-PA12-Pad18)")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "18")
+				(pinfunction "PA12_18")
+				(pintype "bidirectional+no_connect")
+			)
+		)
+		(net
+			(code "52")
+			(name "unconnected-(U1-PC13-Pad3)")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "3")
+				(pinfunction "PC13_3")
+				(pintype "bidirectional+no_connect")
+			)
+		)
+		(net
+			(code "53")
+			(name "unconnected-(U1-VBAT-Pad1)")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "1")
+				(pinfunction "VBAT_1")
+				(pintype "power_in+no_connect")
+			)
+		)
+	)
+)

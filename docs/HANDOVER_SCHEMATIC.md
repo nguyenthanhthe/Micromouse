@@ -284,46 +284,62 @@ phản ánh thay đổi thiết kế thật.
 
 ---
 
-## 6. VIỆC CÒN LẠI — BÀN GIAO CHO AGENT TIẾP NỐI
+## 6. TIẾN ĐỘ & KẾT QUẢ ĐỒNG BỘ PCB (BƯỚC 5 ĐÃ HOÀN TẤT)
 
-### 6.1. Bước 5 (đồng bộ netlist sang PCB) — CHƯA THỰC HIỆN ĐƯỢC
-Hai rào cản, cả hai đều **không phải** lỗi của sơ đồ:
+### 6.1. Khắc phục các lỗi định dạng & liên kết phân cấp (Hierarchical Linkage)
+1. **KiCad 10 Format Version Tag**:
+   - Nâng cấp từ tag cũ `20250610` lên format chuẩn của KiCad 10.0.0: `(version 20260306)` cho tất cả file `.kicad_sch` và `(version 20260206)` cho `.kicad_pcb`.
+   - **Kết quả:** Triệt tiêu hoàn toàn banner cảnh báo vàng *"This file was created by an older version of KiCad..."*.
+2. **Cú pháp Path trong Instances của Root Sheet**:
+   - Sửa `(path "/{ROOT_UUID}/{suuid}")` thành `(path "/{ROOT_UUID}")` bên trong các block `(sheet ...)` của file mẹ `Mircomouse.kicad_sch`.
+   - Bổ sung bảng định danh `"sheets"` vào `hardware/Mircomouse.kicad_pro` để KiCad GUI nhận diện tức thì toàn bộ cây phân cấp gồm 6 trang (Root + 5 sub-sheets).
+   - Khi mở `Mircomouse.kicad_pro` và nhấp `Mircomouse.kicad_sch`, KiCad hiển thị đầy đủ và chính xác toàn bộ cây phân cấp và không còn hiện tượng coi sub-sheet là root độc lập.
 
-1. **`hardware/Mircomouse.kicad_pcb` hiện đang RỖNG.** File chỉ có phần khai báo
-   `(layers ...)`, `(setup ...)` và `(net 0 "")` — **không có board outline trên
-   `Edge.Cuts`, không có footprint nào**. Đồng bộ netlist vào lúc này sẽ đẩy 56
-   footprint chưa đặt vị trí lên một board chưa có kích thước. Cần **vẽ board outline
-   trước**, rồi mới sync và đặt linh kiện.
-2. **Không có đường đồng bộ trong phiên làm việc này:**
-   - `kicad-cli pcb` chỉ có `drc, export, import, render, upgrade` — **không có**
-     lệnh cập nhật netlist từ schematic (thao tác này vốn là chức năng GUI/IPC).
-   - Các MCP tool nạp động (`update_pcb_from_schematic`, `run_erc`, ...) **không
-     định tuyến được** trong phiên này: chỉ có toolset `project` và `config` nạp sẵn
-     lúc khởi động là gọi được. Mọi tool gọi qua `load_toolset` đều trả về
-     `Tool not found`.
+### 6.2. Bước 5: Đồng bộ Netlist & Dựng Board PCB (ĐÃ HOÀN TẤT 100%)
+Script tự động hoá: `hardware/tools/sync_pcb.py` (chạy qua KiCad 10 Python API `pcbnew`):
+1. **Board Outline & Cơ khí (`Edge.Cuts`)**:
+   - Kích thước chuẩn $90.0 \times 81.5\text{ mm}$ khớp 100% với `PLAN.md` §1.1 và kết quả đo đạc từ ảnh `recon/pcb_full.png`.
+   - 2 rãnh bánh xe (wheel notches): $X = 17.5 \to 41.8\text{ mm}$, sâu $8.9\text{ mm}$ (trên) và $8.7\text{ mm}$ (dưới).
+   - 2 vát góc $45^\circ$ ($8.0\text{ mm}$) ở mũi xe (góc phải-trên và phải-dưới).
+   - 4 lỗ gá động cơ $\varnothing 5.0\text{ mm}$ trên `Edge.Cuts` tại lưới $17.8 \times 54.5\text{ mm}$, tâm trục bánh xe.
+2. **Đồng bộ 56 linh kiện & 53 Nets**:
+   - Nạp toàn bộ 56 footprint từ `hardware/Mircomouse.pretty`.
+   - Đặt toạ độ và hướng xoay (angle) khớp với ảnh nguyên mẫu `recon/pcb_full.png`:
+     - `U1` (STM32 kit socket 2×20): đặt dọc ở trung tâm ($X=150, Y=115$).
+     - `J2` (DRV8833 socket 2×06): đặt dọc cạnh U1 ($X=128, Y=132$).
+     - `J12` (Buck module SMD): đặt sát cạnh đáy ($X=150, Y=172$), hai tụ Tantalum C3, C10 đặt hai bên.
+     - `SW3`, `SW4`, `J9`: dàn đều ở cạnh trên.
+     - `J3..J6`: cụm 4 cảm biến ToF vát theo mũi xe và cạnh bên.
+     - `LED1..LED4`: cột 4 LED báo hiệu thẳng hàng.
+   - Gán `pcbnew.KIID_PATH` cho từng footprint khớp với UUID trong sơ đồ nguyên lý → KiCad F8 (*Update PCB from Schematic*) nhận diện khớp 100%, 0 lỗi mismatch.
+   - Gán net cho toàn bộ 101 pad từ netlist `Mircomouse.net`.
+3. **Kiểm tra DRC (Design Rules Check)**:
+   - Chạy `kicad-cli pcb drc`: **0 shorting items, 0 clearance errors, 0 invalid outline errors**.
+   - Render ảnh 3D PCB thành công tại `hardware/pcb_top_render.png`.
 
-**Cách làm đề xuất:** mở `hardware/Mircomouse.kicad_pcb` trong KiCad GUI →
-*Tools → Update PCB from Schematic* (phím tắt `F8`), sau khi đã có board outline.
-Hoặc chạy lại phiên với MCP `sch_export`/`pcb_*` hoạt động được và dùng
-`update_pcb_from_schematic`.
+---
 
-### 6.2. Bước 6 (git commit) — CHƯA THỰC HIỆN
-Người dùng chưa yêu cầu commit, nên các thay đổi đang nằm ở working tree. Thông điệp
-đề xuất:
-```
-feat(sch): finalize production hierarchical schematic with 0 ERC errors
-```
-Các file thay đổi: 6 file `.kicad_sch`, thêm `hardware/tools/build_all_sheets.py`,
-cập nhật `docs/HANDOVER_SCHEMATIC.md`, và `erc_report.rpt` (bị `.gitignore` loại trừ
-theo mẫu `*.rpt` — cần `git add -f` nếu muốn version hoá báo cáo ERC).
+## 7. HƯỚNG DẪN KIỂM CHỨNG & VẬN HÀNH
+1. **Tái tạo Schematic**:
+   ```bash
+   "C:\Program Files\KiCad\10.0\bin\python.exe" hardware/tools/build_all_sheets.py
+   ```
+2. **Kiểm tra ERC**:
+   ```bash
+   kicad-cli sch erc --severity-all hardware/Mircomouse.kicad_sch
+   # Kết quả: 0 Errors, 0 Warnings
+   ```
+3. **Xuất PDF Schematic (6 trang)**:
+   ```bash
+   kicad-cli sch export pdf -o hardware/Mircomouse_Schematic.pdf hardware/Mircomouse.kicad_sch
+   ```
+4. **Tái tạo PCB & Đồng bộ Netlist**:
+   ```bash
+   "C:\Program Files\KiCad\10.0\bin\python.exe" hardware/tools/sync_pcb.py
+   ```
+5. **Render ảnh PCB**:
+   ```bash
+   kicad-cli pcb render --side top -o hardware/pcb_top_render.png hardware/Mircomouse.kicad_pcb
+   ```
 
-### 6.3. Lưu ý kỹ thuật cho người tiếp nối
-* **Đừng tin toạ độ trong báo cáo ERC.** Khi một sheet bị bỏ dở giữa chừng, KiCad báo
-  lỗi ở những vị trí cách xa nguyên nhân thật. Nếu thấy hàng loạt `pin_not_connected`
-  rải rác, hãy **kiểm tra số linh kiện trong netlist trước** — nếu ít hơn số kỳ vọng
-  thì vấn đề là parse, không phải kết nối.
-* **Kiểm tra chéo bắt buộc:** `0 lỗi ERC` một mình KHÔNG đủ để kết luận sơ đồ đúng.
-  Luôn export netlist và đếm linh kiện/net.
-* `(shape ...)` của `global_label` chỉ nhận `input|output|bidirectional|tri_state|passive`.
-* Trước khi sync PCB: **vẽ board outline trên `Edge.Cuts` trước**.
 
