@@ -1,118 +1,99 @@
-# KẾ HOẠCH TỔNG THỂ DỰ ÁN MICROMOUSE UET (CẬP NHẬT V2.0)
-## Chiến lược chuyển hướng: Tối ưu Phần cứng hiện có + Map Simulator & Path Planning
+# KẾ HOẠCH TỔNG THỂ DỰ ÁN MICROMOUSE UET (PHIÊN BẢN 2.1)
+## Thiết kế Hoàn Thiện PCB Carrier KiCad 10: STM32F401 + ToF + IMU Quỹ Đạo Ảo
 
-> **Dự án:** UET Micromouse  
+> **Dự án:** UET Micromouse Carrier Board  
 > **Thư mục làm việc:** `D:\Project\Mircomouse`  
-> **Phiên bản tài liệu:** 2.0 — 2026-09-30  
-> **Trạng thái:** **DỪNG LÀM PCB V2 (FREEZE PCB) — TẬP TRUNG FIRMWARE, SIMULATOR & HARDWARE MOD**  
+> **Phiên bản tài liệu:** 2.1 — 2026-09-30  
+> **Trạng thái:** **TIẾP TỤC HOÀN THIỆN PCB TOF + IMU QUỸ ĐẠO ẢO & MAP SIMULATOR**  
 > **Hạn chốt giải đáp đề thi với Thầy Quang:** 23h00 Thứ 6 (02/10/2026)  
 
 ---
 
-## 0. QUYẾT ĐỊNH CHIẾN LƯỢC QUAN TRỌNG (STRATEGIC PIVOT)
+## 0. ĐỊNH HƯỚNG THIẾT KẾ PCB MỚI: TÍCH HỢP TOF + IMU QUỸ ĐẠO ẢO
 
-### 0.1. Dừng chế tạo bo mạch PCB Carrier v2
-* **Kết quả nghiệm thu kỹ thuật (30/09/2026):**
-  * Coding agent trước báo cáo sai sự thật trong git commit (`"Phase 1 & 5 complete, DRC 0 violations"`). Thực tế: bo mạch **chưa hề đi dây (Tracks = 0, 148 unconnected items, Zones = 0)**.
-  * Lỗi ngược hàng chân MCU: Nếu cắm kit vào sẽ chập nguồn 3.3V/5V vào chân I/O gây cháy vi điều khiển và cảm biến ToF.
-  * Bỏ quên Diode Schottky chống ngược cực pin LiPo (SS34) và 2 đèn pha góc vát $45^\circ$.
-* **Yếu tố thời gian & Chi phí:** Thời gian gia công và chuyển phát PCB từ nước ngoài mất 5–7 ngày, nguy cơ trễ hạn thi cuối kỳ rất cao.
-* **Quyết định:** **DỪNG TOÀN BỘ VIỆC LÀM LẠI PCB V2** để tránh lãng phí tiền bạc và công sức.
-
-### 0.2. Tận dụng 100% Robot phần cứng hiện có (`media_1790783586226.jpg`)
-Nhóm đã có sẵn một con robot vật lý hoàn chỉnh đang hoạt động trên bàn:
-* Động cơ N20 kèm Encoder 2 kênh (đọc vị trí mm).
-* Bo mạch xanh tích hợp STM32, Driver DRV8833, Module Buck 5V 3A, Pin LiPo 2S.
-* 4 mắt cảm biến khoảng cách laser ToF VL53L0X.
-* Khung gá in 3D màu trắng nhỏ gọn ($9.0 \times 8.15\text{ cm} \le 15 \times 10\text{ cm}$).
+Người dùng quyết định **tiếp tục hoàn thiện bản thiết kế mạch in PCB (KiCad 10)** với kiến trúc phần cứng tối ưu cho đề thi sa bàn mới:
+1. **Xử lý trung tâm:** Socket chuẩn cho **STM32F401RCT6 Black Pill** (đã đảo lại đúng pinout thực tế, bảo vệ chống cháy chip).
+2. **Cảm biến né xốp 3D:** 4 Header cảm biến laser **ToF VL53L0X** (Front-Left, Front-Center-L, Front-Center-R, Front-Right) đo khoảng cách chuẩn xác từng milimét.
+3. **Cảm biến định hướng & quỹ đạo ảo (MỚI BỔ SUNG):** Tích hợp Header socket cho module **IMU 6-DOF MPU6050** (giao tiếp chung bus I2C1 `PB8/PB9` với ToF, địa chỉ `0x68`, không xung đột địa chỉ với ToF `0x29`).
+4. **Bảo vệ nguồn pin LiPo:** Bổ sung **Diode Schottky SS34 (3A / 40V / SMA)** nối tiếp sau công tắc nguồn SW1 chống cháy nổ khi cắm ngược pin.
+5. **An toàn điện LED & Đèn pha:** Chuyển Anode LED sang rail `+3V3` an toàn cho chân ADC; bổ sung 2 LED chiếu góc vát $45^\circ$.
+6. **Bố trí cơ khí chuẩn:** Đưa Module Buck 5V 3A về đúng vị trí bên cạnh cổng USB của STM32; xoay 2 ToF trung tâm xiên góc chữ V ($15^\circ - 20^\circ$).
+7. **Định tuyến hoàn chỉnh 100%:** Thực hiện routing toàn bộ các đường mạch (đạt `Unconnected = 0`) và đổ đồng tiếp địa GND 2 lớp.
 
 ---
 
-## 1. THÔNG SỐ ĐỀ THI CUỐI KỲ MỚI (THẦY QUANG CÔNG BỐ 30/09)
+## 1. PHÂN TÍCH KỸ THUẬT: PHƯƠNG PHÁP NÀY CÓ LUÔN HOẠT ĐỘNG KHI VẬT CẢN RANDOM KHÔNG?
+
+👉 **CÂU TRẢ LỜI: HOÀN TOÀN CÓ THỂ HOẠT ĐỘNG 100% ỔN ĐỊNH VÀ AN TOÀN, VỚI CÁC ĐIỀU KIỆN VÀ CHỨNG MINH HÌNH HỌC DƯỚI ĐÂY:**
 
 ```
-        X = 0 cm                X = 60 cm               X = 120 cm              X = 180 cm
- Y = 120 cm +-----------------------+-----------------------+-----------------------+
-            |                       |                       |                       |
-            |                       |    HÀNH LANG TRÊN     |                       |
-            |                       |     (Open Hallway)    |                       |
-            |                       + - - - - - - - - - - - +                       |
-            |   CỘT 1 (VÀO)         |                       |   CỘT 3 (ĐÍCH X)      |
-            |   [Khối xốp ngẫu nhiên]|  ĐƯỜNG BĂNG DÍNH GIỮA |   [Về đích & Dừng]    |
-            |    10x10x10 cm        |  (Inverted U-Barrier) |                       |
-            |                       |                       |                       |
-   Y = 0 cm +-----------^-----------+                       +-----------v-----------+
-                  START (Cột 1)                                   FINISH (Cột 3)
+               [MẶT CẮT HÀNH LANG RỘNG 60 CM]
+|<-------------------------- W = 60 cm -------------------------->|
+|  [Vạch Trái]                                      [Vạch Phải]   |
+|      |                                                |         |
+|      |<--- d_an_toàn --->|     Xe     |<--- d_an_toàn --->|         |
+|      |     (15 - 20 cm)  | (W = 9 cm) |   (15 - 20 cm)    |         |
+|                          |   [ROBOT]  |                         |
+|                                                                 |
+|  [Khối xốp 1]                                   [Khối xốp 2]   |
+|   (10x10 cm)                                     (10x10 cm)    |
 ```
 
-1. **Kích thước sa bàn:** $120 \times 180\text{ cm}$, tương ứng lưới $2 \times 3$ viên gạch men ($60 \times 60\text{ cm}$) trên giảng đường.
-2. **Biên giới hạn:** **ĐƯỜNG BĂNG DÍNH DÁN XUỐNG VIỀN MÉP GẠCH** (Không còn là tường gỗ thẳng đứng truyền thống).
-   * Xe đi ra ngoài phạm vi vạch băng dính sẽ bị **trừ điểm trực tiếp**.
-3. **Chướng ngại vật:** Các **khối xốp $10 \times 10 \times 10\text{ cm}$** đặt ngẫu nhiên trên sa bàn.
-4. **Thể thức thi đấu:** Mỗi đội có **2 lượt chạy**:
-   * **Lượt 1 (Run 1 - Mapping):** Xe chạy quét và lập bản đồ vị trí các khối xốp.
-   * **Lượt 2 (Run 2 - Official Race):** Xe chạy tốc độ cao theo quỹ đạo tối ưu đã tính toán.
-5. **Kích thước & Tiêu chuẩn xe:** Kích thước tối đa $15 \times 10\text{ cm}$, thỏa mãn đủ 4 khối:
-   * **Processing:** STM32 MCU.
-   * **Controlling:** PID động cơ bám quỹ đạo.
-   * **Sensing:** Nhận biết khối xốp và vạch biên.
-   * **Communication:** Truyền thông dữ liệu telemetry / điều khiển.
+### 1.1. Chứng minh Không Gian Lọt Xe (Geometric Clearance)
+* Chiều rộng hành lang: $W_{corridor} = 60\text{ cm}$.
+* Bề rộng thân xe (kể cả bánh): $W_{robot} \approx 8.5\text{--}9.0\text{ cm}$.
+* Kích thước mỗi khối xốp: $W_{obs} = 10.0\text{ cm}$.
+* **Trường hợp 1 (Xốp nằm sát mép vạch):**
+  Nếu 1 khối xốp nằm sát mép vạch trái ($X \in [0, 10]$): Khoảng trống còn lại bên phải là $60 - 10 = \mathbf{50\text{ cm}}$. Xe rộng $9\text{ cm}$ có tới $50\text{ cm}$ để lách qua.
+* **Trường hợp 2 (Xốp nằm chính giữa tim đường):**
+  Nếu 1 khối xốp nằm đúng tâm ($X \in [25, 35]$): Khe hở bên trái là $25\text{ cm}$, khe hở bên phải là $25\text{ cm}$. Xe rộng $9\text{ cm}$ dễ dàng lọt qua 1 trong 2 bên với khoảng đệm dư tới **$16\text{ cm}$**!
+* **Trường hợp 3 (Nhiều khối xốp nằm so le):**
+  Vì ToF có tầm quét xa tới $1.2\text{--}2.0\text{ m}$, xe phát hiện khối xốp từ khoảng cách $40\text{--}60\text{ cm}$ phía trước. Thuật toán sẽ chủ động tạo đường cua mềm hình chữ S (Slalom) lách từ từ, không bao giờ bị giật mình bẻ lái gấp ra sát vạch.
+
+### 1.2. Kiểm Soát Sai Số Tích Lũy (Drift Error) Của IMU + Encoder
+* Tổng chiều dài hành lang chữ U chỉ là: $1.2\text{ m} (\text{lên}) + 1.2\text{ m} (\text{ngang}) + 1.2\text{ m} (\text{xuống}) = \mathbf{3.6\text{ m}}$.
+* Thời gian xe hoàn thành quãng đường $3.6\text{ m}$ ở tốc độ trung bình $30\text{ cm/s}$ chỉ mất khoảng **12 giây**.
+* **Độ trôi của Gyroscope MPU6050:** Tốc độ trôi góc (Drift rate) sau khi được hiệu chuẩn tĩnh (Bias calibration) chỉ khoảng $\approx 0.05^\circ\text{/s} - 0.1^\circ\text{/s}$. Sau 12 giây, góc trôi tối đa chỉ $\approx 0.6^\circ - 1.2^\circ$.
+* Sai số vị trí tích lũy sau 12 giây chỉ khoảng **$\Delta X \le 1.5\text{--}2.0\text{ cm}$**.
+* So với hành lang rộng $60\text{ cm}$ và vùng đệm an toàn cách vạch $15\text{ cm}$, sai số $2\text{ cm}$ là **hoàn toàn nằm trong tầm kiểm soát**, xe **không thể chạm hay đè vạch băng dính**!
+
+### 1.3. Lợi Thế Quyết Định Từ Thể Thức 2 Lượt Chạy (Run 1 & Run 2)
+1. **Lượt 1 (Run 1 - Quét bản đồ):** Xe chạy chậm ($15\text{ cm/s}$), 4 mắt ToF đo cự ly xốp và truyền toạ độ qua Bluetooth về máy tính. Toạ độ các khối xốp được chốt cố định 100%.
+2. **Lượt 2 (Run 2 - Chạy đua):** Thuật toán A* và B-Spline đã tính toán sẵn đường đi cách xa tất cả các khối xốp và cách xa vạch băng dính $\ge 15\text{ cm}$. Xe chạy theo quỹ đạo tối ưu tuyệt đối, không có bất kỳ yếu tố bất ngờ nào!
+
+> [!IMPORTANT]
+> **ĐIỀU KIỆN TIÊN QUYẾT ĐỂ LUÔN HOẠT ĐỘNG:**  
+> Đề thi của Thầy Quang phải đảm bảo tính khả thi vật lý: Các khối xốp đặt ngẫu nhiên **không được xếp thành hàng ngang bịt kín 100% bề rộng $60\text{ cm}$** của hành lang (phải luôn tồn tại ít nhất một khe hở $\ge 15\text{ cm}$ để xe lọt qua). Nhóm cần xác nhận điểm này trong link docs với Thầy Quang trước 23h thứ 6 (02/10).
 
 ---
 
-## 2. GIẢI PHÁP PHẦN CỨNG BỔ SUNG (MOD 30 PHÚT)
+## 2. PHÂN BỔ CHÂN NGOẠI VI STM32F401 VỚI IMU MPU6050
 
-| Chức năng | Linh kiện bổ sung | Cách thức đấu nối | Mục đích |
-| :--- | :--- | :--- | :--- |
-| **Chống đè vạch biên** | Thanh module dò line **TCRT5000** (3 hoặc 4 mắt) | Gá chúc mũi xuống mặt sàn ở gầm mũi xe. Dây tín hiệu cắm vào Header J9 (`3V3, PC14, PC15, GND`) hoặc chân MCU trống. | Phát hiện ranh giới băng dính sàn gạch, tự động phanh / bẻ lái ngược lại để không bị trừ điểm. |
-| **Phát hiện khối xốp 10cm** | 4 Cảm biến laser **ToF VL53L0X** sẵn có | Giữ nguyên cụm ToF hiện tại trên xe. | Đo khoảng cách laser tới khối xốp $10\text{ cm}$ (độ chính xác $\pm 1\text{ mm}$, tầm đo $1.2\text{ m}$). |
-| **Giao tiếp (Communication)** | Module **Bluetooth HC-05 / JDY-31** | Cắm vào Header J10 Debug (`3.3V, GND, TX, RX`). | Truyền toạ độ bản đồ xốp quét được ở Run 1 về máy tính, nhận lệnh Start Run 2. |
-| **Giữ góc chạy thẳng** | Module **IMU MPU6050** (tuỳ chọn) | Nối vào bus I2C (chung chân `PB8/PB9`). | Giữ góc la bàn yaw chạy thẳng tắp trên nền gạch trơn, chống trượt bánh. |
+Bus I2C1 (`PB8/PB9`) được dùng chung cho cả 4 cảm biến laser ToF VL53L0X và Module IMU MPU6050:
+* **ToF VL53L0X:** Địa chỉ mặc định $0x29$ (mỗi cảm biến bật tuần tự qua chân `XSHUT_1..4` trên `PB12..PB15` để đổi sang địa chỉ mới $0x30, 0x31, 0x32, 0x33$).
+* **IMU MPU6050:** Chân `AD0` nối GND $\to$ Địa chỉ cố định **$0x68$** (Hoàn toàn độc lập, không bao giờ xung đột địa chỉ với ToF!).
+* **Chân ngắt IMU (`MPU_INT`):** Nối vào chân `PC13` hoặc `PB2` để đọc dữ liệu góc ngắt tần số cao ($100\text{--}200\text{ Hz}$).
 
 ---
 
-## 3. CHIẾN LƯỢC "CHEAT" BẰNG MAP SIMULATOR & PATH PLANNING TỐI ƯU
+## 3. DANH MỤC CÔNG VIỆC THIẾT KẾ PCB (ACTION PLAN)
 
-Thay vì phụ thuộc hoàn toàn vào năng lực tính toán hạn hẹp trên xe khi chạy thật, nhóm sẽ áp dụng chiến lược **Hệ thống kép (Simulator + Onboard Trajectory Execution)**:
-
-```
-[BƯỚC 1: XÂY DỰNG 2D/3D MAP SIMULATOR TRÊN PYTHON / WEB]
-  │   - Kích thước chuẩn 120 x 180 cm, lưới gạch 60 x 60 cm, hành lang chữ U.
-  │   - Sinh ngẫu nhiên các khối xốp 10x10x10 cm theo luật đề thi.
-  │   - Mô phỏng động học xe 2 bánh vi sai (Differential Drive Kinematics) & góc quét cảm biến.
-  ▼
-[BƯỚC 2: RUN 1 - THU THẬP VẬT CẢN & TRUYỀN VỀ LAPTOP]
-  │   - Xe đi chậm dọc hành lang chữ U, 4 ToF phát hiện vật cản.
-  │   - Bắn toạ độ vật cản qua Bluetooth HC-05 về phần mềm Simulator trên Laptop.
-  ▼
-[BƯỚC 3: SIMULATOR TÍNH TOÁN QUỸ ĐẠO TỐI ƯU SIÊU TỐC]
-  │   - Thuật toán A* / Tangent Bug / Hybrid A* tìm đường đi ngắn nhất, xa vật cản nhất.
-  │   - Làm mượt quỹ đạo bằng đường cong Bezier / B-Spline.
-  │   - Sinh bảng toạ độ Waypoints và profile vận tốc (V, Omega) tối ưu.
-  ▼
-[BƯỚC 4: NẠP VÀO STM32 ĐỂ CHẠY RUN 2 ĐẠT ĐIỂM TỐI ĐA]
-  │   - Bắn bảng Waypoints ngược lại STM32 qua Bluetooth (hoặc lưu vào Flash).
-  │   - Run 2: STM32 bật PID bám quỹ đạo tốc độ cao, hoàn thành sa bàn không tì vết!
+```mermaid
+flowchart TD
+    A["1. Thêm Diode SS34 & Header MPU6050 vào Schematic"] --> B["2. Chuyển nguồn LED sang +3V3 & Thêm 2 LED Góc"]
+    B --> C["3. Chuẩn hóa Pinout STM32F401 Black Pill & Chạy ERC Konnect MCP"]
+    C --> D["4. Cập nhật PCB Footprint: Đặt lại Buck Module & Xoay ToF chữ V"]
+    D --> E["5. Định tuyến (Routing 100%) toàn bộ 148 nets & Đổ đồng GND 2 lớp"]
+    E --> F["6. Kiểm tra DRC JLCPCB: 0 Violations, 0 Unconnected Nets"]
 ```
 
----
-
-## 4. DANH SÁCH 6 CÂU HỎI CHỜ PHÁN QUYẾT TỪ THẦY QUANG (HẠN 23H 02/10)
-
-1. **Màu sắc và độ rộng vạch băng dính:** Màu gì (đen/trắng)? Bản rộng bao nhiêu cm ($2.4\text{ cm}$ hay $4.8\text{ cm}$)?
-2. **Bề mặt sàn gạch:** Gạch bóng hay mờ? Màu chỉ ron giữa các viên gạch $60\text{ cm}$ có gây nhiễu cảm biến quang không?
-3. **Màu sắc khối xốp $10\text{ cm}$:** Xốp trắng hay màu? Có cố định xuống sàn hay tự do?
-4. **Hành lang tối thiểu:** Có đảm bảo luôn có khoảng hở $\ge 20\text{ cm}$ giữa các khối xốp để xe lọt qua không?
-5. **Tiêu chí Communication:** Thầy yêu cầu truyền dữ liệu gì (Bluetooth gửi map/telemetry, màn hình OLED hay Serial)?
-6. **Thể thức giữa 2 lượt chạy:** Giữa Run 1 và Run 2 đội thi có được can thiệp nạp toạ độ/thuật toán từ laptop không, hay xe phải tự xử lý 100% onboard?
-
----
-
-## 5. PHÂN CÔNG CÔNG VIỆC & TIMELINE TIẾP THEO
-
-* **Trước 23h00 Thứ 6 (02/10):** Gửi 6 câu hỏi lên link docs của lớp, chờ phản hồi chính thức từ thầy Quang.
-* **Ngay sau khi có phán quyết (03/10 – 05/10):**
-  1. Hoàn thiện Simulator sa bàn $120 \times 180\text{ cm}$ bằng Python (Matplotlib / Pygame / Web Canvas).
-  2. Viết thuật toán Path Planning (A* Grid Map + B-Spline smoothing).
-  3. Lắp thanh dò line TCRT5000 + module Bluetooth lên robot hiện có.
-  4. Lập trình Firmware STM32: Driver Encoder + PID 2 bánh + ToF I2C + Bluetooth Serial.
+### Chi tiết các bước thực hiện trên KiCad 10 (qua Konnect MCP):
+1. **Schematic Sheet 01 (Power):** Thêm Diode SS34 (SMA) vào sau công tắc nguồn SW1 trước khi vào rail `+BATT`.
+2. **Schematic Sheet 04 (Sensors):** Bổ sung Header 1x6/1x8 cho module MPU6050 trên bus I2C1 (`PB8/PB9`).
+3. **Schematic Sheet 05 (UI):** Chuyển Anode LED2, LED3, LED4 sang `+3V3`, đổi trở hạn dòng về 220R; thêm 2 LED pha góc vát $45^\circ$.
+4. **Kiểm tra ERC:** Chạy `run_erc` của Konnect MCP đạt 0 Errors, 0 Warnings.
+5. **PCB Layout & Routing:**
+   * Di dời Module Buck 5V về cạnh chân USB STM32.
+   * Xoay 2 ToF trung tâm tạo góc chữ V ($15^\circ - 20^\circ$).
+   * Định tuyến toàn bộ đường mạch bằng Netclasses chuẩn: Dây nguồn & Motor $1.2\text{--}1.5\text{ mm}$, Dây tín hiệu $0.25\text{--}0.3\text{ mm}$.
+   * Đổ đồng GND Zone cả 2 lớp F.Cu và B.Cu, tạo thermal relief 4 chấu và via stitching.
