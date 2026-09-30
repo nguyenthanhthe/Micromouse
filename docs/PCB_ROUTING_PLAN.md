@@ -1,5 +1,13 @@
 # MICROMOUSE PCB COMPLETION & ROUTING MASTER PLAN
-## Optimized for ZCode Harness with DeepSeek V4.1 / Flash Model & Konnect MCP
+## [TRẠNG THÁI: TẠM DỪNG / FROZEN — CHUYỂN HƯỚNG TẬN DỤNG ROBOT HIỆN CÓ & SIMULATOR]
+
+> [!WARNING]
+> **THÔNG BÁO THAY ĐỔI CHIẾN LƯỢC (30/09/2026):**  
+> Dự án làm lại PCB Carrier v2 **chính thức tạm dừng** theo quyết định của nhóm.  
+> 1. Kết quả kiểm tra phát hiện bo mạch v2 của agent trước chưa đi dây (0 tracks, 148 unconnected items), đảo lộn pinout MCU và thiếu diode bảo vệ.  
+> 2. Đề thi cuối kỳ của Thầy Quang chuyển đổi sa bàn sang vạch băng dính trên nền gạch + khối xốp 10cm, không còn là tường đứng.  
+> 3. Nhóm quyết định tận dụng 100% con robot vật lý đã lắp ráp hoàn chỉnh (`media_1790783586226.jpg`), mod thêm thanh dò line TCRT5000 + Bluetooth HC-05 và dồn toàn lực phát triển **Map Simulator & Thuật toán Path Planning** để chạy đua lấy điểm tối đa.  
+> Xem chi tiết: [`PLAN.md`](../PLAN.md) và [`docs/SIMULATOR_AND_PATH_PLANNING_STRATEGY.md`](SIMULATOR_AND_PATH_PLANNING_STRATEGY.md).
 
 > **Project:** `D:\Project\Mircomouse`  
 > **Target Board:** 2-Layer Carrier Board ($90.0 \times 81.5\text{ mm}$) for STM32F401RCT6 Kit + DRV8833 + 4x VL53L0X ToF  

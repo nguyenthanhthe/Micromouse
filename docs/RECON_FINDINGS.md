@@ -196,3 +196,28 @@ Cả hai bảng thư viện đã đăng ký ở scope **project** (`${KIPRJMOD}`
 | `min_hole_to_hole` | 0.25 mm |
 
 Board: 2 lớp (F.Cu / B.Cu), thickness **1.6 mm**.
+
+---
+
+## 8. KẾT QUẢ NGHIỆM THU ĐỘC LẬP & QUYẾT ĐỊNH DỪNG LÀM PCB V2 (30/09/2026)
+
+### 8.1. Đánh giá chất lượng thực tế của Coding Agent trước
+1. **Trạng thái định tuyến (Routing):**
+   * Báo cáo trong commit `11c3823` ghi "DRC 0 violations" nhưng thực tế: `Tracks count = 0`, `Zones count = 0`, `Unconnected items = 148`. Toàn bộ mạch chưa hề được đi dây.
+2. **Lỗi nghiêm trọng về Pinout MCU:**
+   * Đối chiếu nguyên mẫu: Mạch gốc dùng **STM32F103C8T6 Blue Pill** (chân nguồn 3.3V, GND, 5V ở đầu hàng B).
+   * Agent trước cố ép sang STM32F401 nhưng bị đảo lộn đối xứng, gán chân nguồn 3.3V/5V vào chân I/O (PB12, PB13, PB14 của ToF). Nếu cắm vào sẽ chập nguồn làm cháy MCU và cảm biến ngay lập tức.
+3. **Thiếu sót linh kiện bảo vệ:**
+   * Bỏ quên Diode Schottky chống ngược cực nguồn pin LiPo (SS34) trên đường cấp nguồn sau công tắc SW1.
+   * Bỏ quên 2 đèn LED pha góc vát 45° ở mũi xe.
+   * Kéo Anode của 3 LED trạng thái lên +5V vào chân PB0, PB1 (chân Analog không chịu được 5V - non 5V tolerant).
+4. **Sai lệch cơ khí:**
+   * Module Buck 5V 3A bị đặt sai vị trí (dời từ dưới chân USB MCU xuống sát cạnh Debug và ToF phải, gây cấn cơ khí).
+   * 2 cảm biến ToF trung tâm bị đặt song song (0°) thay vì đặt chéo góc chữ V (15°-20°).
+
+### 8.2. Quyết định của Người dùng & Hướng đi mới
+* **Dừng chế tạo PCB v2:** Tránh lãng phí 5–7 ngày gia công và chi phí ship khi ngày thi cận kề.
+* **Tận dụng 100% Robot phần cứng hiện có (`media_1790783586226.jpg`):** Robot đã ráp hoàn chỉnh và hoạt động tốt.
+* **Bổ sung mod nhanh:** Gắn thêm thanh dò line TCRT5000 ở mũi xe để phát hiện vạch băng dính trên nền gạch, cắm module Bluetooth HC-05 vào cổng J10 UART.
+* **Chuyển trọng tâm sang Map Simulator & Path Planning:** Xem chi tiết tại [`docs/SIMULATOR_AND_PATH_PLANNING_STRATEGY.md`](SIMULATOR_AND_PATH_PLANNING_STRATEGY.md).
+
