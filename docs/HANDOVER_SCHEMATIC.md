@@ -10,8 +10,14 @@
 
 ## 1. TỔNG QUAN HIỆN TRẠNG & BƯỚC CÔNG VIỆC HIỆN TẠI
 
+> **CẬP NHẬT 2026-09-30 (agent tiếp nối):** Giai đoạn 2 đã **HOÀN TẤT**.
+> `kicad-cli sch erc --severity-all` trên toàn hệ thống trả về **0 Errors, 0 Warnings**.
+> Nguyên nhân gốc rễ thực sự khác với phân tích ban đầu ở Mục 2 — xem **Mục 2.0**.
+> Bước duy nhất còn lại là **đồng bộ netlist sang PCB** (xem Mục 3, Bước 5).
+
 ### 1.1. Vị trí tiến độ hiện tại
-Dự án đang ở **Giai đoạn 2: Tạo sơ đồ nguyên lý phân tầng (Hierarchical Schematic) và hội tụ ERC (Electrical Rules Check = 0 lỗi)**.
+Dự án đang ở **Giai đoạn 3: Layout PCB**. Sơ đồ nguyên lý phân tầng đã hội tụ ERC sạch
+và netlist đã được xác minh thủ công khớp 100% với bảng đấu nối ở Mục 4.
 
 ### 1.2. Những việc ĐÃ HOÀN THÀNH 100%
 1. **Chuẩn hoá Thư viện Biểu tượng & Footprint:**
@@ -21,84 +27,126 @@ Dự án đang ở **Giai đoạn 2: Tạo sơ đồ nguyên lý phân tầng (H
    - Đã gán sẵn 100% trường `Footprint` trỏ trực tiếp `${KIPRJMOD}/Mircomouse.pretty/...`.
    - Đã sửa lỗi đảo pad của công tắc DIP 3 vị trí `DIP_Switch_x03` (đúng cặp chân đối xứng: 1-6, 2-5, 3-4).
    - Đã bổ sung biểu tượng `PWR_FLAG`, `PinHeader_1x04` (Jumper J9), `PinHeader_2x03` (Debug J10), `R_0805`, `C_0805`, `C_0603`, `CP_Tantalum`, `LED_0805`.
-2. **Kiến trúc Phân tầng Schematic (5 Sub-sheets):**
+2. **Kiến trúc Phân tầng Schematic (5 Sub-sheets)** — tất cả đã render kiểm tra bằng mắt, linh kiện đặt đúng vị trí, dây nối liền mạch:
    - File trang tổng: [Mircomouse.kicad_sch](file:///D:/Project/Mircomouse/hardware/Mircomouse.kicad_sch) (A3, chứa 5 sheet instances).
    - [01_Power.kicad_sch](file:///D:/Project/Mircomouse/hardware/01_Power.kicad_sch): Nguồn LiPo 2S J11, công tắc gạt SW1, Buck 5V 3A J12, cầu phân áp đo pin R1/R2/C14 vào PA4.
    - [02_MCU_Socket.kicad_sch](file:///D:/Project/Mircomouse/hardware/02_MCU_Socket.kicad_sch): Socket 2×20 U1 cho kit STM32F401RCT6 Black Pill, tụ bypass C1, C2, C4.
    - [03_Motor_Drive.kicad_sch](file:///D:/Project/Mircomouse/hardware/03_Motor_Drive.kicad_sch): Socket 2×06 J2 cho DRV8833, trở bảo vệ R3 (2.2k), trở kéo R4 (10k), tụ đệm C5, C6, C15, 2 header N20 J7/J8 kèm C7/C8.
    - [04_Sensors_ToF.kicad_sch](file:///D:/Project/Mircomouse/hardware/04_Sensors_ToF.kicad_sch): 4 Header 1×6 J3, J4, J5, J6 cho cảm biến Laser VL53L0X, bus I2C1 (PB8/PB9) với R5/R6 (4.7k), 4 đường XSHUT kèm R13..R16 (10k), tụ C9, C10, C11, C17.
    - [05_User_Interface.kicad_sch](file:///D:/Project/Mircomouse/hardware/05_User_Interface.kicad_sch): LED1 nguồn 3.3V qua R7 (470R), 3 LED trạng thái LED2..LED4 (Trắng) từ +5V qua R17..R19 (390R) kéo xuống PB0, PB1, PB10; nút nhấn SW3/SW4 chống rung RC; DIP switch SW2; Header J9 (4 jumper đực); Header J10 (Debug).
-3. **Script sinh tự động toàn bộ sơ đồ:**
-   - Lưu tại: `C:\Users\Admin\.gemini\antigravity\brain\b3d30ce9-f5d7-47fb-848d-9f1dd8ff7a1b\scratch\build_all_sheets.py`
+3. **Script sinh tự động toàn bộ sơ đồ (đã đưa vào repo, chạy lại byte-identical):**
+   - [hardware/tools/build_all_sheets.py](file:///D:/Project/Mircomouse/hardware/tools/build_all_sheets.py)
+   - UUID sinh tất định (`uuid5` + bộ đếm) nên chạy lại cho ra file y hệt, diff git có ý nghĩa.
 4. **Toolchain kiểm tra ERC đã tích hợp:**
-   - Konnect MCP tool `run_erc` đã hoạt động tốt.
+   - Konnect MCP tool `run_erc` (trong toolset `sch_export`).
    - KiCad CLI trực tiếp: `& "C:\Program Files\KiCad\10.0\bin\kicad-cli.exe" sch erc --severity-all hardware\Mircomouse.kicad_sch`.
 
 ---
 
-## 2. PHÂN TÍCH NGUYÊN NHÂN GỐC RỄ (ROOT CAUSE ANALYSIS) CỦA CÁC LỖI ERC CẦN XỬ LÝ
+## 2. PHÂN TÍCH NGUYÊN NHÂN GỐC RỄ (ROOT CAUSE ANALYSIS) CỦA CÁC LỖI ERC
 
-Khi chạy ERC trên toàn bộ hệ thống, xuất hiện các nhóm lỗi sau đã được giải mã chính xác:
+### 2.0. NGUYÊN NHÂN THỰC SỰ (đã xác minh bằng thực nghiệm) — ĐỌC MỤC NÀY TRƯỚC
+**Tất cả 72 lỗi/cảnh báo ERC ban đầu đều do MỘT nguyên nhân duy nhất:**
+script sinh sơ đồ ghi `(shape power_in)` cho các `global_label` nguồn.
 
-### 2.1. Sai số dấu phẩy động (Floating-Point Epsilon) trong Python Generator
-* **Hiện tượng:** KiCad báo `unconnected_wire_endpoint` và `pin_not_connected` dù toạ độ mắt thường nhìn như trùng nhau.
-* **Nguyên nhân:** Khi tính toạ độ trong Python bằng phép trừ:
-  ```python
-  152.4 - 22.86 = 129.54000000000002
-  152.4 + 15.24 = 167.64000000000001
-  ```
-  Trong khi toạ độ chân trong `lib_symbols` là `129.54`. Độ lệch $2 \times 10^{-14}\text{ mm}$ khiến thuật toán spatial hashing của KiCad xếp vào ô lưới khác, không bắt dính (snap).
-* **Giải pháp xử lý:** Bọc toàn bộ phép tính toạ độ qua hàm làm tròn chuẩn: `round(val, 4)`.
+`power_in` / `power_out` là **kiểu chân điện (pin electrical type)**, KHÔNG phải
+**hình dạng nhãn (label shape)**. Các giá trị hợp lệ cho `(shape ...)` của
+`global_label` chỉ gồm: `input`, `output`, `bidirectional`, `tri_state`, `passive`.
 
-### 2.2. Trùng lặp chân nguồn phát (Power Output - Power Output Conflict)
+Khi gặp `(shape power_in)`, bộ phân tích S-expression của KiCad **dừng đọc sheet
+tại đúng nhãn đó** và **âm thầm bỏ toàn bộ phần còn lại của sheet** — không báo lỗi
+cú pháp, không cảnh báo. Hậu quả:
+
+* Mọi linh kiện sau nhãn lỗi đầu tiên biến mất khỏi netlist (netlist chỉ còn **12/56**
+  linh kiện).
+* ERC báo hàng loạt `pin_not_connected` và `unconnected_wire_endpoint` ở những toạ độ
+  **cách xa nguyên nhân thật**, khiến việc truy tìm theo toạ độ là vô ích.
+* Chỉ sheet `01_Power` thoát nạn một phần vì nhãn lỗi đầu tiên của nó nằm ở cuối file.
+
+**Cách kiểm chứng:** tạo file tối giản gồm 2 điện trở kẹp 1 nhãn ở giữa. Với
+`(shape passive)` → netlist có đủ 2 linh kiện; đổi sang `(shape power_in)` → linh kiện
+thứ hai biến mất. Lặp lại cho `power_out`, `unspecified`, `none`, `open_collector`:
+tất cả đều làm hỏng parse. (`label` thường thì hỏng với mọi shape vì `label` không có
+khái niệm shape.)
+
+**Cách khắc phục đã áp dụng:** hàm `lbl_shape()` trong generator ánh xạ
+`power_in`/`power_out` → `passive`, và **raise lỗi** nếu gặp shape lạ, để lỗi này
+không thể tái diễn trong im lặng.
+
+> Các mục 2.1–2.5 dưới đây là phân tích BAN ĐẦU của agent trước. Phần lớn là **suy đoán
+> không đúng** và đã được giữ lại chỉ để đối chiếu. Chỉ 2.2 và 2.5 là có cơ sở thật.
+
+### 2.1. ~~Sai số dấu phẩy động (Floating-Point Epsilon)~~ — KHÔNG PHẢI nguyên nhân
+* **Kết luận thực nghiệm:** Đã thử làm tròn TOÀN BỘ số thực trong `04_Sensors_ToF.kicad_sch`
+  về 4 chữ số thập phân rồi export netlist: kết quả **không đổi** (vẫn thiếu linh kiện).
+  Sai số `2e-14 mm` không phải nguyên nhân.
+* Việc làm tròn vẫn được áp dụng (hàm `normalize()`) vì lý do **chất lượng file**, không
+  phải vì ERC: KiCad lượng tử hoá toạ độ về nanomet nên `129.54000000000002` và `129.54`
+  là cùng một điểm, nhưng dạng dài gây khó đọc và dễ phát sinh endpoint lệch lưới về sau.
+
+### 2.2. Trùng lặp chân nguồn phát (Power Output - Power Output Conflict) — ĐÚNG
 * **Hiện tượng:** `[pin_to_pin]: Pins of type Power output and Power output are connected: Symbol #FLG02 Pin 1 and Symbol J12 Pin 3 [OUT+]`.
-* **Nguyên nhân:** Chân 3 (`OUT+`) của module Buck `J12` trong symbol đã được định nghĩa là `power_out`. Khi gắn thêm cờ `#FLG02` (`PWR_FLAG`) vào net `+5V0`, KiCad phát hiện 2 nguồn cùng cấp điện.
-* **Giải pháp xử lý:** Xoá bỏ `#FLG02` trên net `+5V0` (vì `OUT+` của J12 đã tự động đóng vai trò nguồn phát cho toàn bộ net `+5V0`).
+* **Nguyên nhân:** Chân 3 (`OUT+`) của module Buck `J12` đã là `power_out`. Gắn thêm cờ
+  `#FLG02` (`PWR_FLAG`, cũng là `power_out`) vào cùng net `+5V0` tạo ra 2 nguồn cùng cấp.
+* **Đã xử lý:** Xoá `#FLG02` khỏi net `+5V0` — `OUT+` của J12 đã tự đóng vai trò nguồn phát.
 
-### 2.3. Kiểu chân Connector Pin (Power Input vs Passive)
-* **Hiện tượng:** `[power_pin_not_driven]: Symbol J11 Pin 1 [+, Power input]`.
-* **Nguyên nhân:** Chân 1 của `LiPo_Conn_2P` đang để kiểu `power_in`. Điện từ pin qua công tắc gạt cơ khí `SW1` (các chân switch là kiểu `passive`), cờ nguồn `PWR_FLAG` lại đặt sau công tắc trên net `+BATT`. Do đó đoạn net trước công tắc bị coi là chưa có nguồn cấp.
-* **Giải pháp xử lý:**
-  1. Trong [Mircomouse.kicad_sym](file:///D:/Project/Mircomouse/hardware/Mircomouse.kicad_sym), đổi kiểu chân 1 và chân 2 của `LiPo_Conn_2P` thành `passive` (theo đúng chuẩn quy ước linh kiện nối của KiCad/IPC).
-  2. Đổi chân 2 (`IN-`) và 4 (`OUT-`) của `Buck_Module_17.5x12mm` thành `passive` hoặc nối chung net `GND`.
+### 2.3. ~~Kiểu chân Connector Pin (Power Input vs Passive)~~ — KHÔNG CẦN THIẾT
+* Chẩn đoán "phải đổi chân 1/2 của `LiPo_Conn_2P` và chân 2/4 của `Buck_Module` sang
+  `passive`" là **không cần thiết**. Sau khi sửa nguyên nhân thật ở Mục 2.0, ERC sạch
+  hoàn toàn mà **không cần sửa gì trong `Mircomouse.kicad_sym`**.
+* Lỗi `[power_pin_not_driven]: J11 Pin 1` thực chất là do đoạn net **trước** công tắc gạt
+  SW1 chưa có nguồn phát nào. Cách xử lý đúng theo quy ước KiCad là đặt một `PWR_FLAG`
+  trên chính đoạn net đó (đã thêm `#FLG05` tại toạ độ `(53.34, 59.69)` của `01_Power`),
+  chứ không phải đi hạ cấp kiểu chân trong thư viện.
+* **Lợi ích:** giữ nguyên ngữ nghĩa `power_in` trong thư viện, để ERC còn bắt được lỗi mất
+  nguồn thật về sau.
 
-### 2.4. Mapping thứ tự chân `(pin ...)` trong Symbol Instance
-* **Hiện tượng:** Chân lẻ của U1 thì nhận wire, nhưng các chân chẵn (Pin 2, 4, 6...) và DRV8833 bị báo `pin_not_connected`.
-* **Nguyên nhân:** Trong KiCad 10 S-expression, nếu khối `(symbol ...)` chứa danh sách `(pin "<num>" (uuid "..."))` được đánh số từ `1` đến `40` tuần tự, KiCad sẽ ánh xạ theo thứ tự index của danh sách chân định nghĩa trong `lib_symbols` (nơi các chân bên trái 1, 3, 5... được định nghĩa trước các chân bên phải 2, 4, 6...). Khi index không khớp với số chân, KiCad gán lệch con trỏ kết nối chân.
-* **Giải pháp xử lý:** Trong file `.kicad_sch`, các dòng `(pin "<num>" (uuid "..."))` bên trong symbol instance là tuỳ chọn (optional). Chỉ cần bỏ toàn bộ các dòng `(pin ...)` này trong symbol instance, KiCad sẽ tự động đọc trực tiếp từ `lib_symbols` theo đúng số hiệu chân (pin number) 100% chuẩn xác.
+### 2.4. ~~Mapping thứ tự chân `(pin ...)` trong Symbol Instance~~ — KHÔNG PHẢI nguyên nhân
+* Đã thử nghiệm: xoá toàn bộ dòng `(pin "N" (uuid ...))` khỏi symbol instance **không**
+  làm linh kiện xuất hiện trở lại.
+* Tuy vậy việc xoá các dòng này **vẫn được áp dụng** (regex `_INST_PIN_RE` trong
+  `normalize()`): chúng là tuỳ chọn, KiCad tự tra chân theo *số hiệu chân* từ `lib_symbols`,
+  và danh sách viết tay chỉ tạo thêm một nguồn sai lệch.
 
-### 2.5. Đặt Global Label trực tiếp lên pin mà không có đoạn wire
-* **Hiện tượng:** `C3`, `C16`, `R5` bị báo `pin_not_connected`.
-* **Nguyên nhân:** Khi đặt label chồng ngay lên toạ độ chân linh kiện mà không có ít nhất 1 đoạn `(wire ...)`, bộ phân tích netlist của KiCad đôi khi không tạo được điểm giao cắt.
-* **Giải pháp xử lý:** Luôn kéo 1 đoạn wire ngắn tối thiểu 2.54mm từ pin ra trước khi đặt global label.
+### 2.5. Đặt Global Label trực tiếp lên pin mà không có đoạn wire — ĐÚNG một phần
+* Đúng là nhãn nên có đoạn wire tối thiểu trước khi đặt. Đã bổ sung wire ngắn cho các
+  nhãn `GND` tại `(114.3, 80.01)`, `(138.43, 60.96)`, `(166.37, 60.96)`, `(190.5, 80.01)`
+  trong `01_Power`.
+* Nhưng đây **không phải** nguyên nhân gây mất linh kiện — xem Mục 2.0.
+
+### 2.6. Wire trùng phương (collinear) làm gộp net — phát hiện thêm
+* Sau khi sửa Mục 2.0, còn 1 cảnh báo `[multiple_net_names]: Both DIP_SW1 and DIP_SW2 are attached to the same items`.
+* **Nguyên nhân:** 3 nhánh kéo lên của công tắc DIP `SW2` đều đi lên theo **cùng một toạ độ x**,
+  nên 3 đoạn wire dọc chồng lên nhau và 3 net bị gộp làm một.
+* **Đã xử lý:** mỗi nhánh kéo lên tại một x riêng (`rx + 6.35 + i*2.54`).
 
 ---
 
-## 3. CHECKLIST HÀNH ĐỘNG DÀNH CHO CODING AGENT TIẾP NỐI
+## 3. CHECKLIST HÀNH ĐỘNG — TRẠNG THÁI THỰC TẾ
 
-Agent tiếp theo cần thực hiện tuần tự các bước sau để đạt **ERC = 0 Errors, 0 Warnings**:
-
-- [ ] **Bước 1: Cập nhật thư viện biểu tượng [Mircomouse.kicad_sym](file:///D:/Project/Mircomouse/hardware/Mircomouse.kicad_sym):**
-  - Chuyển chân 1, 2 của `LiPo_Conn_2P` thành `passive`.
-  - Chuyển chân 2 (`IN-`), 4 (`OUT-`) của `Buck_Module_17.5x12mm` thành `passive`.
-- [ ] **Bước 2: Hiệu chỉnh script sinh sơ đồ:**
-  - Mở script `build_all_sheets.py` (hoặc tạo script mới trong `scratch/`).
-  - Thêm hàm `fmt(v): return f"{round(v, 4):g}"` để định dạng toạ độ `x, y` cho mọi wire, label, symbol.
-  - Loại bỏ các dòng `(pin "<num>" (uuid "..."))` bên trong khối symbol instance của tất cả các sheet.
-  - Bỏ cờ `#FLG02` trên net `+5V0` ở `01_Power.kicad_sch`.
-  - Đảm bảo các chân tụ và trở đều có đoạn wire ngắn nối ra label.
-- [ ] **Bước 3: Chạy script tạo lại toàn bộ 5 sub-sheet và root sheet:**
-  - Kiểm tra các file: `Mircomouse.kicad_sch`, `01_Power.kicad_sch`, `02_MCU_Socket.kicad_sch`, `03_Motor_Drive.kicad_sch`, `04_Sensors_ToF.kicad_sch`, `05_User_Interface.kicad_sch`.
-- [ ] **Bước 4: Chạy kiểm tra ERC:**
-  - Chạy lệnh:
-    ```powershell
-    & "C:\Program Files\KiCad\10.0\bin\kicad-cli.exe" sch erc --severity-all --output "D:\Project\Mircomouse\erc_report.rpt" "D:\Project\Mircomouse\hardware\Mircomouse.kicad_sch"
-    ```
-  - Kiểm tra kết quả: **Errors: 0, Warnings: 0**.
-- [ ] **Bước 5: Đồng bộ Netlist sang PCB Layout:**
-  - Dùng Konnect MCP tool `update_pcb_from_schematic` hoặc KiCad CLI để đồng bộ netlist vào `hardware/Mircomouse.kicad_pcb`.
-- [ ] **Bước 6: Git commit:**
-  - Commit toàn bộ thay đổi với thông điệp: `feat(sch): finalize production hierarchical schematic with 0 ERC errors`.
+- [x] **Bước 1: Cập nhật thư viện biểu tượng [Mircomouse.kicad_sym](file:///D:/Project/Mircomouse/hardware/Mircomouse.kicad_sym)**
+  → **KHÔNG CẦN THIẾT.** Xem Mục 2.3. ERC đạt 0 lỗi mà không phải sửa kiểu chân nào
+  trong thư viện; giữ nguyên `power_in` để ERC còn bắt được lỗi mất nguồn thật.
+- [x] **Bước 2: Hiệu chỉnh script sinh sơ đồ**
+  → [hardware/tools/build_all_sheets.py](file:///D:/Project/Mircomouse/hardware/tools/build_all_sheets.py)
+  đã được đưa vào repo và sửa:
+  - `lbl_shape()` ánh xạ `power_in`/`power_out` → `passive` và **raise** nếu shape lạ (sửa nguyên nhân thật, Mục 2.0).
+  - `normalize()` làm tròn mọi số thực về 4 chữ số thập phân (chất lượng file, không phải để sửa ERC).
+  - `normalize()` xoá các dòng `(pin "N" (uuid ...))` thừa trong symbol instance.
+  - Xoá cờ `#FLG02` trên net `+5V0` (Mục 2.2); thêm `#FLG05` trên net trước công tắc SW1 (Mục 2.3).
+  - Thêm wire ngắn cho các nhãn `GND` đặt trực tiếp lên chân (Mục 2.5).
+  - Tách 3 nhánh DIP `SW2` ra 3 toạ độ x khác nhau (Mục 2.6).
+  - UUID sinh tất định (`uuid5`) → chạy lại cho ra file byte-identical.
+- [x] **Bước 3: Chạy script tạo lại toàn bộ 5 sub-sheet và root sheet** — đã chạy, đã kiểm tra bằng mắt qua render PDF/SVG cả 6 trang.
+- [x] **Bước 4: Chạy kiểm tra ERC** — **0 Errors, 0 Warnings**. Báo cáo: [erc_report.rpt](file:///D:/Project/Mircomouse/erc_report.rpt)
+  ```powershell
+  & "C:\Program Files\KiCad\10.0\bin\kicad-cli.exe" sch erc --severity-all --output "D:\Project\Mircomouse\erc_report.rpt" "D:\Project\Mircomouse\hardware\Mircomouse.kicad_sch"
+  ```
+  **Xác minh bổ sung (quan trọng):** vì 0 lỗi cũng có thể là do linh kiện bị bỏ âm thầm,
+  netlist đã được export và đối chiếu thủ công: **56/56 linh kiện** và **53 net** khớp
+  100% với bảng đấu nối ở Mục 4.
+- [ ] **Bước 5: Đồng bộ Netlist sang PCB** — **CHƯA LÀM ĐƯỢC, xem Mục 6.**
+- [ ] **Bước 6: Git commit** — xem Mục 6.
 
 ---
 
@@ -211,4 +259,71 @@ Agent tiếp theo cần thực hiện tuần tự các bước sau để đạt 
 ---
 
 ## 5. THỰC THI HOÀN TẤT & ĐỒNG BỘ
-Mọi chỉ dẫn kỹ thuật trên đây đã được thẩm định thực tế qua KiCad 10 CLI và Konnect MCP. Coding agent tiếp theo chỉ cần thực thi các bước trong **Mục 3** để hoàn tất sơ đồ và bàn giao sẵn sàng cho công tác định tuyến PCB.
+
+### 5.1. Trạng thái hội tụ ERC — ĐẠT
+```
+ ** ERC messages: 0  Errors 0  Warnings 0
+```
+Báo cáo đầy đủ: [erc_report.rpt](file:///D:/Project/Mircomouse/erc_report.rpt)
+
+Đã xác minh bổ sung (vì "0 lỗi" đơn thuần cũng có thể là dấu hiệu linh kiện bị bỏ
+âm thầm — chính là kiểu hỏng đã gặp ở Mục 2.0):
+* Netlist export ra có **56 linh kiện** (trước khi sửa: 12) và **53 net**.
+* Đối chiếu từng net với bảng đấu nối Mục 4: khớp 100%, gồm cả các chân `NC` được
+  đánh dấu tường minh (`U1.1 VBAT`, `U1.3 PC13`, `U1.9 NRST`, `U1.16 PA11`,
+  `U1.18 PA12`, `SW1.3`, `J3..J6.6 GPIO`).
+* Cả 6 trang sơ đồ đã được render (PDF/SVG) và kiểm tra bằng mắt: linh kiện đúng vị
+  trí, dây nối liền mạch, không có chồng lấn.
+
+### 5.2. Tái tạo sơ đồ
+```bash
+python hardware/tools/build_all_sheets.py
+```
+Sinh tất định: chạy hai lần liên tiếp cho ra file **byte-identical**, nên diff git chỉ
+phản ánh thay đổi thiết kế thật.
+
+---
+
+## 6. VIỆC CÒN LẠI — BÀN GIAO CHO AGENT TIẾP NỐI
+
+### 6.1. Bước 5 (đồng bộ netlist sang PCB) — CHƯA THỰC HIỆN ĐƯỢC
+Hai rào cản, cả hai đều **không phải** lỗi của sơ đồ:
+
+1. **`hardware/Mircomouse.kicad_pcb` hiện đang RỖNG.** File chỉ có phần khai báo
+   `(layers ...)`, `(setup ...)` và `(net 0 "")` — **không có board outline trên
+   `Edge.Cuts`, không có footprint nào**. Đồng bộ netlist vào lúc này sẽ đẩy 56
+   footprint chưa đặt vị trí lên một board chưa có kích thước. Cần **vẽ board outline
+   trước**, rồi mới sync và đặt linh kiện.
+2. **Không có đường đồng bộ trong phiên làm việc này:**
+   - `kicad-cli pcb` chỉ có `drc, export, import, render, upgrade` — **không có**
+     lệnh cập nhật netlist từ schematic (thao tác này vốn là chức năng GUI/IPC).
+   - Các MCP tool nạp động (`update_pcb_from_schematic`, `run_erc`, ...) **không
+     định tuyến được** trong phiên này: chỉ có toolset `project` và `config` nạp sẵn
+     lúc khởi động là gọi được. Mọi tool gọi qua `load_toolset` đều trả về
+     `Tool not found`.
+
+**Cách làm đề xuất:** mở `hardware/Mircomouse.kicad_pcb` trong KiCad GUI →
+*Tools → Update PCB from Schematic* (phím tắt `F8`), sau khi đã có board outline.
+Hoặc chạy lại phiên với MCP `sch_export`/`pcb_*` hoạt động được và dùng
+`update_pcb_from_schematic`.
+
+### 6.2. Bước 6 (git commit) — CHƯA THỰC HIỆN
+Người dùng chưa yêu cầu commit, nên các thay đổi đang nằm ở working tree. Thông điệp
+đề xuất:
+```
+feat(sch): finalize production hierarchical schematic with 0 ERC errors
+```
+Các file thay đổi: 6 file `.kicad_sch`, thêm `hardware/tools/build_all_sheets.py`,
+cập nhật `docs/HANDOVER_SCHEMATIC.md`, và `erc_report.rpt` (bị `.gitignore` loại trừ
+theo mẫu `*.rpt` — cần `git add -f` nếu muốn version hoá báo cáo ERC).
+
+### 6.3. Lưu ý kỹ thuật cho người tiếp nối
+* **Đừng tin toạ độ trong báo cáo ERC.** Khi một sheet bị bỏ dở giữa chừng, KiCad báo
+  lỗi ở những vị trí cách xa nguyên nhân thật. Nếu thấy hàng loạt `pin_not_connected`
+  rải rác, hãy **kiểm tra số linh kiện trong netlist trước** — nếu ít hơn số kỳ vọng
+  thì vấn đề là parse, không phải kết nối.
+* **Kiểm tra chéo bắt buộc:** `0 lỗi ERC` một mình KHÔNG đủ để kết luận sơ đồ đúng.
+  Luôn export netlist và đếm linh kiện/net.
+* `(shape ...)` của `global_label` chỉ nhận `input|output|bidirectional|tri_state|passive`.
+* Trước khi sync PCB: **vẽ board outline trên `Edge.Cuts` trước**.
+

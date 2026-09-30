@@ -1,13 +1,13 @@
 (kicad_sch
 	(version 20250610)
 	(generator "konnect")
-	(generator_version "10.0")
+	(generator_version "10")
 	(uuid "b24e8d52-353f-4da8-b2fb-4b704bc507e2")
 	(paper "A3")
 	(title_block
 		(title "UET Micromouse Carrier Board - Main System")
 		(date "2026-09-30")
-		(rev "v2.0")
+		(rev "v2")
 		(company "UET Micromouse Team")
 		(comment 1 "Hierarchical Schematic: Power, MCU, Motors, Sensors, UI")
 		(comment 2 "Target MCU: STM32F401RCT6 Type-C Kit (Black Pill)")
