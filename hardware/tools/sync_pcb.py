@@ -1,278 +1,328 @@
+"""Phase 1 placement + Phase 5 silkscreen generator for the UET Micromouse board.
+
+Rebuilds hardware/Mircomouse.kicad_pcb from the schematic netlist, so a run is
+fully deterministic and idempotent: same netlist + same coordinate dictionary +
+same library always produce the same board file.
+
+Pipeline (the convergence loop from docs/PCB_ROUTING_PLAN.md section 0.2):
+
+  1. Edge.Cuts outline, mounting holes and the full net list
+  2. every footprint from hardware/Mircomouse.pretty at its Phase 1 coordinate
+  3. Phase 5 silkscreen legend (hardware/tools/silkscreen.py)
+  4. net-silk parity report
+
+The board frame used throughout the plan is origin (100, 100) with a
+90.0 x 81.5 mm outline.  PLACEMENT below is written in that frame.
+
+Phase 1 changes, each forced by a DRC error or a mechanical keepout:
+
+  C1   space for C3 next to mounting holes H3/H4
+  C3   was straddling the bottom wheel-notch ceiling (copper_edge_clearance)
+  C9/C11/C12/C13  grouped beside U1 so decoupling runs rail -> cap -> IC pin
+  C15  margin from mounting hole H2
+  C16  was inside the U1 courtyard (courtyards_overlap)
+  C17  follows the relocated J10
+  J9   was inside the relocated SW3 courtyard (courtyards_overlap)
+  J10  the 45 degree J6 header leaves no room in the bottom-right corner
+  R9   was sitting on mounting hole H2 (copper_edge_clearance)
+  R10  was inside the U1 courtyard (courtyards_overlap)
+  R16  was inside the relocated J9 courtyard (courtyards_overlap)
+  SW2  courtyard intruded on the mounting hole H1 keepout
+  SW3  pads were outside Edge.Cuts, inside the top wheel notch
+  SW4  paired with SW3 in the top band
+"""
 import os
 import re
+import sys
+
 import pcbnew
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+HW_DIR = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+
+import silkscreen  # noqa: E402
+
+# ---------------------------------------------------------------- board frame
+X0, Y0 = 100.0, 100.0
+W, H = 90.0, 81.5
+
+NOTCH_X1 = X0 + 17.5            # 117.5
+NOTCH_X2 = X0 + 41.8            # 141.8
+NOTCH_TOP_Y = Y0 + 8.9          # 108.9
+NOTCH_BOT_Y = Y0 + H - 8.7      # 172.8
+CHAMFER = 8.0
+
+HOLE_D = 5.0
+HOLE_R = HOLE_D / 2.0
+HOLE_DX = 17.8 / 2.0
+HOLE_DY = 54.5 / 2.0
+HOLE_CX = (NOTCH_X1 + NOTCH_X2) / 2.0    # 129.65
+HOLE_CY = Y0 + H / 2.0                   # 140.75
+MOUNTING_HOLES = [
+    (HOLE_CX - HOLE_DX, HOLE_CY - HOLE_DY),   # 120.75, 113.50
+    (HOLE_CX + HOLE_DX, HOLE_CY - HOLE_DY),   # 138.55, 113.50
+    (HOLE_CX - HOLE_DX, HOLE_CY + HOLE_DY),   # 120.75, 168.00
+    (HOLE_CX + HOLE_DX, HOLE_CY + HOLE_DY),   # 138.55, 168.00
+]
+
+# ------------------------------------------------------- Phase 1 coordinates
+# (x_mm, y_mm, rotation_deg), plan frame.
+#   rear strip   x 100.0 - 117.5  battery, power switch, DIP switch, sense divider
+#   wheel wells  x 117.5 - 141.8  motor headers, DRV8833 socket, VM bulk caps
+#   centre       x 141.8 - 190.0  MCU socket, ToF array, LEDs, debug port
+#   top band     y 100.0 - 113.6  buttons, jumpers, ToF pull-ups
+#   bottom band  y 165.0 - 181.5  buck converter, bulk caps, debug header
+PLACEMENT = {
+    "U1": (150.0, 115.0, 0),        # STM32 2x20 socket, pad 1 top-left
+    "J2": (128.0, 132.0, 0),        # DRV8833 2x06 socket
+    "J7": (126.0, 122.0, 90),       # left N20 motor + encoder
+    "J8": (126.0, 155.0, 90),       # right N20 motor + encoder
+
+    "C4": (120.0, 132.0, 0),
+    "C5": (120.0, 135.5, 0),        # 100uF VM bulk
+    "C6": (120.0, 139.0, 0),
+    "R3": (120.0, 142.5, 0),
+    "R4": (120.0, 146.0, 0),
+    "C7": (120.0, 122.0, 90),
+    "C8": (120.0, 155.0, 90),
+
+    "J11": (107.0, 135.0, 90),      # LiPo 2-pad
+    "SW1": (108.0, 172.0, 90),      # power switch
+    "J12": (154.432, 173.228, 0),   # buck module
+    "C3": (126.0, 162.0, 0),        # 100uF buck input bulk
+    # Buck output decoupling.  At (167.2, 174.5) and then (170.0, 179.0) C16 sat
+    # in the congested bottom-right corner where its tag had nowhere to go; it
+    # moves to the free band below J2, clear of every courtyard and pad.
+    "C16": (138.5, 159.0, 0),
+    "C1": (132.0, 166.0, 90),
+    "C2": (168.0, 166.0, 90),
+    "C10": (168.0, 172.0, 0),
+    "C15": (144.0, 113.0, 0),       # +BATT HF bypass
+    "R1": (114.0, 133.0, 90),       # VBAT divider 100k
+    "R2": (114.0, 137.0, 90),       # VBAT divider 33k
+    "C14": (114.0, 141.0, 90),
+
+    # Buttons sit side by side in the top band.  Stacked vertically they were
+    # only 6 mm apart while the footprint body is 13 mm wide and 6.3 mm tall, so
+    # neither could carry a legible legend.  Pitch is 13.5 mm to clear the body.
+    # SW3 is BTN_MODE (PB5) and SW4 is BTN_START (PA15) per the netlist and
+    # docs/GPIO_MAP.md -- note that section 5.4 of the plan has these swapped.
+    "SW3": (151.0, 103.2, 0),       # MODE button (PB5)
+    "SW4": (164.5, 103.2, 0),       # START button (PA15)
+    "R9": (145.5, 108.6, 0),        # BTN_START pull-up, below SW3
+    "J9": (174.264, 105.272, 90),   # PC14/PC15 jumpers
+
+    "SW2": (108.0, 112.0, 0),       # 3-position DIP switch
+    "R10": (103.0, 105.0, 0),       # DIP_SW1 pull-up
+    "R11": (108.0, 120.0, 0),       # DIP_SW2 pull-up
+    "R12": (112.0, 120.0, 0),       # DIP_SW3 pull-up
+    "R13": (116.0, 120.0, 0),       # XSHUT_1 pull-up
+
+    "J4": (178.0, 110.0, -45),      # ToF front-left 45 deg (top chamfer)
+    "J3": (185.0, 126.0, 0),        # ToF front-centre-left
+    "J5": (185.0, 146.0, 0),        # ToF front-centre-right
+    "J6": (178.0, 165.0, 45),       # ToF front-right 45 deg (bottom chamfer)
+    "R14": (175.0, 150.0, 90),      # XSHUT_2 pull-up
+    "R15": (178.0, 150.0, 90),      # XSHUT_3 pull-up
+    "R16": (172.0, 150.0, 90),      # XSHUT_4 pull-up
+    "R17": (180.0, 120.0, 0),       # LED2 series 390R
+
+    "LED1": (172.0, 125.0, 90),
+    "LED2": (172.0, 131.0, 90),
+    "LED3": (172.0, 137.0, 90),
+    "LED4": (172.0, 143.0, 90),
+    # Series/pull-up column sits 7 mm right of the LEDs.  At the original 4 mm
+    # pitch neither column had a lane wide enough for a silk tag, so labels
+    # crowded the neighbouring part.
+    "R5": (179.0, 125.0, 90),       # I2C1_SCL pull-up 4.7k
+    "R6": (179.0, 131.0, 90),       # I2C1_SDA pull-up 4.7k
+    "R7": (179.0, 137.0, 90),       # LED1 series 470R
+    "R8": (179.0, 143.0, 90),       # BTN_MODE pull-up
+
+    "C9": (147.0, 122.0, 90),       # MCU decoupling column, beside U1
+    "C11": (147.0, 126.0, 90),
+    "C12": (147.0, 130.0, 90),
+    "C13": (147.0, 134.0, 90),
+
+    "J10": (172.0, 174.5, 0),       # 2x03 debug header
+    "C17": (173.27, 171.5, 0),
+    # R18 sits at y = 161 rather than 153: at 153 it was only 2.4 mm from J5,
+    # so its silk tag had to be pushed into J5's pin legends and read as
+    # belonging to the wrong part.
+    "R18": (180.0, 161.0, 0),
+    "R19": (172.0, 158.0, 0),
+}
+
+ROOT_UUID = "b24e8d52-353f-4da8-b2fb-4b704bc507e2"
+
+# Parts fitted to the underside.  SW2 is a bottom-mounted 3-position DIP switch
+# (docs/BOM.md "Mat duoi", docs/RECON_FINDINGS.md "mat duoi board", and section
+# 5.4 which marks it on B.SilkS), so its legend must be mirrored on the back.
+BOTTOM_MOUNTED = {"SW2"}
+
+
 def parse_netlist(netlist_path):
-    with open(netlist_path, 'r', encoding='utf-8') as f:
-        content = f.read()
+    with open(netlist_path, "r", encoding="utf-8") as fh:
+        content = fh.read()
 
     comps = {}
-    comp_blocks = re.findall(r'\(comp\b.*?\n\t\t\)', content, re.DOTALL)
-    for block in comp_blocks:
+    for block in re.findall(r"\(comp\b.*?\n\t\t\)", content, re.DOTALL):
         ref_m = re.search(r'\(ref "([^"]+)"\)', block)
-        val_m = re.search(r'\(value "([^"]*)"\)', block)
         fp_m = re.search(r'\(footprint "([^"]*)"\)', block)
-        sp_names_m = re.search(r'\(sheetpath\s+\(names "([^"]*)"\)\s+\(tstamps "([^"]*)"\)\s+\)', block)
-        tstamp_m = re.search(r'\(tstamps "([^"]+)"\)', block)
+        val_m = re.search(r'\(value "([^"]*)"\)', block)
+        sp_m = re.search(
+            r'\(sheetpath\s+\(names "([^"]*)"\)\s+\(tstamps "([^"]*)"\)\s+\)', block)
+        ts_m = re.search(r'\(tstamps "([^"]+)"\)', block)
         if ref_m and fp_m:
-            ref = ref_m.group(1)
-            val = val_m.group(1) if val_m else ""
-            fp_full = fp_m.group(1)
-            fp_name = fp_full.split(":")[-1] if ":" in fp_full else fp_full
-            sheet_name = sp_names_m.group(1) if sp_names_m else ""
-            sheet_tstamp = sp_names_m.group(2) if sp_names_m else ""
-            tstamp = tstamp_m.group(1) if tstamp_m else ""
-            comps[ref] = {
-                "ref": ref,
-                "val": val,
-                "fp_name": fp_name,
-                "sheet_name": sheet_name,
-                "sheet_tstamp": sheet_tstamp,
-                "tstamp": tstamp,
-                "pads": {}
+            full = fp_m.group(1)
+            comps[ref_m.group(1)] = {
+                "val": val_m.group(1) if val_m else "",
+                "fp_name": full.split(":")[-1] if ":" in full else full,
+                "sheet_tstamp": sp_m.group(2) if sp_m else "",
+                "tstamp": ts_m.group(1) if ts_m else "",
+                "pads": {},
             }
 
-    net_blocks = re.findall(r'\(net\b.*?\n\t\t\)', content, re.DOTALL)
     nets = {}
-    for block in net_blocks:
-        code_m = re.search(r'\(code "([^"]+)"\)', block)
+    for block in re.findall(r"\(net\b.*?\n\t\t\)", content, re.DOTALL):
         name_m = re.search(r'\(name "([^"]+)"\)', block)
-        if code_m and name_m:
-            net_code = code_m.group(1)
-            net_name = name_m.group(1)
-            nodes = re.findall(r'\(node\s+\(ref "([^"]+)"\)\s+\(pin "([^"]+)"\)', block)
-            nets[net_name] = nodes
-            for r, p in nodes:
-                if r in comps:
-                    comps[r]["pads"][p] = net_name
-
+        if not name_m:
+            continue
+        name = name_m.group(1)
+        nodes = re.findall(r'\(node\s+\(ref "([^"]+)"\)\s+\(pin "([^"]+)"\)', block)
+        nets[name] = nodes
+        for r, p in nodes:
+            if r in comps:
+                comps[r]["pads"][p] = name
     return comps, nets
 
-def build_pcb():
-    hw_dir = r"D:\Project\Mircomouse\hardware"
-    net_path = os.path.join(hw_dir, "Mircomouse.net")
-    pcb_path = os.path.join(hw_dir, "Mircomouse.kicad_pcb")
-    fp_lib_path = os.path.join(hw_dir, "Mircomouse.pretty")
 
-    comps, nets = parse_netlist(net_path)
-    print(f"Loaded {len(comps)} components and {len(nets)} nets from netlist.")
-
-    board = pcbnew.BOARD()
-    board.GetDesignSettings().SetBoardThickness(pcbnew.FromMM(1.6))
-    
-    # -------------------------------------------------------------
-    # 1. DRAW Edge.Cuts OUTLINE (90.0 x 81.5 mm + 2 notches + 2 chamfers)
-    # -------------------------------------------------------------
-    x0, y0 = 100.0, 100.0
-    w, h = 90.0, 81.5
-    
-    nx1 = x0 + 17.5  # 117.5
-    nx2 = x0 + 41.8  # 141.8
-    top_notch_y = y0 + 8.9       # 108.9
-    bot_notch_y = y0 + h - 8.7   # 172.8
-    ch_sz = 8.0
-    
-    poly_pts = [
-        (x0, y0 + h),             # Rear-bottom corner (100.0, 181.5)
-        (x0, y0),                 # Rear-top corner (100.0, 100.0)
-        (nx1, y0),                # Top edge before notch (117.5, 100.0)
-        (nx1, top_notch_y),       # Top notch in (117.5, 108.9)
-        (nx2, top_notch_y),       # Top notch bottom (141.8, 108.9)
-        (nx2, y0),                # Top notch out (141.8, 100.0)
-        (x0 + w - ch_sz, y0),     # Top edge before chamfer (182.0, 100.0)
-        (x0 + w, y0 + ch_sz),     # Front-top chamfer end (190.0, 108.0)
-        (x0 + w, y0 + h - ch_sz), # Front edge (190.0, 173.5)
-        (x0 + w - ch_sz, y0 + h), # Front-bottom chamfer end (182.0, 181.5)
-        (nx2, y0 + h),            # Bottom edge before notch (141.8, 181.5)
-        (nx2, bot_notch_y),       # Bottom notch in (141.8, 172.8)
-        (nx1, bot_notch_y),       # Bottom notch top (117.5, 172.8)
-        (nx1, y0 + h),            # Bottom notch out (117.5, 181.5)
+def draw_outline(board):
+    """90.0 x 81.5 mm body, two wheel notches, two front chamfers, four holes."""
+    pts = [
+        (X0, Y0 + H), (X0, Y0), (NOTCH_X1, Y0), (NOTCH_X1, NOTCH_TOP_Y),
+        (NOTCH_X2, NOTCH_TOP_Y), (NOTCH_X2, Y0), (X0 + W - CHAMFER, Y0),
+        (X0 + W, Y0 + CHAMFER), (X0 + W, Y0 + H - CHAMFER), (X0 + W - CHAMFER, Y0 + H),
+        (NOTCH_X2, Y0 + H), (NOTCH_X2, NOTCH_BOT_Y), (NOTCH_X1, NOTCH_BOT_Y),
+        (NOTCH_X1, Y0 + H),
     ]
-    
-    for i in range(len(poly_pts)):
-        p1 = poly_pts[i]
-        p2 = poly_pts[(i + 1) % len(poly_pts)]
+    for i in range(len(pts)):
+        p1, p2 = pts[i], pts[(i + 1) % len(pts)]
         seg = pcbnew.PCB_SHAPE(board, pcbnew.SHAPE_T_SEGMENT)
         seg.SetLayer(pcbnew.Edge_Cuts)
         seg.SetWidth(pcbnew.FromMM(0.15))
-        seg.SetStart(pcbnew.VECTOR2I_MM(p1[0], p1[1]))
-        seg.SetEnd(pcbnew.VECTOR2I_MM(p2[0], p2[1]))
+        seg.SetStart(pcbnew.VECTOR2I_MM(*p1))
+        seg.SetEnd(pcbnew.VECTOR2I_MM(*p2))
         board.Add(seg)
 
-    # 4 Motor bracket mounting holes: Ø5.0 mm
-    cx = (nx1 + nx2) / 2.0   # 129.65
-    cy = y0 + h / 2.0        # 140.75
-    dx, dy = 17.8 / 2.0, 54.5 / 2.0
-    hole_centers = [
-        (cx - dx, cy - dy), # (120.75, 113.50)
-        (cx + dx, cy - dy), # (138.55, 113.50)
-        (cx - dx, cy + dy), # (120.75, 168.00)
-        (cx + dx, cy + dy), # (138.55, 168.00)
-    ]
-    for hx, hy in hole_centers:
+    for hx, hy in MOUNTING_HOLES:
         hole = pcbnew.PCB_SHAPE(board, pcbnew.SHAPE_T_CIRCLE)
         hole.SetLayer(pcbnew.Edge_Cuts)
         hole.SetWidth(pcbnew.FromMM(0.15))
         hole.SetCenter(pcbnew.VECTOR2I_MM(hx, hy))
-        hole.SetEnd(pcbnew.VECTOR2I_MM(hx + 2.5, hy))
+        hole.SetEnd(pcbnew.VECTOR2I_MM(hx + HOLE_R, hy))
         board.Add(hole)
 
-    print("Added Edge.Cuts outline (14 segments) and 4 mounting holes.")
 
-    # -------------------------------------------------------------
-    # 2. CREATE NETS
-    # -------------------------------------------------------------
+def save_board(board, pcb_path):
+    """Save the board without letting pcbnew clobber the project file.
+
+    pcbnew.SaveBoard() rewrites the sibling .kicad_pro and clears its
+    `schematic.top_level_sheets` list.  That linkage is what makes KiCad treat
+    the design as one annotated project instead of a set of loose sheets, so the
+    project file is snapshotted and restored around the save.
+    """
+    pro_path = os.path.splitext(pcb_path)[0] + ".kicad_pro"
+    saved = None
+    if os.path.exists(pro_path):
+        with open(pro_path, "rb") as fh:
+            saved = fh.read()
+
+    pcbnew.SaveBoard(pcb_path, board)
+
+    if saved is not None:
+        with open(pro_path, "rb") as fh:
+            now = fh.read()
+        if now != saved:
+            with open(pro_path, "wb") as fh:
+                fh.write(saved)
+            print("restored %s (pcbnew had rewritten it)"
+                  % os.path.basename(pro_path))
+
+
+def build_pcb():
+    net_path = os.path.join(HW_DIR, "Mircomouse.net")
+    pcb_path = os.path.join(HW_DIR, "Mircomouse.kicad_pcb")
+    lib_path = os.path.join(HW_DIR, "Mircomouse.pretty")
+
+    comps, nets = parse_netlist(net_path)
+    print("netlist: %d components, %d nets" % (len(comps), len(nets)))
+
+    missing = sorted(r for r in comps if r not in PLACEMENT)
+    extra = sorted(r for r in PLACEMENT if r not in comps)
+    if missing or extra:
+        raise SystemExit("placement mismatch: missing=%s extra=%s" % (missing, extra))
+
+    board = pcbnew.BOARD()
+    board.GetDesignSettings().SetBoardThickness(pcbnew.FromMM(1.6))
+
+    draw_outline(board)
+    print("Edge.Cuts: 14 segments + %d mounting holes" % len(MOUNTING_HOLES))
+
     net_map = {}
-    for nname in sorted(nets.keys()):
-        netinfo = pcbnew.NETINFO_ITEM(board, nname)
-        board.Add(netinfo)
-        net_map[nname] = board.FindNet(nname)
-    print(f"Added {len(net_map)} nets to board.")
+    for name in sorted(nets):
+        board.Add(pcbnew.NETINFO_ITEM(board, name))
+        net_map[name] = board.FindNet(name)
+    print("nets on board: %d" % len(net_map))
 
-    # -------------------------------------------------------------
-    # 3. COMPONENT PLACEMENT CALIBRATED & CLEARANCE VERIFIED
-    # -------------------------------------------------------------
-    placement = {
-        # Core MCU Socket (Pad 1 at top-left: X=150.0, Y=115.0; spans to X=165.24, Y=163.26)
-        "U1": (150.0, 115.0, 0),
-
-        # DRV8833 Dual H-Bridge Socket (Pad 1 at X=128.0, Y=132.0; spans to X=143.24, Y=144.7)
-        "J2": (128.0, 132.0, 0),
-
-        # Motor headers (1x06) next to wheels
-        "J7": (126.0, 122.0, 90),     # Left motor
-        "J8": (126.0, 155.0, 90),     # Right motor
-
-        # Power System (Bottom & Top-Left)
-        "J12": (150.0, 172.0, 0),     # Buck module 17.5x12mm (bottom edge, clear of U1)
-        "C3": (132.0, 172.0, 0),      # Tantalum 100uF Buck In
-        "C10": (168.0, 172.0, 0),     # Tantalum 100uF Buck Out
-        "C1": (132.0, 166.0, 90),     # 10uF Buck In
-        "C2": (168.0, 166.0, 90),     # 10uF Buck Out
-        
-        "SW1": (108.0, 172.0, 90),    # Power switch SPDT (bottom-left)
-        "J11": (107.0, 135.0, 90),    # LiPo 2-pad connector (left edge)
-        "SW2": (108.0, 112.0, 0),     # DIP switch 3-pos (top-left)
-        
-        # User Interface: Buttons at top edge above MCU
-        "SW3": (142.0, 106.0, 0),     # Button 1 (Start)
-        "SW4": (158.0, 106.0, 0),     # Button 2 (Mode)
-        "J9": (168.0, 106.0, 90),     # 1x4 Jumper (PC14/PC15)
-        
-        # ToF Headers (Right edge / Chamfers)
-        "J4": (178.0, 110.0, -45),    # ToF 2 Front-Left (top chamfer)
-        "J3": (185.0, 126.0, 0),      # ToF 1 Front-Center-Left
-        "J5": (185.0, 146.0, 0),      # ToF 3 Front-Center-Right
-        "J6": (178.0, 165.0, 45),     # ToF 4 Front-Right (bottom chamfer)
-        
-        # Debug Port
-        "J10": (180.0, 174.0, 0),     # 2x3 Debug Header (bottom-right)
-
-        # 4 LEDs (between MCU and Front Sensors)
-        "LED1": (172.0, 125.0, 90),   # 3V3 Power LED
-        "LED2": (172.0, 131.0, 90),   # Status LED PB0
-        "LED3": (172.0, 137.0, 90),   # Status LED PB1
-        "LED4": (172.0, 143.0, 90),   # Status LED PB10
-        
-        # LED resistors
-        "R5": (176.0, 125.0, 90),     # LED1 1k
-        "R6": (176.0, 131.0, 90),     # LED2 1k
-        "R7": (176.0, 137.0, 90),     # LED3 1k
-        "R8": (176.0, 143.0, 90),     # LED4 1k
-        
-        # DRV8833 Passives (to the left of J2 socket)
-        "C4": (120.0, 132.0, 0),      # VM 10uF
-        "C5": (120.0, 135.5, 0),      # VINT 2.2uF
-        "C6": (120.0, 139.0, 0),      # VCP 10nF
-        "R3": (120.0, 142.5, 0),      # nSLEEP 2.2k
-        "R4": (120.0, 146.0, 0),      # nFAULT 10k
-        
-        # Motor Encoders filter caps
-        "C7": (120.0, 122.0, 90),     # Left Enc 100nF
-        "C8": (120.0, 155.0, 90),     # Right Enc 100nF
-        
-        # Battery Sense divider
-        "R1": (114.0, 133.0, 90),     # VBAT divider top 10k
-        "R2": (114.0, 137.0, 90),     # VBAT divider bottom 3.3k
-        "C14": (114.0, 141.0, 90),    # VBAT sense filter 100nF
-        
-        # DIP Switch Pullups (below SW2)
-        "R11": (108.0, 120.0, 0),     # DIP 1 10k
-        "R12": (112.0, 120.0, 0),     # DIP 2 10k
-        "R13": (116.0, 120.0, 0),     # DIP 3 10k
-        
-        # Button Debounce (below SW3/SW4)
-        "R9": (140.0, 113.0, 0),      # Button 1 pullup 10k
-        "C15": (144.0, 113.0, 0),     # Button 1 debounce 100nF
-        "R10": (156.0, 113.0, 0),     # Button 2 pullup 10k
-        "C16": (160.0, 113.0, 0),     # Button 2 debounce 100nF
-        
-        # I2C Pullups
-        "R14": (175.0, 150.0, 90),    # I2C SCL 4.7k
-        "R15": (178.0, 150.0, 90),    # I2C SDA 4.7k
-        
-        # ToF XSHUT Pullups
-        "R16": (169.0, 108.0, 0),     # ToF 2 XSHUT 10k
-        "R17": (180.0, 120.0, 0),     # ToF 1 XSHUT 10k
-        "R18": (180.0, 153.0, 0),     # ToF 3 XSHUT 10k
-        "R19": (172.0, 158.0, 0),     # ToF 4 XSHUT 10k
-        
-        # MCU decoupling capacitors (to the left of U1)
-        "C9": (147.0, 122.0, 90),     # 5V decoupling 100nF
-        "C11": (147.0, 126.0, 90),    # 3.3V decoupling 100nF
-        "C12": (147.0, 130.0, 90),    # 3.3V decoupling 100nF
-        "C13": (147.0, 134.0, 90),    # 3.3V decoupling 100nF
-        "C17": (175.0, 178.0, 90),    # Debug 3.3V decoupling 100nF
-    }
-
-    # -------------------------------------------------------------
-    # 4. INSTANTIATE & PLACE ALL 56 FOOTPRINTS
-    # -------------------------------------------------------------
-    root_uuid = "b24e8d52-353f-4da8-b2fb-4b704bc507e2"
-    placed_count = 0
-    
-    for ref, cinfo in comps.items():
-        fp_name = cinfo["fp_name"]
-        fp = pcbnew.FootprintLoad(fp_lib_path, fp_name)
-        if not fp:
-            print(f"ERROR: Could not load footprint '{fp_name}' for {ref}")
-            continue
+    for ref, info in comps.items():
+        fp = pcbnew.FootprintLoad(lib_path, info["fp_name"])
+        if fp is None:
+            raise SystemExit("could not load %s for %s" % (info["fp_name"], ref))
 
         fp.SetReference(ref)
-        fp.SetValue(cinfo["val"])
+        fp.SetValue(info["val"])
+        fp.SetPath(pcbnew.KIID_PATH("/%s/%s/%s" % (
+            ROOT_UUID, info["sheet_tstamp"].strip("/"), info["tstamp"])))
 
-        sheet_tstamp = cinfo["sheet_tstamp"].strip("/")
-        comp_tstamp = cinfo["tstamp"]
-        full_kiid_str = f"/{root_uuid}/{sheet_tstamp}/{comp_tstamp}"
-        fp.SetPath(pcbnew.KIID_PATH(full_kiid_str))
-
-        if ref in placement:
-            px, py, pang = placement[ref]
-        else:
-            px, py, pang = 145.0, 140.0, 0
-            print(f"Warning: No explicit placement for {ref}, placed at center.")
-
+        px, py, rot = PLACEMENT[ref]
         fp.SetPosition(pcbnew.VECTOR2I_MM(px, py))
-        fp.SetOrientationDegrees(pang)
+        if ref in BOTTOM_MOUNTED:
+            # Flip must happen while the footprint is attached to the board;
+            # pcbnew mirrors the geometry and the reference text with it.
+            board.Add(fp)
+            fp.Flip(pcbnew.VECTOR2I_MM(px, py), False)
+            fp.SetPosition(pcbnew.VECTOR2I_MM(px, py))
+            fp.SetOrientationDegrees(rot)
+        else:
+            fp.SetOrientationDegrees(rot)
 
         for pad in fp.Pads():
-            pnum = pad.GetNumber()
-            if pnum in cinfo["pads"]:
-                nname = cinfo["pads"][pnum]
-                if nname in net_map:
-                    pad.SetNet(net_map[nname])
+            net = info["pads"].get(pad.GetNumber())
+            if net and net in net_map:
+                pad.SetNet(net_map[net])
 
-        board.Add(fp)
-        placed_count += 1
+        if ref not in BOTTOM_MOUNTED:
+            board.Add(fp)
 
-    print(f"Successfully placed and connected {placed_count} / {len(comps)} footprints.")
-
-    # -------------------------------------------------------------
-    # 5. SAVE BOARD
-    # -------------------------------------------------------------
     board.BuildListOfNets()
-    pcbnew.SaveBoard(pcb_path, board)
-    print(f"Board saved to {pcb_path}")
+    print("footprints placed: %d" % len(board.GetFootprints()))
+
+    stats = silkscreen.apply(board)
+    for note in stats.pop("notes"):
+        print("  note:", note)
+    for k, v in stats.items():
+        print("  %s: %s" % (k, v))
+
+    bad = silkscreen.verify_parity(board) + silkscreen.verify_pin_order(board)
+    print("net-silk parity: %s" % ("OK" if not bad else "%d MISMATCH" % len(bad)))
+    for b in bad:
+        print("   !", b)
+
+    save_board(board, pcb_path)
+    print("saved %s" % pcb_path)
+
 
 if __name__ == "__main__":
     build_pcb()

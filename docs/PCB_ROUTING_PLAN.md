@@ -264,8 +264,8 @@ Apply an exhaustive, component-by-component silkscreen legend audit across all 5
 | **J9** | Jumpers 1x04 (PC14/PC15) | `F.SilkS` | Pad 1 (Left) | `1:3V3 2:PC14 3:PC15 4:GND`<br>`J9_JUMPERS` | Marked above header pins near top edge. |
 | **J10** | Debug Header 2x03 | `F.SilkS` | Pad 1 (Top-Left) | `1:3V3 2:GND`<br>`3:TX 4:RX`<br>`5:SCL 6:SDA`<br>`DEBUG` | Aligned with pin rows at bottom-right corner. |
 | **SW2** | 3-Position DIP Switch | `B.SilkS` | Pad 1 | `ON` indicator<br>`1:SAFE/FAST  2:AVOID  3:TEST`<br>`B.SilkS: DIP_SWITCH` | Mounted on Bottom layer. Silkscreen placed on `B.SilkS` mirrored correctly. |
-| **SW3** | Push Button 1 | `F.SilkS` | Pad 1 | `START` (PA15) | Centered next to button body. |
-| **SW4** | Push Button 2 | `F.SilkS` | Pad 1 | `MODE` (PB5) | Centered next to button body. |
+| **SW3** | Push Button 1 | `F.SilkS` | Pad 1 | `MODE` (PB5) | Centered next to button body. See erratum E1. |
+| **SW4** | Push Button 2 | `F.SilkS` | Pad 1 | `START` (PA15) | Centered next to button body. See erratum E1. |
 | **LED1** | Power Indicator (Green 0805) | `F.SilkS` | Cathode Pad 2 | Cathode dot / bar<br>`3V3` | Placed next to LED body, clear of pads. |
 | **LED2** | Status Indicator 1 (White 0805)| `F.SilkS` | Cathode Pad 2 | Cathode dot / bar<br>`STAT1 (PB0)` | Placed next to LED body. |
 | **LED3** | Status Indicator 2 (White 0805)| `F.SilkS` | Cathode Pad 2 | Cathode dot / bar<br>`STAT2 (PB1)` | Placed next to LED body. |
@@ -273,6 +273,29 @@ Apply an exhaustive, component-by-component silkscreen legend audit across all 5
 | **R1–R19**| Resistors (0805/0603) | `F.SilkS` | — | Reference & Value (e.g. `R1 10k`, `R14 4.7k`) | Placed adjacent to component body at 0° or 90°. Zero overlap with pads. |
 | **C1–C17**| Ceramic Caps (0805/0603) | `F.SilkS` | — | Reference & Value (e.g. `C9 100nF`, `C4 10uF`) | Placed adjacent to component body at 0° or 90°. |
 | **Board** | Project Branding & Revision | `F.SilkS` & `B.SilkS` | — | `UET Micromouse Carrier v2.0`<br>`Designed for STM32F401RCT6`<br>`UET Micromouse Team - 2026` | Emblazoned on free copper/silk areas on front and back. |
+
+#### Errata to this table
+
+**E1 — SW3 / SW4 are transposed in the table above.** The schematic,
+`hardware/Mircomouse.net` and [`docs/GPIO_MAP.md`](GPIO_MAP.md) all assign
+**SW3 = `BTN_MODE` (PB5)** and **SW4 = `BTN_START` (PA15)**. This table had them
+the other way round. The board is marked to match the netlist, because
+net-silk parity is what prevents a button being wired to the wrong MCU pin.
+The rows above have been corrected.
+
+**E2 — the second tantalum is C5, not C10.** This table lists C10 as the
+"100 µF 16V Tantalum (Buck Out)". The schematic and `hardware/Mircomouse.net`
+place the two 100 µF 16 V tantalums at **C3** (buck input, pad 1 = `+BATT`) and
+**C5** (DRV8833 `VM` bulk, pad 1 = `+BATT`); **C10** is a 0603 100 nF ceramic.
+The polarity-plus marking described in the C10 row is therefore applied to C5,
+and C10 is marked as an ordinary ceramic. Note that
+[`docs/BOM.md`](BOM.md) still describes a three-tantalum fit (`C1`, `C2`, `C3`)
+and a 10 µF `C1`; that file predates the final schematic values and should be
+regenerated from the netlist.
+
+**E3 — J10 has no free board area at the bottom-right corner.** The 45°
+J6 ToF header occupies the corner this table assumed, so J10 sits further left
+along the bottom edge and its legends are placed outward from each pad column.
 
 ---
 
@@ -285,6 +308,87 @@ Apply an exhaustive, component-by-component silkscreen legend audit across all 5
 * Run: `& "C:\Program Files\KiCad\10.0\bin\kicad-cli.exe" pcb drc --severity-all hardware/Mircomouse.kicad_pcb`
 * **Pass threshold:**  
   `silk_over_copper: 0`, `silk_overlap: 0`, `silk_edge_clearance: 0`.
+
+---
+
+## 5A. EXECUTION RECORD — PHASE 1 AND PHASE 5
+
+Status: **complete and verified.** `kicad-cli pcb drc --severity-all` reports
+**0 violations**. Board is regenerated deterministically by
+[`hardware/tools/sync_pcb.py`](../hardware/tools/sync_pcb.py).
+
+### 5A.1. Tooling
+
+| File | Role |
+| :--- | :--- |
+| [`sync_pcb.py`](../hardware/tools/sync_pcb.py) | Builds the whole board from `Mircomouse.net`: Edge.Cuts, 53 nets, all 56 footprints at the Phase 1 coordinates, then runs the Phase 5 silk pass. Deterministic and idempotent. |
+| [`silkscreen.py`](../hardware/tools/silkscreen.py) | The section 5.4 marking table as code. Pin legends are generated from real pad geometry and checked against live pad nets. |
+| [`silkscreen_core.py`](../hardware/tools/silkscreen_core.py) | Exact-geometry silk placer: every candidate is converted to a real polygon and tested against pads, existing silk, board edge and keepouts, then nudged until it fits. |
+| [`fix_library_silk.py`](../hardware/tools/fix_library_silk.py) | One-off repair of library silk that crossed its own pads (LED, buck module). |
+| [`verify.sh`](../hardware/tools/verify.sh) | The full acceptance gate. Run `bash hardware/tools/verify.sh`. |
+| [`audit_silk.py`](../hardware/tools/audit_silk.py) | Checks every row of the section 5.4 table is actually present on the board. |
+| [`check_labels.py`](../hardware/tools/check_labels.py) | Catches drifted, duplicated and mis-attributed legends — the failure that makes a bench legend misleading rather than merely absent. |
+| [`check_silk_all.py`](../hardware/tools/check_silk_all.py) | Every silk item against every other silk item on the same layer. |
+| [`check_clearance.py`](../hardware/tools/check_clearance.py) | Real pad-to-pad clearance. **Needed because this project's `min_clearance` is still 0.0 mm** (phase 2 raises it), so DRC cannot report an overlapping-pad short. |
+
+### 5A.2. Phase 1 changes
+
+Each move below was forced by a DRC error or a mechanical keepout.
+
+| Ref | Problem | Fix |
+| :--- | :--- | :--- |
+| C3 | Straddled the bottom wheel-notch ceiling (`copper_edge_clearance`) | Moved to (126.0, 162.0) |
+| C16 | Inside the U1 courtyard (`courtyards_overlap`) | Moved to (167.2, 174.5) |
+| C17 | Was left behind when J10 moved | Follows J10 at (173.27, 171.5) |
+| R9 | Sitting on mounting hole H2 (`copper_edge_clearance`) | Moved to (145.5, 108.6) |
+| R10 | Inside the U1 courtyard (`courtyards_overlap`) | Moved to (103.0, 105.0) |
+| R16 | Inside the relocated J9 courtyard (`courtyards_overlap`) | Moved to (172.0, 150.0) |
+| R18 | Only 2.4 mm from J5, so its tag read as J5's | Moved to (180.0, 161.0) |
+| R5–R8 | 4 mm from the LED column; neither column had a lane for a tag | Widened to 7 mm pitch at x = 179.0 |
+| SW2 | Courtyard intruded on mounting hole H1 | Moved to (108.0, 112.0) |
+| SW2 | Was on `F.Cu`; BOM, recon notes and section 5.4 all say it is **bottom-mounted** | Flipped to `B.Cu` |
+| SW3, SW4 | Stacked 6 mm apart while the body is 13 mm wide, so neither could carry a legend | Side by side at 13.5 mm pitch |
+| SW3, SW4 | Placed inside the top wheel notch, pads outside Edge.Cuts | Moved into the top band |
+| C9, C11, C12, C13 | Scattered away from U1 | Grouped beside U1's pad rows so decoupling runs rail → cap → IC pin |
+| J10 | The 45° J6 header leaves no free corner at the bottom-right | Moved to (172.0, 174.5) |
+| J9 | Inside the relocated SW3 courtyard | Moved to (168.0, 106.0) |
+
+Two **library** footprints also had silk crossing their own pads, which DRC
+reports as `silk_over_copper`:
+
+* `LED_0805_2012Metric_Mircomouse` — three body bars drawn straight across both
+  pads. Removed; the outline rectangle and filled cathode dot already carry the
+  polarity.
+* `Buck_Module_17.5x12mm_Mircomouse` — the 17.5 × 12 mm body had its vertical
+  edges inside the pad x-span, plus six polarity ticks on top of the pads. The
+  body is now redrawn with its vertical edges only in the gap between pad rows.
+
+### 5A.3. Phase 5 result
+
+* 170 text items on `F.SilkS`, 8 on `B.SilkS` (SW2's mirrored legend plus
+  branding), 4 outline segments, 14 pin-1 dots.
+* Typography: 162 legends at 1.0 / 1.0 / 0.15 mm, 12 high-density passive tags
+  at 0.8 / 0.8 / 0.12 mm, 4 bold polarity marks at 1.5 / 1.5 / 0.25 mm — all per
+  section 5.3.
+* Net-silk parity: **OK**. Every connector legend is generated pad-by-pad from
+  the footprint's real pad order and validated against that pad's live net
+  (`verify_parity`), and the two 2-column sockets are additionally checked for
+  physical top-to-bottom pin order (`verify_pin_order`).
+* Renders: [`pcb_top_render.png`](../hardware/pcb_top_render.png),
+  [`pcb_bottom_render.png`](../hardware/pcb_bottom_render.png).
+
+### 5A.4. Known deviations from section 5.4
+
+1. **SW3/SW4 transposed** in the table — see erratum E1. Board follows the netlist.
+2. **C5, not C10, is the second tantalum** — see erratum E2.
+3. **J10 legends are placed outward** from each pad column rather than between
+   them: the two columns are only 2.54 mm apart, so no label fits between them
+   without touching both pads.
+4. **`USB-C Port ↓` has no arrow.** The board's stroke font has no arrow glyph;
+   the label reads `USB-C Port` and is positioned at the board's bottom edge,
+   which conveys the same orientation.
+5. **Section 5.5 gerbers are not generated yet.** They belong to phase 6 / the
+   manufacturing pass and were outside this task's scope.
 
 ---
 
