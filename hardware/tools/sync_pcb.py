@@ -31,6 +31,7 @@ Phase 1 changes, each forced by a DRC error or a mechanical keepout:
   SW3  pads were outside Edge.Cuts, inside the top wheel notch
   SW4  paired with SW3 in the top band
 """
+import math
 import os
 import re
 import sys
@@ -53,7 +54,7 @@ NOTCH_TOP_Y = Y0 + 8.9          # 108.9
 NOTCH_BOT_Y = Y0 + H - 8.7      # 172.8
 CHAMFER = 8.0
 
-HOLE_D = 5.0
+HOLE_D = 2.4  # M2 screw clearance (2.4 mm diameter, 1.2 mm radius)
 HOLE_R = HOLE_D / 2.0
 HOLE_DX = 17.8 / 2.0
 HOLE_DY = 54.5 / 2.0
@@ -66,10 +67,12 @@ MOUNTING_HOLES = [
     (HOLE_CX + HOLE_DX, HOLE_CY + HOLE_DY),   # 138.55, 168.00
 ]
 
+R_FILLET = 2.5
+
 # ------------------------------------------------------- Phase 1 coordinates
 # (x_mm, y_mm, rotation_deg), plan frame.
-#   rear strip   x 100.0 - 117.5  battery, power switch, DIP switch, sense divider
-#   wheel wells  x 117.5 - 141.8  motor headers, DRV8833 socket, VM bulk caps
+#   rear strip   x 100.0 - 117.5  battery, power switch, DIP switch, sense divider, D1
+#   wheel wells  x 117.5 - 141.8  motor headers, DRV8833 socket, VM bulk caps, IMU U2
 #   centre       x 141.8 - 190.0  MCU socket, ToF array, LEDs, debug port
 #   top band     y 100.0 - 113.6  buttons, jumpers, ToF pull-ups
 #   bottom band  y 165.0 - 181.5  buck converter, bulk caps, debug header
@@ -89,11 +92,9 @@ PLACEMENT = {
 
     "J11": (107.0, 135.0, 90),      # LiPo 2-pad
     "SW1": (108.0, 172.0, 90),      # power switch
-    "J12": (154.432, 173.228, 0),   # buck module
+    "D1": (115.0, 172.0, 90),       # SS34 reverse polarity protection diode
+    "J12": (153.0, 173.0, 0),       # buck module (clears notch edge and mounting hole H4)
     "C3": (126.0, 162.0, 0),        # 100uF buck input bulk
-    # Buck output decoupling.  At (167.2, 174.5) and then (170.0, 179.0) C16 sat
-    # in the congested bottom-right corner where its tag had nowhere to go; it
-    # moves to the free band below J2, clear of every courtyard and pad.
     "C16": (138.5, 159.0, 0),
     "C1": (132.0, 166.0, 90),
     "C2": (168.0, 166.0, 90),
@@ -103,11 +104,10 @@ PLACEMENT = {
     "R2": (114.0, 137.0, 90),       # VBAT divider 33k
     "C14": (114.0, 141.0, 90),
 
-    # Buttons sit side by side in the top band.  Stacked vertically they were
-    # only 6 mm apart while the footprint body is 13 mm wide and 6.3 mm tall, so
-    # neither could carry a legible legend.  Pitch is 13.5 mm to clear the body.
-    # SW3 is BTN_MODE (PB5) and SW4 is BTN_START (PA15) per the netlist and
-    # docs/GPIO_MAP.md -- note that section 5.4 of the plan has these swapped.
+    # IMU MPU6050 in rear strip (completely clear of motor socket, wheels, and debug)
+    "U2": (110.0, 145.0, 0),        # MPU6050 6-DoF IMU module
+    "C18": (106.0, 145.0, 90),      # 100nF decoupling cap for U2
+
     "SW3": (151.0, 103.2, 0),       # MODE button (PB5)
     "SW4": (164.5, 103.2, 0),       # START button (PA15)
     "R9": (145.5, 108.6, 0),        # BTN_START pull-up, below SW3
@@ -120,21 +120,23 @@ PLACEMENT = {
     "R13": (116.0, 120.0, 0),       # XSHUT_1 pull-up
 
     "J4": (178.0, 110.0, -45),      # ToF front-left 45 deg (top chamfer)
-    "J3": (185.0, 126.0, 0),        # ToF front-centre-left
-    "J5": (185.0, 146.0, 0),        # ToF front-centre-right
+    "J3": (185.0, 126.0, 15),       # ToF front-centre-left (angled +15 deg)
+    "J5": (185.0, 146.0, -15),      # ToF front-centre-right (angled -15 deg)
     "J6": (178.0, 165.0, 45),       # ToF front-right 45 deg (bottom chamfer)
     "R14": (175.0, 150.0, 90),      # XSHUT_2 pull-up
     "R15": (178.0, 150.0, 90),      # XSHUT_3 pull-up
     "R16": (172.0, 150.0, 90),      # XSHUT_4 pull-up
-    "R17": (180.0, 120.0, 0),       # LED2 series 390R
+    "R17": (180.0, 120.0, 0),       # LED2 series 220R
 
-    "LED1": (172.0, 125.0, 90),
-    "LED2": (172.0, 131.0, 90),
-    "LED3": (172.0, 137.0, 90),
-    "LED4": (172.0, 143.0, 90),
-    # Series/pull-up column sits 7 mm right of the LEDs.  At the original 4 mm
-    # pitch neither column had a lane wide enough for a silk tag, so labels
-    # crowded the neighbouring part.
+    "LED1": (172.0, 125.0, 90),     # 3V3 Power LED
+    "LED2": (172.0, 131.0, 90),     # STAT1 (PB0)
+    "LED3": (172.0, 137.0, 90),     # STAT2 (PB1)
+    "LED4": (172.0, 143.0, 90),     # STAT3 (PB10)
+    "LED5": (187.5, 114.0, 0),      # Front-Left Headlight
+    "R20": (183.0, 114.0, 0),       # Headlight L series 470R
+    "LED6": (187.5, 161.0, 0),      # Front-Right Headlight
+    "R21": (187.5, 166.0, 0),       # Headlight R series 470R
+
     "R5": (179.0, 125.0, 90),       # I2C1_SCL pull-up 4.7k
     "R6": (179.0, 131.0, 90),       # I2C1_SDA pull-up 4.7k
     "R7": (179.0, 137.0, 90),       # LED1 series 470R
@@ -145,13 +147,10 @@ PLACEMENT = {
     "C12": (147.0, 130.0, 90),
     "C13": (147.0, 134.0, 90),
 
-    "J10": (172.0, 174.5, 0),       # 2x03 debug header
-    "C17": (173.27, 171.5, 0),
-    # R18 sits at y = 161 rather than 153: at 153 it was only 2.4 mm from J5,
-    # so its silk tag had to be pushed into J5's pin legends and read as
-    # belonging to the wrong part.
-    "R18": (180.0, 161.0, 0),
-    "R19": (172.0, 158.0, 0),
+    "J10": (173.0, 174.0, 0),       # 2x03 debug header
+    "C17": (173.27, 169.5, 0),
+    "R18": (180.0, 161.0, 0),       # LED3 series 220R
+    "R19": (172.0, 158.0, 0),       # LED4 series 220R
 }
 
 ROOT_UUID = "b24e8d52-353f-4da8-b2fb-4b704bc507e2"
@@ -198,24 +197,102 @@ def parse_netlist(netlist_path):
     return comps, nets
 
 
-def draw_outline(board):
-    """90.0 x 81.5 mm body, two wheel notches, two front chamfers, four holes."""
-    pts = [
-        (X0, Y0 + H), (X0, Y0), (NOTCH_X1, Y0), (NOTCH_X1, NOTCH_TOP_Y),
-        (NOTCH_X2, NOTCH_TOP_Y), (NOTCH_X2, Y0), (X0 + W - CHAMFER, Y0),
-        (X0 + W, Y0 + CHAMFER), (X0 + W, Y0 + H - CHAMFER), (X0 + W - CHAMFER, Y0 + H),
-        (NOTCH_X2, Y0 + H), (NOTCH_X2, NOTCH_BOT_Y), (NOTCH_X1, NOTCH_BOT_Y),
-        (NOTCH_X1, Y0 + H),
-    ]
-    for i in range(len(pts)):
-        p1, p2 = pts[i], pts[(i + 1) % len(pts)]
-        seg = pcbnew.PCB_SHAPE(board, pcbnew.SHAPE_T_SEGMENT)
-        seg.SetLayer(pcbnew.Edge_Cuts)
-        seg.SetWidth(pcbnew.FromMM(0.15))
-        seg.SetStart(pcbnew.VECTOR2I_MM(*p1))
-        seg.SetEnd(pcbnew.VECTOR2I_MM(*p2))
-        board.Add(seg)
+def add_seg(board, p1, p2):
+    seg = pcbnew.PCB_SHAPE(board, pcbnew.SHAPE_T_SEGMENT)
+    seg.SetLayer(pcbnew.Edge_Cuts)
+    seg.SetWidth(pcbnew.FromMM(0.15))
+    seg.SetStart(pcbnew.VECTOR2I_MM(p1[0], p1[1]))
+    seg.SetEnd(pcbnew.VECTOR2I_MM(p2[0], p2[1]))
+    board.Add(seg)
+    return seg
 
+
+def add_arc(board, p_start, p_mid, p_end):
+    arc = pcbnew.PCB_SHAPE(board, pcbnew.SHAPE_T_ARC)
+    arc.SetLayer(pcbnew.Edge_Cuts)
+    arc.SetWidth(pcbnew.FromMM(0.15))
+    arc.SetArcGeometry(
+        pcbnew.VECTOR2I_MM(p_start[0], p_start[1]),
+        pcbnew.VECTOR2I_MM(p_mid[0], p_mid[1]),
+        pcbnew.VECTOR2I_MM(p_end[0], p_end[1])
+    )
+    board.Add(arc)
+    return arc
+
+
+def draw_outline(board):
+    """90.0 x 81.5 mm body with 2.5 mm filleted corners, wheel cutouts, chamfers, and M2 holes."""
+    r = R_FILLET
+    diag = r * (1.0 - math.sqrt(0.5))
+
+    # Rear edge: X = X0, from Y0 + H - r to Y0 + r
+    add_seg(board, (X0, Y0 + H - r), (X0, Y0 + r))
+    # Top-rear corner fillet (R=2.5mm)
+    add_arc(board, (X0, Y0 + r), (X0 + diag, Y0 + diag), (X0 + r, Y0))
+
+    # Top edge before notch
+    add_seg(board, (X0 + r, Y0), (NOTCH_X1 - r, Y0))
+    # Top notch outer left fillet
+    add_arc(board, (NOTCH_X1 - r, Y0), (NOTCH_X1 - diag, Y0 + diag), (NOTCH_X1, Y0 + r))
+
+    # Top notch left inner wall
+    add_seg(board, (NOTCH_X1, Y0 + r), (NOTCH_X1, NOTCH_TOP_Y - r))
+    # Top notch inner left corner fillet
+    mid3 = (NOTCH_X1 + r - r * math.sqrt(0.5), NOTCH_TOP_Y - r + r * math.sqrt(0.5))
+    add_arc(board, (NOTCH_X1, NOTCH_TOP_Y - r), mid3, (NOTCH_X1 + r, NOTCH_TOP_Y))
+
+    # Top notch bottom wall
+    add_seg(board, (NOTCH_X1 + r, NOTCH_TOP_Y), (NOTCH_X2 - r, NOTCH_TOP_Y))
+    # Top notch inner right corner fillet
+    mid4 = (NOTCH_X2 - r + r * math.sqrt(0.5), NOTCH_TOP_Y - r + r * math.sqrt(0.5))
+    add_arc(board, (NOTCH_X2 - r, NOTCH_TOP_Y), mid4, (NOTCH_X2, NOTCH_TOP_Y - r))
+
+    # Top notch right wall
+    add_seg(board, (NOTCH_X2, NOTCH_TOP_Y - r), (NOTCH_X2, Y0 + r))
+    # Top notch outer right fillet
+    mid5 = (NOTCH_X2 + diag, Y0 + diag)
+    add_arc(board, (NOTCH_X2, Y0 + r), mid5, (NOTCH_X2 + r, Y0))
+
+    # Top edge after notch to chamfer
+    add_seg(board, (NOTCH_X2 + r, Y0), (X0 + W - CHAMFER, Y0))
+    # Top-front chamfer (45 deg)
+    add_seg(board, (X0 + W - CHAMFER, Y0), (X0 + W, Y0 + CHAMFER))
+    # Front edge
+    add_seg(board, (X0 + W, Y0 + CHAMFER), (X0 + W, Y0 + H - CHAMFER))
+    # Bottom-front chamfer (45 deg)
+    add_seg(board, (X0 + W, Y0 + H - CHAMFER), (X0 + W - CHAMFER, Y0 + H))
+
+    # Bottom edge before notch
+    add_seg(board, (X0 + W - CHAMFER, Y0 + H), (NOTCH_X2 + r, Y0 + H))
+    # Bottom notch outer right fillet
+    mid6 = (NOTCH_X2 + diag, Y0 + H - diag)
+    add_arc(board, (NOTCH_X2 + r, Y0 + H), mid6, (NOTCH_X2, Y0 + H - r))
+
+    # Bottom notch right wall
+    add_seg(board, (NOTCH_X2, Y0 + H - r), (NOTCH_X2, NOTCH_BOT_Y + r))
+    # Bottom notch inner right fillet
+    mid7 = (NOTCH_X2 - r + r * math.sqrt(0.5), NOTCH_BOT_Y + r - r * math.sqrt(0.5))
+    add_arc(board, (NOTCH_X2, NOTCH_BOT_Y + r), mid7, (NOTCH_X2 - r, NOTCH_BOT_Y))
+
+    # Bottom notch ceiling wall
+    add_seg(board, (NOTCH_X2 - r, NOTCH_BOT_Y), (NOTCH_X1 + r, NOTCH_BOT_Y))
+    # Bottom notch inner left fillet
+    mid8 = (NOTCH_X1 + r - r * math.sqrt(0.5), NOTCH_BOT_Y + r - r * math.sqrt(0.5))
+    add_arc(board, (NOTCH_X1 + r, NOTCH_BOT_Y), mid8, (NOTCH_X1, NOTCH_BOT_Y + r))
+
+    # Bottom notch left wall
+    add_seg(board, (NOTCH_X1, NOTCH_BOT_Y + r), (NOTCH_X1, Y0 + H - r))
+    # Bottom notch outer left fillet
+    mid9 = (NOTCH_X1 - diag, Y0 + H - diag)
+    add_arc(board, (NOTCH_X1, Y0 + H - r), mid9, (NOTCH_X1 - r, Y0 + H))
+
+    # Bottom edge after notch to rear corner
+    add_seg(board, (NOTCH_X1 - r, Y0 + H), (X0 + r, Y0 + H))
+    # Bottom-rear corner fillet
+    mid10 = (X0 + diag, Y0 + H - diag)
+    add_arc(board, (X0 + r, Y0 + H), mid10, (X0, Y0 + H - r))
+
+    # 4 M2 Mounting holes
     for hx, hy in MOUNTING_HOLES:
         hole = pcbnew.PCB_SHAPE(board, pcbnew.SHAPE_T_CIRCLE)
         hole.SetLayer(pcbnew.Edge_Cuts)

@@ -49,6 +49,8 @@ TOF_PINS = [("1", "VCC"), ("2", "GND"), ("3", "SCL"), ("4", "SDA"), ("5", "XSH")
 J9_PINS = [("1", "3V3"), ("2", "PC14"), ("3", "PC15"), ("4", "GND")]
 J10_PINS = [("1", "3V3"), ("2", "GND"), ("3", "TX"), ("4", "RX"), ("5", "SCL"),
             ("6", "SDA")]
+U2_PINS = [("1", "3V3"), ("2", "GND"), ("3", "SCL"), ("4", "SDA"),
+           ("5", "XDA"), ("6", "XCL"), ("7", "AD0"), ("8", "INT")]
 
 # Net name -> short function string, used by verify_parity().
 NET_FUNC = {
@@ -62,25 +64,26 @@ NET_FUNC = {
     "JUMP_PC14": "PC14", "JUMP_PC15": "PC15", "BTN_START": "START",
     "BTN_MODE": "MODE", "VBAT_SENSE": "VSENSE", "DIP_SW1": "DIP1",
     "DIP_SW2": "DIP2", "DIP_SW3": "DIP3", "Net-(J11-+)": "BATT",
-    "Net-(J2-EEP)": "EEP",
+    "Net-(J2-EEP)": "EEP", "MPU_INT": "INT",
 }
 
 PASSIVES = {
     "R1": "100k", "R2": "33k", "R3": "2.2k", "R4": "10k", "R5": "4.7k",
     "R6": "4.7k", "R7": "470R", "R8": "10k", "R9": "10k", "R10": "10k",
     "R11": "10k", "R12": "10k", "R13": "10k", "R14": "10k", "R15": "10k",
-    "R16": "10k", "R17": "390R", "R18": "390R", "R19": "390R",
+    "R16": "10k", "R17": "220R", "R18": "220R", "R19": "220R",
+    "R20": "470R", "R21": "470R",
     "C1": "10uF", "C2": "100nF", "C4": "100nF", "C6": "10uF", "C7": "100nF",
     "C8": "100nF", "C9": "100nF", "C10": "100nF", "C11": "100nF",
     "C12": "100nF", "C13": "100nF", "C14": "100nF", "C15": "100nF",
-    "C16": "10uF", "C17": "100nF",
+    "C16": "10uF", "C17": "100nF", "C18": "100nF",
 }
 # C3 and C5 are the tantalum bulk caps and are drawn by mark_tantalum(), which
 # adds the polarity plus and the anode bar.  They are deliberately absent from
 # PASSIVES so the label is not emitted twice.
 
 LEDS = {"LED1": "3V3", "LED2": "STAT1 (PB0)", "LED3": "STAT2 (PB1)",
-        "LED4": "STAT3 (PB10)"}
+        "LED4": "STAT3 (PB10)", "LED5": "HEAD_L", "LED6": "HEAD_R"}
 TANTALUMS = {"C3": "100uF 16V", "C5": "100uF 16V"}
 
 BOARD_TEXT = [
@@ -454,6 +457,29 @@ def mark_j10(silk, board):
     silk.dot(box[0] - 0.7, box[1] - 0.7)
 
 
+def mark_u2(silk, board):
+    """MPU6050 6-DoF IMU module."""
+    fp = fp_of(board, "U2")
+    box = silk_box(fp) or fp_box(fp)
+    label_pins(silk, board, "U2", U2_PINS,
+               prefer=("right", "left", "above", "below"), angle=0.0)
+    silk.text("MPU6050", (box[0] + box[2]) / 2.0, box[1] - 1.5,
+              size=SIZE_MAIN, thickness=TH_MAIN)
+    silk.dot(box[0] - 1.1, box[1] - 1.1)
+
+
+def mark_diode(silk, board, ref, value):
+    """Schottky reverse polarity protection diode."""
+    fp = fp_of(board, ref)
+    box = fp_box(fp)
+    cx, cy = (box[0] + box[2]) / 2.0, (box[1] + box[3]) / 2.0
+    s = "%s %s" % (ref, value)
+    silk.place_nearest(s, cx, cy,
+                       [(cx, box[1] - 0.5), (cx, box[3] + 0.5),
+                        (box[0] - 0.5, cy), (box[2] + 0.5, cy)],
+                       size=SIZE_SMALL, thickness=TH_SMALL)
+
+
 def mark_j11(silk, board):
     """LiPo battery input: bold + at pad 1, - at pad 2, plus the rating.
 
@@ -730,6 +756,10 @@ def prepare(board):
     if n:
         notes.append("stripped %d silk items from J12 (body redrawn)" % n)
 
+    n = strip_silk(fp_of(board, "D1"))
+    if n:
+        notes.append("stripped %d silk items from D1 (clears pad overlap)" % n)
+
     for fp in board.GetFootprints():
         fp.Reference().SetVisible(False)
         fp.Value().SetVisible(False)
@@ -766,6 +796,8 @@ def apply(board):
     mark_button(top, board, "SW3", "MODE", "PB5")
     mark_button(top, board, "SW4", "START", "PA15")
     mark_j12(top, board)
+    mark_u2(top, board)
+    mark_diode(top, board, "D1", "SS34")
     for ref, legend in LEDS.items():
         mark_led(top, board, ref, legend)
     for ref, value in TANTALUMS.items():
@@ -832,6 +864,10 @@ PARITY = [
     ("J10", "1", "3V3", "+3V3"), ("J10", "2", "GND", "GND"),
     ("J10", "3", "TX", "UART1_TX"), ("J10", "4", "RX", "UART1_RX"),
     ("J10", "5", "SCL", "I2C1_SCL"), ("J10", "6", "SDA", "I2C1_SDA"),
+
+    ("U2", "1", "3V3", "+3V3"), ("U2", "2", "GND", "GND"),
+    ("U2", "3", "SCL", "I2C1_SCL"), ("U2", "4", "SDA", "I2C1_SDA"),
+    ("U2", "7", "AD0", "GND"), ("U2", "8", "INT", "MPU_INT"),
 
     ("J11", "1", "+", "Net-(J11-+)"), ("J11", "2", "-", "GND"),
     ("J12", "1", "IN+", "+BATT"), ("J12", "2", "IN-", "GND"),
