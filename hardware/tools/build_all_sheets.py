@@ -102,7 +102,7 @@ SHEET_UUIDS = {
 def gen_sheet_01():
     sheet_name = "01_Power"
     sheet_uuid = SHEET_UUIDS[sheet_name]
-    used_syms = ["LiPo_Conn_2P", "SW_SPDT_Slide", "Buck_Module_17.5x12mm", "CP_Tantalum", "C_0805", "C_0603", "R_0805", "PWR_FLAG"]
+    used_syms = ["LiPo_Conn_2P", "SW_SPDT_Slide", "D_Schottky", "Buck_Module_17.5x12mm", "CP_Tantalum", "C_0805", "C_0603", "R_0805", "PWR_FLAG"]
     lib_defs = "\n".join(["    " + get_sym_def(s) for s in used_syms])
     
     sch = f"""(kicad_sch
@@ -116,7 +116,7 @@ def gen_sheet_01():
 		(date "2026-09-30")
 		(rev "v2.0")
 		(company "UET Micromouse Team")
-		(comment 1 "LiPo 2S 7.4V -> Buck 5V 3A -> Black Pill Kit AMS1117-3.3V")
+		(comment 1 "LiPo 2S 7.4V -> SS34 Schottky -> Buck 5V 3A -> Black Pill AMS1117")
 		(comment 2 "Battery Sense Divider to PA4 (ADC1_IN4)")
 	)
 	(lib_symbols
@@ -150,6 +150,20 @@ def gen_sheet_01():
 		(pin "2" (uuid "{new_uuid()}"))
 		(pin "3" (uuid "{new_uuid()}"))
 		(instances (project "Mircomouse" (path "/{ROOT_UUID}/{sheet_uuid}" (reference "SW1") (unit 1))))
+	)
+
+	(symbol
+		(lib_id "Mircomouse:D_Schottky")
+		(at 101.6 62.23 0)
+		(unit 1)
+		(exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "{new_uuid()}")
+		(property "Reference" "D1" (at 101.6 57.15 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "SS34" (at 101.6 67.31 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "Mircomouse:D_SMA_Mircomouse" (at 101.6 62.23 0) (hide yes) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "{new_uuid()}"))
+		(pin "2" (uuid "{new_uuid()}"))
+		(instances (project "Mircomouse" (path "/{ROOT_UUID}/{sheet_uuid}" (reference "D1") (unit 1))))
 	)
 
 	(symbol
@@ -240,12 +254,12 @@ def gen_sheet_01():
 
 	(symbol
 		(lib_id "Mircomouse:PWR_FLAG")
-		(at 101.6 50.8 0)
+		(at 114.3 50.8 0)
 		(unit 1)
 		(exclude_from_sim no) (in_bom no) (on_board no) (dnp no)
 		(uuid "{new_uuid()}")
-		(property "Reference" "#FLG01" (at 101.6 48.26 0) (effects (font (size 1.27 1.27)) hide))
-		(property "Value" "PWR_FLAG" (at 101.6 45.72 0) (effects (font (size 1.27 1.27))))
+		(property "Reference" "#FLG01" (at 114.3 48.26 0) (effects (font (size 1.27 1.27)) hide))
+		(property "Value" "PWR_FLAG" (at 114.3 45.72 0) (effects (font (size 1.27 1.27))))
 		(pin "1" (uuid "{new_uuid()}"))
 		(instances (project "Mircomouse" (path "/{ROOT_UUID}/{sheet_uuid}" (reference "#FLG01") (unit 1))))
 	)
@@ -281,13 +295,12 @@ def gen_sheet_01():
 	(wire (pts (xy 53.34 59.69) (xy 72.39 59.69)) (stroke (width 0) (type default)))
 	(junction (at 53.34 59.69) (diameter 1) (color 0 0 0 0) (uuid "{new_uuid()}"))
 
-	(wire (pts (xy 72.39 62.23) (xy 101.6 62.23)) (stroke (width 0) (type default)))
-	(wire (pts (xy 101.6 62.23) (xy 101.6 50.8)) (stroke (width 0) (type default)))
-	(junction (at 101.6 62.23) (diameter 1) (color 0 0 0 0) (uuid "{new_uuid()}"))
-
-	(wire (pts (xy 101.6 62.23) (xy 114.3 62.23)) (stroke (width 0) (type default)))
-	(wire (pts (xy 114.3 62.23) (xy 114.3 72.39)) (stroke (width 0) (type default)))
+	(wire (pts (xy 72.39 62.23) (xy 97.79 62.23)) (stroke (width 0) (type default)))
+	(wire (pts (xy 105.41 62.23) (xy 114.3 62.23)) (stroke (width 0) (type default)))
+	(wire (pts (xy 114.3 62.23) (xy 114.3 50.8)) (stroke (width 0) (type default)))
 	(junction (at 114.3 62.23) (diameter 1) (color 0 0 0 0) (uuid "{new_uuid()}"))
+
+	(wire (pts (xy 114.3 62.23) (xy 114.3 72.39)) (stroke (width 0) (type default)))
 
 	(wire (pts (xy 114.3 62.23) (xy 127.0 62.23)) (stroke (width 0) (type default)))
 	(wire (pts (xy 127.0 62.23) (xy 127.0 58.42)) (stroke (width 0) (type default)))
@@ -325,7 +338,7 @@ def gen_sheet_01():
 	(wire (pts (xy 166.37 60.96) (xy 168.91 60.96)) (stroke (width 0) (type default)))
 	(wire (pts (xy 190.5 80.01) (xy 190.5 82.55)) (stroke (width 0) (type default)))
 
-	(global_label "+BATT" (shape output) (at 101.6 50.8 90) (effects (font (size 1.27 1.27))))
+	(global_label "+BATT" (shape output) (at 114.3 50.8 90) (effects (font (size 1.27 1.27))))
 	(global_label "+5V0" (shape output) (at 215.9 58.42 0) (effects (font (size 1.27 1.27))))
 	(global_label "VBAT_SENSE" (shape output) (at 190.5 139.7 0) (effects (font (size 1.27 1.27))))
 	(global_label "GND" (shape passive) (at 25.4 71.12 180) (effects (font (size 1.27 1.27))))
@@ -350,7 +363,7 @@ def gen_sheet_02():
     # Left pins: (pin_num, y_offset, net_name, shape)
     left_pins = [
         (1, 25.4, None, "nc"),          # VBAT
-        (3, 22.86, None, "nc"),         # PC13
+        (3, 22.86, "MPU_INT", "input"), # PC13 -> MPU6050 Interrupt
         (5, 20.32, "JUMP_PC14", "bidirectional"),
         (7, 17.78, "JUMP_PC15", "bidirectional"),
         (9, 15.24, None, "nc"),         # NRST
@@ -759,7 +772,7 @@ def gen_sheet_03():
 def gen_sheet_04():
     sheet_name = "04_Sensors_ToF"
     sheet_uuid = SHEET_UUIDS[sheet_name]
-    used_syms = ["VL53L0X_ToF_Module", "R_0805", "C_0603"]
+    used_syms = ["VL53L0X_ToF_Module", "MPU6050_Module", "R_0805", "C_0603"]
     lib_defs = "\n".join(["    " + get_sym_def(s) for s in used_syms])
 
     elements = []
@@ -871,6 +884,79 @@ def gen_sheet_04():
 	(global_label "GND" (shape passive) (at 190.5 {ty+10.16} 270) (effects (font (size 1.27 1.27))))
 """)
 
+    # MPU-6050 6-DoF IMU Module U2
+    ux, uy = 254.0, 127.0
+    u2_pins = "\n".join([f'\t\t(pin "{i}" (uuid "{new_uuid()}"))' for i in range(1, 9)])
+    elements.append(f"""
+	(symbol
+		(lib_id "Mircomouse:MPU6050_Module")
+		(at {ux} {uy} 0)
+		(unit 1)
+		(exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "{new_uuid()}")
+		(property "Reference" "U2" (at {ux} {uy-13.97} 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "MPU6050_Module" (at {ux} {uy+13.97} 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "Mircomouse:PinHeader_1x08_P2.54mm_Mircomouse" (at {ux} {uy} 0) (hide yes) (effects (font (size 1.27 1.27))))
+{u2_pins}
+		(instances (project "Mircomouse" (path "/{ROOT_UUID}/{sheet_uuid}" (reference "U2") (unit 1))))
+	)
+""")
+
+    # U2 Left pins (px = ux - 11.43 = 242.57)
+    # Pin 1: VCC (py = uy - 8.89)
+    # Pin 2: GND (py = uy - 6.35)
+    # Pin 3: SCL (py = uy - 3.81)
+    # Pin 4: SDA (py = uy - 1.27)
+    # Pin 7: AD0 (py = uy + 3.81) -> GND
+    px = ux - 11.43
+    u2_left = [
+        (1, uy - 8.89, "+3V3", "passive"),
+        (2, uy - 6.35, "GND", "passive"),
+        (3, uy - 3.81, "I2C1_SCL", "bidirectional"),
+        (4, uy - 1.27, "I2C1_SDA", "bidirectional"),
+        (7, uy + 3.81, "GND", "passive"),
+    ]
+    for pnum, py, net, stype in u2_left:
+        elements.append(f"""
+	(wire (pts (xy {px} {py}) (xy {px-12.7} {py})) (stroke (width 0) (type default)))
+	(global_label "{net}" (shape {lbl_shape(stype)}) (at {px-12.7} {py} 180) (effects (font (size 1.27 1.27))))
+""")
+
+    # U2 Right pins (rx = ux + 11.43 = 265.43)
+    # Pin 6: XCL (py = uy - 3.81) -> NC
+    # Pin 5: XDA (py = uy - 1.27) -> NC
+    # Pin 8: INT (py = uy + 3.81) -> MPU_INT
+    rx = ux + 11.43
+    elements.append(f"""
+	(no_connect (at {rx} {uy-3.81}) (uuid "{new_uuid()}"))
+	(no_connect (at {rx} {uy-1.27}) (uuid "{new_uuid()}"))
+
+	(wire (pts (xy {rx} {uy+3.81}) (xy {rx+12.7} {uy+3.81})) (stroke (width 0) (type default)))
+	(global_label "MPU_INT" (shape output) (at {rx+12.7} {uy+3.81} 0) (effects (font (size 1.27 1.27))))
+""")
+
+    # Decoupling Cap C18 (100nF) for MPU6050 at (254.0, 88.9)
+    cx, cy = 254.0, 88.9
+    elements.append(f"""
+	(symbol
+		(lib_id "Mircomouse:C_0603")
+		(at {cx} {cy} 0)
+		(unit 1)
+		(exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "{new_uuid()}")
+		(property "Reference" "C18" (at {cx+5.08} {cy-1.27} 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "100nF" (at {cx+5.08} {cy+1.27} 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "Mircomouse:C_0603_1608Metric_Mircomouse" (at {cx} {cy} 0) (hide yes) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "{new_uuid()}"))
+		(pin "2" (uuid "{new_uuid()}"))
+		(instances (project "Mircomouse" (path "/{ROOT_UUID}/{sheet_uuid}" (reference "C18") (unit 1))))
+	)
+	(wire (pts (xy {cx} {cy-3.81}) (xy {cx} {cy-8.89})) (stroke (width 0) (type default)))
+	(global_label "+3V3" (shape passive) (at {cx} {cy-8.89} 90) (effects (font (size 1.27 1.27))))
+	(wire (pts (xy {cx} {cy+3.81}) (xy {cx} {cy+8.89})) (stroke (width 0) (type default)))
+	(global_label "GND" (shape passive) (at {cx} {cy+8.89} 270) (effects (font (size 1.27 1.27))))
+""")
+
     sch = f"""(kicad_sch
 	(version 20260306)
 	(generator "konnect")
@@ -878,11 +964,11 @@ def gen_sheet_04():
 	(uuid "{sheet_uuid}")
 	(paper "A3")
 	(title_block
-		(title "04 - Laser ToF Sensor Array (VL53L0X)")
+		(title "04 - Laser ToF Sensor Array & MPU6050 IMU")
 		(date "2026-09-30")
 		(rev "v2.0")
 		(company "UET Micromouse Team")
-		(comment 1 "4x VL53L0X Headers on Shared I2C1 Bus")
+		(comment 1 "4x VL53L0X Headers & MPU-6050 6-DoF IMU on Shared I2C1 Bus")
 		(comment 2 "Independent XSHUT control lines with 10k pull-ups")
 	)
 	(lib_symbols
@@ -939,11 +1025,11 @@ def gen_sheet_05():
 	(global_label "GND" (shape passive) (at 81.28 50.8 0) (effects (font (size 1.27 1.27))))
 """)
 
-    # 2. Status LEDs: LED2, LED3, LED4 driven from +5V0 through 390R into MCU sinking pins
+    # 2. Status LEDs: LED2, LED3, LED4 driven from +3V3 through 220R into MCU sinking pins (safe for PB0/PB1 ADC)
     status_leds = [
-        ("LED2", "White", "R17", "390R", "LED_STATUS_1", 76.2),
-        ("LED3", "White", "R18", "390R", "LED_STATUS_2", 88.9),
-        ("LED4", "White", "R19", "390R", "LED_STATUS_3", 101.6),
+        ("LED2", "White", "R17", "220R", "LED_STATUS_1", 76.2),
+        ("LED3", "White", "R18", "220R", "LED_STATUS_2", 88.9),
+        ("LED4", "White", "R19", "220R", "LED_STATUS_3", 101.6),
     ]
 
     for led_ref, led_val, r_ref, r_val, net, ly in status_leds:
@@ -962,7 +1048,7 @@ def gen_sheet_05():
 		(instances (project "Mircomouse" (path "/{ROOT_UUID}/{sheet_uuid}" (reference "{r_ref}") (unit 1))))
 	)
 	(wire (pts (xy 45.72 {ly}) (xy 38.1 {ly})) (stroke (width 0) (type default)))
-	(global_label "+5V0" (shape passive) (at 38.1 {ly} 180) (effects (font (size 1.27 1.27))))
+	(global_label "+3V3" (shape passive) (at 38.1 {ly} 180) (effects (font (size 1.27 1.27))))
 	(wire (pts (xy 55.88 {ly}) (xy 64.77 {ly})) (stroke (width 0) (type default)))
 
 	(symbol
@@ -980,6 +1066,48 @@ def gen_sheet_05():
 	)
 	(wire (pts (xy 72.39 {ly}) (xy 81.28 {ly})) (stroke (width 0) (type default)))
 	(global_label "{net}" (shape input) (at 81.28 {ly} 0) (effects (font (size 1.27 1.27))))
+""")
+
+    # 2b. Front Corner Headlights: LED5 (Front-Left), LED6 (Front-Right)
+    headlight_leds = [
+        ("LED5", "White", "R20", "470R", 127.0),
+        ("LED6", "White", "R21", "470R", 139.7),
+    ]
+
+    for led_ref, led_val, r_ref, r_val, ly in headlight_leds:
+        elements.append(f"""
+	(symbol
+		(lib_id "Mircomouse:R_0805")
+		(at 50.8 {ly} 90)
+		(unit 1)
+		(exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "{new_uuid()}")
+		(property "Reference" "{r_ref}" (at 50.8 {ly-5.08} 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "{r_val}" (at 50.8 {ly+5.08} 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "Mircomouse:R_0805_2012Metric_Mircomouse" (at 50.8 {ly} 0) (hide yes) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "{new_uuid()}"))
+		(pin "2" (uuid "{new_uuid()}"))
+		(instances (project "Mircomouse" (path "/{ROOT_UUID}/{sheet_uuid}" (reference "{r_ref}") (unit 1))))
+	)
+	(wire (pts (xy 45.72 {ly}) (xy 38.1 {ly})) (stroke (width 0) (type default)))
+	(global_label "+3V3" (shape passive) (at 38.1 {ly} 180) (effects (font (size 1.27 1.27))))
+	(wire (pts (xy 55.88 {ly}) (xy 64.77 {ly})) (stroke (width 0) (type default)))
+
+	(symbol
+		(lib_id "Mircomouse:LED_0805")
+		(at 68.58 {ly} 0)
+		(unit 1)
+		(exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "{new_uuid()}")
+		(property "Reference" "{led_ref}" (at 68.58 {ly-5.08} 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "{led_val}" (at 68.58 {ly+5.08} 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "Mircomouse:LED_0805_2012Metric_Mircomouse" (at 68.58 {ly} 0) (hide yes) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "{new_uuid()}"))
+		(pin "2" (uuid "{new_uuid()}"))
+		(instances (project "Mircomouse" (path "/{ROOT_UUID}/{sheet_uuid}" (reference "{led_ref}") (unit 1))))
+	)
+	(wire (pts (xy 72.39 {ly}) (xy 81.28 {ly})) (stroke (width 0) (type default)))
+	(global_label "GND" (shape passive) (at 81.28 {ly} 0) (effects (font (size 1.27 1.27))))
 """)
 
     # 3. Push Buttons: SW3 (BTN_MODE), SW4 (BTN_START) with R pull-up & C filter
@@ -1194,7 +1322,7 @@ def gen_sheet_05():
 		(date "2026-09-30")
 		(rev "v2.0")
 		(company "UET Micromouse Team")
-		(comment 1 "4x LEDs (1 Power, 3 Status), 2x Buttons with HW Debounce")
+		(comment 1 "6x LEDs (1 Power, 3 Status, 2 Headlights), 2x Buttons with HW Debounce")
 		(comment 2 "3-Pos DIP Switch, J9 4-Pin Male Jumpers, J10 Debug Port")
 	)
 	(lib_symbols
@@ -1213,7 +1341,7 @@ def gen_root_sheet():
         ("01_Power", "01_Power.kicad_sch", "Power Architecture & Battery Monitor", 25.4, 38.1, "2"),
         ("02_MCU_Socket", "02_MCU_Socket.kicad_sch", "MCU Core Socket & Pin Mapping", 101.6, 38.1, "3"),
         ("03_Motor_Drive", "03_Motor_Drive.kicad_sch", "Motor Drive & Quadrature Encoders", 177.8, 38.1, "4"),
-        ("04_Sensors_ToF", "04_Sensors_ToF.kicad_sch", "Laser ToF Sensor Array", 63.5, 101.6, "5"),
+        ("04_Sensors_ToF", "04_Sensors_ToF.kicad_sch", "Laser ToF Array & MPU6050 IMU", 63.5, 101.6, "5"),
         ("05_User_Interface", "05_User_Interface.kicad_sch", "User Interface & Expansion", 139.7, 101.6, "6"),
     ]
 
