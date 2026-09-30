@@ -1,16 +1,17 @@
 # MICROMOUSE PCB COMPLETION & ROUTING MASTER PLAN
-## Optimized for ZCode Harness with DeepSeek V4.1 / Flash Model
+## Optimized for ZCode Harness with DeepSeek V4.1 / Flash Model & Konnect MCP
 
 > **Project:** `D:\Project\Mircomouse`  
 > **Target Board:** 2-Layer Carrier Board ($90.0 \times 81.5\text{ mm}$) for STM32F401RCT6 Kit + DRV8833 + 4x VL53L0X ToF  
 > **Course Profile:** University Course Competition Arena ($180 \times 120\text{ cm}$, $3 \times 2$ grid of $60 \times 60\text{ cm}$ cells with D-pillars & central U-barrier)  
-> **Template Structure:** `Task → Material → Constraints → Output → Review`
+> **Engineering Toolchain:** KiCad 10.0 + Konnect MCP Server + `pcbnew` Python API + `kicad-cli`  
+> **Methodology Template:** `Task → Material → Constraints → Output → Review`
 
 ---
 
-## 0. STRATEGIC CONTEXT & COURSE MAP IMPLICATIONS
+## 0. STRATEGIC CONTEXT, COURSE PROFILE & TOOLCHAIN INTEGRATION
 
-### 0.1. Course Characteristics vs. Traditional Micromouse
+### 0.1. Course Map Analysis vs. Traditional Micromouse
 ```
 +------------------+------------------+------------------+  Y = 120 cm (Top Wall)
 | [D-Obstacle 2]   |    Open Hallway  |                  |
@@ -24,204 +25,266 @@
       X = 0 cm          X = 60 cm          X = 120 cm      X = 180 cm
 ```
 * **Grid & Scale:** 3 cells wide $\times$ 2 cells high, cell size $60 \times 60\text{ cm}$. Total arena $180 \times 120\text{ cm}$.
-* **Robot-to-Arena Ratio:** Robot dimensions are $90 \times 81.5\text{ mm}$ ($\approx 15\%$ of cell width). The robot enjoys high maneuverability and wide safety margins compared to 16x16 maze mice (which occupy 50–60% of cell width).
-* **Navigation Trajectory:**
+* **Robot-to-Arena Ratio:** Robot dimensions are $90 \times 81.5\text{ mm}$ ($\approx 15\%$ of cell width). Unlike international 16x16 maze mice (which occupy 50–60% of cell width), our robot operates in wide hallways allowing high speeds, wide cornering radii, and generous clearance.
+* **Navigation Trajectory & Obstacle Geometry:**
   1. **Launch:** Start at bottom arrow, enter Col 1 / Col 2.
   2. **Obstacle Avoidance:** Bypass two D-shaped obstacles on the left (Col 1) and avoid the bottom opening of the inverted U-wall in Col 2.
   3. **High-Speed Corridor:** Traverse the top $60\text{ cm}$ corridor above the U-wall.
   4. **Goal Descent:** Turn right into Col 3 and descend to target **X** at bottom-right.
+* **Hardware & Sensor Directives:**
+  - 4x VL53L0X ToF laser sensors operating at $3.3\text{V}$ (range up to $1.2\text{ m} - 2.0\text{ m}$).
+  - **J4 (Front-Left, $45^\circ$) & J6 (Front-Right, $45^\circ$):** Critical for wall-following along outer perimeter and detecting diagonal obstacles while turning.
+  - **J3 (Front-Center-Left) & J5 (Front-Center-Right):** Forward-facing detection of distant walls, D-pillars, and the central U-wall.
+  - *Silkscreen & Optical FoV Requirement:* All 4 ToF headers must sit right at the PCB perimeter with zero copper/silk obstruction in their $25^\circ$ field-of-view cone.
 
-### 0.2. Hardware & PCB Implications
-1. **ToF Sensor Orientation & Clear FoV:**
-   - 4x VL53L0X sensors operating at $3.3\text{V}$ (range up to $1.2\text{ m} - 2.0\text{ m}$).
-   - **J4 (Front-Left, $45^\circ$) & J6 (Front-Right, $45^\circ$):** Critical for wall-following along outer perimeter and detecting diagonal obstacles while turning.
-   - **J3 (Front-Center-Left) & J5 (Front-Center-Right):** Forward-facing detection of distant walls, D-pillars, and the central U-wall.
-   - *Requirement:* All 4 ToF headers must sit right at the PCB perimeter with zero copper/silk obstruction in their $25^\circ$ field-of-view cone.
-2. **User Interface for Strategy Selection:**
-   - **SW2 (3-Position DIP Switch):** Select run profiles (e.g., DIP 1 = Safe/Slow vs. Fast/Aggressive, DIP 2 = Obstacle Avoidance Profile, DIP 3 = Sensor Test Mode).
-   - **SW3 (Start) & SW4 (Mode):** Hardware debounced buttons for starting run and cycle-selecting mission states.
-   - **LED1 (3V3 Power) & LED2–LED4 (MCU Status):** Visual feedback for sensor lock, calibration, and goal arrival.
+---
+
+### 0.2. Toolchain Architecture: Konnect MCP & KiCad-Happy Workflow
+
+When executing PCB layout and routing with autonomous agents (DeepSeek Flash under ZCode Harness), follow the **KiCad-Happy & Konnect MCP Protocol**:
+
+```
++-----------------------------------------------------------------------------------+
+|                           KONNECT MCP SERVER (RUST)                               |
+|                                                                                   |
+|  [sch_components] [sch_wiring]  --> Eeschema AST & Symbol Table                   |
+|  [pcb_board]      [pcb_components] --> Footprint coordinates & Edge.Cuts          |
+|  [pcb_routing]    --> Tracks, Vias, Differential Pairs, Zones                     |
+|  [verification]   --> Live DRC, Clearance, Connectivity Parity                    |
+|  [manufacturing]  --> Gerbers, Excellon Drill, IPC-D-356, CPL                     |
++-----------------------------------------+-----------------------------------------+
+                                          | Live IPC Socket / Batch CLI Fallback
+                                          v
++-----------------------------------------------------------------------------------+
+|                        KiCad 10 Native Engine & pcbnew                            |
+|                 "C:\Program Files\KiCad\10.0\bin\python.exe"                      |
+|                 "C:\Program Files\KiCad\10.0\bin\kicad-cli.exe"                   |
++-----------------------------------------------------------------------------------+
+```
+
+#### The Surgical Routing Rule (No Destructive Global Autorouters):
+* Never run an unconstrained global autorouter that rips up hand-tuned power loops, destroys RF ground planes, and fragments thermal zones.
+* Execute **surgical coordinate-based routing**:
+  1. Identify target net endpoints (source pad coordinate $\to$ target pad coordinate).
+  2. Route direct $45^\circ$-mitered tracks on the designated layer.
+  3. Flush and re-fill ground zones (`ZONE_FILLER.UnfillAll()` $\to$ `ZONE_FILLER.FillAll()`).
+  4. Run automated DRC regression gates via CLI.
+
+#### The Autonomous Convergence Loop:
+```
+Pre-Flight Audit (DRC CLI)
+       │
+       ▼
+Targeted Surgical Edit (Placement / Routing / Silk)
+       │
+       ▼
+Atomic Zone Flush & Refill
+       │
+       ▼
+Verification Gate (DRC Violations == 0, Unconnected == 0)
+       │
+       ├─► PASS ──► Git Commit Milestone
+       └─► FAIL ──► Rollback (git restore) & Re-calibrate
+```
 
 ---
 
 ## 1. PHASE 1: COMPONENT PLACEMENT REFINEMENT
 
 ### 1.1. Task
-Optimize the physical placement of all 56 footprints on `hardware/Mircomouse.kicad_pcb` to:
-* Shorten high-frequency motor and buck switching current loops.
-* Eliminate courtyard overlaps, pad clearance violations, and silk collisions.
-* Ensure clear access to connectors (battery, motor plugs, ToF headers, USB-C programming port).
+Optimize the 2D layout and physical placement of all 56 footprints on [`hardware/Mircomouse.kicad_pcb`](file:///D:/Project/Mircomouse/hardware/Mircomouse.kicad_pcb). Group components into functional electrical domains, minimize high-current switching loops, and guarantee zero physical or courtyard overlaps.
 
 ### 1.2. Material
-* PCB File: [`hardware/Mircomouse.kicad_pcb`](file:///D:/Project/Mircomouse/hardware/Mircomouse.kicad_pcb)
+* Target PCB: [`hardware/Mircomouse.kicad_pcb`](file:///D:/Project/Mircomouse/hardware/Mircomouse.kicad_pcb)
 * Schematic Netlist: [`hardware/Mircomouse.net`](file:///D:/Project/Mircomouse/hardware/Mircomouse.net)
 * Footprint Library: [`hardware/Mircomouse.pretty/`](file:///D:/Project/Mircomouse/hardware/Mircomouse.pretty)
 * Prototype Reference Layout: [`recon/pcb_full.png`](file:///D:/Project/Mircomouse/recon/pcb_full.png)
-* Python Placement Automation: [`hardware/tools/sync_pcb.py`](file:///D:/Project/Mircomouse/hardware/tools/sync_pcb.py)
+* Automation Generator: [`hardware/tools/sync_pcb.py`](file:///D:/Project/Mircomouse/hardware/tools/sync_pcb.py)
 
 ### 1.3. Constraints
-* Board boundary: $90.0 \times 81.5\text{ mm}$ on `Edge.Cuts` with 2 wheel cutouts and 2 front chamfers.
-* All components must stay $\ge 0.5\text{ mm}$ inside `Edge.Cuts` (except headers designed to hang over edges like ToFs and battery pads).
-* Motor mounting holes: 4x $\varnothing 5.0\text{ mm}$ holes at $(120.75, 113.50)$, $(138.55, 113.50)$, $(120.75, 168.00)$, $(138.55, 168.00)$ must have $\ge 1.5\text{ mm}$ annular clearance for bracket screws.
-* Thermal & Noise Segregation:
-  - **Noisy Power Domain (Buck J12, Battery J11, Switch SW1, Bulk Caps C3/C10):** Confined to board periphery/bottom.
-  - **Motor Driver Domain (DRV8833 J2, Headers J7/J8, VM Caps C4/C5):** Confined between wheel cutouts.
-  - **Quiet Digital Domain (STM32 Kit U1, ToF Array J3–J6, I2C pullups):** Top and forward sections.
+1. **Strict Board Outline:** Keep all copper and packages $\ge 0.5\text{ mm}$ inside the $90.0 \times 81.5\text{ mm}$ `Edge.Cuts` boundary.
+2. **Mounting Hole Annular Isolation:** Maintain $\ge 1.5\text{ mm}$ clearance around the 4 motor mounting holes ($\varnothing 5.0\text{ mm}$ holes at $(120.75, 113.50)$, $(138.55, 113.50)$, $(120.75, 168.00)$, $(138.55, 168.00)$) for mechanical bracket screws.
+3. **Domain Partitioning:**
+   - *Noisy Power Domain:* J12 (Buck module), J11 (Battery), SW1 (Power Switch), C3/C10 (100µF Tantalum bulk) confined to bottom periphery.
+   - *Motor Driver Domain:* J2 (DRV8833 socket), J7/J8 (Motor headers), C4/C5/C6 (VM bulk) clustered centrally between wheel notches.
+   - *Clean Digital Domain:* U1 (STM32 Black Pill socket), J3–J6 (ToF array), I2C pullup resistors R14/R15 placed in top/forward sections.
+4. **ToF Sensor Line-of-Sight:** Headers J4 (Left $45^\circ$), J3 (Center-Left), J5 (Center-Right), J6 (Right $45^\circ$) must face outward at the front edge with zero obstacles in their optical cones.
 
 ### 1.4. Output
-* Updated placement coordinates in `hardware/tools/sync_pcb.py`.
+* Refined coordinate dictionary in `hardware/tools/sync_pcb.py`.
 * Cleaned board file `hardware/Mircomouse.kicad_pcb`.
-* Generated top-view render `hardware/pcb_top_render.png`.
+* Visual verification render `hardware/pcb_top_render.png`.
 
 ### 1.5. Review Criteria
-* Run: `kicad-cli pcb drc --severity-all hardware/Mircomouse.kicad_pcb`
-* **Pass criteria:** 0 `shorting_items`, 0 `clearance` violations, 0 `invalid_outline`, 0 `courtyards_overlap`.
+* Run: `& "C:\Program Files\KiCad\10.0\bin\kicad-cli.exe" pcb drc --severity-all hardware/Mircomouse.kicad_pcb`
+* **Pass threshold:** `shorting_items: 0`, `clearance: 0`, `courtyards_overlap: 0`, `invalid_outline: 0`.
 
 ---
 
 ## 2. PHASE 2: NETCLASSES & DESIGN RULES DEFINITION
 
 ### 2.1. Task
-Configure JLCPCB-compatible 2-layer design rules and classify all 53 nets into appropriate Netclasses with dedicated trace widths, via diameters, and clearances.
+Configure production design rules for JLCPCB 2-layer fabrication and set up netclass definitions categorizing all 53 nets into appropriate copper widths and clearances.
 
 ### 2.2. Material
-* Project File: [`hardware/Mircomouse.kicad_pro`](file:///D:/Project/Mircomouse/hardware/Mircomouse.kicad_pro)
-* JLCPCB Standard Capabilities: Min track 0.127mm (5mil), Min via drill 0.3mm / pad 0.6mm, Clearance 0.127mm (5mil).
-* Current Capacity Table (IPC-2152, 1oz copper, $10^\circ\text{C}$ temp rise):
-  - $1.5\text{ mm}$ trace $\approx 3.0\text{ A}$ (Motor Peak & Main Battery Rail)
-  - $0.8\text{ mm}$ trace $\approx 1.8\text{ A}$ (+5V0 Buck Output)
-  - $0.5\text{ mm}$ trace $\approx 1.2\text{ A}$ (+3V3 Logic Supply)
-  - $0.25\text{ mm}$ trace $\approx 0.5\text{ A}$ (Standard Signals & I2C)
+* Project Configuration: [`hardware/Mircomouse.kicad_pro`](file:///D:/Project/Mircomouse/hardware/Mircomouse.kicad_pro)
+* Board File: [`hardware/Mircomouse.kicad_pcb`](file:///D:/Project/Mircomouse/hardware/Mircomouse.kicad_pcb)
+* IPC-2152 current carrying standard for 1 oz copper ($35\text{ µm}$).
 
 ### 2.3. Constraints
-* Configure 4 Netclasses in `Mircomouse.kicad_pro`:
-  1. `Power_HighCurrent` (+BATT, MOT_L_P, MOT_L_N, MOT_R_P, MOT_R_N):
-     - Track width: $1.20\text{ mm}$ (motor branches) to $1.50\text{ mm}$ (main battery loop)
-     - Clearance: $0.30\text{ mm}$
-     - Via drill: $0.40\text{ mm}$, Via diameter: $0.80\text{ mm}$
-  2. `Power_Regulated` (+5V0, +3V3):
-     - Track width: $0.60\text{ mm} - 0.80\text{ mm}$
-     - Clearance: $0.25\text{ mm}$
-     - Via drill: $0.30\text{ mm}$, Via diameter: $0.60\text{ mm}$
-  3. `Signal_I2C` (I2C1_SCL, I2C1_SDA):
-     - Track width: $0.30\text{ mm}$
-     - Clearance: $0.25\text{ mm}$ (spaced away from high dV/dt motor PWM lines)
-  4. `Default` (All other GPIOs, DIP, LEDs, Encoders):
-     - Track width: $0.25\text{ mm}$
-     - Clearance: $0.20\text{ mm}$
-     - Via drill: $0.30\text{ mm}$, Via diameter: $0.60\text{ mm}$
+Configure 4 discrete Netclasses in `hardware/Mircomouse.kicad_pro`:
+1. `Power_HighCurrent` (`+BATT`, `MOT_L_P`, `MOT_L_N`, `MOT_R_P`, `MOT_R_N`):
+   - Width: $1.20\text{ mm}$ (motor branches) to $1.50\text{ mm}$ (main battery loop).
+   - Clearance: $0.30\text{ mm}$.
+   - Via drill / size: $0.40\text{ mm} / 0.80\text{ mm}$.
+2. `Power_Regulated` (`+5V0`, `+3V3`):
+   - Width: $0.60\text{ mm} - 0.80\text{ mm}$.
+   - Clearance: $0.25\text{ mm}$.
+   - Via drill / size: $0.30\text{ mm} / 0.60\text{ mm}$.
+3. `Signal_I2C` (`I2C1_SCL`, `I2C1_SDA`):
+   - Width: $0.30\text{ mm}$.
+   - Clearance: $0.25\text{ mm}$ (isolated from fast motor PWM switching signals).
+4. `Default` (General GPIOs, Encoders, DIP switches, Buttons, LEDs):
+   - Width: $0.25\text{ mm}$.
+   - Clearance: $0.20\text{ mm}$.
+   - Via drill / size: $0.30\text{ mm} / 0.60\text{ mm}$.
 
 ### 2.4. Output
-* Updated `"net_settings"` block in `hardware/Mircomouse.kicad_pro`.
-* Netclass assignment script/verification in `hardware/tools/route_pcb.py`.
+* JSON netclass structures registered inside `"net_settings"` in `hardware/Mircomouse.kicad_pro`.
 
 ### 2.5. Review Criteria
-* Verify netclass assignments in KiCad CLI: all power nets correctly inherit $\ge 0.6\text{ mm}$ minimum width.
+* Validate in KiCad CLI: run board inspection script to ensure all 53 nets inherit their assigned track widths.
 
 ---
 
 ## 3. PHASE 3: ROUTING STRATEGY & IMPLEMENTATION
 
 ### 3.1. Task
-Execute complete PCB routing for all 146 unrouted connections using a systematic topological priority order:
-1. Ground return paths & bulk power trunk lines.
-2. Motor driver H-bridge power and motor output paths.
-3. Sensitive analog / ToF I2C bus lines and hardware debounce filters.
-4. General GPIOs, user interface, and LEDs.
+Route all 148 unrouted net connections on the 2-layer board using a deterministic topological hierarchy: Power trunks $\to$ Motor loops $\to$ Sensitive analog/I2C $\to$ GPIO control lines.
 
 ### 3.2. Material
 * KiCad 10 Python API (`pcbnew`)
-* Schematic net definitions: [`hardware/Mircomouse.net`](file:///D:/Project/Mircomouse/hardware/Mircomouse.net)
-* Board file: [`hardware/Mircomouse.kicad_pcb`](file:///D:/Project/Mircomouse/hardware/Mircomouse.kicad_pcb)
-* Routing Script: `hardware/tools/route_pcb.py` or interactive KiCad PCB editor.
+* Script generator: `hardware/tools/route_pcb.py` or interactive KiCad GUI router.
+* Netlist: [`hardware/Mircomouse.net`](file:///D:/Project/Mircomouse/hardware/Mircomouse.net)
 
 ### 3.3. Constraints
-* **Layer Allocation Strategy:**
-  - **F.Cu (Top Layer):** Primary signal layer, localized power branches, and component SMD connections.
-  - **B.Cu (Bottom Layer):** Unbroken solid Ground plane (GND return), orthogonal jumper tracks when routing on F.Cu is blocked.
-* **Critical Routing Rules:**
-  - **Motor Loop:** Traces from DRV8833 `OUT1/OUT2` to `J7` and `OUT3/OUT4` to `J8` must be $\ge 1.2\text{ mm}$ wide, routed as parallel pairs to cancel inductive loop area.
-  - **Switching Noise Isolation:** Keep buck converter `SW` nodes and high-frequency motor PWM tracks (PA0–PA3) separated from ToF I2C lines (`PB8/PB9`) and ADC line (`PA4`).
-  - **Decoupling Placement:** Decoupling capacitors (C9, C11, C12, C13 for MCU; C4, C5, C6 for DRV8833) must be routed in series before the supply enters the IC pin:
-    $$\text{Supply Pad} \longrightarrow \text{Capacitor Pad} \longrightarrow \text{IC Supply Pin}$$
-  - **Via Budget:** Maximize top-layer routing to keep B.Cu ground plane continuous; avoid clusters of vias that slice ground return slots.
+1. **Layer Hierarchy:**
+   - **F.Cu (Top Layer):** Primary signal layer and short localized power branches.
+   - **B.Cu (Bottom Layer):** Dedicated continuous Ground Return Plane. Only use B.Cu for short perpendicular jumper traces when top-layer routing is completely blocked.
+2. **Decoupling Capacitor Routing Order:**  
+   Every decoupling capacitor (`C9`, `C11`, `C12`, `C13` for STM32; `C4`, `C5`, `C6` for DRV8833) must be connected in-line:
+   $$\text{Voltage Rail} \longrightarrow \text{Capacitor Pad} \longrightarrow \text{IC Power Pin}$$
+   Never connect the IC pin directly to the trunk while tapping the capacitor off a stub.
+3. **Inductive Motor Loop Cancellation:**  
+   Route `MOT_L_P` / `MOT_L_N` and `MOT_R_P` / `MOT_R_N` as tightly coupled parallel pairs from J2 to J7/J8 to minimize radiated EMI.
+4. **Corner Angles:** No $90^\circ$ sharp corners; all track turns must use $45^\circ$ miters.
 
 ### 3.4. Output
-* Fully routed `hardware/Mircomouse.kicad_pcb` with 0 unrouted nets.
+* Fully routed tracks on `hardware/Mircomouse.kicad_pcb`.
 * Ratsnest status: $100\%$ connected (0 unrouted airwires).
 
 ### 3.5. Review Criteria
-* Run: `kicad-cli pcb drc hardware/Mircomouse.kicad_pcb`
-* **Pass criteria:** `unconnected_items: 0`.
+* Command: `& "C:\Program Files\KiCad\10.0\bin\kicad-cli.exe" pcb drc hardware/Mircomouse.kicad_pcb`
+* **Pass threshold:** `unconnected_items: 0`.
 
 ---
 
 ## 4. PHASE 4: GROUND POURS & THERMAL MANAGEMENT
 
 ### 4.1. Task
-Create solid Copper Zones (Ground Pours) on both F.Cu and B.Cu layers, configure thermal reliefs for through-hole soldering, and place stitching vias.
+Inject solid Ground Copper Pours (`GND`) on both `F.Cu` and `B.Cu` layers, configure thermal relief spokes on all solderable pads, and insert ground stitching vias.
 
 ### 4.2. Material
 * `hardware/Mircomouse.kicad_pcb`
-* Ground Net: `GND` (Net Code 1)
-* Board Outline Bounding Polygon from `Edge.Cuts`.
+* Net: `GND` (Net Code 1)
+* Boundary polygon from `Edge.Cuts`
 
 ### 4.3. Constraints
-* Zone Clearance: $0.35\text{ mm}$ from non-GND copper; $0.50\text{ mm}$ from `Edge.Cuts`.
-* Thermal Relief Settings:
-  - Spoke width: $0.40\text{ mm}$
-  - Gap: $0.30\text{ mm}$
-  - 4 spokes ($90^\circ$) on all through-hole pads (J1, J2, J3..J10) to facilitate hand-soldering.
-  - Solid connection on SMD ground thermal pads where heat dissipation is needed.
-* Ground Stitching Vias:
-  - Array of $\varnothing 0.6\text{ mm}$ / drill $0.3\text{ mm}$ vias spaced every $10\text{ mm} - 15\text{ mm}$ throughout ground islands.
-  - Dense stitching around DRV8833 thermal zone and buck converter module.
-* Island Removal: Discard unconnected copper islands $< 5.0\text{ mm}^2$.
+1. **Zone Clearances:**
+   - Clearance to other tracks: $0.35\text{ mm}$.
+   - Minimum copper edge clearance to `Edge.Cuts`: $0.50\text{ mm}$.
+2. **Thermal Relief Parameters:**
+   - Spoke width: $0.40\text{ mm}$ with 4 spokes ($90^\circ$) on all through-hole pins (J1..J10) to prevent heat sinking during manual soldering.
+   - Solid copper connections on SMD ground thermal pads where heat dissipation is required.
+3. **Ground Stitching:**
+   - Place stitching vias ($\varnothing 0.60\text{ mm}$, drill $0.30\text{ mm}$) along ground islands and perimeter every $10\text{--}15\text{ mm}$.
+   - Dense stitching around DRV8833 driver and buck converter GND pads.
+4. **Island Suppression:** Automatically delete isolated copper patches smaller than $5.0\text{ mm}^2$.
 
 ### 4.4. Output
-* Filled copper zones on F.Cu and B.Cu in `hardware/Mircomouse.kicad_pcb`.
-* Thermal relief connections verified on all 56 component ground pins.
+* Filled polygon zones on F.Cu and B.Cu saved in `hardware/Mircomouse.kicad_pcb`.
 
 ### 4.5. Review Criteria
-* Zone fill check: No floating/isolated copper islands (`isolated_copper: 0`).
-* DRC check: `starved_thermal: 0`, `zones_intersect: 0`.
+* Command: `kicad-cli pcb drc hardware/Mircomouse.kicad_pcb`
+* **Pass threshold:** `isolated_copper: 0`, `starved_thermal: 0`, `zones_intersect: 0`.
 
 ---
 
-## 5. PHASE 5: SILKSCREEN, DFM & MANUFACTURING AUDIT
+## 5. PHASE 5: COMPREHENSIVE FOOTPRINT SILKSCREEN (`F.SilkS` / `B.SilkS`) MARKING SPECIFICATION
 
 ### 5.1. Task
-Polish silkscreen annotations for clear lab debugging and perform full Design For Manufacturing (DFM) verification for 2-layer fabrication.
+Apply an exhaustive, component-by-component silkscreen legend audit across all 56 footprints on `F.SilkS` (and `B.SilkS` for bottom-mounted SW2). Guarantee 100% Net-Silkscreen Parity (pad-by-pad spatial coordinate alignment) to prevent catastrophic reverse-wiring or reversed battery insertion during bench testing.
 
 ### 5.2. Material
-* Board file: `hardware/Mircomouse.kicad_pcb`
-* Silkscreen Guidelines: Text size $\ge 1.0\text{ mm}$, line thickness $\ge 0.15\text{ mm}$ for legibility.
-* JLCPCB DFM check rules.
+* Target Board: `hardware/Mircomouse.kicad_pcb`
+* Footprint Library: `hardware/Mircomouse.pretty/`
+* Netlist & Pinout Map: [`docs/GPIO_MAP.md`](file:///D:/Project/Mircomouse/docs/GPIO_MAP.md)
 
-### 5.3. Constraints
-* Silkscreen Labels Required:
-  - J11 battery polarity: Clear bold **`+`** and **`-`** marks.
-  - J1 socket: Mark Pin 1, Row A, Row B, and USB-C orientation.
-  - ToF headers J3–J6: Mark pin functions `VCC GND SCL SDA XSH`.
-  - Motor headers J7/J8: Mark `M+ 3V3 A B GND M-`.
-  - LEDs: Label functions (`3V3`, `STAT1`, `STAT2`, `STAT3`).
-  - DIP Switch: Label `ON` and positions `1 2 3`.
-  - Buttons: Label `START` and `MODE`.
-  - Project Title & Revision: `UET Micromouse v2.0` on F.SilkS and B.SilkS.
-* No silkscreen over exposed copper pads or within solder mask apertures (`silk_over_copper: 0`).
+### 5.3. Constraints & Design Rules
+1. **Text Typography:**
+   - Font: KiCad Default Sans Serif.
+   - Text Size: Height $1.0\text{ mm}$, Width $1.0\text{ mm}$, Thickness $0.15\text{ mm}$ (guarantees JLCPCB silkscreen legibility).
+   - High-density passive tags: Height $0.8\text{ mm}$, Width $0.8\text{ mm}$, Thickness $0.12\text{ mm}$.
+2. **Clearance to Exposed Copper:**
+   - Silkscreen must maintain $\ge 0.15\text{ mm}$ clearance from all solder mask apertures.
+   - Zero ink on solderable pads (`silk_over_copper: 0`).
+3. **Net-Silkscreen Parity Enforcement:**
+   - Every connector pin label printed on silk must correspond **pad-by-pad in physical spatial sequence** to the electrical net connected to that pad.
+   - Pin 1 must always have a distinct visual marker (square pad + bold white dot $\varnothing 0.8\text{ mm}$ on silk).
 
-### 5.4. Output
-* Cleaned silkscreen layers on `F.SilkS` and `B.SilkS`.
-* Manufacturing Gerbers (`.gbr`) and Drill files (`.drl`) exported to `fab/`.
-* High-resolution 3D renders (Top, Bottom, Isometric) in `hardware/renders/`.
+---
 
-### 5.5. Review Criteria
-* Run: `kicad-cli pcb drc --severity-all hardware/Mircomouse.kicad_pcb`
-* **Final Pass Bar:**
-  - `errors: 0`
-  - `warnings: 0` (or only deliberate design waivers recorded in doc)
-  - `unconnected_items: 0`
-* Gerber verification via KiCad Gerbview or online DFM viewer.
+### 5.4. Master Component Silkscreen Marking Table
+
+| Ref | Component | Layer | Pin 1 Marker | Exact Silkscreen Markings & Legends | Placement & Orientation Rules |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **J11** | LiPo Battery 2-Pad SMD | `F.SilkS` | Square Pad 1 | **`+`** at Pad 1 (Top), **`-`** at Pad 2 (Bottom)<br>`7.4V LiPo BATT` | Place bold `+` ($1.5\text{ mm}$) directly above Pad 1; text outside solder pad. |
+| **SW1** | SPDT Power Switch | `F.SilkS` | Pin 1 | `ON` (towards Pin 1), `OFF` (towards Pin 3)<br>`POWER` | Place `ON` / `OFF` next to sliding throw positions. |
+| **J12** | Buck Converter Module 17.5x12 | `F.SilkS` | Pad 1 (IN+) | `IN+` (Pad 1), `IN-` (Pad 2)<br>`OUT+` (Pad 3), `OUT-` (Pad 4)<br>`Buck 5V 3A` | Outer text outside pads; module rectangular outline marked on silk. |
+| **C3** | 100µF 16V Tantalum (Buck In) | `F.SilkS` | Pad 1 (Anode) | Bold **`+`** at Pad 1, `100uF 16V` | White polarity band on anode side matching Case D package. |
+| **C10** | 100µF 16V Tantalum (Buck Out) | `F.SilkS` | Pad 1 (Anode) | Bold **`+`** at Pad 1, `100uF 16V` | White polarity band on anode side matching Case D package. |
+| **U1** | STM32F401 Kit 2x20 Socket | `F.SilkS` | Pad 1 (Top-Left) | **Pin 1 Dot** ($\varnothing 0.8\text{ mm}$) at top-left<br>**Row A (Left):** `1:VBAT 3:13 5:14 7:15 9:RST 11:A0 13:A1 15:A2 17:A3 19:A4 21:A5 23:A6 25:A7 27:B0 29:B1 31:B2 33:B10 35:3V3 37:GND 39:5V`<br>**Row B (Right):** `2:B12 4:B13 6:B14 8:B15 10:A8 12:TX 14:RX 16:A11 18:A12 20:A15 22:B3 24:B4 26:B5 28:B6 30:B7 32:SCL 34:SDA 36:5V 38:GND 40:3V3`<br>**Center:** `STM32F401RCT6 Black Pill`<br>**Bottom:** `USB-C Port ↓` | Row A text aligned along left header; Row B text aligned along right header. Arrow points to board bottom. |
+| **J2** | DRV8833 Dual H-Bridge 2x06 | `F.SilkS` | Pad 1 (Top-Left) | **Pin 1 Dot** at top-left<br>**Left Row:** `1:EEP 3:O1 5:O2 7:O3 9:O4 11:FLT`<br>**Right Row:** `2:IN4 4:IN3 6:GND 8:VCC 10:IN2 12:IN1`<br>**Center:** `DRV8833` | Legible text between the two rows of socket pins. |
+| **J7** | Left Motor + Encoder (1x06) | `F.SilkS` | Pad 1 (Left) | `1:M+ 2:3V3 3:ENC_A 4:ENC_B 5:GND 6:M-`<br>`MOTOR_LEFT` | Linear text directly adjacent to header pins. Pin 1 square pad. |
+| **J8** | Right Motor + Encoder (1x06) | `F.SilkS` | Pad 1 (Left) | `1:M+ 2:3V3 3:ENC_A 4:ENC_B 5:GND 6:M-`<br>`MOTOR_RIGHT` | Linear text directly adjacent to header pins. Pin 1 square pad. |
+| **J4** | ToF 2 (Front-Left 45°) | `F.SilkS` | Pad 1 | `1:VCC 2:GND 3:SCL 4:SDA 5:XSH 6:NC`<br>`ToF_FRONT_LEFT (45°)` | Printed parallel to 45° angled header along top-right chamfer. |
+| **J3** | ToF 1 (Front-Center-Left) | `F.SilkS` | Pad 1 | `1:VCC 2:GND 3:SCL 4:SDA 5:XSH 6:NC`<br>`ToF_FRONT_CENTER_L` | Printed vertically along front nose header. |
+| **J5** | ToF 3 (Front-Center-Right) | `F.SilkS` | Pad 1 | `1:VCC 2:GND 3:SCL 4:SDA 5:XSH 6:NC`<br>`ToF_FRONT_CENTER_R` | Printed vertically along front nose header. |
+| **J6** | ToF 4 (Front-Right 45°) | `F.SilkS` | Pad 1 | `1:VCC 2:GND 3:SCL 4:SDA 5:XSH 6:NC`<br>`ToF_FRONT_RIGHT (45°)` | Printed parallel to 45° angled header along bottom-right chamfer. |
+| **J9** | Jumpers 1x04 (PC14/PC15) | `F.SilkS` | Pad 1 (Left) | `1:3V3 2:PC14 3:PC15 4:GND`<br>`J9_JUMPERS` | Marked above header pins near top edge. |
+| **J10** | Debug Header 2x03 | `F.SilkS` | Pad 1 (Top-Left) | `1:3V3 2:GND`<br>`3:TX 4:RX`<br>`5:SCL 6:SDA`<br>`DEBUG` | Aligned with pin rows at bottom-right corner. |
+| **SW2** | 3-Position DIP Switch | `B.SilkS` | Pad 1 | `ON` indicator<br>`1:SAFE/FAST  2:AVOID  3:TEST`<br>`B.SilkS: DIP_SWITCH` | Mounted on Bottom layer. Silkscreen placed on `B.SilkS` mirrored correctly. |
+| **SW3** | Push Button 1 | `F.SilkS` | Pad 1 | `START` (PA15) | Centered next to button body. |
+| **SW4** | Push Button 2 | `F.SilkS` | Pad 1 | `MODE` (PB5) | Centered next to button body. |
+| **LED1** | Power Indicator (Green 0805) | `F.SilkS` | Cathode Pad 2 | Cathode dot / bar<br>`3V3` | Placed next to LED body, clear of pads. |
+| **LED2** | Status Indicator 1 (White 0805)| `F.SilkS` | Cathode Pad 2 | Cathode dot / bar<br>`STAT1 (PB0)` | Placed next to LED body. |
+| **LED3** | Status Indicator 2 (White 0805)| `F.SilkS` | Cathode Pad 2 | Cathode dot / bar<br>`STAT2 (PB1)` | Placed next to LED body. |
+| **LED4** | Status Indicator 3 (White 0805)| `F.SilkS` | Cathode Pad 2 | Cathode dot / bar<br>`STAT3 (PB10)` | Placed next to LED body. |
+| **R1–R19**| Resistors (0805/0603) | `F.SilkS` | — | Reference & Value (e.g. `R1 10k`, `R14 4.7k`) | Placed adjacent to component body at 0° or 90°. Zero overlap with pads. |
+| **C1–C17**| Ceramic Caps (0805/0603) | `F.SilkS` | — | Reference & Value (e.g. `C9 100nF`, `C4 10uF`) | Placed adjacent to component body at 0° or 90°. |
+| **Board** | Project Branding & Revision | `F.SilkS` & `B.SilkS` | — | `UET Micromouse Carrier v2.0`<br>`Designed for STM32F401RCT6`<br>`UET Micromouse Team - 2026` | Emblazoned on free copper/silk areas on front and back. |
+
+---
+
+### 5.5. Output
+* Polished silkscreen layers on `F.SilkS` and `B.SilkS` in `hardware/Mircomouse.kicad_pcb`.
+* Generated manufacturing Gerbers (`.gbr`) and drill files (`.drl`) in `fab/`.
+* Exported assembly documentation (InteractiveHtmlBom and 3D renders).
+
+### 5.6. Review Criteria
+* Run: `& "C:\Program Files\KiCad\10.0\bin\kicad-cli.exe" pcb drc --severity-all hardware/Mircomouse.kicad_pcb`
+* **Pass threshold:**  
+  `silk_over_copper: 0`, `silk_overlap: 0`, `silk_edge_clearance: 0`.
 
 ---
 

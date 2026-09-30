@@ -90,7 +90,7 @@
 	(footprint "R_0805_2012Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "0301e1ee-ce5d-473e-bbd4-9d47a7dbcfc0")
-		(at 180 153)
+		(at 163.736 89.228)
 		(descr "Resistor SMD 0805 (2012 Metric), IPC-7351 nominal.")
 		(property "Reference" "R18"
 			(at 0 -1.95 0)
@@ -205,7 +205,7 @@
 	(footprint "C_0603_1608Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "06ab7be3-4bab-4aef-8799-92e8be3e7739")
-		(at 144 113)
+		(at 127.736 49.228)
 		(descr "Capacitor SMD 0603 (1608 Metric), IPC-7351 nominal.")
 		(property "Reference" "C15"
 			(at 0 -1.625 0)
@@ -320,7 +320,7 @@
 	(footprint "Socket_2x20_P2.54mm_Mircomouse"
 		(layer "F.Cu")
 		(uuid "07e1a20e-0064-42ce-9ef6-d86df87ed629")
-		(at 150 115)
+		(at 133.736 51.228)
 		(descr "Socket 2x20 P2.54mm for STM32F401RCT6 kit (Black Pill V3.1). Row A (odd pins) at x=0, row B (even pins) at x=15.24 (user-measured 15.24mm row spacing). Silkscreen pinout follows F401RCT6, not Blue Pill F103.")
 		(property "Reference" "U1"
 			(at 7.62 -2.35 0)
@@ -779,7 +779,7 @@
 	(footprint "C_0603_1608Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "08ebb326-2700-40e5-9a63-ee3cbec0ef98")
-		(at 175 178 90)
+		(at 158.736 114.228 90)
 		(descr "Capacitor SMD 0603 (1608 Metric), IPC-7351 nominal.")
 		(property "Reference" "C17"
 			(at 0 -1.625 90)
@@ -894,7 +894,7 @@
 	(footprint "R_0805_2012Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "0f40407b-3fc5-4bad-8100-70b8bf84641e")
-		(at 176 131 90)
+		(at 159.736 67.228 90)
 		(descr "Resistor SMD 0805 (2012 Metric), IPC-7351 nominal.")
 		(property "Reference" "R6"
 			(at 0 -1.95 90)
@@ -1009,7 +1009,7 @@
 	(footprint "R_0805_2012Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "0f7d70d3-7861-4320-817f-d7a2a3b9ef75")
-		(at 114 137 90)
+		(at 97.736 73.228 90)
 		(descr "Resistor SMD 0805 (2012 Metric), IPC-7351 nominal.")
 		(property "Reference" "R2"
 			(at 0 -1.95 90)
@@ -1124,7 +1124,7 @@
 	(footprint "R_0805_2012Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "21060432-88fb-45ea-add0-59a0826c3b51")
-		(at 108 120)
+		(at 91.736 56.228)
 		(descr "Resistor SMD 0805 (2012 Metric), IPC-7351 nominal.")
 		(property "Reference" "R11"
 			(at 0 -1.95 0)
@@ -1239,7 +1239,7 @@
 	(footprint "CP_Tantalum_7343-31_Mircomouse"
 		(layer "F.Cu")
 		(uuid "21ae0980-07d0-4e63-ab8f-76c07a683131")
-		(at 132 172)
+		(at 115.736 108.228)
 		(descr "Tantalum capacitor EIA 7343-31 (Case D), 7.3x4.3mm body, 100uF/10V. Pin1 = anode (+), marked with silk '+'. Prototype tantalum pads were not resolvable at recon scale; GATE V1: confirm case size.")
 		(property "Reference" "C3"
 			(at 0 -2.545 0)
@@ -1374,7 +1374,7 @@
 	(footprint "PinHeader_1x06_P2.54mm_Mircomouse"
 		(layer "F.Cu")
 		(uuid "280f2410-abcd-4401-8a68-334b0f44709a")
-		(at 178 165 45)
+		(at 161.736 101.228 45)
 		(descr "Pin header 1x06 P2.54mm: 4x VL53L0X ToF (J3-J6) and 2x N20 motor+encoder (J7, J8).")
 		(property "Reference" "J6"
 			(at 0 -2.35 45)
@@ -1529,7 +1529,7 @@
 	(footprint "R_0805_2012Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "2a719a56-6a4f-4519-88c4-7474adbd4c16")
-		(at 176 143 90)
+		(at 159.736 79.228 90)
 		(descr "Resistor SMD 0805 (2012 Metric), IPC-7351 nominal.")
 		(property "Reference" "R8"
 			(at 0 -1.95 90)
@@ -1644,7 +1644,7 @@
 	(footprint "SW_DIP_x03_Mircomouse"
 		(layer "F.Cu")
 		(uuid "2fdb1112-3efe-46be-a1fa-9e6507eeb0ba")
-		(at 108 112)
+		(at 91.736 48.228)
 		(descr "DIP switch 3 positions, 7.62mm row spacing, 2.54mm pitch. Mounted on the BOTTOM side (flip at placement); silkscreen reads 'ON DIP / 1 2 3'.")
 		(property "Reference" "SW2"
 			(at 3.81 -2.3 0)
@@ -1797,7 +1797,7 @@
 	(footprint "PinHeader_1x04_P2.54mm_Mircomouse"
 		(layer "F.Cu")
 		(uuid "32f39e81-a4a4-4def-bec7-090b66319927")
-		(at 168 106 90)
+		(at 151.736 42.228 90)
 		(descr "Pin header 1x04 P2.54mm (J9) with 4 jumpers: 3V3 / PC14 / PC15 / GND.")
 		(property "Reference" "J9"
 			(at 0 -2.35 90)
@@ -1932,7 +1932,7 @@
 	(footprint "C_0805_2012Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "34c84ac8-0982-4eca-b8cd-cdbff9174359")
-		(at 132 166 90)
+		(at 115.736 102.228 90)
 		(descr "Capacitor SMD 0805 (2012 Metric), IPC-7351 nominal.")
 		(property "Reference" "C1"
 			(at 0 -1.975 90)
@@ -2047,7 +2047,7 @@
 	(footprint "PinHeader_1x06_P2.54mm_Mircomouse"
 		(layer "F.Cu")
 		(uuid "3504a5e3-d360-47b6-ac56-d2be1460841e")
-		(at 126 122 90)
+		(at 109.736 58.228 90)
 		(descr "Pin header 1x06 P2.54mm: 4x VL53L0X ToF (J3-J6) and 2x N20 motor+encoder (J7, J8).")
 		(property "Reference" "J7"
 			(at 0 -2.35 90)
@@ -2200,7 +2200,7 @@
 	(footprint "R_0805_2012Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "37c64acd-c09f-432f-9ef1-b8c6d8bd4d31")
-		(at 140 113)
+		(at 123.736 49.228)
 		(descr "Resistor SMD 0805 (2012 Metric), IPC-7351 nominal.")
 		(property "Reference" "R9"
 			(at 0 -1.95 0)
@@ -2315,7 +2315,7 @@
 	(footprint "R_0805_2012Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "3944adb0-ced8-4dda-bdfc-d6ebc2a09d9c")
-		(at 112 120)
+		(at 95.736 56.228)
 		(descr "Resistor SMD 0805 (2012 Metric), IPC-7351 nominal.")
 		(property "Reference" "R12"
 			(at 0 -1.95 0)
@@ -2430,7 +2430,7 @@
 	(footprint "R_0805_2012Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "3c3c406d-9627-4d21-ae29-9e49729928e0")
-		(at 176 125 90)
+		(at 159.736 61.228 90)
 		(descr "Resistor SMD 0805 (2012 Metric), IPC-7351 nominal.")
 		(property "Reference" "R5"
 			(at 0 -1.95 90)
@@ -2545,7 +2545,7 @@
 	(footprint "C_0603_1608Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "3e1d7942-3f1c-4eac-b917-c14ca64a71de")
-		(at 120 132)
+		(at 103.736 68.228)
 		(descr "Capacitor SMD 0603 (1608 Metric), IPC-7351 nominal.")
 		(property "Reference" "C4"
 			(at 0 -1.625 0)
@@ -2660,7 +2660,7 @@
 	(footprint "R_0805_2012Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "3fe79195-9630-42e4-8713-09ae5c3d37a6")
-		(at 176 137 90)
+		(at 159.736 73.228 90)
 		(descr "Resistor SMD 0805 (2012 Metric), IPC-7351 nominal.")
 		(property "Reference" "R7"
 			(at 0 -1.95 90)
@@ -2775,7 +2775,7 @@
 	(footprint "C_0805_2012Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "40d5ac81-13d1-4656-ab71-bbd856c867dd")
-		(at 160 113)
+		(at 143.736 49.228)
 		(descr "Capacitor SMD 0805 (2012 Metric), IPC-7351 nominal.")
 		(property "Reference" "C16"
 			(at 0 -1.975 0)
@@ -2890,7 +2890,7 @@
 	(footprint "SW_Push_SMD_Mircomouse"
 		(layer "F.Cu")
 		(uuid "49444f87-a7f8-4fca-800f-463339e79460")
-		(at 142 106)
+		(at 125.736 42.228)
 		(descr "SMD tactile push button (CK KSC6xxG style), 4 pads as 2 electrically-paired terminals at +/-4.45mm x +/-2mm, 3.1x1.0mm pads. Used for BTN_MODE and BTN_START.")
 		(property "Reference" "SW3"
 			(at 0 -3.75 0)
@@ -3021,7 +3021,7 @@
 	(footprint "PinHeader_1x06_P2.54mm_Mircomouse"
 		(layer "F.Cu")
 		(uuid "4a44ae7a-026e-4753-89e0-5c8ebdb08f48")
-		(at 185 146)
+		(at 168.736 82.228)
 		(descr "Pin header 1x06 P2.54mm: 4x VL53L0X ToF (J3-J6) and 2x N20 motor+encoder (J7, J8).")
 		(property "Reference" "J5"
 			(at 0 -2.35 0)
@@ -3174,7 +3174,7 @@
 	(footprint "C_0603_1608Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "4d94d375-ca9b-432c-beb2-a310b5c4e751")
-		(at 120 122 90)
+		(at 103.736 58.228 90)
 		(descr "Capacitor SMD 0603 (1608 Metric), IPC-7351 nominal.")
 		(property "Reference" "C7"
 			(at 0 -1.625 90)
@@ -3289,7 +3289,7 @@
 	(footprint "C_0603_1608Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "537d0cfd-aea0-4e99-ba9d-73cc9ac1049b")
-		(at 114 141 90)
+		(at 97.736 77.228 90)
 		(descr "Capacitor SMD 0603 (1608 Metric), IPC-7351 nominal.")
 		(property "Reference" "C14"
 			(at 0 -1.625 90)
@@ -3404,7 +3404,7 @@
 	(footprint "R_0805_2012Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "6355186a-e168-4f77-8f74-1de97b9d8d5c")
-		(at 156 113)
+		(at 139.736 49.228)
 		(descr "Resistor SMD 0805 (2012 Metric), IPC-7351 nominal.")
 		(property "Reference" "R10"
 			(at 0 -1.95 0)
@@ -3519,7 +3519,7 @@
 	(footprint "LED_0805_2012Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "64435b00-b449-40f0-b874-e3ff8c43962d")
-		(at 172 137 90)
+		(at 155.736 73.228 90)
 		(descr "LED SMD 0805 (2012 Metric). Pin1 = cathode (marked with silk bar).")
 		(property "Reference" "LED3"
 			(at 0 -1.95 90)
@@ -3664,7 +3664,7 @@
 	(footprint "C_0603_1608Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "664a7d95-9a26-447c-ba01-f9d8dd6a3621")
-		(at 168 172)
+		(at 151.736 108.228)
 		(descr "Capacitor SMD 0603 (1608 Metric), IPC-7351 nominal.")
 		(property "Reference" "C10"
 			(at 0 -1.625 0)
@@ -3779,7 +3779,7 @@
 	(footprint "R_0805_2012Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "6d81a2f0-3019-4728-a84e-7c1bee29e4b0")
-		(at 120 146)
+		(at 103.736 82.228)
 		(descr "Resistor SMD 0805 (2012 Metric), IPC-7351 nominal.")
 		(property "Reference" "R4"
 			(at 0 -1.95 0)
@@ -3894,7 +3894,7 @@
 	(footprint "LED_0805_2012Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "6e63d688-42d8-4b7d-a842-19193d04720b")
-		(at 172 143 90)
+		(at 155.736 79.228 90)
 		(descr "LED SMD 0805 (2012 Metric). Pin1 = cathode (marked with silk bar).")
 		(property "Reference" "LED4"
 			(at 0 -1.95 90)
@@ -4039,7 +4039,7 @@
 	(footprint "C_0603_1608Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "75ab14dc-9b9a-44b5-a61d-5c764dd0f39d")
-		(at 147 122 90)
+		(at 130.736 58.228 90)
 		(descr "Capacitor SMD 0603 (1608 Metric), IPC-7351 nominal.")
 		(property "Reference" "C9"
 			(at 0 -1.625 90)
@@ -4154,7 +4154,7 @@
 	(footprint "PinHeader_2x03_P2.54mm_Mircomouse"
 		(layer "F.Cu")
 		(uuid "77774e5a-9300-4e3f-9d9b-2c9b7037ed2d")
-		(at 180 174)
+		(at 163.736 110.228)
 		(descr "Pin header 2x03 P2.54mm debug: 3V3 / GND / TX / RX / SCL / SDA.")
 		(property "Reference" "J10"
 			(at 1.27 -2.35 0)
@@ -4307,7 +4307,7 @@
 	(footprint "PinHeader_1x06_P2.54mm_Mircomouse"
 		(layer "F.Cu")
 		(uuid "85be3386-73fe-4fb4-aa8d-a85da0f85761")
-		(at 178 110 -45)
+		(at 161.736 46.228 -45)
 		(descr "Pin header 1x06 P2.54mm: 4x VL53L0X ToF (J3-J6) and 2x N20 motor+encoder (J7, J8).")
 		(property "Reference" "J4"
 			(at 0 -2.35 315)
@@ -4462,7 +4462,7 @@
 	(footprint "R_0805_2012Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "8d48b978-7691-43c0-b5a4-12dbd2647de7")
-		(at 114 133 90)
+		(at 97.736 69.228 90)
 		(descr "Resistor SMD 0805 (2012 Metric), IPC-7351 nominal.")
 		(property "Reference" "R1"
 			(at 0 -1.95 90)
@@ -4577,7 +4577,7 @@
 	(footprint "C_0603_1608Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "94502db7-3462-4065-98a8-d7a8df198342")
-		(at 147 130 90)
+		(at 130.736 66.228 90)
 		(descr "Capacitor SMD 0603 (1608 Metric), IPC-7351 nominal.")
 		(property "Reference" "C12"
 			(at 0 -1.625 90)
@@ -4692,7 +4692,7 @@
 	(footprint "R_0805_2012Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "948606a8-2e0f-4d90-8779-abe3fff0358b")
-		(at 116 120)
+		(at 99.736 56.228)
 		(descr "Resistor SMD 0805 (2012 Metric), IPC-7351 nominal.")
 		(property "Reference" "R13"
 			(at 0 -1.95 0)
@@ -4807,7 +4807,7 @@
 	(footprint "C_0805_2012Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "950964f6-fa9e-4e36-9345-b196a02990ff")
-		(at 120 139)
+		(at 103.736 75.228)
 		(descr "Capacitor SMD 0805 (2012 Metric), IPC-7351 nominal.")
 		(property "Reference" "C6"
 			(at 0 -1.975 0)
@@ -4922,12 +4922,12 @@
 	(footprint "Buck_Module_17.5x12mm_Mircomouse"
 		(layer "F.Cu")
 		(uuid "95ccc077-ca40-42ac-8c04-80aa992175f7")
-		(at 150 172)
+		(at 138.168 109.456)
 		(descr "DC-DC buck module 17.5x12x4.5mm soldered directly by 4 SMD pads (module does not plug in). Pad centres 16.5mm x 8.4mm measured from prototype PCB (plan default 16.6 x 7.8); pad 3.8x1.8mm. Pin1=IN+ pin2=IN- pin3=OUT+ pin4=OUT-. Silk outline = true 17.5x12mm module body with + / - polarity marks. GATE V1: confirm pad pitch and polarity against the physical module.")
 		(property "Reference" "J12"
 			(at 0 -6.35 0)
 			(layer "F.SilkS")
-			(uuid "6e267725-24e1-4c0e-94ff-02b58bb52350")
+			(uuid "c1a6e0d8-2e95-4355-9395-c9fb8a77081b")
 			(effects
 				(font
 					(size 1 1)
@@ -4938,7 +4938,7 @@
 		(property "Value" "Buck 5V 3A Type-C"
 			(at 0 6.35 0)
 			(layer "F.Fab")
-			(uuid "6f9923af-e24b-4f5c-9cc4-c3afccd209a3")
+			(uuid "1b466d5d-e73a-4224-b4df-84877a5d801c")
 			(effects
 				(font
 					(size 1 1)
@@ -4950,7 +4950,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "c4685b14-bce3-48ea-9742-063ea86a7d78")
+			(uuid "665d1da1-32be-4bb1-8f70-3d6154942f66")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -4961,7 +4961,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "3085be01-978a-4172-a5e7-91c2903eb908")
+			(uuid "f36b91da-29ff-426e-94d2-1c06db573001")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -5102,7 +5102,7 @@
 	(footprint "R_0805_2012Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "a06ba430-91e8-4f45-9e50-018d3e2a95c0")
-		(at 169 108)
+		(at 152.736 44.228)
 		(descr "Resistor SMD 0805 (2012 Metric), IPC-7351 nominal.")
 		(property "Reference" "R16"
 			(at 0 -1.95 0)
@@ -5217,7 +5217,7 @@
 	(footprint "R_0805_2012Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "a6dfec06-f71b-43a5-9fca-9863c8534fae")
-		(at 175 150 90)
+		(at 158.736 86.228 90)
 		(descr "Resistor SMD 0805 (2012 Metric), IPC-7351 nominal.")
 		(property "Reference" "R14"
 			(at 0 -1.95 90)
@@ -5332,7 +5332,7 @@
 	(footprint "Socket_2x06_P2.54mm_Mircomouse"
 		(layer "F.Cu")
 		(uuid "ab69c0ce-4603-428e-ba7c-a06306fa5f30")
-		(at 128 132)
+		(at 111.736 68.228)
 		(descr "Socket 2x06 P2.54mm for DRV8833 dual H-bridge module (15.2mm row spacing).")
 		(property "Reference" "J2"
 			(at 7.62 -2.35 0)
@@ -5539,7 +5539,7 @@
 	(footprint "CP_Tantalum_7343-31_Mircomouse"
 		(layer "F.Cu")
 		(uuid "abff8530-0368-475b-81b8-097d7f8160b7")
-		(at 120 135.5)
+		(at 103.736 71.728)
 		(descr "Tantalum capacitor EIA 7343-31 (Case D), 7.3x4.3mm body, 100uF/10V. Pin1 = anode (+), marked with silk '+'. Prototype tantalum pads were not resolvable at recon scale; GATE V1: confirm case size.")
 		(property "Reference" "C5"
 			(at 0 -2.545 0)
@@ -5674,7 +5674,7 @@
 	(footprint "LED_0805_2012Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "bb8fec83-a59d-44fb-98a3-484d42c743b5")
-		(at 172 131 90)
+		(at 155.736 67.228 90)
 		(descr "LED SMD 0805 (2012 Metric). Pin1 = cathode (marked with silk bar).")
 		(property "Reference" "LED2"
 			(at 0 -1.95 90)
@@ -5819,7 +5819,7 @@
 	(footprint "C_0603_1608Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "bf0e67a7-6fb0-404f-908f-7ad03bce4590")
-		(at 168 166 90)
+		(at 151.736 102.228 90)
 		(descr "Capacitor SMD 0603 (1608 Metric), IPC-7351 nominal.")
 		(property "Reference" "C2"
 			(at 0 -1.625 90)
@@ -5934,7 +5934,7 @@
 	(footprint "R_0805_2012Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "c892be09-c34c-492d-9eba-0855552bdfa8")
-		(at 120 142.5)
+		(at 103.736 78.728)
 		(descr "Resistor SMD 0805 (2012 Metric), IPC-7351 nominal.")
 		(property "Reference" "R3"
 			(at 0 -1.95 0)
@@ -6049,7 +6049,7 @@
 	(footprint "R_0805_2012Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "ce8700d3-a800-4867-b9a1-d5fcbb172e32")
-		(at 178 150 90)
+		(at 161.736 86.228 90)
 		(descr "Resistor SMD 0805 (2012 Metric), IPC-7351 nominal.")
 		(property "Reference" "R15"
 			(at 0 -1.95 90)
@@ -6164,7 +6164,7 @@
 	(footprint "C_0603_1608Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "d10a7582-4ef6-4669-9697-af0f73c3275b")
-		(at 120 155 90)
+		(at 103.736 91.228 90)
 		(descr "Capacitor SMD 0603 (1608 Metric), IPC-7351 nominal.")
 		(property "Reference" "C8"
 			(at 0 -1.625 90)
@@ -6279,7 +6279,7 @@
 	(footprint "LED_0805_2012Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "d1f3cfd5-abbe-411d-9a49-d0352d395bfb")
-		(at 172 125 90)
+		(at 155.736 61.228 90)
 		(descr "LED SMD 0805 (2012 Metric). Pin1 = cathode (marked with silk bar).")
 		(property "Reference" "LED1"
 			(at 0 -1.95 90)
@@ -6424,7 +6424,7 @@
 	(footprint "R_0805_2012Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "d8fa87d6-800b-4b97-a528-15567b387faa")
-		(at 172 158)
+		(at 155.736 94.228)
 		(descr "Resistor SMD 0805 (2012 Metric), IPC-7351 nominal.")
 		(property "Reference" "R19"
 			(at 0 -1.95 0)
@@ -6539,7 +6539,7 @@
 	(footprint "PinHeader_1x06_P2.54mm_Mircomouse"
 		(layer "F.Cu")
 		(uuid "dc238bf5-32a4-447f-9f52-23cba05ad0ff")
-		(at 185 126)
+		(at 168.736 62.228)
 		(descr "Pin header 1x06 P2.54mm: 4x VL53L0X ToF (J3-J6) and 2x N20 motor+encoder (J7, J8).")
 		(property "Reference" "J3"
 			(at 0 -2.35 0)
@@ -6692,7 +6692,7 @@
 	(footprint "SW_SPDT_Slide_Mircomouse"
 		(layer "F.Cu")
 		(uuid "e2ec7140-7ae5-41fb-832e-b2e7955249c3")
-		(at 108 172 90)
+		(at 91.736 108.228 90)
 		(descr "SPDT slide switch (power), 3 SMD pads at 2.54mm pitch + 2 NPTH locating posts. Pin 2 = common.")
 		(property "Reference" "SW1"
 			(at 0 -5.25 90)
@@ -6829,7 +6829,7 @@
 	(footprint "C_0603_1608Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "e35e28c4-e2f7-4417-a4e9-fcb6a808c2d4")
-		(at 147 134 90)
+		(at 130.736 70.228 90)
 		(descr "Capacitor SMD 0603 (1608 Metric), IPC-7351 nominal.")
 		(property "Reference" "C13"
 			(at 0 -1.625 90)
@@ -6944,7 +6944,7 @@
 	(footprint "Connector_J11_LiPo_2pad_Mircomouse"
 		(layer "F.Cu")
 		(uuid "e397d5c2-28a8-4202-8743-baf594d4b720")
-		(at 107 135 90)
+		(at 90.736 71.228 90)
 		(descr "2-pad SMD battery connector (J11) for LiPo 2S. Pads 2.5x2.3mm at 4.4mm pitch measured from prototype (slot 3.3mm). Pin1=+ pin2=-. Silk outline = 6x8mm connector body with '+' mark. NO reverse-polarity protection on this board. GATE V1: confirm against the real connector.")
 		(property "Reference" "J11"
 			(at 0 -4.6 90)
@@ -7068,7 +7068,7 @@
 	(footprint "R_0805_2012Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "e4c51df0-f801-4d44-8a9f-8bf0777659d7")
-		(at 180 120)
+		(at 163.736 56.228)
 		(descr "Resistor SMD 0805 (2012 Metric), IPC-7351 nominal.")
 		(property "Reference" "R17"
 			(at 0 -1.95 0)
@@ -7183,7 +7183,7 @@
 	(footprint "C_0603_1608Metric_Mircomouse"
 		(layer "F.Cu")
 		(uuid "e5051179-9ef9-4407-b4f0-e0e0b2ac4531")
-		(at 147 126 90)
+		(at 130.736 62.228 90)
 		(descr "Capacitor SMD 0603 (1608 Metric), IPC-7351 nominal.")
 		(property "Reference" "C11"
 			(at 0 -1.625 90)
@@ -7298,7 +7298,7 @@
 	(footprint "SW_Push_SMD_Mircomouse"
 		(layer "F.Cu")
 		(uuid "e7dea8e3-1907-46ca-80bd-025fd6417364")
-		(at 158 106)
+		(at 141.736 42.228)
 		(descr "SMD tactile push button (CK KSC6xxG style), 4 pads as 2 electrically-paired terminals at +/-4.45mm x +/-2mm, 3.1x1.0mm pads. Used for BTN_MODE and BTN_START.")
 		(property "Reference" "SW4"
 			(at 0 -3.75 0)
@@ -7429,7 +7429,7 @@
 	(footprint "PinHeader_1x06_P2.54mm_Mircomouse"
 		(layer "F.Cu")
 		(uuid "fd269e90-ee43-4b56-a37a-3a2d9effaa2f")
-		(at 126 155 90)
+		(at 109.736 91.228 90)
 		(descr "Pin header 1x06 P2.54mm: 4x VL53L0X ToF (J3-J6) and 2x N20 motor+encoder (J7, J8).")
 		(property "Reference" "J8"
 			(at 0 -2.35 90)
@@ -7580,8 +7580,8 @@
 		(embedded_fonts no)
 	)
 	(gr_line
-		(start 100 100)
-		(end 117.5 100)
+		(start 83.736 36.228)
+		(end 101.236 36.228)
 		(stroke
 			(width 0.15)
 			(type default)
@@ -7590,8 +7590,8 @@
 		(uuid "7416f2e4-0e7e-4fbb-9a8a-cc47634364f4")
 	)
 	(gr_line
-		(start 100 181.5)
-		(end 100 100)
+		(start 83.736 117.728)
+		(end 83.736 36.228)
 		(stroke
 			(width 0.15)
 			(type default)
@@ -7600,8 +7600,8 @@
 		(uuid "09b2e4c9-c463-4653-b5f0-700065fd08b0")
 	)
 	(gr_line
-		(start 117.5 100)
-		(end 117.5 108.9)
+		(start 101.236 36.228)
+		(end 101.236 45.128)
 		(stroke
 			(width 0.15)
 			(type default)
@@ -7610,8 +7610,8 @@
 		(uuid "ecc76057-3229-4eb1-938a-a6cb473c4523")
 	)
 	(gr_line
-		(start 117.5 108.9)
-		(end 141.8 108.9)
+		(start 101.236 45.128)
+		(end 125.536 45.128)
 		(stroke
 			(width 0.15)
 			(type default)
@@ -7620,8 +7620,8 @@
 		(uuid "ae050239-3264-46cb-81d9-fc1fc40bbcbf")
 	)
 	(gr_line
-		(start 117.5 172.8)
-		(end 117.5 181.5)
+		(start 101.236 109.028)
+		(end 101.236 117.728)
 		(stroke
 			(width 0.15)
 			(type default)
@@ -7630,8 +7630,8 @@
 		(uuid "ae57d6fe-6ee6-46c9-9a8b-2b326b82d3fc")
 	)
 	(gr_line
-		(start 117.5 181.5)
-		(end 100 181.5)
+		(start 101.236 117.728)
+		(end 83.736 117.728)
 		(stroke
 			(width 0.15)
 			(type default)
@@ -7640,8 +7640,8 @@
 		(uuid "6702ee76-287e-47b8-9e6d-5cb864e75c74")
 	)
 	(gr_circle
-		(center 120.75 113.5)
-		(end 123.25 113.5)
+		(center 104.486 49.728)
+		(end 106.986 49.728)
 		(stroke
 			(width 0.15)
 			(type default)
@@ -7651,8 +7651,8 @@
 		(uuid "52e4d3a1-a312-4e01-b119-b95841bdf5af")
 	)
 	(gr_circle
-		(center 120.75 168)
-		(end 123.25 168)
+		(center 104.486 104.228)
+		(end 106.986 104.228)
 		(stroke
 			(width 0.15)
 			(type default)
@@ -7662,8 +7662,8 @@
 		(uuid "40f08a2e-a30a-4d42-b9ad-b2a00812b136")
 	)
 	(gr_circle
-		(center 138.55 113.5)
-		(end 141.05 113.5)
+		(center 122.286 49.728)
+		(end 124.786 49.728)
 		(stroke
 			(width 0.15)
 			(type default)
@@ -7673,8 +7673,8 @@
 		(uuid "e925293e-fa4f-4fc5-8b56-dcd49d9224e2")
 	)
 	(gr_circle
-		(center 138.55 168)
-		(end 141.05 168)
+		(center 122.286 104.228)
+		(end 124.786 104.228)
 		(stroke
 			(width 0.15)
 			(type default)
@@ -7684,8 +7684,8 @@
 		(uuid "0539f0ed-0d0f-4276-b3e6-22122edc32c1")
 	)
 	(gr_line
-		(start 141.8 100)
-		(end 182 100)
+		(start 125.536 36.228)
+		(end 165.736 36.228)
 		(stroke
 			(width 0.15)
 			(type default)
@@ -7694,8 +7694,8 @@
 		(uuid "cbfb8a8a-4b0e-49d8-9cd6-80c99a2b8599")
 	)
 	(gr_line
-		(start 141.8 108.9)
-		(end 141.8 100)
+		(start 125.536 45.128)
+		(end 125.536 36.228)
 		(stroke
 			(width 0.15)
 			(type default)
@@ -7704,8 +7704,8 @@
 		(uuid "645d0c1d-c777-4707-995a-67e46f6d6d8b")
 	)
 	(gr_line
-		(start 141.8 172.8)
-		(end 117.5 172.8)
+		(start 125.536 109.028)
+		(end 101.236 109.028)
 		(stroke
 			(width 0.15)
 			(type default)
@@ -7714,8 +7714,8 @@
 		(uuid "63026669-da8d-4aa6-9cee-f714c5b9e555")
 	)
 	(gr_line
-		(start 141.8 181.5)
-		(end 141.8 172.8)
+		(start 125.536 117.728)
+		(end 125.536 109.028)
 		(stroke
 			(width 0.15)
 			(type default)
@@ -7724,8 +7724,8 @@
 		(uuid "d953110f-6d87-4ef8-a277-add8f34eefda")
 	)
 	(gr_line
-		(start 182 100)
-		(end 190 108)
+		(start 165.736 36.228)
+		(end 173.736 44.228)
 		(stroke
 			(width 0.15)
 			(type default)
@@ -7734,8 +7734,8 @@
 		(uuid "32fe8811-90ee-41f8-a559-7746eb05f63d")
 	)
 	(gr_line
-		(start 182 181.5)
-		(end 141.8 181.5)
+		(start 165.736 117.728)
+		(end 125.536 117.728)
 		(stroke
 			(width 0.15)
 			(type default)
@@ -7744,8 +7744,8 @@
 		(uuid "848011a0-460a-42d2-b666-e20e23b8ac45")
 	)
 	(gr_line
-		(start 190 108)
-		(end 190 173.5)
+		(start 173.736 44.228)
+		(end 173.736 109.728)
 		(stroke
 			(width 0.15)
 			(type default)
@@ -7754,8 +7754,8 @@
 		(uuid "9fe08df0-63c4-42f9-bfcf-ee13cfde9a26")
 	)
 	(gr_line
-		(start 190 173.5)
-		(end 182 181.5)
+		(start 173.736 109.728)
+		(end 165.736 117.728)
 		(stroke
 			(width 0.15)
 			(type default)
