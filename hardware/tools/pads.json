@@ -1,0 +1,8694 @@
+{
+ "C9": {
+  "value": "100nF",
+  "footprint": "C_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   174.6156,
+   81.7372
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     173.8406,
+     81.7372
+    ],
+    "size": [
+     0.9,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     175.3906,
+     81.7372
+    ],
+    "size": [
+     0.9,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "SW3": {
+  "value": "BTN_MODE",
+  "footprint": "SW_Push_SMD_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   158.1,
+   68.17
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     162.0,
+     68.17
+    ],
+    "size": [
+     1.5,
+     1.5
+    ],
+    "shape": 1,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "BTN_MODE",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     154.2,
+     68.17
+    ],
+    "size": [
+     1.5,
+     1.5
+    ],
+    "shape": 1,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "R21": {
+  "value": "470R",
+  "footprint": "R_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   110.0,
+   106.0
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     109.175,
+     106.0
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 270.0
+   },
+   "2": {
+    "pos": [
+     110.825,
+     106.0
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "Net-(LED6-A)",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 270.0
+   }
+  }
+ },
+ "LED6": {
+  "value": "White",
+  "footprint": "LED_0805_2012Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   110.0,
+   108.0
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     109.0625,
+     108.0
+    ],
+    "size": [
+     0.975,
+     1.4
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 270.0
+   },
+   "2": {
+    "pos": [
+     110.9375,
+     108.0
+    ],
+    "size": [
+     0.975,
+     1.4
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "Net-(LED6-A)",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 270.0
+   }
+  }
+ },
+ "LED5": {
+  "value": "White",
+  "footprint": "LED_0805_2012Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   110.0,
+   104.0
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     109.0625,
+     104.0
+    ],
+    "size": [
+     0.975,
+     1.4
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 270.0
+   },
+   "2": {
+    "pos": [
+     110.9375,
+     104.0
+    ],
+    "size": [
+     0.975,
+     1.4
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "Net-(LED5-A)",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 270.0
+   }
+  }
+ },
+ "R3": {
+  "value": "2.2k",
+  "footprint": "R_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   141.6812,
+   101.092
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     140.8562,
+     101.092
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "MOT_EEP",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     142.5062,
+     101.092
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "Net-(J2-EEP)",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "U1": {
+  "value": "STM32F401RCT6_Kit",
+  "footprint": "Socket_2x20_P2.54mm_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   161.66,
+   122.92
+  ],
+  "rot": 180.0,
+  "pads": {
+   "1": {
+    "pos": [
+     161.66,
+     122.92
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 1,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "unconnected-(U1-VBAT-Pad1)",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "2": {
+    "pos": [
+     146.42,
+     122.92
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "XSHUT_1",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "3": {
+    "pos": [
+     161.66,
+     120.38
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "MPU_INT",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "4": {
+    "pos": [
+     146.42,
+     120.38
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "XSHUT_2",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "5": {
+    "pos": [
+     161.66,
+     117.84
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "JUMP_PC14",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "6": {
+    "pos": [
+     146.42,
+     117.84
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "XSHUT_3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "7": {
+    "pos": [
+     161.66,
+     115.3
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "JUMP_PC15",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "8": {
+    "pos": [
+     146.42,
+     115.3
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "XSHUT_4",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "9": {
+    "pos": [
+     161.66,
+     112.76
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "unconnected-(U1-NRST-Pad9)",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "10": {
+    "pos": [
+     146.42,
+     112.76
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "DIP_SW1",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "11": {
+    "pos": [
+     161.66,
+     110.22
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "MOT_IN1",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "12": {
+    "pos": [
+     146.42,
+     110.22
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "UART1_TX",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "13": {
+    "pos": [
+     161.66,
+     107.68
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "MOT_IN2",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "14": {
+    "pos": [
+     146.42,
+     107.68
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "UART1_RX",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "15": {
+    "pos": [
+     161.66,
+     105.14
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "MOT_IN3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "16": {
+    "pos": [
+     146.42,
+     105.14
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "unconnected-(U1-PA11-Pad16)",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "17": {
+    "pos": [
+     161.66,
+     102.6
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "MOT_IN4",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "18": {
+    "pos": [
+     146.42,
+     102.6
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "unconnected-(U1-PA12-Pad18)",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "19": {
+    "pos": [
+     161.66,
+     100.06
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "VBAT_SENSE",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "20": {
+    "pos": [
+     146.42,
+     100.06
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "BTN_START",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "21": {
+    "pos": [
+     161.66,
+     97.52
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "MOT_EEP",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "22": {
+    "pos": [
+     146.42,
+     97.52
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "DIP_SW2",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "23": {
+    "pos": [
+     161.66,
+     94.98
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "ENC_L_A",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "24": {
+    "pos": [
+     146.42,
+     94.98
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "DIP_SW3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "25": {
+    "pos": [
+     161.66,
+     92.44
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "ENC_L_B",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "26": {
+    "pos": [
+     146.42,
+     92.44
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "BTN_MODE",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "27": {
+    "pos": [
+     161.66,
+     89.9
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "LED_STATUS_1",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "28": {
+    "pos": [
+     146.42,
+     89.9
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "ENC_R_A",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "29": {
+    "pos": [
+     161.66,
+     87.36
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "LED_STATUS_2",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "30": {
+    "pos": [
+     146.42,
+     87.36
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "ENC_R_B",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "31": {
+    "pos": [
+     161.66,
+     84.82
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "MOT_FAULT",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "32": {
+    "pos": [
+     146.42,
+     84.82
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "I2C1_SCL",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "33": {
+    "pos": [
+     161.66,
+     82.28
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "LED_STATUS_3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "34": {
+    "pos": [
+     146.42,
+     82.28
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "I2C1_SDA",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "35": {
+    "pos": [
+     161.66,
+     79.74
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "36": {
+    "pos": [
+     146.42,
+     79.74
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "+5V0",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "37": {
+    "pos": [
+     161.66,
+     77.2
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "38": {
+    "pos": [
+     146.42,
+     77.2
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "39": {
+    "pos": [
+     161.66,
+     74.66
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "+5V0",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   },
+   "40": {
+    "pos": [
+     146.42,
+     74.66
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 180.0
+   }
+  }
+ },
+ "R5": {
+  "value": "4.7k",
+  "footprint": "R_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   174.3456,
+   99.314
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     173.5206,
+     99.314
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     175.1706,
+     99.314
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "I2C1_SCL",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "J12": {
+  "value": "Buck 5V 3A Type-C",
+  "footprint": "Buck_Module_17.5x12mm_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   161.2392,
+   131.2164
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     152.9892,
+     135.4164
+    ],
+    "size": [
+     3.8,
+     1.8
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+BATT",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     152.9892,
+     127.0164
+    ],
+    "size": [
+     3.8,
+     1.8
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "3": {
+    "pos": [
+     169.4892,
+     135.4164
+    ],
+    "size": [
+     3.8,
+     1.8
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+5V0",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "4": {
+    "pos": [
+     169.4892,
+     127.0164
+    ],
+    "size": [
+     3.8,
+     1.8
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "J8": {
+  "value": "N20_Right",
+  "footprint": "PinHeader_1x06_P2.54mm_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   115.94,
+   77.69
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     115.94,
+     77.69
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 1,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "MOT_R_P",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     115.94,
+     80.23
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "3": {
+    "pos": [
+     115.94,
+     82.77
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "ENC_R_A",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "4": {
+    "pos": [
+     115.94,
+     85.31
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "ENC_R_B",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "5": {
+    "pos": [
+     115.94,
+     87.85
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "6": {
+    "pos": [
+     115.94,
+     90.39
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "MOT_R_N",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "R2": {
+  "value": "33k",
+  "footprint": "R_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   118.675,
+   99.0
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     117.85,
+     99.0
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "VBAT_SENSE",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     119.5,
+     99.0
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "C5": {
+  "value": "100uF 16V",
+  "footprint": "CP_Tantalum_7343-31_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   110.5,
+   125.0
+  ],
+  "rot": -90.0,
+  "pads": {
+   "1": {
+    "pos": [
+     110.5,
+     121.88
+    ],
+    "size": [
+     2.07,
+     2.59
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+BATT",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 270.0
+   },
+   "2": {
+    "pos": [
+     110.5,
+     128.12
+    ],
+    "size": [
+     2.07,
+     2.59
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 270.0
+   }
+  }
+ },
+ "R6": {
+  "value": "4.7k",
+  "footprint": "R_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   174.3842,
+   97.6884
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     173.5592,
+     97.6884
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     175.2092,
+     97.6884
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "I2C1_SDA",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "C6": {
+  "value": "10uF",
+  "footprint": "C_0805_2012Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   141.5288,
+   89.154
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     140.5788,
+     89.154
+    ],
+    "size": [
+     1.0,
+     1.45
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+BATT",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     142.4788,
+     89.154
+    ],
+    "size": [
+     1.0,
+     1.45
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "J7": {
+  "value": "N20_Left",
+  "footprint": "PinHeader_1x06_P2.54mm_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   116.08,
+   104.98
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     116.08,
+     104.98
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 1,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "MOT_L_P",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     116.08,
+     107.52
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "3": {
+    "pos": [
+     116.08,
+     110.06
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "ENC_L_A",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "4": {
+    "pos": [
+     116.08,
+     112.6
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "ENC_L_B",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "5": {
+    "pos": [
+     116.08,
+     115.14
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "6": {
+    "pos": [
+     116.08,
+     117.68
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "MOT_L_N",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "C13": {
+  "value": "100nF",
+  "footprint": "C_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   141.6304,
+   92.964
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     140.8554,
+     92.964
+    ],
+    "size": [
+     0.9,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "BTN_START",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 270.0
+   },
+   "2": {
+    "pos": [
+     142.4054,
+     92.964
+    ],
+    "size": [
+     0.9,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 270.0
+   }
+  }
+ },
+ "R18": {
+  "value": "220R",
+  "footprint": "R_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   110.0,
+   94.0
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     109.175,
+     94.0
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     110.825,
+     94.0
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "Net-(LED3-A)",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "R14": {
+  "value": "10k",
+  "footprint": "R_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   174.3456,
+   94.5388
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     173.5206,
+     94.5388
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     175.1706,
+     94.5388
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "XSHUT_2",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "C17": {
+  "value": "100nF",
+  "footprint": "C_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   169.8752,
+   116.84
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     169.1002,
+     116.84
+    ],
+    "size": [
+     0.9,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     170.6502,
+     116.84
+    ],
+    "size": [
+     0.9,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "R7": {
+  "value": "470R",
+  "footprint": "R_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   109.728,
+   81.5848
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     108.903,
+     81.5848
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "Net-(LED1-K)",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     110.553,
+     81.5848
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "SW4": {
+  "value": "BTN_START",
+  "footprint": "SW_Push_SMD_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   158.1,
+   61.56
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     162.0,
+     61.56
+    ],
+    "size": [
+     1.5,
+     1.5
+    ],
+    "shape": 1,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "BTN_START",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     154.2,
+     61.56
+    ],
+    "size": [
+     1.5,
+     1.5
+    ],
+    "shape": 1,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "C4": {
+  "value": "100nF",
+  "footprint": "C_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   174.3108,
+   92.9132
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     173.5358,
+     92.9132
+    ],
+    "size": [
+     0.9,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     175.0858,
+     92.9132
+    ],
+    "size": [
+     0.9,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "J6": {
+  "value": "VL53L0X_Right",
+  "footprint": "PinHeader_1x06_P2.54mm_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   174.4846,
+   134.9069
+  ],
+  "rot": 165.0,
+  "pads": {
+   "1": {
+    "pos": [
+     174.4846,
+     134.9069
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 1,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 165.0
+   },
+   "2": {
+    "pos": [
+     175.142,
+     132.4535
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 165.0
+   },
+   "3": {
+    "pos": [
+     175.7994,
+     130.0
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "I2C1_SCL",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 165.0
+   },
+   "4": {
+    "pos": [
+     176.4568,
+     127.5465
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "I2C1_SDA",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 165.0
+   },
+   "5": {
+    "pos": [
+     177.1142,
+     125.0931
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "unconnected-(J6-GPIO1-Pad5)",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 165.0
+   },
+   "6": {
+    "pos": [
+     177.7716,
+     122.6396
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "XSHUT_4",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 165.0
+   }
+  }
+ },
+ "J5": {
+  "value": "VL53L0X_DiagRight",
+  "footprint": "PinHeader_1x06_P2.54mm_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   181.1703,
+   114.604
+  ],
+  "rot": 155.0,
+  "pads": {
+   "1": {
+    "pos": [
+     181.1703,
+     114.604
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 1,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 165.0
+   },
+   "2": {
+    "pos": [
+     182.2438,
+     112.302
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 165.0
+   },
+   "3": {
+    "pos": [
+     183.3172,
+     110.0
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "I2C1_SCL",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 165.0
+   },
+   "4": {
+    "pos": [
+     184.3907,
+     107.698
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "I2C1_SDA",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 165.0
+   },
+   "5": {
+    "pos": [
+     185.4641,
+     105.396
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "unconnected-(J5-GPIO1-Pad5)",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 165.0
+   },
+   "6": {
+    "pos": [
+     186.5376,
+     103.0939
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "XSHUT_3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 165.0
+   }
+  }
+ },
+ "C2": {
+  "value": "100nF",
+  "footprint": "C_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   141.6304,
+   104.9528
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     140.8554,
+     104.9528
+    ],
+    "size": [
+     0.9,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     142.4054,
+     104.9528
+    ],
+    "size": [
+     0.9,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "C16": {
+  "value": "10uF",
+  "footprint": "C_0805_2012Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   169.8752,
+   118.8212
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     168.9252,
+     118.8212
+    ],
+    "size": [
+     1.0,
+     1.45
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+5V0",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     170.8252,
+     118.8212
+    ],
+    "size": [
+     1.0,
+     1.45
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "R1": {
+  "value": "100k",
+  "footprint": "R_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   118.675,
+   100.5
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     117.85,
+     100.5
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+BATT",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     119.5,
+     100.5
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "VBAT_SENSE",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "C15": {
+  "value": "100nF",
+  "footprint": "C_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   141.6464,
+   94.5896
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     140.8714,
+     94.5896
+    ],
+    "size": [
+     0.9,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+BATT",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     142.4214,
+     94.5896
+    ],
+    "size": [
+     0.9,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "R15": {
+  "value": "10k",
+  "footprint": "R_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   169.8752,
+   115.2652
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     169.0502,
+     115.2652
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     170.7002,
+     115.2652
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "XSHUT_3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "LED2": {
+  "value": "White",
+  "footprint": "LED_0805_2012Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   109.6772,
+   87.122
+  ],
+  "rot": 180.0,
+  "pads": {
+   "1": {
+    "pos": [
+     110.6147,
+     87.122
+    ],
+    "size": [
+     0.975,
+     1.4
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "LED_STATUS_1",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 180.0
+   },
+   "2": {
+    "pos": [
+     108.7397,
+     87.122
+    ],
+    "size": [
+     0.975,
+     1.4
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "Net-(LED2-A)",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 180.0
+   }
+  }
+ },
+ "R10": {
+  "value": "10k",
+  "footprint": "R_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   109.744,
+   76.8096
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     108.919,
+     76.8096
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     110.569,
+     76.8096
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "DIP_SW1",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "C7": {
+  "value": "100nF",
+  "footprint": "C_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   118.348,
+   95.5548
+  ],
+  "rot": 180.0,
+  "pads": {
+   "1": {
+    "pos": [
+     119.123,
+     95.5548
+    ],
+    "size": [
+     0.9,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 270.0
+   },
+   "2": {
+    "pos": [
+     117.573,
+     95.5548
+    ],
+    "size": [
+     0.9,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 270.0
+   }
+  }
+ },
+ "LED4": {
+  "value": "White",
+  "footprint": "LED_0805_2012Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   110.0,
+   97.5
+  ],
+  "rot": 180.0,
+  "pads": {
+   "1": {
+    "pos": [
+     110.9375,
+     97.5
+    ],
+    "size": [
+     0.975,
+     1.4
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "LED_STATUS_3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 180.0
+   },
+   "2": {
+    "pos": [
+     109.0625,
+     97.5
+    ],
+    "size": [
+     0.975,
+     1.4
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "Net-(LED4-A)",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 180.0
+   }
+  }
+ },
+ "SW2": {
+  "value": "DIP_Switch_x03",
+  "footprint": "SW_DIP_x03_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   102.616,
+   62.0268
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     102.616,
+     62.0268
+    ],
+    "size": [
+     1.6,
+     1.6
+    ],
+    "shape": 1,
+    "attrib": "PTH",
+    "drill": 0.8,
+    "net": "DIP_SW1",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     102.616,
+     64.5668
+    ],
+    "size": [
+     1.6,
+     1.6
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 0.8,
+    "net": "DIP_SW2",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "3": {
+    "pos": [
+     102.616,
+     67.1068
+    ],
+    "size": [
+     1.6,
+     1.6
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 0.8,
+    "net": "DIP_SW3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "4": {
+    "pos": [
+     110.236,
+     67.1068
+    ],
+    "size": [
+     1.6,
+     1.6
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 0.8,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "5": {
+    "pos": [
+     110.236,
+     64.5668
+    ],
+    "size": [
+     1.6,
+     1.6
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 0.8,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "6": {
+    "pos": [
+     110.236,
+     62.0268
+    ],
+    "size": [
+     1.6,
+     1.6
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 0.8,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "U2": {
+  "value": "MPU6050_Module",
+  "footprint": "PinHeader_1x08_P2.54mm_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   165.8112,
+   89.8
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     165.8112,
+     89.8
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 1,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     165.8112,
+     92.34
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "3": {
+    "pos": [
+     165.8112,
+     94.88
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "I2C1_SCL",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "4": {
+    "pos": [
+     165.8112,
+     97.42
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "I2C1_SDA",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "5": {
+    "pos": [
+     165.8112,
+     99.96
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "unconnected-(U2-XDA-Pad5)",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "6": {
+    "pos": [
+     165.8112,
+     102.5
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "unconnected-(U2-XCL-Pad6)",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "7": {
+    "pos": [
+     165.8112,
+     105.04
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "8": {
+    "pos": [
+     165.8112,
+     107.58
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "MPU_INT",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "C8": {
+  "value": "100nF",
+  "footprint": "C_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   141.6682,
+   99.4664
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     140.8932,
+     99.4664
+    ],
+    "size": [
+     0.9,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 90.0
+   },
+   "2": {
+    "pos": [
+     142.4432,
+     99.4664
+    ],
+    "size": [
+     0.9,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 90.0
+   }
+  }
+ },
+ "C11": {
+  "value": "100nF",
+  "footprint": "C_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   169.8752,
+   111.8108
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     169.1002,
+     111.8108
+    ],
+    "size": [
+     0.9,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     170.6502,
+     111.8108
+    ],
+    "size": [
+     0.9,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "R16": {
+  "value": "10k",
+  "footprint": "R_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   169.8752,
+   113.538
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     169.0502,
+     113.538
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     170.7002,
+     113.538
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "XSHUT_4",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "R13": {
+  "value": "10k",
+  "footprint": "R_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   174.6504,
+   83.2612
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     173.8254,
+     83.2612
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     175.4754,
+     83.2612
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "XSHUT_1",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "R9": {
+  "value": "10k",
+  "footprint": "R_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   141.605,
+   91.186
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     140.78,
+     91.186
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 270.0
+   },
+   "2": {
+    "pos": [
+     142.43,
+     91.186
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "BTN_START",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 270.0
+   }
+  }
+ },
+ "C14": {
+  "value": "100nF",
+  "footprint": "C_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   118.5,
+   94.0
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     117.725,
+     94.0
+    ],
+    "size": [
+     0.9,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "VBAT_SENSE",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     119.275,
+     94.0
+    ],
+    "size": [
+     0.9,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "J10": {
+  "value": "HC05_Bluetooth",
+  "footprint": "PinHeader_1x06_P2.54mm_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   166.0,
+   72.7625
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     166.0,
+     72.7625
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 1,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     166.0,
+     75.3025
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "+5V0",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "3": {
+    "pos": [
+     166.0,
+     77.8425
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "4": {
+    "pos": [
+     166.0,
+     80.3825
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "UART1_RX",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "5": {
+    "pos": [
+     166.0,
+     82.9225
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "UART1_TX",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "6": {
+    "pos": [
+     166.0,
+     85.4625
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "R11": {
+  "value": "10k",
+  "footprint": "R_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   109.728,
+   78.4352
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     108.903,
+     78.4352
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     110.553,
+     78.4352
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "DIP_SW2",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "D1": {
+  "value": "SS34",
+  "footprint": "D_SMA_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   115.5,
+   125.0
+  ],
+  "rot": -90.0,
+  "pads": {
+   "1": {
+    "pos": [
+     115.5,
+     123.0
+    ],
+    "size": [
+     1.8,
+     2.2
+    ],
+    "shape": 1,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+BATT",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 270.0
+   },
+   "2": {
+    "pos": [
+     115.5,
+     127.0
+    ],
+    "size": [
+     1.8,
+     2.2
+    ],
+    "shape": 1,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "Net-(D1-A)",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 270.0
+   }
+  }
+ },
+ "SW1": {
+  "value": "SW_SPDT_Slide",
+  "footprint": "SW_SPDT_Slide_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   106.36,
+   135.96
+  ],
+  "rot": 0.0,
+  "pads": {
+   "_": {
+    "pos": [
+     107.86,
+     132.46
+    ],
+    "size": [
+     1.0,
+     1.0
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "1": {
+    "pos": [
+     103.82,
+     135.96
+    ],
+    "size": [
+     1.4,
+     2.0
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "Net-(J11-+)",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     106.36,
+     135.96
+    ],
+    "size": [
+     1.4,
+     2.0
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "Net-(D1-A)",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "3": {
+    "pos": [
+     108.9,
+     135.96
+    ],
+    "size": [
+     1.4,
+     2.0
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "unconnected-(SW1-B-Pad3)",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "R8": {
+  "value": "10k",
+  "footprint": "R_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   141.6812,
+   96.2152
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     140.8562,
+     96.2152
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 270.0
+   },
+   "2": {
+    "pos": [
+     142.5062,
+     96.2152
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "BTN_MODE",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 270.0
+   }
+  }
+ },
+ "R19": {
+  "value": "220R",
+  "footprint": "R_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   110.0,
+   95.5
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     109.175,
+     95.5
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     110.825,
+     95.5
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "Net-(LED4-A)",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "C1": {
+  "value": "10uF",
+  "footprint": "C_0805_2012Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   141.6647,
+   103.0732
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     140.7147,
+     103.0732
+    ],
+    "size": [
+     1.0,
+     1.45
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     142.6147,
+     103.0732
+    ],
+    "size": [
+     1.0,
+     1.45
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "R4": {
+  "value": "10k",
+  "footprint": "R_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   118.3762,
+   97.2312
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     117.5512,
+     97.2312
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "MOT_FAULT",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     119.2012,
+     97.2312
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "R12": {
+  "value": "10k",
+  "footprint": "R_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   109.728,
+   80.01
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     108.903,
+     80.01
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     110.553,
+     80.01
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "DIP_SW3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "J3": {
+  "value": "VL53L0X_FrontLeft",
+  "footprint": "PinHeader_1x06_P2.54mm_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   178.8148,
+   74.9069
+  ],
+  "rot": -165.0,
+  "pads": {
+   "1": {
+    "pos": [
+     178.8148,
+     74.9069
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 1,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 195.0
+   },
+   "2": {
+    "pos": [
+     178.1574,
+     72.4535
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 195.0
+   },
+   "3": {
+    "pos": [
+     177.5,
+     70.0
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "I2C1_SCL",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 195.0
+   },
+   "4": {
+    "pos": [
+     176.8426,
+     67.5465
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "I2C1_SDA",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 195.0
+   },
+   "5": {
+    "pos": [
+     176.1852,
+     65.0931
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "unconnected-(J3-GPIO1-Pad5)",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 195.0
+   },
+   "6": {
+    "pos": [
+     175.5278,
+     62.6396
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "XSHUT_1",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 195.0
+   }
+  }
+ },
+ "R20": {
+  "value": "470R",
+  "footprint": "R_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   110.0,
+   102.0
+  ],
+  "rot": 180.0,
+  "pads": {
+   "1": {
+    "pos": [
+     110.825,
+     102.0
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 90.0
+   },
+   "2": {
+    "pos": [
+     109.175,
+     102.0
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "Net-(LED5-A)",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 90.0
+   }
+  }
+ },
+ "J4": {
+  "value": "VL53L0X_FrontCenter",
+  "footprint": "PinHeader_1x06_P2.54mm_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   187.1469,
+   94.604
+  ],
+  "rot": -155.0,
+  "pads": {
+   "1": {
+    "pos": [
+     187.1469,
+     94.604
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 1,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 205.0
+   },
+   "2": {
+    "pos": [
+     186.0735,
+     92.302
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 205.0
+   },
+   "3": {
+    "pos": [
+     185.0,
+     90.0
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "I2C1_SCL",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 205.0
+   },
+   "4": {
+    "pos": [
+     183.9265,
+     87.698
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "I2C1_SDA",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 205.0
+   },
+   "5": {
+    "pos": [
+     182.8531,
+     85.396
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "unconnected-(J4-GPIO1-Pad5)",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 205.0
+   },
+   "6": {
+    "pos": [
+     181.7796,
+     83.0939
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "XSHUT_2",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 205.0
+   }
+  }
+ },
+ "C18": {
+  "value": "100nF",
+  "footprint": "C_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   174.371,
+   100.965
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     173.596,
+     100.965
+    ],
+    "size": [
+     0.9,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     175.146,
+     100.965
+    ],
+    "size": [
+     0.9,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "C12": {
+  "value": "100nF",
+  "footprint": "C_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   141.6812,
+   97.8916
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     140.9062,
+     97.8916
+    ],
+    "size": [
+     0.9,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "BTN_MODE",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 270.0
+   },
+   "2": {
+    "pos": [
+     142.4562,
+     97.8916
+    ],
+    "size": [
+     0.9,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 270.0
+   }
+  }
+ },
+ "C10": {
+  "value": "100nF",
+  "footprint": "C_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   174.3616,
+   96.1136
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     173.5866,
+     96.1136
+    ],
+    "size": [
+     0.9,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     175.1366,
+     96.1136
+    ],
+    "size": [
+     0.9,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "J9": {
+  "value": "Jumpers_4P",
+  "footprint": "PinHeader_1x04_P2.54mm_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   166.0,
+   61.8025
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     166.0,
+     61.8025
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 1,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     166.0,
+     64.3425
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "JUMP_PC14",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "3": {
+    "pos": [
+     166.0,
+     66.8825
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "JUMP_PC15",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "4": {
+    "pos": [
+     166.0,
+     69.4225
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "LED3": {
+  "value": "White",
+  "footprint": "LED_0805_2012Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   110.0625,
+   100.0
+  ],
+  "rot": 180.0,
+  "pads": {
+   "1": {
+    "pos": [
+     111.0,
+     100.0
+    ],
+    "size": [
+     0.975,
+     1.4
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "LED_STATUS_2",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 180.0
+   },
+   "2": {
+    "pos": [
+     109.125,
+     100.0
+    ],
+    "size": [
+     0.975,
+     1.4
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "Net-(LED3-A)",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 180.0
+   }
+  }
+ },
+ "J11": {
+  "value": "LiPo_Conn_2P",
+  "footprint": "PinHeader_1x02_P2.54mm_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   105.0,
+   113.5
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     105.0,
+     113.5
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 1,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "Net-(J11-+)",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     105.0,
+     116.04
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "C3": {
+  "value": "100uF 16V",
+  "footprint": "CP_Tantalum_7343-31_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   105.0,
+   125.12
+  ],
+  "rot": -90.0,
+  "pads": {
+   "1": {
+    "pos": [
+     105.0,
+     122.0
+    ],
+    "size": [
+     2.07,
+     2.59
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+BATT",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 270.0
+   },
+   "2": {
+    "pos": [
+     105.0,
+     128.24
+    ],
+    "size": [
+     2.07,
+     2.59
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 270.0
+   }
+  }
+ },
+ "LED1": {
+  "value": "Green",
+  "footprint": "LED_0805_2012Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   109.5756,
+   83.4136
+  ],
+  "rot": 180.0,
+  "pads": {
+   "1": {
+    "pos": [
+     110.5131,
+     83.4136
+    ],
+    "size": [
+     0.975,
+     1.4
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "Net-(LED1-K)",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 180.0
+   },
+   "2": {
+    "pos": [
+     108.6381,
+     83.4136
+    ],
+    "size": [
+     0.975,
+     1.4
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 180.0
+   }
+  }
+ },
+ "R17": {
+  "value": "220R",
+  "footprint": "R_0603_1608Metric_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   109.6772,
+   85.2424
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     108.8522,
+     85.2424
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "+3V3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     110.5022,
+     85.2424
+    ],
+    "size": [
+     0.8,
+     0.95
+    ],
+    "shape": 4,
+    "attrib": "SMD",
+    "drill": 0,
+    "net": "Net-(LED2-A)",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "F.Paste"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "J2": {
+  "value": "DRV8833_Module",
+  "footprint": "Socket_2x06_P2.54mm_Mircomouse",
+  "layer": "F.Cu",
+  "pos": [
+   122.4,
+   90.77
+  ],
+  "rot": 0.0,
+  "pads": {
+   "1": {
+    "pos": [
+     122.4,
+     90.77
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 1,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "Net-(J2-EEP)",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "2": {
+    "pos": [
+     137.64,
+     90.77
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "MOT_IN4",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "3": {
+    "pos": [
+     122.4,
+     93.31
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "MOT_L_P",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "4": {
+    "pos": [
+     137.64,
+     93.31
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "MOT_IN3",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "5": {
+    "pos": [
+     122.4,
+     95.85
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "MOT_L_N",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "6": {
+    "pos": [
+     137.64,
+     95.85
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "GND",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "7": {
+    "pos": [
+     122.4,
+     98.39
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "MOT_R_P",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "8": {
+    "pos": [
+     137.64,
+     98.39
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "+BATT",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "9": {
+    "pos": [
+     122.4,
+     100.93
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "MOT_R_N",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "10": {
+    "pos": [
+     137.64,
+     100.93
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "MOT_IN2",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "11": {
+    "pos": [
+     122.4,
+     103.47
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "MOT_FAULT",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   },
+   "12": {
+    "pos": [
+     137.64,
+     103.47
+    ],
+    "size": [
+     1.7,
+     1.7
+    ],
+    "shape": 0,
+    "attrib": "PTH",
+    "drill": 1.0,
+    "net": "MOT_IN1",
+    "layers": [
+     "F.Cu",
+     "F.Mask",
+     "B.Cu",
+     "B.Mask",
+     "In1.Cu",
+     "In2.Cu",
+     "In3.Cu",
+     "In4.Cu",
+     "In5.Cu",
+     "In6.Cu",
+     "In7.Cu",
+     "In8.Cu",
+     "In9.Cu",
+     "In10.Cu",
+     "In11.Cu",
+     "In12.Cu",
+     "In13.Cu",
+     "In14.Cu",
+     "In15.Cu",
+     "In16.Cu",
+     "In17.Cu",
+     "In18.Cu",
+     "In19.Cu",
+     "In20.Cu",
+     "In21.Cu",
+     "In22.Cu",
+     "In23.Cu",
+     "In24.Cu",
+     "In25.Cu",
+     "In26.Cu",
+     "In27.Cu",
+     "In28.Cu",
+     "In29.Cu",
+     "In30.Cu"
+    ],
+    "rot": 0.0
+   }
+  }
+ },
+ "G***": {
+  "value": "LOGO",
+  "footprint": "uet",
+  "layer": "B.Cu",
+  "pos": [
+   130.0,
+   115.0
+  ],
+  "rot": 180.0,
+  "pads": {}
+ }
+}
