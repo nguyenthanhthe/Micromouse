@@ -246,10 +246,10 @@ class Raster:
             if tnet == net:
                 continue
             req = max(clearance, cls_clear(tnet)) + half_eff
-            if t.Type() == pcbnew.PCB_VIA_T:
+            if t.Type() == pcbnew.PCB_VIA_T or isinstance(t, pcbnew.PCB_VIA):
                 pos = t.GetPosition()
                 cx, cy = mm(pos.x), mm(pos.y)
-                r = mm(t.GetWidth()) / 2.0 + req
+                r = mm(t.GetWidth(pcbnew.F_Cu)) / 2.0 + req
                 a = self._to_px(cx, cy)
                 rr = r * self.scale
                 dr.ellipse([a[0] - rr, a[1] - rr, a[0] + rr, a[1] + rr], fill=1)
@@ -281,44 +281,53 @@ NEI = [(1, 0, 1.0), (-1, 0, 1.0), (0, 1, 1.0), (0, -1, 1.0),
        (1, 1, SQ2), (1, -1, SQ2), (-1, 1, SQ2), (-1, -1, SQ2)]
 
 
-def astar(free, starts, goals, turn_penalty=0.30, goal_field=None, max_expand=4_000_000):
+def astar(free, starts, goals, turn_penalty=0.30, goal_field=None, max_expand=4_000_000,
+          deadline_s=300.0):
     """8-direction A* over a bool free grid.
 
     starts/goals: iterable of (ix, iy). Returns list of (ix, iy) or None.
+    Flat numpy state arrays (pid = iy*W + ix); the dict/tuple version took
+    >20 min to exhaustively flood a 3M-cell board on an unreachable edge.
     """
+    import time as _time
     H, W = free.shape
-    gset = set(goals)
+    gset = {int(y) * W + int(x) for (x, y) in goals}
     starts = [s for s in starts if 0 <= s[0] < W and 0 <= s[1] < H]
     if not starts:
         return None
 
-    g = {}
-    came = {}
+    g = np.full(H * W, np.inf)
+    came = np.full(H * W, -1, dtype=np.int64)
     pq = []
     tie = 0
     for s in starts:
         if free[s[1], s[0]]:
-            g[s] = 0.0
+            pid = s[1] * W + s[0]
+            g[pid] = 0.0
             h = goal_field[s[1], s[0]] if goal_field is not None else 0.0
-            heapq.heappush(pq, (h, tie, s, None))
+            heapq.heappush(pq, (h, tie, pid, 0, 0))
             tie += 1
     if not pq:
         return None
 
     best = None
     expanded = 0
+    t0 = _time.monotonic()
     while pq:
-        f, _, cur, cdir = heapq.heappop(pq)
-        if cur in gset:
-            best = cur
+        f, _, pid, pdx, pdy = heapq.heappop(pq)
+        if pid in gset:
+            best = pid
             break
-        gc = g.get(cur, None)
-        if gc is None:
+        gc = g[pid]
+        if not np.isfinite(gc):
             continue
         expanded += 1
         if expanded > max_expand:
             break
-        cx, cy = cur
+        if expanded % 20000 == 0 and _time.monotonic() - t0 > deadline_s:
+            break
+        cx = pid % W
+        cy = pid // W
         for dx, dy, cost in NEI:
             nx, ny = cx + dx, cy + dy
             if not (0 <= nx < W and 0 <= ny < H):
@@ -329,20 +338,21 @@ def astar(free, starts, goals, turn_penalty=0.30, goal_field=None, max_expand=4_
                 # never cut a blocked corner diagonally
                 if not (free[cy, nx] and free[ny, cx]):
                     continue
-            nd = (dx, dy)
-            ng = gc + cost + (turn_penalty if (cdir is not None and cdir != nd) else 0.0)
-            nb = (nx, ny)
-            if ng < g.get(nb, float("inf")) - 1e-9:
+            ng = gc + cost + (turn_penalty if (pdx or pdy) and (dx, dy) != (pdx, pdy) else 0.0)
+            nb = ny * W + nx
+            if ng < g[nb] - 1e-9:
                 g[nb] = ng
-                came[nb] = cur
+                came[nb] = pid
                 h = goal_field[ny, nx] if goal_field is not None else 0.0
-                heapq.heappush(pq, (ng + h, tie, nb, nd))
+                heapq.heappush(pq, (ng + h, tie, nb, dx, dy))
                 tie += 1
     if best is None:
         return None
-    path = [best]
-    while path[-1] in came:
-        path.append(came[path[-1]])
+    path = []
+    cur = best
+    while cur >= 0:
+        path.append((int(cur % W), int(cur // W)))
+        cur = int(came[cur])
     path.reverse()
     return path
 
@@ -559,7 +569,9 @@ def add_via(board, netname, x, y, dia=0.6, drill=0.3):
     v.SetPosition(pcbnew.VECTOR2I_MM(x, y))
     v.SetWidth(pcbnew.FromMM(dia))
     v.SetDrill(pcbnew.FromMM(drill))
-    v.SetViaType(pcbnew.VIATYPE_THROUGH)
+    vt = getattr(pcbnew, "VIATYPE_THROUGH", None)  # absent in KiCad 10 API
+    if vt is not None:
+        v.SetViaType(vt)
     v.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu)
     if net:
         v.SetNet(net)
