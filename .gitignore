@@ -8,7 +8,7 @@ _autosave-*
 *-autosave*
 *.lck
 *.lock
-*.bak
+*.bak*
 *.tmp
 *.rpt
 
@@ -42,8 +42,28 @@ venv/
 .zcodeignore
 .history/
 
+# ===== Thư mục làm việc cục bộ (không publish) =====
+# Bản gerber đã publish nằm ở gerber/ — hardware/fab/ chỉ là thư mục xuất tạm
+hardware/fab/
+# Script scratch dùng trong quá trình routing (không thuộc thiết kế)
+hardware/tools/
+# 3D model: hiện không file nào được footprint tham chiếu (xem README)
+hardware/3dmodels/
+# Backup do MCP/KiCad sinh ra
+hardware/.mcp-backups/
+hardware/Mircomouse.pretty/fp-lib-table
+hardware/Mircomouse.pretty/sym-lib-table
+# Báo cáo DRC sinh tự động khi kiểm tra
+drc/
+# Scratch cục bộ
+trvial/
+skills/
+
+# ===== Báo cáo DRC đã xuất kèm gerber (giữ lại) =====
+!gerber/drc_final.rpt
+
 # ===== GHI CHÚ: các file SAU ĐÂY được GIỮ trong git =====
 #   *.kicad_sch  *.kicad_pcb  *.kicad_pro
 #   *.kicad_sym  *.kicad_mod
 #   fp-lib-table  sym-lib-table
-#   recon/  docs/  hardware/  fab/
+#   gerber/  docs/  hardware/

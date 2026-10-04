@@ -1,7 +1,7 @@
 (kicad_sch
 	(version 20260306)
-	(generator "konnect")
-	(generator_version "10")
+	(generator "eeschema")
+	(generator_version "10.0")
 	(uuid "b24e8d52-353f-4da8-b2fb-4b704bc507e2")
 	(paper "A3")
 	(title_block
@@ -12,62 +12,230 @@
 		(comment 1 "Hierarchical Schematic: Power, MCU, Motors, Sensors, UI")
 		(comment 2 "Target MCU: STM32F401RCT6 Type-C Kit (Black Pill)")
 	)
-	(lib_symbols
-	)
-
-	(sheet (at 25.4 38.1) (size 63.5 38.1)
+	(lib_symbols)
+	(sheet
+		(at 25.4 38.1)
+		(size 63.5 38.1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
 		(uuid "a1111111-1111-4111-8111-111111111111")
-		(property "Sheetname" "01_Power" (at 25.4 36.83 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
-		(property "Sheetfile" "01_Power.kicad_sch" (at 25.4 77.47 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Sheetname" "01_Power"
+			(at 25.4 36.83 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "01_Power.kicad_sch"
+			(at 25.4 77.47 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
 		(instances
 			(project "Mircomouse"
-				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2" (page "2"))
+				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2"
+					(page "2")
+				)
 			)
 		)
 	)
-
-	(sheet (at 101.6 38.1) (size 63.5 38.1)
+	(sheet
+		(at 101.6 38.1)
+		(size 63.5 38.1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
 		(uuid "a2222222-2222-4222-8222-222222222222")
-		(property "Sheetname" "02_MCU_Socket" (at 101.6 36.83 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
-		(property "Sheetfile" "02_MCU_Socket.kicad_sch" (at 101.6 77.47 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Sheetname" "02_MCU_Socket"
+			(at 101.6 36.83 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "02_MCU_Socket.kicad_sch"
+			(at 101.6 77.47 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
 		(instances
 			(project "Mircomouse"
-				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2" (page "3"))
+				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2"
+					(page "3")
+				)
 			)
 		)
 	)
-
-	(sheet (at 177.8 38.1) (size 63.5 38.1)
+	(sheet
+		(at 177.8 38.1)
+		(size 63.5 38.1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
 		(uuid "a3333333-3333-4333-8333-333333333333")
-		(property "Sheetname" "03_Motor_Drive" (at 177.8 36.83 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
-		(property "Sheetfile" "03_Motor_Drive.kicad_sch" (at 177.8 77.47 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Sheetname" "03_Motor_Drive"
+			(at 177.8 36.83 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "03_Motor_Drive.kicad_sch"
+			(at 177.8 77.47 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
 		(instances
 			(project "Mircomouse"
-				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2" (page "4"))
+				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2"
+					(page "4")
+				)
 			)
 		)
 	)
-
-	(sheet (at 63.5 101.6) (size 63.5 38.1)
+	(sheet
+		(at 63.5 101.6)
+		(size 63.5 38.1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
 		(uuid "a4444444-4444-4444-8444-444444444444")
-		(property "Sheetname" "04_Sensors_ToF" (at 63.5 100.33 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
-		(property "Sheetfile" "04_Sensors_ToF.kicad_sch" (at 63.5 140.97 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Sheetname" "04_Sensors_ToF"
+			(at 63.5 100.33 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "04_Sensors_ToF.kicad_sch"
+			(at 63.5 140.97 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
 		(instances
 			(project "Mircomouse"
-				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2" (page "5"))
+				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2"
+					(page "5")
+				)
 			)
 		)
 	)
-
-	(sheet (at 139.7 101.6) (size 63.5 38.1)
+	(sheet
+		(at 139.7 101.6)
+		(size 63.5 38.1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
 		(uuid "a5555555-5555-4555-8555-555555555555")
-		(property "Sheetname" "05_User_Interface" (at 139.7 100.33 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
-		(property "Sheetfile" "05_User_Interface.kicad_sch" (at 139.7 140.97 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Sheetname" "05_User_Interface"
+			(at 139.7 100.33 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "05_User_Interface.kicad_sch"
+			(at 139.7 140.97 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
 		(instances
 			(project "Mircomouse"
-				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2" (page "6"))
+				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2"
+					(page "6")
+				)
 			)
 		)
 	)
-
 )

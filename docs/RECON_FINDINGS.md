@@ -221,3 +221,33 @@ Board: 2 lớp (F.Cu / B.Cu), thickness **1.6 mm**.
 * **Bổ sung mod nhanh:** Gắn thêm thanh dò line TCRT5000 ở mũi xe để phát hiện vạch băng dính trên nền gạch, cắm module Bluetooth HC-05 vào cổng J10 UART.
 * **Chuyển trọng tâm sang Map Simulator & Path Planning:** Xem chi tiết tại [`docs/SIMULATOR_AND_PATH_PLANNING_STRATEGY.md`](SIMULATOR_AND_PATH_PLANNING_STRATEGY.md).
 
+---
+
+## 9. PHYSICAL TOF BREAKOUT PINOUT & OUTWARD ORIENTATION AUDIT (01/10/2026)
+
+### 9.1. Ground Truth from Breakout Module Photo (`media_1790792412348.png`)
+Macro inspection of the physical sensor breakout board reveals:
+1. **Module Identity:** Purple `VL53L0/1XV2` breakout board with an integrated 2.8V LDO, I2C level shifters, and dual M2 mounting ears.
+2. **Component Face:** The black optical sensor package sits on the front face above the header pins.
+3. **Outward Orientation Rule:** In order to measure distances to maze walls, the black optical aperture must point outward into the environment.
+4. **Physical Pinout Sequence (Left to Right viewing the chip face):**
+   - **Pin 1:** `VIN` (+3.3V Power Supply)
+   - **Pin 2:** `GND` (Ground Reference)
+   - **Pin 3:** `SCL` (I2C Clock line)
+   - **Pin 4:** `SDA` (I2C Data line)
+   - **Pin 5:** `GPIO1` (Interrupt output — Unconnected / NC in polled mode)
+   - **Pin 6:** `XSHUT` (Hardware active-low shutdown — Connected to MCU GPIO for address sequencing)
+
+### 9.2. Altium CAD Verification (`media_1790791709825.png`)
+Pixel-level tracing of the original Altium PCB design confirms:
+- **J4 (Front-Left Outer):** Pad 6 connects to trace `XSHUT_2` (routed to STM32 PB13). Pad 5 has no copper connection (NC).
+- **J3 (Front-Left Center):** Pad 6 connects to `XSHUT_1` (routed to STM32 PB12).
+- **J5 (Front-Right Center):** Pad 6 connects to `XSHUT_3` (routed to STM32 PB14).
+- **J6 (Front-Right Outer):** Pad 6 connects to `XSHUT_4` (routed to STM32 PB15).
+
+### 9.3. Schematic, Symbol & Silkscreen Rectification
+1. **Symbol `VL53L0X_ToF_Module`:** Updated in `hardware/Mircomouse.kicad_sym` so Pin 1 is `VIN`, Pin 5 is `GPIO1` (passive), and Pin 6 is `XSHUT` (input).
+2. **Schematic `04_Sensors_ToF.kicad_sch`:** Pin 5 terminated with explicit `no_connect`. Pin 6 wired to `{xshut}` label and $10\text{k}\Omega$ pull-up resistor.
+3. **Silkscreen Legend:** Updated in `hardware/tools/silkscreen.py` to `[VIN | GND | SCL | SDA | GP1 | XSH]`.
+4. **Validation:** KiCad ERC passed with 0 errors/warnings. KiCad DRC passed with 0 violations. Net-silk parity verified 100%.
+

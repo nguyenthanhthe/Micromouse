@@ -1,0 +1,131 @@
+** Drc report for Mircomouse.kicad_pcb **
+** Created on 2026-10-05T01:06:51 **
+** Report includes: Errors, Warnings, Exclusions **
+
+** Found 29 DRC violations **
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(101.1350 mm, 137.4370 mm): Segment on Edge.Cuts
+    @(101.2660 mm, 62.0268 mm): Circle of SW2 on F.Silkscreen
+[text_thickness]: Text thickness out of range (board setup constraints silk text thickness min thickness 0.0800 mm; actual 0.0750 mm)
+    Rule: board setup constraints silk text thickness; warning
+    @(154.0000 mm, 98.2500 mm): PCB text 'STM32F401RCT6' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.3000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(154.0000 mm, 98.2500 mm): PCB text 'STM32F401RCT6' on F.Silkscreen
+[text_height]: Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.7000 mm)
+    Rule: board setup constraints silk text height; warning
+    @(106.3752 mm, 70.0000 mm): PCB text 'DIP_SWITCH' on B.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(164.9984 mm, 135.6360 mm): PCB text '3:OUT+' on F.Silkscreen
+    @(169.4892 mm, 135.4164 mm): Pad 3 [+5V0] of J12 on F.Cu
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(158.4855 mm, 105.1370 mm): PCB text '15:A2' on F.Silkscreen
+    @(161.1200 mm, 105.1400 mm): PTH pad 15 [MOT_IN3] of U1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(158.4855 mm, 110.2170 mm): PCB text '11:A0' on F.Silkscreen
+    @(161.1200 mm, 110.2200 mm): PTH pad 11 [MOT_IN1] of U1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(158.4863 mm, 107.6770 mm): PCB text '13:A1' on F.Silkscreen
+    @(161.1200 mm, 107.6800 mm): PTH pad 13 [MOT_IN2] of U1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(158.8907 mm, 120.3770 mm): PCB text '3:13' on F.Silkscreen
+    @(161.1200 mm, 120.3800 mm): PTH pad 3 [MPU_INT] of U1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(158.8909 mm, 117.8370 mm): PCB text '5:14' on F.Silkscreen
+    @(161.1200 mm, 117.8400 mm): PTH pad 5 [JUMP_PC14] of U1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(158.4621 mm, 112.7570 mm): PCB text '9:RST' on F.Silkscreen
+    @(161.1200 mm, 112.7600 mm): PTH pad 9 [unconnected-(U1-NRST-Pad9)] of U1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(158.8907 mm, 115.2970 mm): PCB text '7:15' on F.Silkscreen
+    @(161.1200 mm, 115.3000 mm): PTH pad 7 [JUMP_PC15] of U1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(158.0815 mm, 122.9170 mm): PCB text '1:VBAT' on F.Silkscreen
+    @(161.1200 mm, 122.9200 mm): PTH pad 1 [unconnected-(U1-VBAT-Pad1)] of U1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(165.1508 mm, 127.1524 mm): PCB text '4:OUT-' on F.Silkscreen
+    @(169.4892 mm, 127.0164 mm): Pad 4 [GND] of J12 on F.Cu
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(157.9145 mm, 82.2770 mm): PCB text '33:B10' on F.Silkscreen
+    @(161.1200 mm, 82.2800 mm): PTH pad 33 [LED_STATUS_3] of U1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(158.3907 mm, 84.8170 mm): PCB text '31:B2' on F.Silkscreen
+    @(161.1200 mm, 84.8200 mm): PTH pad 31 [MOT_FAULT] of U1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(158.3907 mm, 89.8970 mm): PCB text '27:B0' on F.Silkscreen
+    @(161.1200 mm, 89.9000 mm): PTH pad 27 [LED_STATUS_1] of U1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(158.4621 mm, 97.5170 mm): PCB text '21:A5' on F.Silkscreen
+    @(161.1200 mm, 97.5200 mm): PTH pad 21 [MOT_EEP] of U1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(158.4622 mm, 94.9770 mm): PCB text '23:A6' on F.Silkscreen
+    @(161.1200 mm, 94.9800 mm): PTH pad 23 [ENC_L_A] of U1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(158.4624 mm, 100.0570 mm): PCB text '19:A4' on F.Silkscreen
+    @(161.1200 mm, 100.0600 mm): PTH pad 19 [VBAT_SENSE] of U1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(157.8431 mm, 77.1970 mm): PCB text '37:GND' on F.Silkscreen
+    @(161.1200 mm, 77.2000 mm): PTH pad 37 [GND] of U1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(157.9860 mm, 79.7370 mm): PCB text '35:3V3' on F.Silkscreen
+    @(161.1200 mm, 79.7400 mm): PTH pad 35 [+3V3] of U1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(108.4250 mm, 107.1500 mm): Polygon of LED6 on F.Silkscreen
+    @(110.9375 mm, 108.0000 mm): Pad 2 [Net-(LED6-A)] of LED6 on F.Cu
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(108.4250 mm, 107.1500 mm): Polygon of LED6 on F.Silkscreen
+    @(109.0625 mm, 108.0000 mm): Pad 1 [GND] of LED6 on F.Cu
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(108.4250 mm, 103.1500 mm): Polygon of LED5 on F.Silkscreen
+    @(109.0625 mm, 104.0000 mm): Pad 1 [GND] of LED5 on F.Cu
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(108.4250 mm, 103.1500 mm): Polygon of LED5 on F.Silkscreen
+    @(110.9375 mm, 104.0000 mm): Pad 2 [Net-(LED5-A)] of LED5 on F.Cu
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(158.4855 mm, 102.5970 mm): PCB text '17:A3' on F.Silkscreen
+    @(161.1200 mm, 102.6000 mm): PTH pad 17 [MOT_IN4] of U1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(158.3914 mm, 87.3570 mm): PCB text '29:B1' on F.Silkscreen
+    @(161.1200 mm, 87.3600 mm): PTH pad 29 [LED_STATUS_2] of U1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(158.4390 mm, 92.4370 mm): PCB text '25:A7' on F.Silkscreen
+    @(161.1200 mm, 92.4400 mm): PTH pad 25 [ENC_L_B] of U1
+
+** Found 0 unconnected pads **
+
+** Found 0 Footprint errors **
+
+** Ignored checks **
+    - Footprint has no courtyard defined
+    - Track endpoint not centered on via
+    - Tuning profile track geometries
+    - Footprint doesn't match symbol's footprint filters
+    - Footprint component type doesn't match footprint pads
+
+** End of Report **

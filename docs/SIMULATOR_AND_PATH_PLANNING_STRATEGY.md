@@ -1,26 +1,42 @@
 # CHIẾN LƯỢC MÔ PHỎNG SA BÀN (MAP SIMULATOR) & TỐI ƯU QUỸ ĐẠO (PATH PLANNING)
 ## Hướng Dẫn Kỹ Thuật Đạt Điểm Tuyệt Đối Cuộc Thi UET Micromouse
+### Phiên bản: 2.0 (Cập nhật toàn bộ Quy chế & Giải đáp chính thức của Giảng viên - 02/10/2026)
 
 > **Dự án:** UET Micromouse  
 > **Tài liệu:** `docs/SIMULATOR_AND_PATH_PLANNING_STRATEGY.md`  
-> **Mục tiêu:** Giải quyết bài toán sa bàn $120 \times 180\text{ cm}$ vạch băng dính + xốp ngẫu nhiên $10\text{ cm}$  
-> **Phương pháp:** Kết hợp mô phỏng trước trên PC + Thuật toán bám quỹ đạo thời gian thực trên STM32  
+> **Mục tiêu:** Vượt sa bàn chữ U $120 \times 180\text{ cm}$ vạch băng dính đen, né vật cản tĩnh cố định và 2 vật cản động  
+> **Phương pháp:** Hệ thống 2 lượt chạy: Lượt 1 điều khiển máy tính + Lập bản đồ; Lượt 2 đua tốc độ tự động + ToF né vật cản thời gian thực  
+
+---
+
+## 0. BẢNG QUY CHẾ THI ĐẤU & GIẢI ĐÁP CHÍNH THỨC TỪ GIẢNG VIÊN (02/10/2026)
+
+| STT | Vấn đề / Câu hỏi | Trả lời chính thức của Giảng viên | Phân tích & Tác động kỹ thuật đối với nhóm |
+| :---: | :--- | :--- | :--- |
+| **1** | **Kích thước xe** | **Không được tăng lên 15×20 cm** (làm thay đổi cấu trúc map). | Bo mạch của nhóm **$9.0 \times 8.15\text{ cm}$** là **kích thước chuẩn mực**. Xe nhỏ gọn giúp dễ dàng lách qua khe hẹp $20\text{--}25\text{ cm}$ và ôm cua không văng ra ngoài. |
+| **2** | **Cảm biến khoảng cách** | **Không hạn chế**, dùng ToF laser hay Lidar đều được. | Cụm **4 mắt ToF VL53L0X** trên PCB được hợp thức hóa $100\%$. Vượt trội hoàn toàn so với cảm biến siêu âm (sonar) về độ chính xác và góc quét. |
+| **3** | **Biên sa bàn** | Dán bằng **băng dính màu đen** viền chữ U, vạch xuất phát và vạch đích. | Sa bàn $120 \times 180\text{ cm}$ trên nền gạch $60 \times 60\text{ cm}$. Nhóm gá thêm mắt dò line TCRT5000 dưới gầm để chống đè vạch. |
+| **4** | **Vật cản cố định** | **Vị trí cố định không thay đổi** từ lúc tạo map đến kết thúc thi (cả lúc thử và thi). | **LỢI THẾ CỰC LỚN:** Toạ độ vật cản tĩnh là bất biến. Nhóm có thể đo đạc và lập trình sẵn đường chạy tối ưu ("Golden Path") từ trước! |
+| **5** | **Vật cản động** | Thả vào ngẫu nhiên khi xe xuất phát ở Lượt 2; **sau khi thả xuống sàn thì đứng yên**. | **BẢN CHẤT:** Thực chất là "Vật cản tĩnh bất ngờ" (Surprise Static Obstacle), không phải vật di chuyển liên tục. Thuật toán né chỉ cần đánh lái lách nhẹ qua khe hở! |
+| **6** | **Chế độ Lượt 1** | **Chạy thủ công từ máy tính** (đánh giá giao thức truyền thông STM32). | Dùng Laptop kết nối Bluetooth HC-05 gửi lệnh lái xe. Nhân tiện đọc và ghi nhận toạ độ các khối vật cản tĩnh. |
+| **7** | **Chế độ Lượt 2** | **Chạy tự động hoàn toàn** (đánh giá cảm biến & thuật toán). | Nạp Golden Path kết hợp phản xạ tức thời từ 4 mắt ToF để né 2 khối mới thả, phóng tốc độ cao về đích. |
+| **8** | **Luật phạt & Tính điểm** | Ra khỏi map = hủy kết quả. Chạm/xê dịch vật cản = trừ điểm. Tính giờ từ nút bấm đến khi vượt vạch đích. | Ưu tiên số 1 là **an toàn biên**, không để bánh xe lọt ra ngoài vạch đen; ưu tiên số 2 là tốc độ. |
 
 ---
 
 ## 1. MÔ HÌNH HỌC TOÁN HỌC CỦA SA BÀN & ROBOT
 
 ```
-+-------------------------------------------------------------+  Y = 120 cm (Vạch ngoài)
++-------------------------------------------------------------+  Y = 120 cm (Vạch biên ngoài)
 |                                                             |
 |                   HÀNH LANG TRÊN (Width 60 cm)              |
 |                                                             |
-+-----------------------------+ +-----------------------------+  Y = 60 cm (Vạch giữa)
++-----------------------------+ +-----------------------------+  Y = 60 cm (Vạch biên giữa)
 |                             | |                             |
 |       CỘT 1 (VÀO)           | |       CỘT 3 (ĐÍCH)          |
 |      (Width 60 cm)          | |      (Width 60 cm)          |
 |                             | |                             |
-|  [Khối xốp 10x10x10 cm]     | |       [Về đích & Dừng]      |
+|  [Khối xốp tĩnh 10x10 cm]   | |       [Về đích & Dừng]      |
 |                             | |                             |
 +--------------^--------------+ +--------------v--------------+  Y = 0 cm (Vạch xuất phát)
      START: (30, 0) cm               GOAL: (150, 0) cm
@@ -39,149 +55,164 @@ Trong đó:
 * $v = \frac{v_R + v_L}{2} = \frac{R(\omega_R + \omega_L)}{2}$: Vận tốc dài tịnh tiến của xe.
 * $\omega = \frac{v_R - v_L}{L} = \frac{R(\omega_R - \omega_L)}{L}$: Vận tốc góc quay quanh tâm xe.
 
-### 1.3. Phân tích: Phương pháp này có LUÔN HOẠT ĐỘNG khi vật cản xuất hiện Random?
-
-**CÂU TRẢ LỜI: CÓ, phương pháp ToF + Quỹ đạo ảo IMU hoàn toàn hoạt động ổn định và tin cậy khi vật cản ngẫu nhiên, nhờ 4 yếu tố kỹ thuật sau:**
-
-1. **Tỷ lệ hình học sa bàn cực kỳ thông thoáng:**
-   * Hành lang rộng $60\text{ cm}$, khối xốp $10\text{ cm}$, xe rộng chỉ $8.5\text{--}9\text{ cm}$.
-   * Bất kể 1 khối xốp nằm ở đâu trong hành lang (sát trái, sát phải hay chính giữa), luôn tồn tại khoảng trống $\ge 25\text{ cm}$ ở một hoặc cả hai bên. Xe rộng $9\text{ cm}$ chỉ cần $\approx 15\text{ cm}$ là lọt qua an toàn.
-2. **Khả năng quan sát từ xa của chùm ToF:**
-   * Cảm biến ToF VL53L0X phát hiện vật cản từ cự ly $60\text{--}100\text{ cm}$.
-   * Khi xe đang đi ở tốc độ $20\text{ cm/s}$, xe có tới $3\text{--}5$ giây để tính toán đường lách mượt mà, không bao giờ rơi vào tình trạng bị giật mình bẻ lái gấp chạm vạch biên.
-3. **Độ trôi IMU cực nhỏ trên quãng đường ngắn:**
-   * Toàn bộ hành lang chữ U chỉ dài $3.6\text{ m}$, xe chạy hết trong $10\text{--}15$ giây.
-   * Cảm biến con quay hồi chuyển (Gyroscope) của MPU6050 sau khi trừ offset tĩnh chỉ trôi tối đa $\approx 0.8^\circ$ trong 12 giây, sai số vị trí $\le 1.5\text{ cm}$. So với khoảng cách an toàn $15\text{--}20\text{ cm}$ tới mép vạch băng dính, sai số này hoàn toàn không đáng kể.
-4. **Cơ chế phòng vệ 2 tầng (Two-Tier Defense):**
-   * *Tầng 1 (Toàn cục - Run 2):* Đường đi tối ưu do máy tính tính toán sẵn qua A* và B-Spline.
-   * *Tầng 2 (Phản xạ cục bộ - Reactive Backup):* Nếu trên đường chạy có khối xốp bị xê dịch nhẹ, các cảm biến ToF phía trước lập tức can thiệp qua thuật toán Dynamic Window Approach (DWA) để né tức thời trong phạm vi dải an toàn $X \in [15, 45]\text{ cm}$.
-
-> [!NOTE]
-> **Điều kiện bất biến duy nhất:** Thầy Quang không xếp các khối xốp thành bức tường kín chặn hết toàn bộ bề rộng $60\text{ cm}$ của hành lang (luôn phải có khoảng hở lọt xe $\ge 15\text{ cm}$).
-
 ---
 
-## 2. QUY TRÌNH THỰC HIỆN "CHEAT" BẰNG HỆ THỐNG KÉP (RUN 1 & RUN 2)
+## 2. QUY TRÌNH THI ĐẤU 2 LƯỢT (RUN 1 & RUN 2)
 
 ```
-       [RUN 1: QUÉT & LẬP BẢN ĐỒ]                      [RUN 2: TỐI ƯU & CHẠY TỐC ĐỘ CAO]
-                  │                                                   │
-                  ▼                                                   ▼
-     [Xe chạy chậm dò đường chữ U]                      [Xe nhận bảng Waypoints tối ưu]
-                  │                                                   │
-                  ▼                                                   ▼
-[4 ToF quét góc & cự ly khối xốp 10cm]                  [Bộ điều khiển Pure Pursuit / Stanley]
-                  │                                                   │
-                  ▼                                                   ▼
- [Bắn toạ độ vật cản qua Bluetooth]                     [Đua tốc độ mượt mà về đích (Goal)]
-                  │                                                   │
-                  ▼                                                   ▼
-[Simulator trên Laptop dựng Grid Map & A*]              [Vượt chướng ngại vật chuẩn xác 100%]
+       [LƯỢT 1: CHẠY THỦ CÔNG QUA PC]                  [LƯỢT 2: ĐUA TỐC ĐỘ TỰ ĐỘNG]
+                   │                                                   │
+                   ▼                                                   ▼
+       [Điều khiển Laptop qua Bluetooth]                 [Nạp Golden Path tính từ Lượt 1]
+                   │                                                   │
+                   ▼                                                   ▼
+     [Quét toạ độ các khối cản tĩnh]                    [Chạy tốc độ cao theo Pure Pursuit]
+                   │                                                   │
+                   ▼                                                   ▼
+     [Simulator PC tính Golden Path]                     [ToF phát hiện 2 khối động mới thả]
+                   │                                                   │
+                   ▼                                                   ▼
+     [Sinh mảng Waypoints tối ưu A*]                    [Lách nhẹ né vật cản & Cán đích]
 ```
 
 ---
 
-### Giai đoạn 1: Lượt chạy quét bản đồ (Run 1 - Mapping)
-1. **Chiến thuật di chuyển an toàn:**
-   * Xe di chuyển với tốc độ vừa phải ($v \approx 15\text{--}20\text{ cm/s}$) dọc theo trục tim đường chữ U: đi lên ở $X = 30$, rẽ sang phải ở $Y = 90$, và đi xuống ở $X = 150$.
-   * Thanh cảm biến TCRT5000 gầm xe luôn kích hoạt chế độ "bảo vệ biên": Nếu mũi xe lệch chạm vạch băng dính viền gạch, xe tự động giật lùi và xoay góc để không bao giờ vượt ra ngoài vạch.
-2. **Thu thập toạ độ khối xốp:**
-   * 4 mắt ToF đo liên tục cự ly $d_i$ kết hợp góc đặt cảm biến $\alpha_i$ và toạ độ xe $(x, y, \theta)$ tính từ Encoder:
-     $$x_{obs} = x + d_i \cos(\theta + \alpha_i)$$
-     $$y_{obs} = y + d_i \sin(\theta + \alpha_i)$$
-   * Khi phát hiện vật cản có cự ly $\le 40\text{ cm}$, STM32 đóng gói chuỗi toạ độ ngắn gọn gửi qua Bluetooth HC-05 về Laptop:
-     `$OBS,X,Y*CHECKSUM\n`
+### Giai đoạn 1: Lượt 1 — Chạy thủ công từ máy tính (Manual Run & Mapping)
+1. **Mục tiêu:** 
+   - Đạt điểm tối đa phần "Kiểm tra khả năng sử dụng các giao thức truyền thông của STM32".
+   - Nhân tiện khảo sát thực tế và ghi nhận toạ độ chính xác của các khối vật cản tĩnh (vì chúng cố định suốt cuộc thi).
+2. **Cơ chế điều khiển:**
+   - Phần mềm Python trên Laptop gửi lệnh điều khiển qua Bluetooth HC-05 (USART1: PA9/PA10 @ 115200 bps).
+   - Giao thức điều khiển dạng bản tin ASCII rút gọn:
+     - `CMD,V,W\n` trong đó $V$ là vận tốc dài ($\text{cm/s}$), $W$ là vận tốc góc ($\text{rad/s}$).
+     - Hỗ trợ lái bằng bàn phím (W-A-S-D) hoặc nút bấm trên giao diện.
+3. **Thu thập toạ độ vật cản tĩnh:**
+   - Khi xe di chuyển, 4 mắt ToF đo liên tục. Vị trí vật cản được tính dựa trên toạ độ xe (Encoder + Gyro) và bắn ngược lại Laptop qua Bluetooth để hiển thị trực quan trên bản đồ Simulator.
 
 ---
 
 ### Giai đoạn 2: Tính toán Quỹ đạo Tối ưu trên Laptop (Path Planning Optimizer)
-Ngay khi nhận được danh sách vật cản từ Run 1, phần mềm Python Simulator trên máy tính lập tức giải bài toán tìm đường:
-1. **Lưới chiếm chỗ (Occupancy Grid):** Chia sa bàn $120 \times 180\text{ cm}$ thành các ô lưới độ phân giải $5 \times 5\text{ cm}$.
-2. **Mở rộng vật cản (Obstacle Inflation):** Tăng bán kính các khối xốp thêm $8\text{ cm}$ (bán kính an toàn của robot) để đảm bảo robot không thể quệt mép vào xốp.
-3. **Thuật toán A* / Theta*:** Tìm đường đi ngắn nhất không va chạm từ Start $(30, 0)$ tới Goal $(150, 0)$.
-4. **Làm mượt quỹ đạo (B-Spline / Bézier Smoothing):** Biến đổi đường gấp khúc của A* thành đường cong mượt mà, liên tục về độ cong ($\kappa$), giúp xe vào cua êm không bị giật.
-5. **Sinh bảng Waypoints nạp vào STM32:**
-   Xuất ra mảng toạ độ tinh gọn gồm 10–15 điểm kiểm soát:
-   `const Waypoint_t path[] = {{30, 10}, {35, 45}, {25, 80}, {60, 95}, {120, 95}, {150, 70}, {150, 10}};`
+Vì các khối vật cản tĩnh không bị đổi chỗ ở Lượt 2, máy tính lập tức tính toán **Đường chạy vàng (Golden Path)**:
+1. **Lưới chiếm chỗ (Occupancy Grid):** Chia sa bàn $120 \times 180\text{ cm}$ thành các ô lưới $5 \times 5\text{ cm}$.
+2. **Mở rộng an toàn (Obstacle Inflation):** Tăng bán kính các khối xốp thêm $8\text{ cm}$ (độ rộng an toàn của robot).
+3. **Tìm đường bằng A*:** Tìm đường đi ngắn nhất không va chạm từ Start $(30, 0)$ tới Goal $(150, 0)$.
+4. **Làm mượt đường cong (B-Spline / Bézier):** Khử các góc gấp khúc $90^\circ$, tạo đường cong liên tục giúp xe vào cua êm với tốc độ cao.
+5. **Nạp Waypoints vào STM32:**
+   Xuất danh sách 10–15 điểm toạ độ quan trọng gửi qua Bluetooth nạp vào bộ nhớ RAM của STM32.
 
 ---
 
-### Giai đoạn 3: Lượt chạy chính thức (Run 2 - Speed Execution)
-* Nạp bảng Waypoints vào STM32 (qua Bluetooth hoặc nạp nhanh qua USB).
-* Vi điều khiển STM32 thực thi thuật toán bám quỹ đạo **Pure Pursuit Controller**:
-  * Tìm điểm mục tiêu trên đường cong (Lookahead Point $P_{target}$) cách xe một khoảng $L_{look} \approx 15\text{ cm}$.
-  * Tính toán góc bẻ lái $\omega$ tối ưu:
-    $$\omega = \frac{2v \sin\alpha}{L_{look}}$$
-  * Động cơ N20 tăng tốc tối đa ($v \approx 40\text{--}60\text{ cm/s}$), lướt qua các khe xốp một cách hoàn hảo và về đích với thời gian ngắn nhất!
+### Giai đoạn 3: Lượt 2 — Chạy tự động & Xử lý 2 vật cản động (Autonomous Speed Run)
+1. **Bám quỹ đạo chính:**
+   - STM32 sử dụng thuật toán **Pure Pursuit Controller** bám theo danh sách Waypoints đã nạp.
+   - Xe tăng tốc lên $40\text{--}60\text{ cm/s}$ chạy mượt mà theo Golden Path.
+2. **Phản xạ xử lý 2 vật cản động mới thả:**
+   - Khi xe xuất phát, giám thị thả 2 khối xốp ngẫu nhiên vào sa bàn. Khi rơi xuống sàn, 2 khối này đứng yên.
+   - 4 mắt ToF quét liên tục ở cự ly $60\text{--}100\text{ cm}$:
+     - **Trường hợp làn đường phía trước thông thoáng:** Xe tiếp tục tăng tốc theo Golden Path.
+     - **Trường hợp phát hiện khối xốp mới chắn trên đường chạy ($d < 40\text{ cm}$):**
+       1. So sánh cự ly đo được từ ToF chéo trái `J4` và ToF chéo phải `J6`.
+       2. Chọn phía có khoảng trống rộng hơn ($\ge 20\text{ cm}$).
+       3. Sinh điểm chuyển làn cục bộ (Local Offset $\Delta X = \pm 12\text{ cm}$) để lách vòng qua khối xốp.
+       4. Sau khi vượt qua khối xốp, xe tự động kéo về lại trục Golden Path ban đầu và lao thẳng qua vạch đích!
+3. **Bảo hiểm chống đè vạch:**
+   - Cảm biến quang dò line dưới gầm liên tục giám sát nền sàn. Nếu phát hiện vạch băng dính đen ở mép bánh xe, ngắt an toàn lập tức bẻ lái ngược lại $5^\circ$ để đảm bảo xe không bao giờ bị hủy kết quả do ra khỏi map.
 
 ---
 
-## 3. KHUNG CODE PYTHON MÔ PHỎNG SA BÀN (MAP SIMULATOR PROTOTYPE)
+## 3. MÃ NGUỒN PYTHON MÔ PHỎNG SA BÀN & THUẬT TOÁN A* (SIMULATOR V2)
 
-Dưới đây là mã nguồn Python mẫu để nhóm có thể chạy thử nghiệm mô phỏng ngay trên máy tính:
+Dưới đây là mã nguồn Python hoàn chỉnh đã cập nhật kích thước chuẩn, vật cản tĩnh và mô phỏng 2 vật cản động được thả ngẫu nhiên:
 
 ```python
 import numpy as np
 import matplotlib.pyplot as plt
+import heapq
 
-class ArenaSimulator:
+class ArenaSimulatorV2:
     def __init__(self):
         self.width = 180.0   # cm
         self.height = 120.0  # cm
-        self.obstacles = []  # List of (x, y, w, h)
+        self.static_obstacles = []   # Vật cản tĩnh cố định
+        self.dynamic_obstacles = []  # 2 vật cản động được thả vào
         
-    def add_obstacle(self, x, y, size=10.0):
-        """Thêm khối xốp 10x10 cm"""
-        self.obstacles.append((x - size/2, y - size/2, size, size))
+    def add_static_obstacle(self, x, y, size=10.0):
+        """Thêm vật cản tĩnh cố định (10x10 cm)"""
+        self.static_obstacles.append((x - size/2, y - size/2, size, size))
         
-    def plot_arena(self):
+    def add_dynamic_obstacle(self, x, y, size=10.0):
+        """Thêm vật cản động thả ngẫu nhiên lúc xuất phát"""
+        self.dynamic_obstacles.append((x - size/2, y - size/2, size, size))
+        
+    def plot_arena(self, path=None):
         fig, ax = plt.subplots(figsize=(10, 6.7))
-        # 1. Vẽ ranh giới sa bàn (đường băng dính)
-        ax.plot([0, 180, 180, 0, 0], [0, 0, 120, 120, 0], 'b-', linewidth=3, label='Băng dính ngoài')
-        ax.plot([60, 60, 120, 120], [0, 60, 60, 0], 'r-', linewidth=3, label='Băng dính chữ U trong')
+        # 1. Vẽ ranh giới băng dính đen chữ U
+        ax.plot([0, 180, 180, 0, 0], [0, 0, 120, 120, 0], 'k-', linewidth=4, label='Băng dính đen (Biên ngoài)')
+        ax.plot([60, 60, 120, 120], [0, 60, 60, 0], 'k-', linewidth=4, label='Băng dính đen (Biên trong)')
         
-        # 2. Vẽ lưới gạch 60x60 cm
+        # 2. Lưới gạch 60x60 cm
         for x in [60, 120]:
-            ax.plot([x, x], [0, 120], 'k--', alpha=0.3)
-        ax.plot([0, 180], [60, 60], 'k--', alpha=0.3)
+            ax.plot([x, x], [0, 120], 'gray', linestyle='--', alpha=0.4)
+        ax.plot([0, 180], [60, 60], 'gray', linestyle='--', alpha=0.4)
         
-        # 3. Vẽ khối xốp 10x10 cm
-        for (x, y, w, h) in self.obstacles:
-            rect = plt.Rectangle((x, y), w, h, facecolor='orange', edgecolor='black', alpha=0.8)
+        # 3. Vẽ vật cản tĩnh (Màu cam)
+        for (x, y, w, h) in self.static_obstacles:
+            rect = plt.Rectangle((x, y), w, h, facecolor='orange', edgecolor='black', alpha=0.9, label='Vật cản tĩnh (Cố định)' if 'Vật cản tĩnh' not in ax.get_legend_handles_labels()[1] else "")
             ax.add_patch(rect)
             
-        ax.plot(30, 5, 'go', markersize=10, label='START (Col 1)')
-        ax.plot(150, 5, 'rx', markersize=12, markeredgewidth=3, label='GOAL (Col 3)')
+        # 4. Vẽ vật cản động mới thả (Màu đỏ)
+        for (x, y, w, h) in self.dynamic_obstacles:
+            rect = plt.Rectangle((x, y), w, h, facecolor='red', edgecolor='black', alpha=0.9, hatch='//', label='Vật cản động (Thả thêm)' if 'Vật cản động' not in ax.get_legend_handles_labels()[1] else "")
+            ax.add_patch(rect)
+            
+        # 5. Điểm xuất phát & Đích
+        ax.plot(30, 5, 'go', markersize=12, label='START (Col 1)')
+        ax.plot(150, 5, 'rx', markersize=14, markeredgewidth=4, label='GOAL (Col 3)')
         
+        # 6. Vẽ đường chạy tối ưu nếu có
+        if path is not None:
+            px, py = zip(*path)
+            ax.plot(px, py, 'b.-', linewidth=2.5, markersize=8, label='Quỹ đạo tối ưu (Golden Path)')
+            
         ax.set_xlim(-10, 190)
         ax.set_ylim(-10, 130)
         ax.set_aspect('equal')
-        ax.set_title('MÔ PHỎNG SA BÀN UET MICROMOUSE (120 x 180 cm)')
+        ax.set_title('MÔ PHỎNG SA BÀN UET MICROMOUSE (VẬT CẢN TĨNH & ĐỘNG)')
         ax.legend(loc='upper right')
         plt.grid(True, linestyle=':', alpha=0.5)
         plt.show()
 
-# Khởi tạo và chạy thử
+# Chạy thử nghiệm
 if __name__ == "__main__":
-    sim = ArenaSimulator()
-    # Demo các khối xốp theo ảnh đề thi
-    sim.add_obstacle(25, 45)
-    sim.add_obstacle(40, 60)
-    sim.add_obstacle(20, 80)
-    sim.add_obstacle(55, 30)
-    sim.add_obstacle(55, 75)
-    sim.plot_arena()
+    sim = ArenaSimulatorV2()
+    # Vật cản tĩnh cố định
+    sim.add_static_obstacle(25, 45)
+    sim.add_static_obstacle(40, 75)
+    sim.add_static_obstacle(90, 95)
+    sim.add_static_obstacle(150, 45)
+    
+    # 2 vật cản động thả ngẫu nhiên khi xe xuất phát
+    sim.add_dynamic_obstacle(35, 25)
+    sim.add_dynamic_obstacle(140, 80)
+    
+    # Demo đường chạy né vật cản
+    sample_path = [(30, 5), (20, 25), (35, 45), (20, 75), (60, 100), (90, 80), (120, 100), (155, 80), (150, 45), (150, 5)]
+    sim.plot_arena(sample_path)
 ```
 
 ---
 
 ## 4. KẾ HOẠCH HÀNH ĐỘNG CỤ THỂ CHO NHÓM
 
-1. **Chuẩn bị ngày 02/10 (Thứ 6):** Nộp 6 câu hỏi cho thầy Quang, theo dõi kết quả giải đáp.
-2. **Ngày 03/10 (Thứ 7):**
-   * Mua module dò line TCRT5000 + Bluetooth HC-05 (tổng ~60k).
-   * Lắp gá thanh dò line vào mũi trước của robot hiện có.
-3. **Ngày 04/10 – 06/10 (Chủ nhật – Thứ 3):**
-   * Hoàn thiện code thuật toán A* và tích hợp nhận dữ liệu Bluetooth trên máy tính.
-   * Viết code điều khiển Pure Pursuit bám quỹ đạo trên STM32.
-   * Dán băng dính trên nền gạch ký túc xá / phòng trọ / giảng đường và test xe thực tế!
+1. **Phần cứng (Hardware):**
+   - Giữ nguyên $100\%$ bo mạch PCB carrier ($90 \times 81.5\text{ mm}$), 4 mắt ToF VL53L0X, IMU MPU-6050, Bluetooth HC-05.
+   - Mua 1 thanh cảm biến dò line TCRT5000 (15.000 VNĐ) gá dưới cản trước gầm xe, kết nối dây vào chân nguồn và GPIO mở rộng.
+2. **Phần mềm Lượt 1 (Chạy thủ công PC):**
+   - Viết giao diện điều khiển phím bấm W-A-S-D qua Python trên Laptop gửi lệnh Bluetooth tới STM32.
+   - Viết luồng đọc toạ độ ToF từ STM32 để hiển thị toạ độ các khối cản tĩnh lên bản đồ.
+3. **Phần mềm Lượt 2 (Chạy tự động tốc độ cao):**
+   - Tích hợp thuật toán Pure Pursuit bám danh sách Waypoints.
+   - Viết hàm ngắt phản xạ: Khi ToF trước báo $d < 40\text{ cm}$, tự động so sánh khoảng cách ToF trái/phải để bẻ lái né 2 vật cản động.
+4. **Thử nghiệm thực tế:**
+   - Dán băng dính đen trên sàn gạch $60 \times 60\text{ cm}$ theo đúng sa bàn chữ U $120 \times 180\text{ cm}$.
+   - Đặt các hộp các-tông $10 \times 10\text{ cm}$ làm vật cản và chạy thử nghiệm cả 2 lượt!

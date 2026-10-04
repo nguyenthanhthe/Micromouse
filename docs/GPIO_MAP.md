@@ -90,39 +90,49 @@
 
 ---
 
-## 2. BẢNG VỊ TRÍ HEADER 2×20 (tạm thời — xác nhận ở GATE V1)
+## 2. BẢNG VỊ TRÍ HEADER 2×20 — ĐÃ SỬA (xác nhận theo WeAct V3.1)
 
-> 🚨 **CẢNH BÁO ĐÃ KIỂM CHỨNG (Phase 1):** ảnh `recon/pcb_full.png` cho thấy silkscreen
-> J1 của **nguyên mẫu ghi `F103C`** (STM32F103C), và **hàng B vị trí 1–3 là `3V3` / `GND` /
-> `5V`** — không phải `PB12` / `PB13` / `PB14` như bảng dưới. Bảng này vì vậy **chưa đúng**;
-> vị trí vật lý thật chỉ xác định được khi cắm kit ở **GATE V1**.
-> Chi tiết + checklist: [`RECON_FINDINGS.md`](RECON_FINDINGS.md) §3 và §5.
+> ✅ **ĐÃ SỬA — 2026-10-04 (lần 2):** bản sửa lần 1 đảo NHẦM cột. Kết luận đúng sau khi
+> đối chiếu lại poster WeAct + hình học footprint:
+> **cột chân LẺ (pad 1,3,…,39) nằm bên PHẢI board và VỐN ĐÃ ĐÚNG** — không đụng tới.
+> **Cột chân CHẴN (pad 2,4,…,40) nằm bên TRÁI và mới là cột bị soi gương** — đã đảo lại.
+>
+> ⚠️ **Routing đồng trên cột CHẴN (even-pad copper, pads 2–40) phải re-route lại** trước khi gửi fab.
+>
+> 🔌 **HƯỚNG CẮM KIT:** đầu **USB-C của kit phải quay về mép TRÊN của board** (phía
+> pad 39/40, nơi silkscreen ghi `39:5V` / `40:B12`). Cắm ngược chiều sẽ đưa chân 5V của kit
+> vào lỗ `+3V3` của board → **5V lên rail 3.3V, cháy AMS1117 + MCU**. Đo `VBAT ↔ 3V3`
+> trên header kit trước khi cấp nguồn lần đầu.
 
-| Pos | Hàng A (trái) | Net | Hàng B (phải) | Net |
-|:---:|---|---|:---:|---|
-| 1 | VBAT | +3V3 | PB12 | XSHUT_1 |
-| 2 | PC13 | NC (LED kit) | PB13 | XSHUT_2 |
-| 3 | PC14 | J9-3 ⚠️ | PB14 | XSHUT_3 |
-| 4 | PC15 | J9-4 ⚠️ | PB15 | XSHUT_4 |
-| 5 | NRST | NRST → J10 | PA8 | DIP1 |
-| 6 | PA0 | MOTOR_A_IN1 | PA9 | UART_TX |
-| 7 | PA1 | MOTOR_A_IN2 | PA10 | UART_RX |
-| 8 | PA2 | MOTOR_B_IN1 | PA11 | NC (USB D−) |
-| 9 | PA3 | MOTOR_B_IN2 | PA12 | NC (USB D+) |
-| 10 | PA4 | VBAT_SENSE | PA15 | BTN_START |
-| 11 | PA5 | DRV_SLEEP (R3 2.2 kΩ) | PB3 | DIP2 |
-| 12 | PA6 | ENC_A_A | PB4 | DIP3 |
-| 13 | PA7 | ENC_A_B | PB5 | BTN_MODE |
-| 14 | PB0 | LED2 | PB6 | ENC_B_A |
-| 15 | PB1 | LED3 | PB7 | ENC_B_B |
-| 16 | PB2 | DRV_FAULT (R4 10 kΩ↑3V3) | PB8 | TOF_SCL |
-| 17 | PB10 | LED4 | PB9 | TOF_SDA |
-| 18 | +3V3 | +3V3 | +5V | +5V0 |
-| 19 | GND | GND | GND | GND |
-| 20 | +5V | +5V0 | +3V3 | +3V3 |
+Quy ước: nhìn board từ **mặt trên (F.Cu)**. Hàng **phải** = socket phải (pad lẻ 1,3,…,39),
+Hàng **trái** = socket trái (pad chẵn 2,4,…,40). Pad 1 ở góc **dưới-phải**.
 
-**Ngân sách chân:** 32 GPIO breakout · **30 đã dùng** · 2 dự trữ (PC13, và 1 trong PC14/PC15 nếu LSE chiếm).
-→ **Rất sát.** Đây là lý do GATE V1 (đối chiếu header thật) là bắt buộc trước khi vẽ schematic.
+| Pos (từ trên xuống) | Hàng phải — pad lẻ | Net | Hàng trái — pad chẵn | Net |
+|:---:|---|---|---|---|
+| 1 (đầu USB) | +5V (pad 39) | +5V0 | PB12 (pad 40) | XSHUT_1 |
+| 2 | GND (pad 37) | GND | PB13 (pad 38) | XSHUT_2 |
+| 3 | +3V3 (pad 35) | +3V3 | PB14 (pad 36) | XSHUT_3 |
+| 4 | PB10 (pad 33) | LED4 | PB15 (pad 34) | XSHUT_4 |
+| 5 | PB2 (pad 31) | DRV_FAULT (R4 10 kΩ↑3V3) | PA8 (pad 32) | DIP1 |
+| 6 | PB1 (pad 29) | LED3 | PA9 (pad 30) | UART_TX |
+| 7 | PB0 (pad 27) | LED2 | PA10 (pad 28) | UART_RX |
+| 8 | PA7 (pad 25) | ENC_A_B | PA11 (pad 26) | NC (USB D−) |
+| 9 | PA6 (pad 23) | ENC_A_A | PA12 (pad 24) | NC (USB D+) |
+| 10 | PA5 (pad 21) | DRV_SLEEP (R3 2.2 kΩ) | PA15 (pad 22) | BTN_START |
+| 11 | PA4 (pad 19) | VBAT_SENSE | PB3 (pad 20) | DIP2 |
+| 12 | PA3 (pad 17) | MOTOR_B_IN2 | PB4 (pad 18) | DIP3 |
+| 13 | PA2 (pad 15) | MOTOR_B_IN1 | PB5 (pad 16) | BTN_MODE |
+| 14 | PA1 (pad 13) | MOTOR_A_IN2 | PB6 (pad 14) | ENC_B_A |
+| 15 | PA0 (pad 11) | MOTOR_A_IN1 | PB7 (pad 12) | ENC_B_B |
+| 16 | NRST (pad 9) | NC (kit đã có nút reset onboard) | PB8 (pad 10) | TOF_SCL |
+| 17 | PC15 (pad 7) | J9-3 ⚠️ LSE | PB9 (pad 8) | TOF_SDA |
+| 18 | PC14 (pad 5) | J9-2 ⚠️ LSE | +5V (pad 6) | +5V0 |
+| 19 | PC13 (pad 3) | MPU_INT (IMU) | GND (pad 4) | GND |
+| 20 (cuối kit) | **VBAT** (pad 1) | NC | +3V3 (pad 2) | +3V3 |
+
+**Ngân sách chân:** 32 GPIO breakout · **31 đã dùng** · không còn dự trữ
+(PC14/PC15 bị thạch anh LSE 32.768 kHz chiếm; PC13 đã dùng cho `MPU_INT`).
+→ **Hết chân.** Phải re-route cột chẵn (trái) sau khi mở lại KiCad PCB.
 
 ---
 

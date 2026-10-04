@@ -14,4 +14,9 @@
   (fp_line (start -3.12 -3.05) (end -3.12 -2.15) (stroke (width 0.18) (type solid)) (layer "F.SilkS"))
   (fp_text reference "REF**" (at 0.0000 -2.5450 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
   (fp_text value "CP_Tantalum_7343-31_Mircomouse" (at 0.0000 2.5450 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))
+	(model "${KICAD10_3DMODEL_DIR}/Capacitor_Tantalum_SMD.3dshapes/CP_EIA-7343-31_Kemet-D.step"
+		(offset (xyz 0 0 0))
+		(scale (xyz 1 1 1))
+		(rotate (xyz 0 0 0))
+	)
 )

@@ -41,8 +41,9 @@
   4. **Goal Descent:** Turn right into Col 3 and descend to target **X** at bottom-right.
 * **Hardware & Sensor Directives:**
   - 4x VL53L0X ToF laser sensors operating at $3.3\text{V}$ (range up to $1.2\text{ m} - 2.0\text{ m}$).
-  - **J4 (Front-Left, $45^\circ$) & J6 (Front-Right, $45^\circ$):** Critical for wall-following along outer perimeter and detecting diagonal obstacles while turning.
-  - **J3 (Front-Center-Left) & J5 (Front-Center-Right):** Forward-facing detection of distant walls, D-pillars, and the central U-wall.
+  - **J4 (Front-Left Outer, $0.0^\circ$) & J6 (Front-Right Outer, $180.0^\circ$):** Straight vertical headers along outer edges for lateral corridor wall alignment ($90^\circ$ sideways).
+  - **J3 (Front-Center-Left, $+30.0^\circ$) & J5 (Front-Center-Right, $+150.0^\circ$ / $-30.0^\circ$):** True chevron (`>`) layout angled forward at $\pm 30.0^\circ$ for forward wall, obstacle, and corner detection.
+  - *Optical Outward Orientation:* Every sensor breakout board mounts with its black optical window facing outward into the environment. Header pin sequence from left to right (viewing the sensor chip) is: `1:VIN 2:GND 3:SCL 4:SDA 5:GPIO1(NC) 6:XSHUT`.
   - *Silkscreen & Optical FoV Requirement:* All 4 ToF headers must sit right at the PCB perimeter with zero copper/silk obstruction in their $25^\circ$ field-of-view cone.
 
 ---
@@ -265,10 +266,10 @@ Apply an exhaustive, component-by-component silkscreen legend audit across all 5
 | **J2** | DRV8833 Dual H-Bridge 2x06 | `F.SilkS` | Pad 1 (Top-Left) | **Pin 1 Dot** at top-left<br>**Left Row:** `1:EEP 3:O1 5:O2 7:O3 9:O4 11:FLT`<br>**Right Row:** `2:IN4 4:IN3 6:GND 8:VCC 10:IN2 12:IN1`<br>**Center:** `DRV8833` | Legible text between the two rows of socket pins. |
 | **J7** | Left Motor + Encoder (1x06) | `F.SilkS` | Pad 1 (Left) | `1:M+ 2:3V3 3:ENC_A 4:ENC_B 5:GND 6:M-`<br>`MOTOR_LEFT` | Linear text directly adjacent to header pins. Pin 1 square pad. |
 | **J8** | Right Motor + Encoder (1x06) | `F.SilkS` | Pad 1 (Left) | `1:M+ 2:3V3 3:ENC_A 4:ENC_B 5:GND 6:M-`<br>`MOTOR_RIGHT` | Linear text directly adjacent to header pins. Pin 1 square pad. |
-| **J4** | ToF 2 (Front-Left 45°) | `F.SilkS` | Pad 1 | `1:VCC 2:GND 3:SCL 4:SDA 5:XSH 6:NC`<br>`ToF_FRONT_LEFT (45°)` | Printed parallel to 45° angled header along top-right chamfer. |
-| **J3** | ToF 1 (Front-Center-Left) | `F.SilkS` | Pad 1 | `1:VCC 2:GND 3:SCL 4:SDA 5:XSH 6:NC`<br>`ToF_FRONT_CENTER_L` | Printed vertically along front nose header. |
-| **J5** | ToF 3 (Front-Center-Right) | `F.SilkS` | Pad 1 | `1:VCC 2:GND 3:SCL 4:SDA 5:XSH 6:NC`<br>`ToF_FRONT_CENTER_R` | Printed vertically along front nose header. |
-| **J6** | ToF 4 (Front-Right 45°) | `F.SilkS` | Pad 1 | `1:VCC 2:GND 3:SCL 4:SDA 5:XSH 6:NC`<br>`ToF_FRONT_RIGHT (45°)` | Printed parallel to 45° angled header along bottom-right chamfer. |
+| **J4** | ToF 2 (Front-Left Outer) | `F.SilkS` | Pad 1 (Top) | `1:VIN 2:GND 3:SCL 4:SDA 5:GP1 6:XSH`<br>`ToF_FRONT_LEFT` | Vertical header at $X=173.0, Y=104.5$, rotation $0^\circ$. |
+| **J3** | ToF 1 (Front-Center-Left) | `F.SilkS` | Pad 1 (Outer) | `1:VIN 2:GND 3:SCL 4:SDA 5:GP1 6:XSH`<br>`ToF_FRONT_CENTER_L` | Angled $+30^\circ$ forming the upper chevron wing. Pin 6 at chevron apex. |
+| **J5** | ToF 3 (Front-Center-Right) | `F.SilkS` | Pad 1 (Outer) | `1:VIN 2:GND 3:SCL 4:SDA 5:GP1 6:XSH`<br>`ToF_FRONT_CENTER_R` | Angled $+150^\circ$ ($-30^\circ$) forming the lower chevron wing. Pin 6 at chevron apex. |
+| **J6** | ToF 4 (Front-Right Outer) | `F.SilkS` | Pad 1 (Bottom) | `1:VIN 2:GND 3:SCL 4:SDA 5:GP1 6:XSH`<br>`ToF_FRONT_RIGHT` | Vertical header at $X=173.0, Y=177.0$, rotation $180^\circ$. |
 | **J9** | Jumpers 1x04 (PC14/PC15) | `F.SilkS` | Pad 1 (Left) | `1:3V3 2:PC14 3:PC15 4:GND`<br>`J9_JUMPERS` | Marked above header pins near top edge. |
 | **J10** | Debug Header 2x03 | `F.SilkS` | Pad 1 (Top-Left) | `1:3V3 2:GND`<br>`3:TX 4:RX`<br>`5:SCL 6:SDA`<br>`DEBUG` | Aligned with pin rows at bottom-right corner. |
 | **SW2** | 3-Position DIP Switch | `B.SilkS` | Pad 1 | `ON` indicator<br>`1:SAFE/FAST  2:AVOID  3:TEST`<br>`B.SilkS: DIP_SWITCH` | Mounted on Bottom layer. Silkscreen placed on `B.SilkS` mirrored correctly. |

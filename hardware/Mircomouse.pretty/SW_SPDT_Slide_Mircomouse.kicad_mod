@@ -15,4 +15,9 @@
   (fp_circle (center -3.7900 0.0000) (end -3.6400 0.0000) (stroke (width 0.1) (type solid)) (fill solid) (layer "F.SilkS"))
   (fp_text reference "REF**" (at 0.0000 -5.2500 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
   (fp_text value "SW_SPDT_Slide_Mircomouse" (at 0.0000 2.2500 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))
+	(model "${KICAD10_3DMODEL_DIR}/Button_Switch_THT.3dshapes/SW_Slide_SPDT_Straight_CK_OS102011MS2Q.step"
+		(offset (xyz 0 -1.5 0))
+		(scale (xyz 1 1 1))
+		(rotate (xyz 0 0 0))
+	)
 )

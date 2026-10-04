@@ -142,4 +142,9 @@
 		(uuid "998fc253-ea55-4d33-b007-2919f543efb6")
 	)
 	(embedded_fonts no)
+	(model "${KIPRJMOD}/3dmodels/Buck_Module_17.5x12mm.wrl"
+		(offset (xyz 0 0 0))
+		(scale (xyz 1 1 1))
+		(rotate (xyz 0 0 0))
+	)
 )
