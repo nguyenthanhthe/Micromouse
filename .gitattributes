@@ -12,6 +12,21 @@
 *.glb binary
 *.zip binary
 
+# File gia công (Gerber / Excellon) — lưu NGUYÊN BYTE, không chuẩn hoá line-ending.
+# Đây là file nộp cho nhà máy; repo phải khớp từng byte với bản KiCad xuất ra.
+*.gtl binary
+*.gbl binary
+*.gts binary
+*.gbs binary
+*.gtp binary
+*.gbp binary
+*.gto binary
+*.gbo binary
+*.gm1 binary
+*.gbr binary
+*.drl binary
+*.gbrjob binary
+
 # KiCad: text, diff được
 *.kicad_sch text
 *.kicad_pcb text
