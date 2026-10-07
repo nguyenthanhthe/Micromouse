@@ -1705,7 +1705,7 @@
 			)
 		)
 		(property "Value" "100uF 16V"
-			(at 119.38 77.47 0)
+			(at 116.332 77.47 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1862,7 +1862,7 @@
 			)
 		)
 		(property "Value" "Buck 5V 3A Type-C"
-			(at 152.4 74.93 0)
+			(at 152.4 65.024 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2105,7 +2105,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Mircomouse:SW_SPDT_Slide_Mircomouse"
+		(property "Footprint" "Mircomouse:SW_SPDT_Slide_THT_SS12D00_Mircomouse"
 			(at 88.9 63.5 0)
 			(hide yes)
 			(show_name no)

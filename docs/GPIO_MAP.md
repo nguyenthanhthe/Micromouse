@@ -21,7 +21,7 @@
 | PA2 | PWM kênh B chiều 1 | `MOTOR_B_IN1` | TIM2_CH3 (AF1) |
 | PA3 | PWM kênh B chiều 2 | `MOTOR_B_IN2` | TIM2_CH4 (AF1) |
 | PA5 | Cho phép driver | `DRV_SLEEP` | GPIO out — **qua R3 2.2 kΩ** |
-| PB2 | Báo lỗi driver | `DRV_FAULT` | GPIO in — **qua R4 10 kΩ lên 3V3** |
+| PB2 | Chân BOOT1 (dự phòng) | `DRV_FAULT` | ⚠️ **BOOT1 trên STM32F401**. BẮT BUỘC KHÔNG HÀN R4 (DNP) để tránh treo chế độ nạp USB DFU |
 
 > Cả 4 kênh PWM nằm trên **cùng TIM2** → đồng bộ, 20 kHz, một lần cấu hình.
 > PA5 không dùng SPI1_SCK nên không xung đột.
@@ -113,7 +113,7 @@ Hàng **trái** = socket trái (pad chẵn 2,4,…,40). Pad 1 ở góc **dưới
 | 2 | GND (pad 37) | GND | PB13 (pad 38) | XSHUT_2 |
 | 3 | +3V3 (pad 35) | +3V3 | PB14 (pad 36) | XSHUT_3 |
 | 4 | PB10 (pad 33) | LED4 | PB15 (pad 34) | XSHUT_4 |
-| 5 | PB2 (pad 31) | DRV_FAULT (R4 10 kΩ↑3V3) | PA8 (pad 32) | DIP1 |
+| 5 | PB2 (pad 31) | BOOT1 / NC (R4 DNP) | PA8 (pad 32) | DIP1 |
 | 6 | PB1 (pad 29) | LED3 | PA9 (pad 30) | UART_TX |
 | 7 | PB0 (pad 27) | LED2 | PA10 (pad 28) | UART_RX |
 | 8 | PA7 (pad 25) | ENC_A_B | PA11 (pad 26) | NC (USB D−) |
@@ -132,24 +132,37 @@ Hàng **trái** = socket trái (pad chẵn 2,4,…,40). Pad 1 ở góc **dưới
 
 **Ngân sách chân:** 32 GPIO breakout · **31 đã dùng** · không còn dự trữ
 (PC14/PC15 bị thạch anh LSE 32.768 kHz chiếm; PC13 đã dùng cho `MPU_INT`).
-→ **Hết chân.** Phải re-route cột chẵn (trái) sau khi mở lại KiCad PCB.
+→ **Hết chân GPIO trực tiếp.** Để tích hợp cảm biến dò vạch (bắt buộc theo luật thi), nhóm dùng module **ADS1115 (0x48)** cắm chung bus **I2C1** (PB8/PB9) tap từ header ToF J6.
 
 ---
 
-## 3. Trả lời câu hỏi PB2 / PB3
+## 3. Phân tích kỹ thuật PB2 (BOOT1) & PB3 / PB4 / PA15 (JTAG)
 
-- **PB2** = **hàng B, vị trí 16**. Trên STM32F103 PB2 là **BOOT1**; trên STM32F401 nó là
-  **GPIO thường** → dùng làm `DRV_FAULT`.
-- **PB3** = **hàng A, vị trí 11** trên Blue Pill, **hàng B vị trí 11** trên Black Pill
-  = **JTDO / TRACESWO**. PB4 = **NJTRST**.
-  Vẫn dùng được làm GPIO nhưng **firmware bắt buộc gọi `__HAL_AFIO_REMAP_SWJ_NOJTAG()`** —
-  giữ SWD, tắt JTAG. An toàn vì kit nạp qua header SWD riêng của nó.
+- **PB2 (Cực kỳ quan trọng — Nguy cơ lỗi nạp DFU):**
+  - Trên **STM32F401, PB2 chính là chân BOOT1** (xem Bảng *Boot modes* trong RM0368 Reference Manual).
+  - Khi muốn nạp firmware qua cổng Type-C bằng USB DFU, người dùng phải giữ nút BOOT0 (đưa BOOT0 lên mức HIGH).
+  - Nếu chân PB2 bị điện trở pull-up R4 10 kΩ kéo lên 3V3, MCU sẽ đọc được cấu hình `BOOT0 = 1, BOOT1 = 1`. Theo bảng boot mode của ST, cấu hình này sẽ **bắt chip khởi động từ Embedded SRAM** (0x2000 0000) thay vì vào **System memory bootloader** (0x1FFF 0000)!
+  - Kết quả là máy tính sẽ không nhận cổng DFU và không nạp được code qua USB.
+  - **GIẢI PHÁP:** **BẮT BUỘC KHÔNG HÀN R4 (DNP - Do Not Populate)**. Chân PB2 trên kit Black Pill đã có trở kéo xuống mặc định. Không dùng tín hiệu `DRV_FAULT` (bỏ trống).
+
+- **PB3 (JTDO), PB4 (NJTRST) và PA15 (JTDI):**
+  - Không cần và **KHÔNG ĐƯỢC** gọi macro `__HAL_AFIO_REMAP_SWJ_NOJTAG()`. Macro này chỉ có trên STM32F1 do sử dụng khối ngoại vi AFIO.
+  - Trên STM32F401, **không có ngoại vi AFIO**. Thay vào đó, mỗi chân GPIO có các thanh ghi `MODER` và `AFR` độc lập.
+  - Bạn chỉ cần cấu hình bình thường:
+    ```c
+    GPIO_InitTypeDef GPIO_InitStruct = {0};
+    GPIO_InitStruct.Pin = GPIO_PIN_3 | GPIO_PIN_4; // hoặc GPIO_PIN_15
+    GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+    GPIO_InitStruct.Pull = GPIO_PULLUP;
+    HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+    ```
+    Hàm `HAL_GPIO_Init` sẽ tự động tách các chân này khỏi chức năng JTAG để làm GPIO thông thường, đồng thời **vẫn giữ nguyên 2 chân nạp SWD (PA13/SWDIO và PA14/SWCLK)**.
 
 ## 4. Khác biệt Blue Pill ↔ Black Pill (lý do phải vẽ lại silkscreen)
 
 | Vị trí | STM32F103C8T6 (Blue Pill) | STM32F401RCT6 (Black Pill V3.1) |
 |:---:|---|---|
-| Hàng B, pos 16 | PB11 | **PB2** |
+| Hàng B, pos 16 | PB11 | **PB2 (BOOT1)** |
 | Hàng B, pos 17 | PB3 | **PB8** (Black Pill) |
 | Hàng A, pos 5 | NRST | NRST (giống) |
 
@@ -157,10 +170,11 @@ Hàng **trái** = socket trái (pad chẵn 2,4,…,40). Pad 1 ở góc **dưới
 
 ## 5. Ghi chú firmware
 
-1. **Bắt buộc**: `__HAL_AFIO_REMAP_SWJ_NOJTAG()` ở đầu `main()` để PB3/PB4 thành GPIO.
+1. **Khởi tạo PB3/PB4/PA15 làm GPIO**: Dùng `HAL_GPIO_Init()` thông thường; **không** dùng macro AFIO của F1.
 2. PWM motor: **TIM2 CH1–CH4 @ 20 kHz** → PA0/PA1/PA2/PA3, một lần cấu hình cả 4 kênh.
 3. Encoder mode: **TIM3** (PA6/PA7), **TIM4** (PB6/PB7) — chế độ quadrature ×4.
-4. **I2C1** (PB8/PB9) @ 400 kHz cho bus ToF. Pull-up ngoài R5/R6 4.7 kΩ song song với
-   pull-up onboard module → 2.35 kΩ, vẫn > R_min 967 Ω.
-5. ADC1_IN4 (PA4) đọc phân áp pin — 12-bit, VREF = 3.3 V, hệ số chia 133/33 = 4.03.
+4. **I2C1** (PB8/PB9) @ 400 kHz cho bus ToF + ADS1115 (0x48). Pull-up ngoài R5/R6 4.7 kΩ song song với pull-up onboard module → 2.35 kΩ, vẫn > R_min 967 Ω.
+5. ADC1_IN4 (PA4) đọc phân áp pin — 12-bit, VREF = 3.3 V, hệ số chia 133/33 = 4.03. Đặt cảnh báo pin yếu ở 6.6 V (do diode D1 sụt 0.4–0.5 V).
 6. Trình tự khởi động ToF: kéo tất cả XSHUT LOW → thả lần lượt từng con, gán địa chỉ 0x30…0x33.
+7. **Cảm biến dò vạch**: Đọc 4 kênh analog từ module ADS1115 qua I2C1 với tốc độ 860 SPS. So sánh ngưỡng để nhận biết vạch đen biên và vạch đen đích.
+8. **Chế độ Lượt 1**: Đọc lệnh điều khiển thủ công từ HC-05 qua USART1 (PA9/PA10).

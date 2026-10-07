@@ -1,0 +1,21 @@
+{
+  "_comment": "VỊ TRÍ MINH HOẠ — KHÔNG phải layout thi thật. Luật ghi rõ toạ độ chốt ở 'bản layout' của giảng viên. Khi có bản thật, chỉ sửa file này; simulator tính lại toàn bộ.",
+  "_coords": "cm; gốc (0,0) góc dưới-trái; start (30,0) hướng lên; goal (150,0) hướng xuống; hành lang U rộng 60 cm",
+  "_design_rule": "Mỗi khối xốp 10 cm đặt gần tim hành lang để hai bên còn khe ≥ 20 cm (xe rộng 10 cm + dự phòng). Khối đặt sát tường sẽ chặn kín hành lang với xe 15×10 cm.",
+  "name": "uet-demo",
+  "static_obstacles": [
+    { "x": 30.0, "y": 30.0, "size": 10.0 },
+    { "x": 30.0, "y": 72.0, "size": 10.0 },
+    { "x": 30.0, "y": 105.0, "size": 10.0 },
+    { "x": 78.0, "y": 90.0, "size": 10.0 },
+    { "x": 120.0, "y": 90.0, "size": 10.0 },
+    { "x": 150.0, "y": 30.0, "size": 10.0 },
+    { "x": 150.0, "y": 72.0, "size": 10.0 },
+    { "x": 165.0, "y": 105.0, "size": 10.0 }
+  ],
+  "_random_rule": "Luật: 2 vật ngẫu nhiên CHỈ ở Lượt 2, thả SAU khi khoá xe. Bốc thăm 1 khối ở Hộp A ('ô góc phải') + 1 khối ở Hộp B ('ô đích'); MỖI HỘP có 6 vị trí ứng viên. Cả 2 hộp nằm trên NHÁNH PHẢI.",
+  "random_zones": {
+    "A": [[155.0, 100.0], [165.0, 100.0], [155.0, 90.0], [165.0, 90.0], [160.0, 110.0], [170.0, 110.0]],
+    "B": [[145.0, 30.0], [155.0, 30.0], [145.0, 20.0], [155.0, 20.0], [150.0, 40.0], [160.0, 40.0]]
+  }
+}

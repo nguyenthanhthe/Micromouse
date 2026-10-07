@@ -17,6 +17,10 @@ _autosave-*
 /_out/
 /tmp/
 /renders/tmp/
+# Hình & waypoint do simulator sinh ra (tái tạo bằng `python -m sim.main`)
+sim/out/
+# Checkpoint & log huấn luyện RL (tái tạo bằng `python -m sim.rl_train`)
+sim/rl_out/
 
 # ===== Hệ điều hành / editor =====
 Thumbs.db
@@ -66,4 +70,4 @@ skills/
 #   *.kicad_sch  *.kicad_pcb  *.kicad_pro
 #   *.kicad_sym  *.kicad_mod
 #   fp-lib-table  sym-lib-table
-#   gerber/  docs/  hardware/
+#   gerber/  docs/  hardware/  sim/

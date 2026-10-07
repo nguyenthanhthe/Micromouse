@@ -1,0 +1,28 @@
+STT,Tên linh kiện,Số lượng,Link mua hàng (lkcg.vn),Ghi chú
+1,Kit phát triển STM32F401RCT6 Type-C (BOOT/RESET),1,https://lkcg.vn/kit-phat-trien-stm32f401rct6-type-c-boot-reset,45.000đ — kit cắm vào HÀNG RÀO CÁI 2×20 (xem dòng 8)
+2,Module DRV8833 dual H-bridge,1,,HÀN CHẾT — lkcg không bán module DRV8833 → tra Shopee
+3,Cảm biến khoảng cách ToF GY-530 (VL53L0X),4,https://lkcg.vn/cam-bien-khoang-cach-radar-laser-gy-530-vl53l0x-tof,168.000đ (liên hệ) — HÀNG RÀO CÁI 1×6 — lkcg đang HẾT HÀNG → dự phòng Shopee
+4,Động cơ giảm tốc GA12-N20 12V có encoder,2,https://lkcg.vn/dong-co-dc-giam-toc-servo-ga12-n20-12v-300rpm,168.000đ/cái — HÀNG RÀO ĐỰC 1×6 — có encoder A/B — chọn mức RPM khi đặt
+5,Module MPU6050 GY-521,1,https://lkcg.vn/module-cam-bien-goc-gia-toc-mpu6050-gy-521,52.500đ — HÀN CHẾT (không dùng hàng rào)
+6,Mạch thu phát Bluetooth HC-05 đã ra chân,1,https://lkcg.vn/mach-thu-phat-bluetooth-hc-05-da-ra-chan,75.000đ — HÀNG RÀO CÁI 1×6
+7,Module buck DC-DC 3A ra 5V (17.5×12×4.5mm),1,,HÀN CHẾT 4 pad — lkcg chỉ có loại 22×11 hoặc 22×17 (khác kích thước) → tra Shopee
+8,Hàng rào cái 2.54mm 1×40 (thanh),2,https://lkcg.vn/jump-led-don-cai-2-54mm-1x40p-thang,5.000đ/thanh — cắt 1 thanh thành 2×20 cho kit STM32; thanh kia cắt 4×6 cho ToF và 1×6 cho HC-05
+9,Hàng rào đực 2.54mm 1×40 (thanh),1,https://lkcg.vn/jump-don-duc-2-54mm-1x40p-11mm,2.000đ/thanh — cắt 2×6 cho N20 + 1×4 cho J9 + 1×2 cho J11
+10,Jump chốt 2.54mm (jumper cap),4,,J9 cần 4 chốt — lkcg đang HẾT HÀNG → tra Shopee
+11,Điện trở dán 0603 100 kΩ,1,,R1 — lkcg chỉ có 0805 và 1206 (không có 0603) → tra Shopee
+12,Điện trở dán 0603 33 kΩ,1,,R2 — lkcg chỉ có 0805 và 1206 → tra Shopee
+13,Điện trở dán 0603 2.2 kΩ,1,,R3 — lkcg chỉ có 0805 và 1206 → tra Shopee
+14,Điện trở dán 0603 10 kΩ,10,,R4 + R8–R16 — lkcg chỉ có 0805 và 1206 → tra Shopee
+15,Điện trở dán 0603 4.7 kΩ,2,,R5 R6 — lkcg chỉ có 0805 và 1206 → tra Shopee
+16,Điện trở dán 0603 470 Ω,3,,R7 R20 R21 — lkcg chỉ có 0805 và 1206 → tra Shopee
+17,Điện trở dán 0603 220 Ω,3,,R17–R19 — lkcg chỉ có 0805 và 1206 → tra Shopee
+18,Tụ dán 0805 10 µF,3,https://lkcg.vn/tu-dan-0805-10-con,2.000đ/gói 10 con — chọn loại 106 - 10UF
+19,Tụ dán 0603 100 nF,13,,C2 C4 C7–C15 C17 C18 — lkcg không có 0603 → tra Shopee
+20,Tụ tantalum 100 µF 16V (Case D 7343),2,,C3 C5 — lkcg không có tụ tantalum → tra Shopee
+21,LED dán 0805 màu trắng,5,https://lkcg.vn/led-smd-0805-cac-mau-goi-50c,16.000đ/gói 50 con — chọn MÀU TRẮNG
+22,LED dán 0805 màu xanh lá,1,https://lkcg.vn/led-smd-0805-cac-mau-goi-50c,16.000đ/gói 50 con — chọn XANH LÁ
+23,Diode Schottky SS34 (chân dán SMA),1,,D1 — lkcg chỉ có diode Schottky chân cắm TO-220 (không vừa pad SMA) → tra Shopee
+24,Công tắc trượt SPDT loại dán SMD,1,,SW1 — lkcg chỉ có công tắc gạt chân cắm → tra Shopee
+25,Công tắc DIP 3 vị trí (6 chân 7.62mm),1,,SW2 — lkcg chỉ có loại 1 2 4 5 6 7 8 10 vị trí (không có 3) → tra Shopee
+26,Nút nhấn SMD 2 chân 3×6×2.5mm,2,https://lkcg.vn/nut-nhan-2-chan-3-6-2-5mm-smd,1.000đ/cái — SW3 SW4
+27,Đầu cắm pin LiPo 2 chân (SMD),1,,J11 — lkcg chỉ có JST 2P chân cắm (không vừa pad SMD 4.4mm) → tra Shopee

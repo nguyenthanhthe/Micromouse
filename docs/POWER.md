@@ -20,12 +20,16 @@
    │ SW1 │ SPDT      │                                                  │
    └──┬──┘           │                                                  │
       │              │                                                  │
+   ┌──┴──┐           │                                                  │
+   │ D1  │ SS34 SMA  │  (Chống ngược cực pin, sụt áp 0.4–0.5 V)         │
+   └──┬──┘           │                                                  │
+      │              │                                                  │
    +BATT ────────────┼──────┬───────────────────────────────────┐       │
       │              │      │                                   │       │
       │              │      ▼                                   ▼       │
-      │              │   ┌─────────────────┐          ┌────────────────┐│
-      │              │   │  J2  DRV8833    │          │  J12  BUCK     ││
-      │              │   │  VM = +BATT     │          │  IN+ ← +BATT   ││
+   (sau diode)       │   ┌─────────────────┐          ┌────────────────┐│
+                     │   │  J2  DRV8833    │          │  J12  BUCK     ││
+                     │   │  VM = +BATT     │          │  IN+ ← +BATT   ││
       │              │   │  C1 100µF C2 100n          │  OUT+ → +5V0   ││
       │              │   │                 │          │  C3 100µF      ││
       │              │   │  OUT1/2 → N20-A │          │  3 A, bản 5 V  ││
@@ -64,7 +68,7 @@
 
 | Rail | Nguồn gốc | Điện áp | Dòng tối đa | Cấp cho |
 |---|---|---|---|---|
-| `+BATT` | LiPo 2S qua J11 + SW1 | 6.0–8.4 V | theo pin | J2 VM (motor), J12 IN+ |
+| `+BATT` | LiPo 2S qua J11 + SW1 + D1 SS34 | 5.5–8.0 V (sụt ~0.45 V qua D1) | theo pin (~2 A track) | J2 VM (motor), J12 IN+ |
 | `+5V0` | J12 buck, bản 5 V | 5.0 V ± 0.1 | 3 A (đỉnh 4 A) | Chân 5V của kit, R17–R19 → 3 LED trắng |
 | `+3V3` | AMS1117 onboard kit | 3.3 V | ~1 A | 4× ToF, 2× encoder, pull-up I2C/nút/DIP, LED1, phân áp pin |
 
@@ -121,7 +125,7 @@ còn dư 2.4 V biên. Không cần buck riêng cho motor.
 
 | # | Cảnh báo | Lý do |
 |---|---|---|
-| 1 | **"BATT 6–8.4V"** + dấu **+** ở J11 | Không có bảo vệ ngược cực (giống nguyên mẫu) — cắm ngược sẽ hỏng buck và kit |
+| 1 | **"BATT 6–8.4V"** + dấu **+** ở J11 | Đã có Diode D1 SS34 chống cắm ngược cực; chú ý sụt áp ~0.45 V |
 | 2 | **"5V"** + dấu **+** ở đầu ra J12 | Cấp 3.3 V vào chân 3V3 sẽ backfeed AMS1117 |
 | 3 | **"ToF 3V3 ONLY"** ở J3–J6 | Cấp 5 V vào VIN của VL53L0X → pull-up I2C onboard kéo lên 5 V → vượt mức chịu của chân MCU |
 | 4 | **"VM ≤ 10.8V"** ở J2 | Giới hạn tuyệt đối của DRV8833 |
@@ -129,7 +133,7 @@ còn dư 2.4 V biên. Không cần buck riêng cho motor.
 
 ---
 
-## 7. TÍNH TOÁN DÒNG TẢI
+## 7. TÍNH TOÁN DÒNG TẢI & ĐỐI CHIẾU LAYOUT THỰC TẾ
 
 | Tải | Dòng điển hình | Dòng đỉnh |
 |---|---|---|
@@ -143,11 +147,12 @@ còn dư 2.4 V biên. Không cần buck riêng cho motor.
 | **Tổng rail +5V0** | ~0.15 A | ~0.28 A |
 | **Tổng rail +3V3** | ~0.17 A | ~0.29 A |
 
-**Kết luận:** buck 3 A dư sức cho rail 5 V (chỉ ~0.28 A đỉnh). Toàn bộ dòng đỉnh 2.7 A đi trên
-rail `+BATT` → **trace nguồn/motor phải là 1.2–1.5 mm** (đúng như đo được trên nguyên mẫu), và
-C1 100 µF là bắt buộc để hấp thụ xung này.
+### 7.1 Đối chiếu bề rộng đường mạch (Track Widths) trên file PCB thật
+- **Đường nguồn +BATT:** Thiết kế lý thuyết đề xuất 1.2–1.5 mm. Trên file PCB thật, đường `+BATT` đi nét **0.8 mm**. Theo chuẩn IPC-2152 (1 oz đồng, độ tăng nhiệt $\Delta T \le 10^\circ\text{C}$), trace 0.8 mm lớp ngoài chịu được khoảng **2.0 A** liên tục. Mức này đủ cho hoạt động chạy thông thường, nhưng cần tránh quá tải kéo dài.
+- **Đường ngõ ra động cơ (`MOT_L_N/P`, `MOT_R_N/P`):** Trên file PCB thật, các đường này đi nét **0.25 mm**. Nét 0.25 mm chịu dòng liên tục khoảng 0.8–1.0 A. Trong điều kiện robot chạy bình thường (dòng động cơ 0.15–0.3 A), đường mạch hoàn toàn an toàn; tuy nhiên **tuyệt đối tránh tình trạng kẹt bánh (stall >1.2 A) kéo dài** gây phát nhiệt đường mạch. Nếu có đợt respin bo tiếp theo, **khuyến nghị nới rộng các nét motor lên tối thiểu 0.5–0.8 mm**.
 
-**Kiểm tra trace 1.5 mm, 1 oz (35 µm), ΔT = 10 °C:**
-I_max ≈ 3.0 A ✓ (đủ cho 2.7 A đỉnh).
-
-**Kiểm tra pin:** LiPo 2S 500 mAh, dòng xả 20C = 10 A ≫ 2.7 A ✓
+### 7.2 Sụt áp Diode D1 SS34 & Ngưỡng báo pin yếu (Low-Battery Cutoff)
+- Diode D1 SS34 là diode Schottky có điện áp sụt thuận $V_f \approx 0.4\text{--}0.5\text{ V}$.
+- Khi pin 2S cạn xuống 6.0 V (3.0 V/cell), điện áp tại ngõ vào module buck (J12 IN+) chỉ còn $6.0 - 0.45 = 5.55\text{ V}$.
+- Module buck cần duy trì đầu ra ổn định 5.0 V; nếu áp vào tụt quá sát 5.0 V, buck sẽ rơi vào trạng thái dropout, ripple tăng cao hoặc sụt áp rail 5 V gây reset MCU.
+- **Khuyến nghị cài đặt firmware:** Đặt ngưỡng cảnh báo pin yếu và dừng xe ở mức **6.6 V** (tương ứng 3.3 V/cell). Khi pin ở 6.6 V, ngõ vào buck nhận ~6.15 V (dư biên an toàn >1.1 V so với 5 V), vừa bảo vệ cell pin LiPo không bị chai, vừa đảm bảo hệ số an toàn cho khối nguồn.

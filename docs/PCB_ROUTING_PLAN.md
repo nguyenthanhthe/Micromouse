@@ -1,13 +1,15 @@
 # MICROMOUSE PCB COMPLETION & ROUTING MASTER PLAN
-## [TRẠNG THÁI: TẠM DỪNG / FROZEN — CHUYỂN HƯỚNG TẬN DỤNG ROBOT HIỆN CÓ & SIMULATOR]
+## [TRẠNG THÁI: ĐÃ HOÀN TẤT ROUTING & AUDIT TRƯỚC GIA CÔNG — 07/10/2026]
 
-> [!WARNING]
-> **THÔNG BÁO THAY ĐỔI CHIẾN LƯỢC (30/09/2026):**  
-> Dự án làm lại PCB Carrier v2 **chính thức tạm dừng** theo quyết định của nhóm.  
-> 1. Kết quả kiểm tra phát hiện bo mạch v2 của agent trước chưa đi dây (0 tracks, 148 unconnected items), đảo lộn pinout MCU và thiếu diode bảo vệ.  
-> 2. Đề thi cuối kỳ của Thầy Quang chuyển đổi sa bàn sang vạch băng dính trên nền gạch + khối xốp 10cm, không còn là tường đứng.  
-> 3. Nhóm quyết định tận dụng 100% con robot vật lý đã lắp ráp hoàn chỉnh (`media_1790783586226.jpg`), mod thêm thanh dò line TCRT5000 + Bluetooth HC-05 và dồn toàn lực phát triển **Map Simulator & Thuật toán Path Planning** để chạy đua lấy điểm tối đa.  
-> Xem chi tiết: [`PLAN.md`](../PLAN.md) và [`docs/SIMULATOR_AND_PATH_PLANNING_STRATEGY.md`](SIMULATOR_AND_PATH_PLANNING_STRATEGY.md).
+> [!NOTE]
+> **CẬP NHẬT TIẾN ĐỘ THIẾT KẾ PCB:**  
+> - Ngày 05/10/2026, toàn bộ layout mạch in 2 lớp đã được hoàn thành routing 100%, đảo đúng cột chân MCU chẵn, chạy DRC đạt **0 Errors, 0 Unconnected Items**, 29 cảnh báo in lụa. Đã xuất bộ Gerber nộp fab tại `gerber/`.
+> - Ngày 07/10/2026, kiểm toán kỹ thuật trước khi đặt gia công phát hiện các điểm chốt:
+>   1. **Thiếu cảm biến dò vạch:** Sân thi dùng băng dính đen, ra ngoài vạch = huỷ kết quả. Khắc phục ngay trên bo hiện tại (không cần sửa bo): Gắn module **ADS1115 I2C** (lấy 4 chân I2C từ header J6) + thanh 4 mắt TCRT5000 analog ở mũi xe.
+>   2. **Chân PB2 (BOOT1):** Chân PB2 là BOOT1 trên F401, **BẮT BUỘC KHÔNG HÀN R4 (DNP)** để tránh kéo cao chân BOOT1 làm vô hiệu chế độ nạp USB DFU.
+>   3. **Nâng cấp công tắc nguồn:** SW1 đã chuyển sang công tắc trượt **SD1200 / SS12D00 hàn xuyên lỗ (THT) 3 chân** chắc chắn.
+>   4. **Lưu ý nét vẽ:** Đường `+BATT` thực tế 0.8 mm (~2 A), đường ra motor 0.25 mm (tránh kẹt bánh kéo dài). Diode D1 sụt ~0.45 V → đặt cảnh báo pin ở 6.6 V.
+> Xem chi tiết: [`README.md`](../README.md) và [`docs/BOM.md`](BOM.md).
 
 > **Project:** `D:\Project\Mircomouse`  
 > **Target Board:** 2-Layer Carrier Board ($90.0 \times 81.5\text{ mm}$) for STM32F401RCT6 Kit + DRV8833 + 4x VL53L0X ToF  

@@ -1,3 +1,12 @@
+> ⚠️ **TÀI LIỆU NÀY ĐÃ LỖI THỜI — đọc kèm [`PATH_PLANNING_PLAN.md`](PATH_PLANNING_PLAN.md).**
+> Bản này viết **trước** khi có luật chính thức (04/10/2026). Các điểm sai đã biết:
+> sa bàn **không có tường** (biên là băng dính đen → phải có cảm biến dò vạch);
+> giữa chữ U là **vùng cấm đi tắt**; **8** vật cản tĩnh (không phải 4) và **2** vật
+> cản ngẫu nhiên bốc thăm ở 2 vùng xác định. Bảng đối chiếu đầy đủ ở §1 của tài liệu mới.
+> Simulator thực tế nằm ở [`sim/`](../sim).
+
+---
+
 # CHIẾN LƯỢC MÔ PHỎNG SA BÀN (MAP SIMULATOR) & TỐI ƯU QUỸ ĐẠO (PATH PLANNING)
 ## Hướng Dẫn Kỹ Thuật Đạt Điểm Tuyệt Đối Cuộc Thi UET Micromouse
 ### Phiên bản: 2.0 (Cập nhật toàn bộ Quy chế & Giải đáp chính thức của Giảng viên - 02/10/2026)
