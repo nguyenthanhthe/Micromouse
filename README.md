@@ -1,291 +1,209 @@
-# 🐭 Mircomouse — Carrier Board cho Micromouse (STM32F401RCT6)
+# 🐭 Autonomous Micromouse Carrier Board & Embedded System (STM32F401RCT6)
 
-Bo mạch mẹ (carrier board) 2 lớp cho robot Micromouse dùng kit **STM32F401RCT6**,
-thiết kế bằng **KiCad 10**. Toàn bộ linh kiện công suất lớn (MCU, driver động cơ,
-cảm biến ToF, IMU) dùng dạng **module cắm rời qua socket/header 2.54 mm** — hàn bo
-xong là cắm module vào chạy, không cần hàn QFP.
+[![Platform](https://img.shields.io/badge/Platform-STM32F401RCT6%20(Arm%20Cortex--M4%20%40%2084MHz)-002855?style=flat-square&logo=stmicroelectronics)](https://www.st.com/en/microcontrollers-microprocessors/stm32f401rc.html)
+[![EDA](https://img.shields.io/badge/EDA-KiCad%2010.0-blue?style=flat-square&logo=kicad)](https://www.kicad.org/)
+[![DRC](https://img.shields.io/badge/KiCad%20DRC-0%20Unconnected%20%7C%200%20Clearance%20Errors-brightgreen?style=flat-square)]()
+[![DFM](https://img.shields.io/badge/DFM-JLCPCB%202--Layer%20Pass-green?style=flat-square)]()
+[![Firmware](https://img.shields.io/badge/Firmware-Bare--Metal%20C%20%7C%2040.6KB%20Flash%20%7C%203.6KB%20RAM-orange?style=flat-square)]()
+[![Simulation](https://img.shields.io/badge/Simulation-9%2F9%20Scenarios%20Passed%20(100%25)-success?style=flat-square)]()
+[![Academic Report](https://img.shields.io/badge/Report-43%20Pages%20PDF%20%7C%20Typst%20(UET%20Standard)-red?style=flat-square)](report/Bao_Cao_Nhung_Micromouse.pdf)
 
-> **Trạng thái: HOÀN TẤT ROUTING & REVIEW TRƯỚC GIA CÔNG (Cập nhật 07/10/2026)**
-> - **KiCad DRC:** **0 lỗi (error)** · **0 kết nối hở (unconnected)** · 29 cảnh báo in lụa (không ảnh hưởng gia công).
-> - **Công tắc nguồn SW1:** Đã nâng cấp sang **SD1200 / SS12D00 hàn xuyên lỗ (THT) 3 chân** chắc chắn.
-> - ⚠️ **2 LỖI CHẶN PHẢI XỬ LÝ TRƯỚC KHI GIA CÔNG / CHẠY THẬT:**
->   1. **Thiếu cảm biến dò vạch:** Luật thi chính thức bắt buộc vạch biên & vạch đích là băng dính đen, bánh xe ra ngoài vạch = huỷ kết quả. Cần 2 loại cảm biến (khoảng cách + ánh sáng). Khắc phục không sửa bo: Dùng module **ADS1115 (I2C 0x48)** + thanh 4 mắt TCRT5000 tap từ header I2C (J6). Nếu làm lại bo: Bỏ DIP switch & thu hồi chân LED (PB0, PB1 làm ADC; PA8, PB3, PB4 làm GPIO số).
->   2. **Chân PB2 (BOOT1) & R4 kéo cao:** PB2 là chân **BOOT1** trên STM32F401. Trở pull-up R4 10k lên 3V3 trên `DRV_FAULT` sẽ làm PB2=1 khi ấn giữ BOOT0, khiến chip khởi động vào SRAM thay vì System Bootloader (DFU). **BẮT BUỘC: KHÔNG HÀN R4 (DNP)** và bỏ qua tín hiệu `DRV_FAULT`.
-> - ⚠️ **Lưu ý kích thước track & sụt áp:** Dây +BATT thực tế 0.8 mm (~2 A), dây ra motor 0.25 mm (cần tránh kẹt động cơ lâu). Diode D1 SS34 sụt 0.4–0.5 V nên cần đặt ngưỡng cảnh báo pin yếu quanh **6.6 V** (thay vì 6.0 V).
-> Báo cáo DRC đầy đủ: [`gerber/drc_final.rpt`](gerber/drc_final.rpt).
+> **Dự án Bài tập lớn Môn học: Nhập môn Hệ thống nhúng (Lớp học phần: `2627I_ELT3240_1`)**  
+> **Trường Đại học Công nghệ — Đại học Quốc gia Hà Nội (VNU-UET)**  
+> **Giảng viên hướng dẫn:** TS. Phạm Đức Quang  
+> **Sinh viên thực hiện (Nhóm đề tài):**
+> - **Nguyễn Thanh Thế** — MSSV: `24022911`
+> - **Phạm Quốc Hưng** — MSSV: `24022877`
+> - **Nguyễn Tài Đức** — MSSV: `24021737`
 
 ---
 
-## 1. HÌNH ẢNH BO MẠCH
+## 1. HÌNH ẢNH 3D BO MẠCH THỰC TẾ (KICAD 10 RENDER)
 
-### Mặt trên (Top)
+Bo mạch carrier 2 lớp kích thước $90.0 \times 81.5\text{ mm}$ được thiết kế module hóa hoàn toàn qua socket/header $2.54\text{ mm}$. Mọi linh kiện công suất, vi xử lý, cảm biến đều có thể tháo lắp dễ dàng mà không cần thao tác hàn chân QFP tinh xảo.
+
+### Mặt trên bo mạch (Top Side - F.Cu)
 ![Mặt trên bo mạch Mircomouse](docs/img_pcb_top.png)
+*Hình 1.1: Bo mạch mặt trên tích hợp Kit STM32F401 Black Pill, Driver DRV8833, 2 động cơ N20 kèm encoder, mảng 4 cảm biến ToF, IMU MPU-6050, Bluetooth HC-05, công tắc trượt nguồn THT và 2 nút bấm cấu hình.*
 
-### Mặt dưới (Bottom)
+### Mặt dưới bo mạch (Bottom Side - B.Cu)
 ![Mặt dưới bo mạch Mircomouse](docs/img_pcb_bottom.png)
+*Hình 1.2: Mặt phẳng tiếp địa GND Pour liền khối ($>5100\text{ mm}^2$) giảm thiểu vòng lặp dòng điện động cơ, logo UET in lụa, và 2 mắt quang TCRT5000 hướng thẳng xuống mặt sàn tại 2 góc mép mũi xe.*
 
 ---
 
-## 2. THÔNG SỐ KỸ THUẬT
+## 2. BÀI TOÁN THI ĐẤU & CHIẾN LƯỢC ĐIỀU KHIỂN
 
-| Hạng mục | Giá trị |
-|---|---|
-| Kích thước bo | **90.0 × 81.5 mm** (đường bao Edge.Cuts) |
-| Số lớp đồng | **2 lớp** (F.Cu / B.Cu) |
-| Độ dày | 1.6 mm |
-| Đường kính lỗ nhỏ nhất | 0.30 mm (via) |
-| Via | 0.6 / 0.3 mm |
-| Clearance tối thiểu | 0.25 mm |
-| Bề rộng track tối thiểu | 0.20 mm |
-| Lỗ gá | 4 × Ø5.0 mm |
+### 2.1. Sa bàn thi đấu và Vật cản
+Robot hoạt động trong sa bàn chữ U kích thước $180 \times 120\text{ cm}$ với đường biên và dải phân cách giữa sân bằng băng dính đen. Vùng khe giữa là khu vực **CẤM ĐI TẮT**.
 
-> File `gerber/Mircomouse-job.gbrjob` ghi kích thước bao gerber **90.15 × 81.65 mm**
-> (bao gồm cả bề rộng nét vẽ đường bao), 2 lớp.
+![Sơ đồ sa bàn thi đấu](report/images/01_so_do_san_dau.png)
+*Hình 2.1: Sơ đồ sa bàn thi đấu chữ U và các vùng vật cản theo quy định chính thức.*
 
----
+*   **8 vật cản tĩnh:** Các khối xốp $10 \times 10 \times 10\text{ cm}$ cố định vị trí suốt buổi thi.
+*   **2 vật cản ngẫu nhiên (Lượt 2):** Bốc thăm ngẫu nhiên 1 khối tại khu vực A (ô 1, 2, 3) và 1 khối tại khu vực B (ô 4, 5, 6), tạo thành đúng $3 \times 3 = 9$ kịch bản tổ hợp.
 
-## 3. KIẾN TRÚC PHẦN CỨNG
+### 2.2. Chiến lược 9 Quỹ đạo và Tối ưu hóa điểm số
+Công thức tính điểm Lượt 2 phạt cực nặng lỗi đè vạch ($-5$ điểm phạt + mất trắng $10$ điểm thưởng chạy sạch $= -15$ điểm) và lỗi xô vật cản ngẫu nhiên ($-5$ điểm phạt + mất $10$ điểm chạy sạch + mất $15$ điểm của hộp $= -30$ điểm). Do đó, chiến lược tối thượng là: **"Chạy sạch & Né vật cản" $\gg$ "Tốc độ"**.
 
-### 3.1 Khối xử lý
-| Ref | Linh kiện | Ghi chú |
-|---|---|---|
-| U1 | **Kit STM32F401RCT6** (lkcg.vn) | Cắm qua socket 2×20 @ 2.54 mm, hai hàng cách 15.24 mm |
-| U2 | **Module MPU6050** | Header 1×8; `MPU_INT` → PC13 |
+![9 Quỹ đạo né vật cản](report/images/quy_dao_9_kich_ban.png)
+*Hình 2.2: Bản đồ 9 quỹ đạo trơn tru được tính toán sẵn từ thuật toán Dijkstra và trung bình trượt trên lưới chiếm chỗ.*
 
-> 🔌 **HƯỚNG CẮM KIT — BẮT BUỘC ĐỌC:** đầu **USB-C của kit phải quay về mép TRÊN**
-> của board (phía silkscreen ghi `39:5V` / `40:B12`). Cắm ngược chiều sẽ đưa chân
-> **5V của kit vào lỗ +3V3** → 5 V lên rail 3.3 V → **cháy AMS1117 và MCU**.
-> Trước khi cấp nguồn lần đầu, đo `VBAT ↔ 3V3` trên header kit để chắc chắn.
-
-### 3.2 Nguồn
-| Ref | Linh kiện | Ghi chú |
-|---|---|---|
-| J11 | Connector LiPo 2 chân | **+BATT = 6.0–8.4 V** (LiPo 2S) |
-| D1 | Diode SS34 (SMA) | **Chống cắm ngược cực nguồn** (sụt áp ~0.4–0.5 V) |
-| J12 | Module buck **5 V / 3 A** Type-C | 17.5 × 12 mm; tạo rail **+5V0** |
-| SW1 | Công tắc trượt SPDT **SD1200 / SS12D00 (THT)** | Bật/tắt nguồn (3 chân xuyên lỗ pitch 2.54 mm) |
-| — | AMS1117 trên kit | Tạo rail **+3V3** từ +5V0 |
-
-Rail: `+BATT` (6.0–8.4 V) → qua D1 → `+5V0` (5.0 V) → `+3V3` (3.3 V).
-Đo áp pin qua phân áp **R1 100 kΩ / R2 33 kΩ** → `VBAT_SENSE` (PA4, ADC1_IN4), hệ số chia 4.03.
-> ⚠️ **Lưu ý sụt áp D1 SS34:** Diode Schottky sụt khoảng 0.4–0.5 V, do đó khi pin 2S chạm mức cạn 6.0 V thì ngõ vào buck chỉ còn ~5.5 V. **Cài đặt ngưỡng báo pin yếu trong firmware quanh 6.6 V** (3.3 V/cell) để đảm bảo buck không rơi vào vùng sụt áp (dropout) và tránh chai pin.
-
-### 3.3 Động cơ
-| Ref | Linh kiện | Ghi chú |
-|---|---|---|
-| J2 | Module **DRV8833** (socket 2×6) | Cầu H kép, VM 2.7–10.8 V, 1.2–1.5 A/kênh |
-| J7, J8 | Động cơ **N20 + encoder** (1×6) | Trái / Phải |
-
-4 kênh PWM nằm **cùng TIM2** → đồng bộ, 20 kHz. Bảo vệ phần cứng:
-- **R3 2.2 kΩ** nối tiếp chân `EEP` (nSLEEP).
-- **R4 10 kΩ**: ⚠️ **KHÔNG HÀN R4 (DNP - Do Not Populate)**. Chân PB2 trên STM32F401 chính là **BOOT1**. Nếu hàn R4 kéo lên 3V3, khi ấn giữ nút BOOT0 để vào chế độ nạp USB DFU, chip sẽ thấy BOOT0=1 và BOOT1=1 → **khởi động vào Embedded SRAM thay vì System Bootloader (DFU)**. Hãy bỏ trống R4 và không đọc tín hiệu `DRV_FAULT` (bỏ qua hoặc dùng polling phần mềm).
-
-### 3.4 Cảm biến khoảng cách
-| Ref | Linh kiện | Vị trí |
-|---|---|---|
-| J3 | VL53L0X / GY-530 | Trước — trái |
-| J4 | VL53L0X / GY-530 | Trước — giữa |
-| J5 | VL53L0X / GY-530 | Chéo — phải |
-| J6 | VL53L0X / GY-530 | Phải |
-
-4 cảm biến dùng chung **I2C1** (PB8/PB9, 400 kHz), đổi địa chỉ bằng 4 chân
-**XSHUT** (PB12–PB15) thả lần lượt lúc khởi động → địa chỉ 0x30…0x33.
-Pull-up ngoài **R5/R6 4.7 kΩ** song song pull-up onboard module ≈ 2.35 kΩ.
-Decoupling 100 nF tại chân VCC **mỗi** module (C4, C8–C10).
-
-### 3.5 Giao tiếp & giao diện người dùng
-| Ref | Linh kiện | Ghi chú |
-|---|---|---|
-| J10 | Header **HC-05 Bluetooth** (1×6) | UART1 (dùng cho điều khiển thủ công không dây Lượt 1) |
-| J9 | Header 1×4 + 4 jumper | 3V3 / PC14 / PC15 / GND |
-| SW2 | **DIP switch 3 vị trí** | Mặt dưới, góc trái-dưới |
-| SW3, SW4 | Nút nhấn SMD | `BTN_MODE` (PB5), `BTN_START` (PA15) |
-| LED1 | Xanh lá | Đèn báo nguồn 3V3 (R7 470 Ω) |
-| LED2–LED6 | Trắng | Trạng thái, điều khiển bằng GPIO |
-
-### 3.6 Cảm biến dò vạch (Bắt buộc theo luật thi chính thức)
-Theo giải đáp Q&A chính thức của Giảng viên, sa bàn giới hạn bằng **băng dính màu đen** và **bắt buộc dùng 2 loại cảm biến** (khoảng cách ToF/Sonar và ánh sáng/dò vạch). Bánh xe ra khỏi vạch biên là bị hủy kết quả. Vạch đích cũng là băng dính đen. Bo mạch hiện tại có 31/32 GPIO đã kín chân.
-- **Phương án 1 (Khuyên dùng — Không cần làm lại bo):**
-  - Mua module ADC ngoài **ADS1115 (16-bit, địa chỉ I2C 0x48)**, cắm chung vào bus I2C1 có sẵn (lấy 4 chân `3V3`, `GND`, `SCL`, `SDA` từ header ToF J6).
-  - Lắp thanh **4 mắt TCRT5000 analog** ở mũi xe dưới gầm, nối 4 ngõ ra analog về AIN0–AIN3 của ADS1115.
-  - Tốc độ lấy mẫu ADS1115 đạt 860 SPS (mẫu/giây), hoàn toàn đáp ứng phản xạ phanh/bẻ lái của xe ở tốc độ ~0.3 m/s. Không tốn bất kỳ chân GPIO nào của MCU.
-- **Phương án 2 (Nếu thiết kế làm lại bo mạch):**
-  - Bỏ DIP switch SW2 (giải phóng PA8, PB3, PB4 làm ngõ vào cảm biến vạch số).
-  - Thay đổi mạch 3 LED trắng (giải phóng PB0, PB1 làm ngõ vào tương tự ADC12_IN8 và ADC12_IN9).
+- Robot di chuyển theo đường cơ sở an toàn với tốc độ hành trình $28\text{ cm/s}$.
+- Khi tiếp cận các giao lộ quyết định, mảng 4 cảm biến laser ToF quét liên tục và biểu quyết đa số (Voting Matrix) để xác định chính xác ô có vật cản.
+- Robot chuyển mượt mà sang 1 trong 9 quỹ đạo tính sẵn, đảm bảo khoảng cách an toàn từ tâm robot đến mép hộp luôn đạt $\ge 9.4\text{ cm}$.
 
 ---
 
-## 4. BẢNG CHÂN (PINOUT)
+## 3. THÔNG SỐ KỸ THUẬT PHẦN CỨNG (BẢN V3 TỐI ƯU)
 
-Bảng đầy đủ 40 chân socket, phân bổ ngoại vi, và cảnh báo về chân LSE/JTAG nằm ở
-**[`docs/GPIO_MAP.md`](docs/GPIO_MAP.md)**.
-
-Đã đối chiếu lại toàn bộ **40/40 pad** của socket U1 trên PCB so với bảng chân:
-khớp hoàn toàn (sau khi sửa lỗi soi gương cột chân CHẴN ngày 2026-10-04).
-
-Tóm tắt ngoại vi:
-
-| Chức năng | Chân MCU | Peripheral |
+| Hạng mục | Thông số kỹ thuật | Ghi chú thiết kế |
 |---|---|---|
-| PWM 4 kênh động cơ | PA0–PA3 | TIM2 CH1–CH4 @ 20 kHz |
-| Encoder trái | PA6 / PA7 | TIM3 CH1/CH2 (AF2) |
-| Encoder phải | PB6 / PB7 | TIM4 CH1/CH2 (AF2) |
-| I2C cho 4× ToF (+ ADS1115) | PB8 / PB9 | **I2C1** (AF4) @ 400 kHz |
-| XSHUT 4× ToF | PB12–PB15 | GPIO out |
-| Đo áp pin | PA4 | ADC1_IN4 |
-| UART (HC-05 điều khiển) | PA9 / PA10 | USART1 (AF7) |
-| Cho phép driver / nFAULT | PA5 / PB2 | PA5 qua R3 2.2 kΩ; **PB2 để trống R4 (DNP)** |
-| Nút nhấn | PB5 / PA15 | GPIO in, pull-up 10 kΩ |
-| DIP switch | PA8 / PB3 / PB4 | GPIO in, pull-up 10 kΩ |
-| IMU | PC13 (`MPU_INT`) | GPIO in |
-
-> ⚠️ **ĐÍNH CHÍNH VỀ FIRMWARE PB3 / PB4 / PA15 (Sửa lỗi tài liệu cũ):**  
-> Tài liệu cũ hướng dẫn gọi macro `__HAL_AFIO_REMAP_SWJ_NOJTAG()`. **Macro này chỉ có trên STM32F1 (do có khối ngoại vi AFIO).**  
-> Trên **STM32F401 không có AFIO**. Để sử dụng PB3 (JTDO), PB4 (NJTRST) và PA15 (JTDI) làm GPIO, bạn **chỉ cần gọi `HAL_GPIO_Init()` thông thường** cấu hình chân là GPIO Input/Output; phần cứng STM32F4 sẽ tự động chuyển cổng sang GPIO độc lập mà vẫn giữ nguyên cổng nạp SWD (PA13/PA14).
->
-> ⚠️ **PC14 / PC15** đi ra header J9 — nếu kit hàn thạch anh LSE 32.768 kHz thì cần tắt LSE trong thanh ghi `RCC_BDCR` trước khi khởi tạo GPIO (xem hướng dẫn tại `docs/LINE_SENSOR_INTEGRATION.md`).
-
-**Ngân sách chân: 32 GPIO breakout · 31 đã dùng · hết chân dự trữ.**
+| **Kích thước bo mạch** | $90.0 \times 81.5\text{ mm}$ (dày $1.6\text{ mm}$) | Bo mạch 2 lớp (FR4, $1\text{ oz}$ đồng) |
+| **Vi điều khiển chính** | **STM32F401RCT6** (WeAct Black Pill V3.1) | Lõi ARM Cortex-M4, $84\text{ MHz}$, 256KB Flash, 64KB SRAM |
+| **Mạch công suất động cơ** | TI **DRV8833** Dual H-Bridge Module | Dòng định mức 1.5A/kênh, điều khiển qua 4 kênh PWM đồng bộ pha |
+| **Động cơ & Encoder** | 2× Động cơ **N20** (tỉ số truyền 1:50) kèm Encoder từ | $1400\text{ xung/vòng}$ bánh xe; đường kính bánh $32\text{ mm}$, khoảng cách trục $72\text{ mm}$ |
+| **Cảm biến khoảng cách** | 4× **VL53L0X** Laser Time-of-Flight (ToF) | Mảng cánh cung ($+30^\circ, 0^\circ, -30^\circ, -90^\circ$), đổi địa chỉ động `0x30..0x33` |
+| **Cảm biến dò vạch biên** | 2× **TCRT5000** Quang phản xạ tại mũi xe | Đọc trực tiếp ADC1 12-bit, mạch cực phát chung (Emitter-Follower), ngắt AWD $\approx 33\ \mu\text{s}$ |
+| **Cảm biến quán tính** | **MPU-6050** 6-DoF IMU Module | Giao tiếp bus I2C1 chung, ngắt Data Ready qua `PC13` (EXTI13) |
+| **Truyền thông không dây** | Module Bluetooth **HC-05** | UART1 ($115200\text{ bps}$), nhận lệnh điều khiển thủ công ở Lượt 1 |
+| **Khối nguồn** | Pin **Li-Po 2S** ($7.4\text{V} - 8.4\text{V}$) + Buck **MP1584EN** ($5\text{V}/3\text{A}$) | Diode Schottky SS34 chống cắm ngược; cầu phân áp đo pin $R_1=100\text{k}, R_2=33\text{k}$ |
+| **Quy tắc an toàn cơ khí** | 4 lỗ ốc gá động cơ $H_1 - H_4$ | Bán kính cách ly đồng $2.6\text{ mm}$, khoảng hở an toàn thực tế $> 1.45\text{ mm}$ |
+| **Kiểm tra quy tắc thiết kế** | **KiCad 10 DRC: 100% Pass** | **0 unconnected items** · **0 copper clearance violations** |
 
 ---
 
-## 5. BÓC TÁCH LINH KIỆN (đếm trực tiếp trên PCB)
+## 4. BẢNG PHÂN BỔ NGOẠI VI & CHÂN GPIO (24 CHÂN TÍN HIỆU)
 
-| Loại | SL | Chi tiết |
-|---|---|---|
-| Điện trở | **21** | R1–R21, package 0603 |
-| Tụ điện | **18** | 100 nF (0603) · 10 µF 0805 · 100 µF/16 V tantalum |
-| LED | **6** | LED1 xanh lá (0805) + LED2–LED6 trắng (0805) |
-| Diode | **1** | D1 SS34 (SMA) — chống ngược cực |
-| Công tắc | **4** | SW1 SPDT trượt · SW2 DIP ×3 · SW3/SW4 nút nhấn SMD |
-| Connector / socket | **11** | J2–J12 |
-| Module cắm rời | **2** | U1 (kit STM32) · U2 (MPU6050) |
-| **Tổng footprint đã đặt** | **63** | + logo UET + 4 lỗ gá Ø5.0 mm |
+Chi tiết bảng phân bổ chân trên vi điều khiển STM32F401RCT6 (tham khảo đầy đủ tại [`docs/GPIO_MAP.md`](docs/GPIO_MAP.md)):
 
-Giá trị và công thức chọn từng linh kiện (kèm kiểm chứng dòng/áp) nằm ở
-**[`docs/BOM.md`](docs/BOM.md)**.
-
-> 📌 `docs/BOM.md` được viết ở giai đoạn lên kế hoạch; một vài con số đếm passive
-> trong đó đã cũ so với board cuối (ví dụ BOM ghi 4 LED, board thực tế có 6).
-> **Bảng đếm ở trên là số đúng theo PCB hiện tại.**
+| Chân MCU | Tên Net | Chức năng ngoại vi | Cấu hình & Vai trò kỹ thuật |
+|:---:|---|---|---|
+| **PA0** | `MOT_IN1` | **TIM2_CH1** (AF1) | PWM Động cơ Trái (chiều 1) - Tần số băm xung $20\text{ kHz}$ đồng bộ |
+| **PA1** | `MOT_IN2` | **TIM2_CH2** (AF1) | PWM Động cơ Trái (chiều 2) |
+| **PA2** | `MOT_IN3` | **TIM2_CH3** (AF1) | PWM Động cơ Phải (chiều 1) |
+| **PA3** | `MOT_IN4` | **TIM2_CH4** (AF1) | PWM Động cơ Phải (chiều 2) |
+| **PA4** | `VBAT_SENSE` | **ADC1_IN4** | Đo điện áp pin Li-Po qua cầu phân áp tỉ lệ $4.03$ |
+| **PA5** | `MOT_EEP` | GPIO Output | Kích hoạt chân nSLEEP của DRV8833 (qua trở $2.2\text{ k}\Omega$) |
+| **PA6** | `ENC_L_A` | **TIM3_CH1** (AF2) | Encoder Trái pha A (Giải mã phần cứng $\times 4$) |
+| **PA7** | `ENC_L_B` | **TIM3_CH2** (AF2) | Encoder Trái pha B |
+| **PA8** | `NC / TP` | Testpoint tự do | Đã thu hồi an toàn sau khi bỏ DIP switch |
+| **PA9** | `UART1_TX` | **USART1_TX** (AF7) | Truyền dữ liệu telemetry Bluetooth ($115200\text{ baud}$) |
+| **PA10** | `UART1_RX` | **USART1_RX** (AF7) | Nhận lệnh điều khiển thủ công Lượt 1 từ máy tính |
+| **PA11, PA12** | `USB_DM, DP` | USB OTG FS | Cổng Type-C cắm nạp mã qua chế độ System Bootloader (DFU) |
+| **PA15** | `BTN_START` | GPIO Input (Pull-up) | Nút nhấn xuất phát Lượt 2 (tích hợp chống dội $20\text{ ms}$) |
+| **PB0** | `LINE_SENS_L` | **ADC1_IN8** | Tín hiệu tương tự cảm biến dò vạch mép mũi trái |
+| **PB1** | `LINE_SENS_R` | **ADC1_IN9** | Tín hiệu tương tự cảm biến dò vạch mép mũi phải |
+| **PB2** | `NC (BOOT1)` | BOOT1 phần cứng | ⚠️ **Bỏ trở R4 (DNP)**, để hở để vào DFU an toàn |
+| **PB3, PB4** | `NC / TP` | Testpoint tự do | Thu hồi sau khi bỏ DIP switch, để hở an toàn |
+| **PB5** | `BTN_MODE` | GPIO Input (Pull-up) | Nút chọn chế độ hoạt động (Quét map / Đặt lại vị trí) |
+| **PB6** | `ENC_R_A` | **TIM4_CH1** (AF2) | Encoder Phải pha A (Giải mã phần cứng $\times 4$) |
+| **PB7** | `ENC_R_B` | **TIM4_CH2** (AF2) | Encoder Phải pha B |
+| **PB8** | `I2C1_SCL` | **I2C1_SCL** (AF4) | Xung nhịp I2C chung ($400\text{ kHz}$) cho 4 ToF & IMU |
+| **PB9** | `I2C1_SDA` | **I2C1_SDA** (AF4) | Đường truyền dữ liệu I2C chung |
+| **PB10** | `LED_STATUS` | GPIO Output | Đèn LED báo trạng thái robot |
+| **PB12** | `XSHUT_1` | GPIO Output (OD) | Chân điều khiển đổi địa chỉ ToF Trước-Trái thành `0x30` |
+| **PB13** | `XSHUT_2` | GPIO Output (OD) | Chân điều khiển đổi địa chỉ ToF Trước-Giữa thành `0x31` |
+| **PB14** | `XSHUT_3` | GPIO Output (OD) | Chân điều khiển đổi địa chỉ ToF Chéo-Phải thành `0x32` |
+| **PB15** | `XSHUT_4` | GPIO Output (OD) | Chân điều khiển đổi địa chỉ ToF Phải thành `0x33` |
+| **PC13** | `MPU_INT` | EXTI13 Input | Nhận tín hiệu ngắt Data Ready từ IMU MPU-6050 |
+| **PC14, PC15** | `J9_PC14/15` | Header J9 | Đưa ra header cắm dự phòng (tắt LSE) |
 
 ---
 
-## 6. CẤU TRÚC THƯ MỤC
+## 5. KIẾN TRÚC PHẦN MỀM NHÚNG (BARE-METAL C)
+
+Toàn bộ mã nguồn firmware nằm tại thư mục [`firmware/`](firmware/) được thiết kế phân tầng rõ ràng, biên dịch không dùng RTOS để tối ưu tài nguyên ($40.6\text{ KB}$ Flash, $3.6\text{ KB}$ RAM):
 
 ```
-.
-├── README.md                        ← file này
-├── gerber/                          ← bộ file gia công, nộp thẳng cho JLCPCB
-│   ├── Mircomouse-F_Cu.gtl          ·  B_Cu.gbl      (đồng 2 lớp)
-│   ├── Mircomouse-F_Mask.gts        ·  B_Mask.gbs    (mặt nạ hàn)
-│   ├── Mircomouse-F_Paste.gtp       ·  B_Paste.gbp   (kem hàn / stencil)
-│   ├── Mircomouse-F_Silkscreen.gto  ·  B_Silkscreen.gbo
-│   ├── Mircomouse-Edge_Cuts.gm1     (đường bao bo mạch)
-│   ├── Mircomouse-PTH.drl           ·  NPTH.drl      (lỗ khoan, Excellon mm)
-│   ├── Mircomouse-job.gbrjob        (mô tả job Gerber)
-│   ├── Mircomouse_JLCPCB_gerber.zip (12 file, gói sẵn để upload)
-│   └── drc_final.rpt                (báo cáo DRC lúc xuất gerber)
-├── hardware/
-│   ├── Mircomouse.kicad_pro         ← mở file này bằng KiCad 10
-│   ├── Mircomouse.kicad_sch         (schematic gốc, có 5 sheet con)
-│   ├── 01_Power.kicad_sch
-│   ├── 02_MCU_Socket.kicad_sch
-│   ├── 03_Motor_Drive.kicad_sch
-│   ├── 04_Sensors_ToF.kicad_sch
-│   ├── 05_User_Interface.kicad_sch
-│   ├── Mircomouse.kicad_pcb         (layout PCB)
-│   ├── Mircomouse.pretty/           (thư viện footprint + symbol tự tạo)
-│   ├── fp-lib-table · sym-lib-table (đăng ký thư viện, dùng ${KIPRJMOD})
-│   └── 3dmodels/                    (xem ghi chú bên dưới)
-└── docs/
-    ├── Mircomouse_Schematic.pdf     ← SƠ ĐỒ NGUYÊN LÝ (bản in, 6 trang)
-    ├── GPIO_MAP.md                  ← BẢNG CHÂN đầy đủ 40 chân
-    ├── BOM.md                       (BOM + công thức chọn linh kiện)
-    ├── POWER.md                     (thiết kế khối nguồn)
-    ├── PCB_ROUTING_PLAN.md          (kế hoạch routing & net class)
-    ├── PLAN.md · SCHEMATIC_PLAN.md · HANDOVER_SCHEMATIC.md
-    ├── TOF_SENSOR_ARRAY_SPECIFICATION.md
-    ├── COMPONENT_PLACEMENT_AND_COG_REVISION_PLAN.md
-    ├── SIMULATOR_AND_PATH_PLANNING_STRATEGY.md
-    ├── RECON_FINDINGS.md · Q&A.md · map.md
-    └── img_pcb_top.png · img_pcb_bottom.png
+firmware/
+├── app/               ← Vòng lặp chính, máy trạng thái FSM (main.c, robot_config.h)
+├── bsp/               ← Tầng trừu tượng phần cứng (PWM, ADC, Encoder, I2C, UART)
+├── control/           ← Điều khiển vận tốc PI 200Hz, Pure Pursuit, lưới an toàn
+├── drivers/           ← Trình điều khiển linh kiện (DRV8833, VL53L0X, TCRT5000, MPU6050, HC-05)
+├── navigation/        ← Bộ thư viện 9 quỹ đạo, thuật toán biểu quyết ToF
+└── tools/             ← Bộ mô phỏng trên máy tính (host_sim.c)
 ```
 
-### Ghi chú về thư viện
-`hardware/Mircomouse.pretty/` chứa **toàn bộ 17 footprint** mà board tham chiếu
-(cộng thêm `uet.kicad_mod` — logo UET) và file symbol `Mircomouse.kicad_sym`.
-Hai file `fp-lib-table` / `sym-lib-table` trỏ tới thư mục này bằng `${KIPRJMOD}`
-nên **repo clone về mở lên là chạy ngay**, không cần cấu hình đường dẫn.
-
-`hardware/3dmodels/` hiện chứa 3 file STEP của động cơ và bánh xe, **không file nào
-được footprint tham chiếu** (footprint module buck trỏ tới
-`3dmodels/Buck_Module_17.5x12mm.wrl` — file này không có trong repo). Vì vậy thư mục
-này chỉ có tác dụng tham khảo kích thước cơ khí, không ảnh hưởng việc mở board.
+### Các tính năng nhúng nổi bật:
+1. **Máy trạng thái 6 pha:** `ARMED` (tự cân chỉnh cảm biến trong 30s) $\rightarrow$ `START_DELAY` $\rightarrow$ `RUN` $\rightarrow$ `RECOVERY` $\rightarrow$ `FINISHED` / `MANUAL`.
+2. **Bộ điều khiển vòng kín:** Vòng lặp PI vận tốc $200\text{ Hz}$ bù điện áp phi tuyến và ma sát tĩnh của động cơ N20.
+3. **Phản xạ phanh Analog Watchdog:** Ngắt phần cứng ADC ngắt cầu H trong $\approx 33\ \mu\text{s}$ khi chớm chạm vạch băng dính đen, sau đó kích hoạt chuỗi hành vi lùi xe và quay vào lòng đường chạy.
+4. **Kiểm chứng mô phỏng độc lập (`host_sim.c`):** Chạy thử trực tiếp thuật toán trên máy tính với 9/9 kịch bản bố trí vật cản ngẫu nhiên; $100\%$ cán đích thành công trong thời gian $11 - 12\text{ giây}$.
 
 ---
 
-## 7. XUẤT LẠI FILE GIA CÔNG
+## 6. BÁO CÁO HỌC THUẬT UET (TYPST)
 
-Board **phải đã fill zone** trước khi xuất Gerber, nếu không lớp F.Cu/B.Cu sẽ thiếu
-mảng đồng. Dùng `kicad-cli` của KiCad 10:
+Báo cáo chính thức của đề tài gồm **43 trang** được soạn thảo bằng **Typst** theo quy chuẩn nghiêm ngặt của Trường ĐH Công nghệ – ĐHQGHN:
+*   File báo cáo PDF hoàn chỉnh: [**`report/Bao_Cao_Nhung_Micromouse.pdf`**](report/Bao_Cao_Nhung_Micromouse.pdf)
+*   Mã nguồn báo cáo: [`report/main.typ`](report/main.typ) và template [`report/uet_template.typ`](report/uet_template.typ)
+*   Quy trình biên soạn: [`docs/QUY_TRINH_BAO_CAO_TYPST.md`](docs/QUY_TRINH_BAO_CAO_TYPST.md)
 
-```bash
-KICAD="/c/Program Files/KiCad/10.0/bin/kicad-cli.exe"
+### Lệnh biên dịch báo cáo ra PDF:
+```powershell
+# Biên dịch một lần ra file PDF hoàn thiện:
+typst compile report/main.typ report/Bao_Cao_Nhung_Micromouse.pdf
 
-# 1) Gerber — 9 lớp + file job
-"$KICAD" pcb export gerbers \
-  --layers F.Cu,B.Cu,F.Paste,B.Paste,F.Silkscreen,B.Silkscreen,F.Mask,B.Mask,Edge.Cuts \
-  --subtract-soldermask --output gerber/ hardware/Mircomouse.kicad_pcb
-
-# 2) Lỗ khoan — Excellon, gốc toạ độ tuyệt đối, tách PTH/NPTH
-"$KICAD" pcb export drill --format excellon --drill-origin absolute \
-  --excellon-separate-th --output gerber/ hardware/Mircomouse.kicad_pcb
+# Chế độ theo dõi tự động cập nhật khi chỉnh sửa:
+typst watch report/main.typ report/Bao_Cao_Nhung_Micromouse.pdf
 ```
 
-Sau đó gói 12 file sau vào zip để upload JLCPCB:
-`*.gtl *.gbl *.gts *.gbs *.gtp *.gbp *.gto *.gbo *.gm1 *.drl *.gbrjob`
-(không cần upload file `*-drl_map.pdf`).
+---
 
-**Bẫy đã gặp:**
-- `kicad-cli pcb drc` trả **exit code 5** khi có violation (kể cả cảnh báo) — đây
-  **không phải** lỗi chạy, mà là báo có vi phạm.
-- Trong báo cáo DRC, pad tên `unconnected-(U1-NRST-Pad9)` là **tên net tự sinh**
-  cho chân cố ý không nối (đã có no-connect) — **không phải** pad hở.
-  Dòng `Found 0 unconnected pads` mới là chuẩn để đánh giá.
-- `run_erc` qua MCP bị timeout 30 s trên schematic lớn → dùng
-  `kicad-cli sch erc` chạy trực tiếp.
+## 7. XUẤT FILE GIA CÔNG PCB (GERBER & DRILL)
+
+Trọn bộ file Gerber sẵn sàng gửi thẳng cho nhà máy JLCPCB đã được đóng gói tại [`gerber/Mircomouse_JLCPCB_gerber.zip`](gerber/Mircomouse_JLCPCB_gerber.zip).
+
+Nếu cần xuất lại từ file thiết kế KiCad 10:
+```powershell
+$KICAD = "C:\Program Files\KiCad\10.0\bin\kicad-cli.exe"
+
+# 1. Xuất 9 lớp Gerber RS-274X
+& $KICAD pcb export gerbers --layers F.Cu,B.Cu,F.Paste,B.Paste,F.Silkscreen,B.Silkscreen,F.Mask,B.Mask,Edge.Cuts --subtract-soldermask --output gerber/ hardware/Mircomouse.kicad_pcb
+
+# 2. Xuất file khoan Excellon (tách riêng PTH và NPTH)
+& $KICAD pcb export drill --format excellon --drill-origin absolute --excellon-separate-th --output gerber/ hardware/Mircomouse.kicad_pcb
+```
 
 ---
 
-## 8. GHI CHÚ THIẾT KẾ & ĐỐI CHIẾU THỰC TẾ
+## 8. CẤU TRÚC THƯ MỤC TOÀN BỘ DỰ ÁN
 
-- **Chống cắm ngược nguồn & sụt áp Diode:** D1 SS34 (Schottky) mắc nối tiếp đường +BATT. Do diode sụt áp ~0.4–0.5 V, khi pin 2S xuống 6.0 V ngõ vào buck chỉ còn ~5.5 V. Đặt ngưỡng cảnh báo pin yếu ở **6.6 V** trong firmware để bảo vệ cell pin và tránh buck sụt áp.
-- **Bảo vệ Driver động cơ & Lỗi chân PB2 (BOOT1):**
-  - R3 2.2 kΩ trên `nSLEEP` bảo vệ chân GPIO PA5 khỏi pull-up 47 kΩ trên rail pin của module DRV8833.
-  - ⚠️ **R4 10 kΩ pull-up `nFAULT` về +3V3:** Chân PB2 trên STM32F401 là chân cấu hình boot **BOOT1**. Khi người dùng ấn giữ BOOT0 để nạp qua USB DFU, nếu PB2 bị R4 kéo lên HIGH thì MCU sẽ chuyển sang boot từ **Embedded SRAM** thay vì System Bootloader (DFU). **BẮT BUỘC: KHÔNG HÀN R4 (DNP)** và bỏ qua tín hiệu `DRV_FAULT`.
-- **Độ rộng đường mạch (Track Widths) trên file PCB thật:**
-  - Đường nguồn pin `+BATT`: thực tế đi nét **0.8 mm** (chịu được dòng liên tục ~2.0 A, đủ cho điều kiện chạy thông thường nhưng nhỏ hơn con số 1.2–1.5 mm trong lý thuyết của `POWER.md`).
-  - Đường ngõ ra động cơ `MOT_L_N/P` và `MOT_R_N/P`: thực tế đi nét **0.25 mm**. Với nét 0.25 mm trên lớp ngoài 1 oz, dòng định mức chịu được khoảng 0.8–1.0 A. Cần tránh để kẹt bánh (stall >1.2 A) kéo dài. Nếu có đợt respin PCB tiếp theo, **khuyến nghị nới rộng các nét motor lên tối thiểu 0.5–0.8 mm**.
-- **ToF đổi địa chỉ bằng XSHUT:** cả 4 module xuất xưởng cùng địa chỉ 0x29, phải kéo
-  XSHUT LOW rồi thả lần lượt để gán 0x30…0x33. R13–R16 10 kΩ giữ XSHUT HIGH khi MCU
-  chưa cấu hình để module không tự chạy.
-- **Silkscreen:** mỗi pad socket U1 đều in `số_pad:tên_chức_năng` (ví dụ `39:5V`,
-  `21:A5`) để cắm dây và kiểm tra không cần mở schematic.
-- **29 cảnh báo DRC còn lại** đều thuộc 2 nhóm hình thức: `silk_over_copper`
-  (chữ in lụa bị mặt nạ hàn cắt) và `text_height`/`text_thickness` (chữ nhỏ hơn
-  chuẩn 0.8 mm). Không nhóm nào ảnh hưởng chức năng hay khả năng gia công.
-- **Chiến lược thi đấu (Theo Q&A và Luật thi chính thức):**
-  - **Lượt 1 (Thủ công không dây):** Điều khiển từ máy tính / tay cầm qua Bluetooth HC-05 (giao thức UART1), kiểm tra tính năng truyền thông không dây và quan sát vị trí 8 vật cản tĩnh.
-  - **Lượt 2 (Tự động tính điểm):** Xe xuất phát tự động. Ban tổ chức thả ngẫu nhiên 2 vật cản động vào sân (chỉ nằm ở nhánh phải; sau khi thả sẽ đứng yên). Xe dùng ToF phản xạ né vật cản kết hợp thanh dò vạch giữ xe trong ranh giới băng dính đen và dừng lại khi vượt qua vạch đích. Bánh xe ra khỏi vạch = huỷ kết quả.
-
----
-
-## 9. TÀI LIỆU THAM KHẢO
-
-- **Giáo trình IEEE at UCLA** — <https://projects.ieeebruins.com/micromouse/>
-- **Peter Harrison / micromouseonline** — <https://micromouseonline.com/>
-- **UKMARSBOT (phần cứng mở)** — <https://ukmars.org/>
-- **STM32F401RC datasheet** — STMicroelectronics
-- **DRV8833 datasheet** — Texas Instruments
-- **VL53L0X datasheet** — STMicroelectronics
+```
+Mircomouse/
+├── README.md                           ← Tài liệu tổng quan dự án (file này)
+├── report/                             ← Thư mục báo cáo học thuật Typst
+│   ├── Bao_Cao_Nhung_Micromouse.pdf    ← File PDF báo cáo 43 trang hoàn chỉnh
+│   ├── main.typ                        ← Mã nguồn văn bản báo cáo
+│   ├── uet_template.typ                ← Template phom dáng chuẩn UET
+│   └── images/                         ← Hình ảnh phục vụ in ấn báo cáo
+├── firmware/                           ← Mã nguồn C nhúng (bare-metal)
+│   ├── app/                            ← Logic ứng dụng và cấu hình hệ thống
+│   ├── bsp/                            ← Trình khởi tạo ngoại vi STM32F4
+│   ├── control/                        ← Thuật toán điều khiển PID & Pure Pursuit
+│   ├── drivers/                        ← Driver linh kiện (VL53L0X, DRV8833, MPU6050...)
+│   ├── navigation/                     ← 9 quỹ đạo và bộ biểu quyết ToF
+│   └── tools/host_sim.c                ← Bộ kiểm thử mô phỏng máy tính
+├── hardware/                           ← Thiết kế phần cứng trên KiCad 10
+│   ├── Mircomouse.kicad_pcb            ← Bản vẽ mạch in PCB 2 lớp
+│   ├── Mircomouse.kicad_pro            ← File dự án KiCad
+│   ├── 01_Power.kicad_sch              ← Nguyên lý: Khối nguồn & Pin
+│   ├── 02_MCU_Socket.kicad_sch         ← Nguyên lý: Socket STM32F401
+│   ├── 03_Motor_Drive.kicad_sch        ← Nguyên lý: Cầu H & Động cơ
+│   ├── 04_Sensors_ToF.kicad_sch        ← Nguyên lý: Mảng ToF & Mắt Line
+│   ├── 05_User_Interface.kicad_sch     ← Nguyên lý: Nút bấm & Đèn LED
+│   └── Mircomouse.pretty/              ← Thư viện footprint linh kiện
+├── gerber/                             ← Bộ tệp gia công chuẩn RS-274X
+│   ├── Mircomouse_JLCPCB_gerber.zip    ← File nén nộp thẳng cho JLCPCB
+│   └── drc_final.rpt                   ← Báo cáo kiểm định DRC mạch in
+└── docs/                               ← Tài liệu kỹ thuật dự án
+    ├── QUY_TRINH_BAO_CAO_TYPST.md      ← Hướng dẫn biên soạn báo cáo bằng Typst
+    ├── GPIO_MAP.md                     ← Sơ đồ chân chi tiết V3.0
+    ├── LUAT_THI_NHUNG_CHINH_THUC.md    ← Thể thức luật thi đấu chính thức
+    ├── PCB_ROUTING_PLAN_V3.md          ← Kế hoạch định tuyến bo mạch
+    ├── POWER.md                        ← Tính toán thiết kế khối nguồn
+    ├── BOM.md                          ← Bảng bóc tách linh kiện thực tế
+    ├── img_pcb_top.png                 ← Ảnh render 3D mặt trước (1920x1080)
+    └── img_pcb_bottom.png              ← Ảnh render 3D mặt sau (1920x1080)
+```
