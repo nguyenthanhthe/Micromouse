@@ -1,12 +1,12 @@
 %TF.GenerationSoftware,KiCad,Pcbnew,10.0.0*%
-%TF.CreationDate,2026-10-08T16:47:35+07:00*%
+%TF.CreationDate,2026-10-08T17:19:52+07:00*%
 %TF.ProjectId,Mircomouse,4d697263-6f6d-46f7-9573-652e6b696361,rev?*%
 %TF.SameCoordinates,Original*%
 %TF.FileFunction,Soldermask,Top*%
 %TF.FilePolarity,Negative*%
 %FSLAX46Y46*%
 G04 Gerber Fmt 4.6, Leading zero omitted, Abs format (unit mm)*
-G04 Created by KiCad (PCBNEW 10.0.0) date 2026-10-08 16:47:35*
+G04 Created by KiCad (PCBNEW 10.0.0) date 2026-10-08 17:19:52*
 %MOMM*%
 %LPD*%
 G01*
