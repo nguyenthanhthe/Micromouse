@@ -129,10 +129,10 @@
      Phần cứng STM32F4 sẽ tự động chuyển cổng sang GPIO Input mà vẫn giữ nguyên cổng nạp SWD (PA13/PA14).
 2. **Cấu hình Đọc Cảm biến Dò Vạch ADC (PB0 & PB1):**
    - Bật xung nhịp `ADC1`, cấu hình scan mode hoặc continuous conversion qua DMA.
-   - Channel 8 (`PB0`) và Channel 9 (`PB1`) đọc luân phiên. Giá trị trả về $0\text{--}4095$:
-     * Mặt sàn gạch trắng phản xạ cao: ADC $\approx 300\text{--}800$.
-     * Băng dính đen hấp thụ ánh sáng: ADC $\approx 2500\text{--}3800$.
-     * Ngưỡng phát hiện vạch đen đặt ở mức trung bình (ví dụ $\sim 1800$, có thể auto-calib khi khởi động).
+   - Channel 8 (`PB0`) và Channel 9 (`PB1`) đọc luân phiên. Do mạch dùng cấu hình cực phát chung (Emitter-Follower với trở pull-down xuống GND):
+     * Mặt sàn gạch trắng phản xạ cao: Phototransistor dẫn mạnh, điện áp Emitter dâng cao $\rightarrow$ ADC $\approx 2500\text{--}3800$ (HIGH).
+     * Băng dính đen hấp thụ ánh sáng: Phototransistor ngắt, trở kéo xuống GND $\rightarrow$ ADC $\approx 300\text{--}800$ (LOW).
+     * Ngưỡng phát hiện vạch đen (LINE_TAPE_IS_LOW = 1 trong firmware) đặt ở mức trung bình (ví dụ $\sim 1800$, tự động cân chỉnh lúc khởi động trong 30s đầu).
 3. **Cấu hình Encoder Phần cứng (TIM3 & TIM4):**
    - TIM3 đếm encoder động cơ trái qua PA6/PA7.
    - TIM4 đếm encoder động cơ phải qua PB6/PB7.
