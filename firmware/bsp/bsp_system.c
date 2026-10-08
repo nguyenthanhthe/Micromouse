@@ -1,0 +1,178 @@
+/* Clock tree, GPIO, time base and the 1 kHz control tick. */
+#include "bsp.h"
+
+static bool s_hse_ok;
+
+/* 84 MHz from the 25 MHz HSE; falls back to the 16 MHz HSI if the crystal
+ * does not start, so the robot still runs (with a less accurate UART baud). */
+static void clock_init(void)
+{
+    RCC_OscInitTypeDef osc = {0};
+    RCC_ClkInitTypeDef clk = {0};
+
+    __HAL_RCC_PWR_CLK_ENABLE();
+    __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE2);
+
+    osc.OscillatorType = RCC_OSCILLATORTYPE_HSE;
+    osc.HSEState = RCC_HSE_ON;
+    osc.PLL.PLLState = RCC_PLL_ON;
+    osc.PLL.PLLSource = RCC_PLLSOURCE_HSE;
+    osc.PLL.PLLM = 25;
+    osc.PLL.PLLN = 336;
+    osc.PLL.PLLP = RCC_PLLP_DIV4;
+    osc.PLL.PLLQ = 7;
+    s_hse_ok = (HAL_RCC_OscConfig(&osc) == HAL_OK);
+    if (!s_hse_ok) {
+        osc.OscillatorType = RCC_OSCILLATORTYPE_HSI;
+        osc.HSEState = RCC_HSE_OFF;
+        osc.HSIState = RCC_HSI_ON;
+        osc.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
+        osc.PLL.PLLSource = RCC_PLLSOURCE_HSI;
+        osc.PLL.PLLM = 16;
+        (void)HAL_RCC_OscConfig(&osc);
+    }
+
+    clk.ClockType = RCC_CLOCKTYPE_SYSCLK | RCC_CLOCKTYPE_HCLK | RCC_CLOCKTYPE_PCLK1 | RCC_CLOCKTYPE_PCLK2;
+    clk.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
+    clk.AHBCLKDivider = RCC_SYSCLK_DIV1;
+    clk.APB1CLKDivider = RCC_HCLK_DIV2;   /* 42 MHz, timers 84 MHz */
+    clk.APB2CLKDivider = RCC_HCLK_DIV1;   /* 84 MHz */
+    (void)HAL_RCC_ClockConfig(&clk, FLASH_LATENCY_2);
+}
+
+static void gpio_init(void)
+{
+    GPIO_InitTypeDef g = {0};
+
+    __HAL_RCC_GPIOA_CLK_ENABLE();
+    __HAL_RCC_GPIOB_CLK_ENABLE();
+    __HAL_RCC_GPIOC_CLK_ENABLE();
+    __HAL_RCC_SYSCFG_CLK_ENABLE();
+
+    /* Outputs: PA5 MOT_EEP, PB10 LED_STATUS, PB12..15 XSHUT_1..4 (all low). */
+    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_5, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_10 | GPIO_PIN_12 | GPIO_PIN_13 | GPIO_PIN_14 | GPIO_PIN_15, GPIO_PIN_RESET);
+    g.Mode = GPIO_MODE_OUTPUT_PP;
+    g.Pull = GPIO_NOPULL;
+    g.Speed = GPIO_SPEED_FREQ_LOW;
+    g.Pin = GPIO_PIN_5;
+    HAL_GPIO_Init(GPIOA, &g);
+    g.Pin = GPIO_PIN_10;
+    HAL_GPIO_Init(GPIOB, &g);
+    /* XSHUT lines have 10k pull-ups to 3V3: drive them open-drain. */
+    g.Mode = GPIO_MODE_OUTPUT_OD;
+    g.Pin = GPIO_PIN_12 | GPIO_PIN_13 | GPIO_PIN_14 | GPIO_PIN_15;
+    HAL_GPIO_Init(GPIOB, &g);
+
+    /* Buttons: PA15 BTN_START, PB5 BTN_MODE (active low, external 10k pull-ups). */
+    g.Mode = GPIO_MODE_INPUT;
+    g.Pull = GPIO_PULLUP;
+    g.Pin = GPIO_PIN_15;
+    HAL_GPIO_Init(GPIOA, &g);
+    g.Pin = GPIO_PIN_5;
+    HAL_GPIO_Init(GPIOB, &g);
+
+    /* PC13 MPU_INT: rising edge = data ready. */
+    g.Mode = GPIO_MODE_IT_RISING;
+    g.Pull = GPIO_PULLDOWN;
+    g.Pin = GPIO_PIN_13;
+    HAL_GPIO_Init(GPIOC, &g);
+    HAL_NVIC_SetPriority(EXTI15_10_IRQn, 4, 0);
+    HAL_NVIC_EnableIRQ(EXTI15_10_IRQn);
+}
+
+/* TIM5: 32-bit microsecond counter. */
+static void micros_init(void)
+{
+    __HAL_RCC_TIM5_CLK_ENABLE();
+    TIM5->PSC = (2U * HAL_RCC_GetPCLK1Freq() / 1000000U) - 1U;
+    TIM5->ARR = 0xFFFFFFFFU;
+    TIM5->EGR = TIM_EGR_UG;
+    TIM5->CR1 = TIM_CR1_CEN;
+}
+
+void bsp_init(void)
+{
+    HAL_Init();
+    clock_init();
+    gpio_init();
+    micros_init();
+    bsp_pwm_init();
+    bsp_encoder_init();
+    bsp_adc_init();
+    bsp_i2c_init();
+    bsp_uart_init(115200U);
+}
+
+bool bsp_clock_is_hse(void) { return s_hse_ok; }
+uint32_t bsp_millis(void) { return HAL_GetTick(); }
+uint32_t bsp_micros(void) { return TIM5->CNT; }
+void bsp_delay_ms(uint32_t ms) { HAL_Delay(ms); }
+
+void bsp_led_set(bool on) { HAL_GPIO_WritePin(GPIOB, GPIO_PIN_10, on ? GPIO_PIN_SET : GPIO_PIN_RESET); }
+bool bsp_btn_start_down(void) { return HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_15) == GPIO_PIN_RESET; }
+bool bsp_btn_mode_down(void) { return HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_5) == GPIO_PIN_RESET; }
+void bsp_motor_sleep(bool awake) { HAL_GPIO_WritePin(GPIOA, GPIO_PIN_5, awake ? GPIO_PIN_SET : GPIO_PIN_RESET); }
+
+void bsp_xshut_write(uint8_t index, bool high)
+{
+    if (index < 4U) {
+        HAL_GPIO_WritePin(GPIOB, (uint16_t)(GPIO_PIN_12 << index), high ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    }
+}
+
+/* ---- 1 kHz control tick on TIM10 ---------------------------------------- */
+void bsp_control_tick_start(void)
+{
+    __HAL_RCC_TIM10_CLK_ENABLE();
+    TIM10->PSC = (HAL_RCC_GetPCLK2Freq() / 1000000U) - 1U;
+    TIM10->ARR = 1000U - 1U;
+    TIM10->EGR = TIM_EGR_UG;
+    TIM10->SR = 0;
+    TIM10->DIER = TIM_DIER_UIE;
+    HAL_NVIC_SetPriority(TIM1_UP_TIM10_IRQn, 1, 0);
+    HAL_NVIC_EnableIRQ(TIM1_UP_TIM10_IRQn);
+    TIM10->CR1 = TIM_CR1_CEN;
+}
+
+__attribute__((weak)) void bsp_control_tick_callback(void) {}
+__attribute__((weak)) void bsp_mpu_int_callback(void) {}
+
+/* ---- interrupt handlers -------------------------------------------------- */
+void SysTick_Handler(void) { HAL_IncTick(); }
+
+void TIM1_UP_TIM10_IRQHandler(void)
+{
+    if (TIM10->SR & TIM_SR_UIF) {
+        TIM10->SR = ~TIM_SR_UIF;
+        bsp_control_tick_callback();
+    }
+}
+
+void EXTI15_10_IRQHandler(void)
+{
+    if (EXTI->PR & EXTI_PR_PR13) {
+        EXTI->PR = EXTI_PR_PR13;
+        bsp_mpu_int_callback();
+    }
+}
+
+static void fault_stop(void)
+{
+    /* Motors off first: outputs low coasts the DRV8833, nSLEEP low disables it. */
+    TIM2->CCR1 = TIM2->CCR2 = TIM2->CCR3 = TIM2->CCR4 = 0;
+    GPIOA->BSRR = (uint32_t)GPIO_PIN_5 << 16;
+    for (;;) {
+        GPIOB->ODR ^= GPIO_PIN_10;
+        for (volatile uint32_t i = 0; i < 400000U; i++) {}
+    }
+}
+
+void NMI_Handler(void) { fault_stop(); }
+void HardFault_Handler(void) { fault_stop(); }
+void MemManage_Handler(void) { fault_stop(); }
+void BusFault_Handler(void) { fault_stop(); }
+void UsageFault_Handler(void) { fault_stop(); }
+void SVC_Handler(void) {}
+void DebugMon_Handler(void) {}
+void PendSV_Handler(void) {}

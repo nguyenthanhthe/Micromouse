@@ -1,0 +1,94 @@
+#include "path_library_9cases.h"
+
+#include <math.h>
+
+const path_t *path_lib_get(uint8_t spot_a, uint8_t spot_b)
+{
+    if (spot_a >= PATH_SPOTS_PER_BOX) {
+        spot_a = 0;
+    }
+    if (spot_b >= PATH_SPOTS_PER_BOX) {
+        spot_b = 0;
+    }
+    return &g_path_lib[spot_a][spot_b];
+}
+
+float path_length_cm(const path_t *path) { return (float)(path->n - 1U) * (float)path->step_mm * 0.1f; }
+
+/* Segment index and fraction for an arc length, clamped to the path. */
+static uint16_t locate(const path_t *path, float s_cm, float *frac)
+{
+    float f = s_cm * 10.0f / (float)path->step_mm;
+
+    if (f <= 0.0f) {
+        *frac = 0.0f;
+        return 0;
+    }
+    if (f >= (float)(path->n - 1U)) {
+        *frac = 1.0f;
+        return (uint16_t)(path->n - 2U);
+    }
+    uint16_t i = (uint16_t)f;
+    *frac = f - (float)i;
+    return i;
+}
+
+void path_point_at(const path_t *path, float s_cm, float *x_cm, float *y_cm)
+{
+    float t;
+    uint16_t i = locate(path, s_cm, &t);
+    const path_pt_t *a = &path->pts[i], *b = &path->pts[i + 1U];
+
+    *x_cm = 0.1f * ((float)a->x_mm + t * (float)(b->x_mm - a->x_mm));
+    *y_cm = 0.1f * ((float)a->y_mm + t * (float)(b->y_mm - a->y_mm));
+}
+
+float path_heading_at(const path_t *path, float s_cm)
+{
+    float t;
+    uint16_t i = locate(path, s_cm, &t);
+    const path_pt_t *a = &path->pts[i], *b = &path->pts[i + 1U];
+
+    return atan2f((float)(b->y_mm - a->y_mm), (float)(b->x_mm - a->x_mm));
+}
+
+float path_vmax_at(const path_t *path, float s_cm)
+{
+    float t;
+    uint16_t i = locate(path, s_cm, &t);
+    uint8_t a = path->vmax_cms[i], b = path->vmax_cms[i + 1U];
+
+    return (float)(a < b ? a : b);
+}
+
+float path_project(const path_t *path, float x_cm, float y_cm, float s_from, float s_to, float *dist_cm)
+{
+    float step = (float)path->step_mm * 0.1f;
+    float t;
+    uint16_t i0 = locate(path, s_from, &t);
+    uint16_t i1 = locate(path, s_to, &t);
+    float best_d2 = 1e12f, best_s = (float)i0 * step;
+
+    for (uint16_t i = i0; i <= i1; i++) {
+        float ax = 0.1f * (float)path->pts[i].x_mm, ay = 0.1f * (float)path->pts[i].y_mm;
+        float ex = 0.1f * (float)path->pts[i + 1U].x_mm - ax, ey = 0.1f * (float)path->pts[i + 1U].y_mm - ay;
+        float l2 = ex * ex + ey * ey;
+        float u = l2 > 1e-6f ? ((x_cm - ax) * ex + (y_cm - ay) * ey) / l2 : 0.0f;
+
+        if (u < 0.0f) {
+            u = 0.0f;
+        } else if (u > 1.0f) {
+            u = 1.0f;
+        }
+        float dx = x_cm - (ax + u * ex), dy = y_cm - (ay + u * ey);
+        float d2 = dx * dx + dy * dy;
+        if (d2 < best_d2) {
+            best_d2 = d2;
+            best_s = ((float)i + u) * step;
+        }
+    }
+    if (dist_cm) {
+        *dist_cm = sqrtf(best_d2);
+    }
+    return best_s;
+}

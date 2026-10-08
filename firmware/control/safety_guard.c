@@ -1,0 +1,219 @@
+#include "safety_guard.h"
+
+#include "drv8833.h"
+#include "robot_config.h"
+#include "tcrt5000.h"
+
+typedef enum {
+    SG_CLEAR = 0,
+    SG_LINE_PENDING,    /* ISR braked; waiting for the 1 kHz confirmation */
+    SG_LINE_BRAKE,
+    SG_LINE_BACKOFF,
+    SG_LINE_PIVOT,
+    SG_TOF_HALT,
+    SG_TOF_BACKOFF,
+    SG_TOF_GAVE_UP,
+} sg_state_t;
+
+static volatile sg_state_t s_state;
+static volatile bool s_line_armed, s_tof_armed;
+static volatile bool s_tof_blocked;
+static uint16_t s_timer_ms;
+static uint8_t s_confirm, s_clear;
+static bool s_hit_left, s_hit_right;
+static uint8_t s_tof_streak, s_tof_retries;
+static volatile uint16_t s_line_events, s_tof_events;
+
+static const uint16_t k_halt_mm[TOF_COUNT] = TOF_HALT_MM;
+
+static void enter(sg_state_t st)
+{
+    s_state = st;
+    s_timer_ms = 0;
+}
+
+void safety_guard_init(void)
+{
+    s_line_armed = s_tof_armed = false;
+    safety_guard_reset();
+}
+
+void safety_guard_reset(void)
+{
+    s_state = SG_CLEAR;
+    s_timer_ms = 0;
+    s_confirm = s_clear = 0;
+    s_tof_blocked = false;
+    s_tof_streak = s_tof_retries = 0;
+    s_line_events = s_tof_events = 0;
+}
+
+void safety_guard_arm(bool line, bool tof)
+{
+    s_tof_armed = tof;
+    if (line != s_line_armed) {
+        s_line_armed = line;
+        tcrt5000_irq_arm(line);
+    }
+}
+
+/* Highest-priority interrupt: stop the wheels first, decide later. */
+void safety_guard_line_irq(void)
+{
+    if (!s_line_armed) {
+        return;
+    }
+    drv8833_brake();
+    if (s_state == SG_CLEAR || s_state == SG_TOF_HALT) {
+        s_confirm = s_clear = 0;
+        enter(SG_LINE_PENDING);
+    }
+}
+
+void safety_guard_tick_1khz(bool left_on_tape, bool right_on_tape)
+{
+    bool tape = left_on_tape || right_on_tape;
+
+    switch (s_state) {
+    case SG_CLEAR:
+        if (s_line_armed && tape) {
+            /* The watchdog interrupt normally gets here first; this catches
+             * a tape that was already under the sensor when it was armed. */
+            s_confirm = s_clear = 0;
+            enter(SG_LINE_PENDING);
+        } else {
+            if (s_line_armed) {
+                tcrt5000_irq_arm(true);      /* the watchdog interrupt is one-shot */
+            }
+            if (s_tof_armed && s_tof_blocked) {
+                s_tof_events++;
+                enter(SG_TOF_HALT);
+            }
+        }
+        break;
+
+    case SG_LINE_PENDING:
+        if (tape) {
+            s_clear = 0;
+            if (++s_confirm >= LINE_CONFIRM_SAMPLES) {
+                s_hit_left = left_on_tape;
+                s_hit_right = right_on_tape;
+                s_line_events++;
+                enter(SG_LINE_BRAKE);
+            }
+        } else {
+            s_confirm = 0;
+            if (++s_clear >= LINE_CONFIRM_SAMPLES) {     /* glitch: release */
+                enter(SG_CLEAR);
+            }
+        }
+        break;
+
+    case SG_LINE_BRAKE:
+        s_hit_left = s_hit_left || left_on_tape;
+        s_hit_right = s_hit_right || right_on_tape;
+        if (++s_timer_ms >= GUARD_BRAKE_MS) {
+            enter(SG_LINE_BACKOFF);
+        }
+        break;
+
+    case SG_LINE_BACKOFF:
+        if (++s_timer_ms >= GUARD_BACKOFF_MS) {
+            /* Both sensors on tape: the nose is square to the line, a
+             * straight back-off is all that is safe. */
+            enter((s_hit_left && s_hit_right) ? SG_CLEAR : SG_LINE_PIVOT);
+        }
+        break;
+
+    case SG_LINE_PIVOT:
+        if (++s_timer_ms >= GUARD_PIVOT_MS) {
+            enter(SG_CLEAR);
+        }
+        break;
+
+    case SG_TOF_HALT:
+        if (!s_tof_blocked || !s_tof_armed) {
+            enter(SG_CLEAR);
+        } else if (++s_timer_ms >= GUARD_TOF_BLOCK_MS) {
+            if (s_tof_retries >= GUARD_TOF_MAX_RETRIES) {
+                enter(SG_TOF_GAVE_UP);
+            } else {
+                s_tof_retries++;
+                enter(SG_TOF_BACKOFF);
+            }
+        }
+        break;
+
+    case SG_TOF_BACKOFF:
+        if (++s_timer_ms >= GUARD_BACKOFF_MS) {
+            enter(SG_CLEAR);
+        }
+        break;
+
+    case SG_TOF_GAVE_UP:
+    default:
+        break;
+    }
+}
+
+bool safety_guard_brake_pending(void) { return s_state == SG_LINE_PENDING; }
+
+guard_cmd_t safety_guard_command(float *v_left, float *v_right)
+{
+    switch (s_state) {
+    case SG_CLEAR:
+        return GUARD_CMD_NONE;
+
+    case SG_LINE_BACKOFF:
+        /* Reverse, slower on the side that touched the tape so the nose
+         * already swings away from it. */
+        *v_left = -GUARD_BACKOFF_CMS * ((s_hit_left && !s_hit_right) ? 0.5f : 1.0f);
+        *v_right = -GUARD_BACKOFF_CMS * ((s_hit_right && !s_hit_left) ? 0.5f : 1.0f);
+        return GUARD_CMD_VELOCITY;
+
+    case SG_LINE_PIVOT:
+        /* Tape on the left: turn right (clockwise), and vice versa. */
+        *v_left = s_hit_left ? GUARD_PIVOT_CMS : -GUARD_PIVOT_CMS;
+        *v_right = -*v_left;
+        return GUARD_CMD_VELOCITY;
+
+    case SG_TOF_BACKOFF:
+        *v_left = *v_right = -GUARD_BACKOFF_CMS;
+        return GUARD_CMD_VELOCITY;
+
+    default:
+        return GUARD_CMD_BRAKE;
+    }
+}
+
+void safety_guard_tof_update(const uint16_t range_mm[], uint8_t count)
+{
+    bool close = false, all_clear = true;
+
+    for (uint8_t i = 0; i < count && i < TOF_COUNT; i++) {
+        if (range_mm[i] < k_halt_mm[i]) {
+            close = true;
+        }
+        if (range_mm[i] < k_halt_mm[i] + TOF_HALT_CLEAR_EXTRA_MM) {
+            all_clear = false;
+        }
+    }
+    if (close) {
+        if (s_tof_streak < 255U) {
+            s_tof_streak++;
+        }
+        if (s_tof_streak >= TOF_HALT_SAMPLES) {
+            s_tof_blocked = true;
+        }
+    } else {
+        s_tof_streak = 0;
+        if (all_clear) {
+            s_tof_blocked = false;
+        }
+    }
+}
+
+bool safety_guard_active(void) { return s_state != SG_CLEAR; }
+uint16_t safety_guard_line_events(void) { return s_line_events; }
+uint16_t safety_guard_tof_events(void) { return s_tof_events; }
+bool safety_guard_tof_gave_up(void) { return s_state == SG_TOF_GAVE_UP; }
