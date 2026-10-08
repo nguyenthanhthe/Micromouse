@@ -80,3 +80,6 @@ skills/
 #   *.kicad_sym  *.kicad_mod
 #   fp-lib-table  sym-lib-table
 #   gerber/  docs/  hardware/  sim/
+
+# ===== Firmware build output =====
+firmware/build/

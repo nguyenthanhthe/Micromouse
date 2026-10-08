@@ -1,12 +1,8 @@
 ** Drc report for Mircomouse.kicad_pcb **
-** Created on 2026-10-08T17:37:15 **
+** Created on 2026-10-08T18:03:13 **
 ** Report includes: Errors, Warnings **
 
-** Found 39 DRC violations **
-[clearance]: Clearance violation (zone clearance 0.2500 mm; actual 0.0000 mm)
-    Local override; error
-    @(101.7350 mm, 59.0370 mm): Zone [GND] on F.Cu, priority 0
-    @(114.4530 mm, 110.3349 mm): Teardrop [MOT_L_N] on F.Cu
+** Found 38 DRC violations **
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; error
     @(161.1200 mm, 122.9200 mm): Footprint U1
