@@ -69,16 +69,16 @@
 | **PB10** | Đèn báo trạng thái MCU | `LED_STATUS` | GPIO Output, điều khiển LED2 trắng qua R17 $390\Omega$. |
 | — | Đèn báo nguồn 3.3V | `LED_PWR` | LED1 xanh lá nối cứng vào rail +3V3 qua R7 $470\Omega$. |
 
-### 1.7 Chân giải phóng / Testpoint tự do (Bản V3)
+### 1.7 Chân không sử dụng / Dự phòng
 
-| Chân MCU | Trạng thái V3 | Ghi chú |
+| Chân MCU | Trạng thái | Ghi chú |
 |---|---|---|
-| **PA8** | **Tự do / Test point** | Đã thu hồi sau khi bỏ DIP switch SW2. Có thể đưa ra pad testpoint. |
-| **PB3** | **Tự do / Test point** | Đã thu hồi sau khi bỏ DIP switch SW2 (JTDO). |
-| **PB4** | **Tự do / Test point** | Đã thu hồi sau khi bỏ DIP switch SW2 (NJTRST). |
-| **PC14, PC15** | Ra Header J9 | Chân miền backup RTC, đưa ra header cắm dự phòng. |
-| **PA11, PA12** | NC | Giữ nguyên cho cổng USB-C DFU của kit Black Pill. |
-| **PA13, PA14** | Header SWD | Giữ nguyên 2 chân SWDIO và SWCLK trên header riêng của kit. |
+| **PA8** | NC | Không sử dụng |
+| **PB2** | NC | Chân BOOT1 phần cứng của STM32F4, để hở tự do |
+| **PB3, PB4** | NC | Không sử dụng |
+| **PC14, PC15** | Header J9 | Đưa ra header cắm dự phòng (tắt LSE) |
+| **PA11, PA12** | USB Type-C | Dành riêng cho cổng USB-C DFU của kit Black Pill |
+| **PA13, PA14** | Header SWD | Dành riêng cho cổng nạp ST-Link SWD của kit |
 
 ---
 
@@ -95,14 +95,14 @@
 | **2** | Pad 37 (GND) | `GND` | Pad 38 (PB13) | `XSHUT_2` |
 | **3** | Pad 35 (+3V3) | `+3V3` | Pad 36 (PB14) | `XSHUT_3` |
 | **4** | Pad 33 (PB10) | `LED_STATUS` | Pad 34 (PB15) | `XSHUT_4` |
-| **5** | Pad 31 (PB2) | **NC (Bỏ R4, an toàn DFU)** | Pad 32 (PA8) | **NC / Testpoint (Bỏ DIP)** |
-| **6** | Pad 29 (PB1) | **`LINE_SENS_R` (ADC1_IN9)** | Pad 30 (PA9) | `UART1_TX` (Bluetooth) |
-| **7** | Pad 27 (PB0) | **`LINE_SENS_L` (ADC1_IN8)** | Pad 28 (PA10) | `UART1_RX` (Bluetooth) |
-| **8** | Pad 25 (PA7) | `ENC_L_B` (TIM3_CH2) | Pad 26 (PA11) | `NC` (USB D−) |
-| **9** | Pad 23 (PA6) | `ENC_L_A` (TIM3_CH1) | Pad 24 (PA12) | `NC` (USB D+) |
-| **10** | Pad 21 (PA5) | `DRV_SLEEP` (qua R3 2.2k) | Pad 22 (PA15) | `BTN_START` (Nút bấm) |
-| **11** | Pad 19 (PA4) | `VBAT_SENSE` (Đo pin) | Pad 20 (PB3) | **NC / Testpoint (Bỏ DIP)** |
-| **12** | Pad 17 (PA3) | `MOT_IN4` (TIM2_CH4) | Pad 18 (PB4) | **NC / Testpoint (Bỏ DIP)** |
+| **5** | Pad 31 (PB2) | `NC` | Pad 32 (PA8) | `NC` |
+| **6** | Pad 29 (PB1) | `LINE_SENS_R` | Pad 30 (PA9) | `UART1_TX` |
+| **7** | Pad 27 (PB0) | `LINE_SENS_L` | Pad 28 (PA10) | `UART1_RX` |
+| **8** | Pad 25 (PA7) | `ENC_L_B` | Pad 26 (PA11) | `NC` (USB D−) |
+| **9** | Pad 23 (PA6) | `ENC_L_A` | Pad 24 (PA12) | `NC` (USB D+) |
+| **10** | Pad 21 (PA5) | `MOT_EEP` | Pad 22 (PA15) | `BTN_START` |
+| **11** | Pad 19 (PA4) | `VBAT_SENSE` | Pad 20 (PB3) | `NC` |
+| **12** | Pad 17 (PA3) | `MOT_IN4` | Pad 18 (PB4) | `NC` |
 | **13** | Pad 15 (PA2) | `MOT_IN3` (TIM2_CH3) | Pad 16 (PB5) | `BTN_MODE` (Nút bấm) |
 | **14** | Pad 13 (PA1) | `MOT_IN2` (TIM2_CH2) | Pad 14 (PB6) | `ENC_R_A` (TIM4_CH1) |
 | **15** | Pad 11 (PA0) | `MOT_IN1` (TIM2_CH1) | Pad 12 (PB7) | `ENC_R_B` (TIM4_CH2) |

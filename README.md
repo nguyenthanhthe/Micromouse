@@ -73,9 +73,9 @@ Công thức tính điểm Lượt 2 phạt cực nặng lỗi đè vạch ($-5$
 
 ---
 
-## 4. BẢNG PHÂN BỔ NGOẠI VI & CHÂN GPIO (24 CHÂN TÍN HIỆU)
+## 4. BẢNG PHÂN BỔ NGOẠI VI & CHÂN GPIO THÀNH PHẨM
 
-Chi tiết bảng phân bổ chân trên vi điều khiển STM32F401RCT6 (tham khảo đầy đủ tại [`docs/GPIO_MAP.md`](docs/GPIO_MAP.md)):
+Danh sách các chân ngoại vi vi điều khiển STM32F401RCT6 thực sự kết nối và sử dụng trên bo mạch:
 
 | Chân MCU | Tên Net | Chức năng ngoại vi | Cấu hình & Vai trò kỹ thuật |
 |:---:|---|---|---|
@@ -87,15 +87,11 @@ Chi tiết bảng phân bổ chân trên vi điều khiển STM32F401RCT6 (tham 
 | **PA5** | `MOT_EEP` | GPIO Output | Kích hoạt chân nSLEEP của DRV8833 (qua trở $2.2\text{ k}\Omega$) |
 | **PA6** | `ENC_L_A` | **TIM3_CH1** (AF2) | Encoder Trái pha A (Giải mã phần cứng $\times 4$) |
 | **PA7** | `ENC_L_B` | **TIM3_CH2** (AF2) | Encoder Trái pha B |
-| **PA8** | `NC / TP` | Testpoint tự do | Đã thu hồi an toàn sau khi bỏ DIP switch |
 | **PA9** | `UART1_TX` | **USART1_TX** (AF7) | Truyền dữ liệu telemetry Bluetooth ($115200\text{ baud}$) |
 | **PA10** | `UART1_RX` | **USART1_RX** (AF7) | Nhận lệnh điều khiển thủ công Lượt 1 từ máy tính |
-| **PA11, PA12** | `USB_DM, DP` | USB OTG FS | Cổng Type-C cắm nạp mã qua chế độ System Bootloader (DFU) |
 | **PA15** | `BTN_START` | GPIO Input (Pull-up) | Nút nhấn xuất phát Lượt 2 (tích hợp chống dội $20\text{ ms}$) |
 | **PB0** | `LINE_SENS_L` | **ADC1_IN8** | Tín hiệu tương tự cảm biến dò vạch mép mũi trái |
 | **PB1** | `LINE_SENS_R` | **ADC1_IN9** | Tín hiệu tương tự cảm biến dò vạch mép mũi phải |
-| **PB2** | `NC (BOOT1)` | BOOT1 phần cứng | ⚠️ **Bỏ trở R4 (DNP)**, để hở để vào DFU an toàn |
-| **PB3, PB4** | `NC / TP` | Testpoint tự do | Thu hồi sau khi bỏ DIP switch, để hở an toàn |
 | **PB5** | `BTN_MODE` | GPIO Input (Pull-up) | Nút chọn chế độ hoạt động (Quét map / Đặt lại vị trí) |
 | **PB6** | `ENC_R_A` | **TIM4_CH1** (AF2) | Encoder Phải pha A (Giải mã phần cứng $\times 4$) |
 | **PB7** | `ENC_R_B` | **TIM4_CH2** (AF2) | Encoder Phải pha B |
