@@ -51,8 +51,17 @@ venv/
 hardware/fab/
 # Script scratch dùng trong quá trình routing (không thuộc thiết kế)
 hardware/tools/
-# 3D model: hiện không file nào được footprint tham chiếu (xem README)
-hardware/3dmodels/
+hardware/tools*/
+hardware/KiCAD-MCP-Server/
+hardware/KiCadRoutingTools/
+hardware/Konnect/
+konnect.toml
+# 3D model: bỏ qua file tạm CAD và file nén, giữ file 3D STEP/STL
+hardware/3dmodels/.history/
+hardware/3dmodels/*snapshot*
+hardware/3dmodels/*.zip
+hardware/3dmodels/*.SLDASM
+hardware/3dmodels/*.SLDPRT
 # Backup do MCP/KiCad sinh ra
 hardware/.mcp-backups/
 hardware/Mircomouse.pretty/fp-lib-table

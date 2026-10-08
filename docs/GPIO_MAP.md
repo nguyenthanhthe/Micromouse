@@ -1,180 +1,144 @@
 # SƠ ĐỒ CHÂN GPIO — STM32F401RCT6 (Kit lkcg.vn, Black Pill V3.1, 2×20 @ 2.54 mm)
 
-> Nguồn: kit phát triển STM32F401RCT6 Type-C (BOOT/RESET), lkcg.vn
-> Socket trên carrier: 2 hàng × 20 chân, pitch 2.54 mm, **hai hàng cách nhau 15.24 mm** (user đo)
-> Cấp nguồn: chân **5V** (từ buck module J12) hoặc 3V3 trực tiếp; onboard AMS1117 (4.6–15 V → 3.3 V / 1 A)
->
-> ⚠️ **Cột "Vị trí header" là TẠM THỜI** — theo layout Black Pill V3.1 chuẩn (WeAct).
-> Pinout thật của kit lkcg.vn **phải đối chiếu ở GATE V1**. Cột "Chân MCU" là chốt cứng
-> theo datasheet STM32F401RCT6 và không đổi.
+> **Phiên bản:** V3.0 (Cập nhật tối ưu toàn diện — 08/10/2026)  
+> **Nguồn kit:** STM32F401RCT6 Type-C Development Board (lkcg.vn / WeAct Studio Black Pill V3.1)  
+> **Socket carrier:** 2 hàng × 20 chân, pitch 2.54 mm, hai hàng cách nhau 15.24 mm (600 mil).  
+> **Điểm mới bản V3:**  
+> 1. Tích hợp 2 cảm biến dò vạch hồng ngoại trực tiếp vào chân ADC nội **PB0** (ADC1_IN8) và **PB1** (ADC1_IN9) — tốc độ quét 2.4 MSPS, không cần IC ngoài.  
+> 2. Loại bỏ hoàn toàn DIP switch SW2 (thu hồi **PA8, PB3, PB4**).  
+> 3. Tinh giản LED trạng thái: Giữ 1 đèn `LED_STATUS` tại **PB10** (giải phóng PB0, PB1 cho ADC dò vạch).  
+> 4. Bảo vệ tuyệt đối chế độ nạp USB DFU: Bỏ trở R4, để hở **PB2 (BOOT1)**.
 
 ---
 
-## 1. PHÂN BỔ THEO CHÂN MCU (chốt cứng)
+## 1. PHÂN BỔ NGOẠI VI THEO CHÂN MCU (BẢN V3 TỐI ƯU)
 
-### 1.1 Động cơ & driver DRV8833
+### 1.1 Động cơ & Driver DRV8833 (Timer đồng bộ hoàn hảo)
 
-| Chân MCU | Chức năng | Net | Peripheral |
+| Chân MCU | Chức năng | Tên Net | Peripheral | Đánh giá & Thiết kế phần cứng |
+|---|---|---|---|---|
+| **PA0** | PWM Motor Trái chiều 1 | `MOT_IN1` | **TIM2_CH1** (AF1) | Cả 4 kênh PWM động cơ đều nằm trên **cùng Timer 32-bit TIM2** (CH1–CH4). Đồng bộ pha $100\%$, tần số băm xung $20\text{ kHz}$ mượt mà, không lệch tần số giữa 2 bánh. |
+| **PA1** | PWM Motor Trái chiều 2 | `MOT_IN2` | **TIM2_CH2** (AF1) |
+| **PA2** | PWM Motor Phải chiều 1 | `MOT_IN3` | **TIM2_CH3** (AF1) |
+| **PA3** | PWM Motor Phải chiều 2 | `MOT_IN4` | **TIM2_CH4** (AF1) |
+| **PA5** | Kích hoạt driver (nSLEEP) | `MOT_EEP` | GPIO Output | Nối tiếp qua **R3 $2.2\text{ k}\Omega$** để bảo vệ MCU khỏi pull-up $47\text{ k}\Omega$ lên nguồn pin trên module DRV8833. |
+| **PB2** | Chân BOOT1 phần cứng | `NC` | **BOOT1** | ⚠️ **CỰC KỲ QUAN TRỌNG:** PB2 là chân BOOT1 của STM32F401. **BẮT BUỘC KHÔNG HÀN R4 (DNP)**, để hở chân này để khi ấn giữ BOOT0 nạp code, chip vào đúng System Bootloader (DFU). IC DRV8833 đã có mạch tự ngắt bảo vệ quá dòng/quá nhiệt bằng phần cứng. |
+
+### 1.2 Encoder 2 Động cơ N20 (Tự giải mã phần cứng x4)
+
+| Chân MCU | Chức năng | Tên Net | Peripheral | Đánh giá & Cấu hình phần cứng |
+|---|---|---|---|---|
+| **PA6** | Encoder Trái pha A | `ENC_L_A` | **TIM3_CH1** (AF2) | **Encoder Trái:** Cấu hình **TIM3 Encoder Mode** (quadrature $\times 4$). Bộ đếm phần cứng của Timer tự tăng/giảm, giải phóng $100\%$ CPU khỏi việc ngắt đếm xung. |
+| **PA7** | Encoder Trái pha B | `ENC_L_B` | **TIM3_CH2** (AF2) |
+| **PB6** | Encoder Phải pha A | `ENC_R_A` | **TIM4_CH1** (AF2) | **Encoder Phải:** Cấu hình **TIM4 Encoder Mode** (quadrature $\times 4$). Chạy độc lập hoàn toàn với TIM3. |
+| **PB7** | Encoder Phải pha B | `ENC_R_B` | **TIM4_CH2** (AF2) |
+
+### 1.3 Cảm biến Dò Vạch Mép Mũi Xe (Tích hợp ADC nội siêu tốc — Điểm mới V3)
+
+| Chân MCU | Chức năng | Tên Net | Peripheral | Đánh giá kỹ thuật |
+|---|---|---|---|---|
+| **PB0** | Mắt dò vạch Mép Trái | `LINE_SENS_L` | **ADC1_IN8** (12-bit) | Đọc tín hiệu analog từ phototransistor mũi xe mép trái. Tốc độ lấy mẫu ADC1 đạt tới **$2.4\text{ MSPS}$**, độ trễ micro-giây, phản xạ phanh tức thì khi chớm chạm vạch đen biên. |
+| **PB1** | Mắt dò vạch Mép Phải | `LINE_SENS_R` | **ADC1_IN9** (12-bit) | Đọc tín hiệu analog từ phototransistor mũi xe mép phải. Hiệu chỉnh ngưỡng (threshold) tự động bằng phần mềm. |
+
+### 1.4 Bus I2C cho 4× ToF VL53L0X & IMU MPU6050
+
+| Chân MCU | Chức năng | Tên Net | Peripheral | Đánh giá kỹ thuật |
+|---|---|---|---|---|
+| **PB8** | Xung nhịp I2C | `I2C1_SCL` | **I2C1_SCL** (AF4) | Chạy chuẩn Fast Mode $400\text{ kHz}$. Pull-up ngoài $4.7\text{ k}\Omega$ (R5/R6) song song với pull-up onboard module $\approx 2.35\text{ k}\Omega$. Cả 4 ToF và MPU6050 dùng chung bus này. |
+| **PB9** | Dữ liệu I2C | `I2C1_SDA` | **I2C1_SDA** (AF4) |
+| **PB12** | Đổi địa chỉ ToF Trước-Trái | `XSHUT_1` | GPIO Output | Địa chỉ sau khởi tạo: `0x30` |
+| **PB13** | Đổi địa chỉ ToF Trước-Giữa | `XSHUT_2` | GPIO Output | Địa chỉ sau khởi tạo: `0x31` |
+| **PB14** | Đổi địa chỉ ToF Chéo-Phải | `XSHUT_3` | GPIO Output | Địa chỉ sau khởi tạo: `0x32` |
+| **PB15** | Đổi địa chỉ ToF Phải | `XSHUT_4` | GPIO Output | Địa chỉ sau khởi tạo: `0x33` |
+| **PC13** | Ngắt dữ liệu IMU | `MPU_INT` | EXTI13 | Ngõ vào ngắt nhận tín hiệu Data Ready từ MPU6050 (địa chỉ I2C `0x68`). |
+
+### 1.5 Bluetooth HC-05 (Điều khiển không dây Lượt 1) & Đo Pin
+
+| Chân MCU | Chức năng | Tên Net | Peripheral | Đánh giá kỹ thuật |
+|---|---|---|---|---|
+| **PA9** | UART TX | `UART1_TX` | **USART1_TX** (AF7) | Nối chân RX của HC-05. Tốc độ baud $115200\text{ bps}$, phục vụ nhận lệnh lái thủ công ở Lượt 1. |
+| **PA10** | UART RX | `UART1_RX` | **USART1_RX** (AF7) | Nối chân TX của HC-05. |
+| **PA4** | Đo điện áp Pin LiPo | `VBAT_SENSE` | **ADC1_IN4** | Phân áp $R_1 = 100\text{ k}\Omega / R_2 = 33\text{ k}\Omega$ (hệ số chia 4.03). Khi pin đầy $8.4\text{ V} \rightarrow 2.08\text{ V}$ an toàn. Ngưỡng báo pin yếu đặt tại $6.6\text{ V}$. |
+
+### 1.6 Nút nhấn & LED chỉ thị
+
+| Chân MCU | Chức năng | Tên Net | Ghi chú |
 |---|---|---|---|
-| PA0 | PWM kênh A chiều 1 | `MOTOR_A_IN1` | TIM2_CH1 (AF1) |
-| PA1 | PWM kênh A chiều 2 | `MOTOR_A_IN2` | TIM2_CH2 (AF1) |
-| PA2 | PWM kênh B chiều 1 | `MOTOR_B_IN1` | TIM2_CH3 (AF1) |
-| PA3 | PWM kênh B chiều 2 | `MOTOR_B_IN2` | TIM2_CH4 (AF1) |
-| PA5 | Cho phép driver | `DRV_SLEEP` | GPIO out — **qua R3 2.2 kΩ** |
-| PB2 | Chân BOOT1 (dự phòng) | `DRV_FAULT` | ⚠️ **BOOT1 trên STM32F401**. BẮT BUỘC KHÔNG HÀN R4 (DNP) để tránh treo chế độ nạp USB DFU |
+| **PB5** | Nút chọn chế độ | `BTN_MODE` | GPIO Input, pull-up $10\text{ k}\Omega$ (R8). Chống dội 20ms bằng phần mềm. |
+| **PA15** | Nút bấm xuất phát | `BTN_START` | GPIO Input, pull-up $10\text{ k}\Omega$ (R9). Cấu hình GPIO bình thường qua `HAL_GPIO_Init()`. |
+| **PB10** | Đèn báo trạng thái MCU | `LED_STATUS` | GPIO Output, điều khiển LED2 trắng qua R17 $390\Omega$. |
+| — | Đèn báo nguồn 3.3V | `LED_PWR` | LED1 xanh lá nối cứng vào rail +3V3 qua R7 $470\Omega$. |
 
-> Cả 4 kênh PWM nằm trên **cùng TIM2** → đồng bộ, 20 kHz, một lần cấu hình.
-> PA5 không dùng SPI1_SCK nên không xung đột.
+### 1.7 Chân giải phóng / Testpoint tự do (Bản V3)
 
-### 1.2 Encoder 2 động cơ N20
-
-| Chân MCU | Chức năng | Net | Peripheral |
-|---|---|---|---|
-| PA6 | Encoder A pha A | `ENC_A_A` | TIM3_CH1 (AF2) |
-| PA7 | Encoder A pha B | `ENC_A_B` | TIM3_CH2 (AF2) |
-| PB6 | Encoder B pha A | `ENC_B_A` | TIM4_CH1 (AF2) |
-| PB7 | Encoder B pha B | `ENC_B_B` | TIM4_CH2 (AF2) |
-
-### 1.3 I2C cho 4× VL53L0X
-
-| Chân MCU | Chức năng | Net | Peripheral |
-|---|---|---|---|
-| PB8 | Xung nhịp I2C | `TOF_SCL` | **I2C1_SCL (AF4)** |
-| PB9 | Dữ liệu I2C | `TOF_SDA` | **I2C1_SDA (AF4)** |
-
-> ⚠️ **Đây là điểm đã sửa so với bản nháp.** Bản nháp dùng PB10 (I2C2_SCL) nhưng lại cấp PB9
-> cho nút nhấn → **mất hoàn toàn I2C phần cứng**. Nay chuyển sang **I2C1 trên PB8/PB9** (AF4),
-> cả hai chân cùng một AF, không xung đột với encoder (PB6/PB7) hay DIP (PB3/PB4).
-
-### 1.4 XSHUT 4 cảm biến (gán địa chỉ I2C)
-
-| Chân MCU | Net | Ghi chú |
+| Chân MCU | Trạng thái V3 | Ghi chú |
 |---|---|---|
-| PB12 | `XSHUT_1` | GPIO out, khởi động LOW |
-| PB13 | `XSHUT_2` | GPIO out, khởi động LOW |
-| PB14 | `XSHUT_3` | GPIO out, khởi động LOW |
-| PB15 | `XSHUT_4` | GPIO out, khởi động LOW |
-
-### 1.5 Đo điện áp pin
-
-| Chân MCU | Net | Peripheral |
-|---|---|---|
-| PA4 | `VBAT_SENSE` | ADC1_IN4 — phân áp R1 100 kΩ / R2 33 kΩ |
-
-### 1.6 LED, nút nhấn, DIP, UART
-
-| Chân MCU | Chức năng | Net | Ghi chú |
-|---|---|---|---|
-| PB0 | LED trắng 2 | `LED2` | TIM3_CH3 nếu cần dimming |
-| PB1 | LED trắng 3 | `LED3` | TIM3_CH4 |
-| PB10 | LED trắng 4 | `LED4` | GPIO thường |
-| PB5 | Nút chế độ | `BTN_MODE` | GPIO in, pull-up R 10 kΩ |
-| PA15 | Nút khởi động | `BTN_START` | GPIO in, pull-up R 10 kΩ |
-| PA8 | DIP vị trí 1 | `DIP1` | GPIO in, pull-up R 10 kΩ |
-| PB3 | DIP vị trí 2 | `DIP2` | **JTDO** — xem ghi chú firmware |
-| PB4 | DIP vị trí 3 | `DIP3` | **NJTRST** — xem ghi chú firmware |
-| PA9 | UART TX | `UART_TX` | USART1_TX (AF7) |
-| PA10 | UART RX | `UART_RX` | USART1_RX (AF7) |
-| NRST | Reset | `NRST` | ra J10 + nút reset ngoài |
-
-### 1.7 Header phụ & chân dự trữ
-
-| Chân MCU | Net | Ghi chú |
-|---|---|---|
-| PC14 | `J9-3` | ⚠️ **có thể là chân LSE** nếu kit hàn thạch anh 32.768 kHz → **kiểm tra ở V1** |
-| PC15 | `J9-4` | ⚠️ **có thể là chân LSE** — kiểm tra ở V1 |
-| PC13 | NC | LED onboard của kit |
-| PA11 / PA12 | NC | **Giữ USB DFU** để nạp firmware |
-| PA13 / PA14 | NC | SWD — ra header riêng của kit |
-| VBAT | +3V3 | hoặc NC tuỳ kit |
+| **PA8** | **Tự do / Test point** | Đã thu hồi sau khi bỏ DIP switch SW2. Có thể đưa ra pad testpoint. |
+| **PB3** | **Tự do / Test point** | Đã thu hồi sau khi bỏ DIP switch SW2 (JTDO). |
+| **PB4** | **Tự do / Test point** | Đã thu hồi sau khi bỏ DIP switch SW2 (NJTRST). |
+| **PC14, PC15** | Ra Header J9 | Chân miền backup RTC, đưa ra header cắm dự phòng. |
+| **PA11, PA12** | NC | Giữ nguyên cho cổng USB-C DFU của kit Black Pill. |
+| **PA13, PA14** | Header SWD | Giữ nguyên 2 chân SWDIO và SWCLK trên header riêng của kit. |
 
 ---
 
-## 2. BẢNG VỊ TRÍ HEADER 2×20 — ĐÃ SỬA (xác nhận theo WeAct V3.1)
+## 2. BẢNG ĐỐI CHIẾU 40 CHÂN SOCKET KIT TRÊN PCB (BẢN V3)
 
-> ✅ **ĐÃ SỬA — 2026-10-04 (lần 2):** bản sửa lần 1 đảo NHẦM cột. Kết luận đúng sau khi
-> đối chiếu lại poster WeAct + hình học footprint:
-> **cột chân LẺ (pad 1,3,…,39) nằm bên PHẢI board và VỐN ĐÃ ĐÚNG** — không đụng tới.
-> **Cột chân CHẴN (pad 2,4,…,40) nằm bên TRÁI và mới là cột bị soi gương** — đã đảo lại.
->
-> ⚠️ **Routing đồng trên cột CHẴN (even-pad copper, pads 2–40) phải re-route lại** trước khi gửi fab.
->
-> 🔌 **HƯỚNG CẮM KIT:** đầu **USB-C của kit phải quay về mép TRÊN của board** (phía
-> pad 39/40, nơi silkscreen ghi `39:5V` / `40:B12`). Cắm ngược chiều sẽ đưa chân 5V của kit
-> vào lỗ `+3V3` của board → **5V lên rail 3.3V, cháy AMS1117 + MCU**. Đo `VBAT ↔ 3V3`
-> trên header kit trước khi cấp nguồn lần đầu.
+> 🔌 **QUY TẮC CẮM KIT:** Đầu **USB-C của kit phải quay về mép TRÊN của board** (phía pad 39/40).  
+> Nhìn board từ **mặt trên (F.Cu)**:  
+> - Hàng bên **PHẢI** = Cột chân LẺ (pad 1, 3, …, 39), Pad 1 ở góc dưới-phải.  
+> - Hàng bên **TRÁI** = Cột chân CHẴN (pad 2, 4, …, 40), Pad 2 ở góc dưới-trái.
 
-Quy ước: nhìn board từ **mặt trên (F.Cu)**. Hàng **phải** = socket phải (pad lẻ 1,3,…,39),
-Hàng **trái** = socket trái (pad chẵn 2,4,…,40). Pad 1 ở góc **dưới-phải**.
-
-| Pos (từ trên xuống) | Hàng phải — pad lẻ | Net | Hàng trái — pad chẵn | Net |
+| Pos (từ trên xuống) | Hàng Phải (Pad lẻ) | Tên Net V3 | Hàng Trái (Pad chẵn) | Tên Net V3 |
 |:---:|---|---|---|---|
-| 1 (đầu USB) | +5V (pad 39) | +5V0 | PB12 (pad 40) | XSHUT_1 |
-| 2 | GND (pad 37) | GND | PB13 (pad 38) | XSHUT_2 |
-| 3 | +3V3 (pad 35) | +3V3 | PB14 (pad 36) | XSHUT_3 |
-| 4 | PB10 (pad 33) | LED4 | PB15 (pad 34) | XSHUT_4 |
-| 5 | PB2 (pad 31) | BOOT1 / NC (R4 DNP) | PA8 (pad 32) | DIP1 |
-| 6 | PB1 (pad 29) | LED3 | PA9 (pad 30) | UART_TX |
-| 7 | PB0 (pad 27) | LED2 | PA10 (pad 28) | UART_RX |
-| 8 | PA7 (pad 25) | ENC_A_B | PA11 (pad 26) | NC (USB D−) |
-| 9 | PA6 (pad 23) | ENC_A_A | PA12 (pad 24) | NC (USB D+) |
-| 10 | PA5 (pad 21) | DRV_SLEEP (R3 2.2 kΩ) | PA15 (pad 22) | BTN_START |
-| 11 | PA4 (pad 19) | VBAT_SENSE | PB3 (pad 20) | DIP2 |
-| 12 | PA3 (pad 17) | MOTOR_B_IN2 | PB4 (pad 18) | DIP3 |
-| 13 | PA2 (pad 15) | MOTOR_B_IN1 | PB5 (pad 16) | BTN_MODE |
-| 14 | PA1 (pad 13) | MOTOR_A_IN2 | PB6 (pad 14) | ENC_B_A |
-| 15 | PA0 (pad 11) | MOTOR_A_IN1 | PB7 (pad 12) | ENC_B_B |
-| 16 | NRST (pad 9) | NC (kit đã có nút reset onboard) | PB8 (pad 10) | TOF_SCL |
-| 17 | PC15 (pad 7) | J9-3 ⚠️ LSE | PB9 (pad 8) | TOF_SDA |
-| 18 | PC14 (pad 5) | J9-2 ⚠️ LSE | +5V (pad 6) | +5V0 |
-| 19 | PC13 (pad 3) | MPU_INT (IMU) | GND (pad 4) | GND |
-| 20 (cuối kit) | **VBAT** (pad 1) | NC | +3V3 (pad 2) | +3V3 |
-
-**Ngân sách chân:** 32 GPIO breakout · **31 đã dùng** · không còn dự trữ
-(PC14/PC15 bị thạch anh LSE 32.768 kHz chiếm; PC13 đã dùng cho `MPU_INT`).
-→ **Hết chân GPIO trực tiếp.** Để tích hợp cảm biến dò vạch (bắt buộc theo luật thi), nhóm dùng module **ADS1115 (0x48)** cắm chung bus **I2C1** (PB8/PB9) tap từ header ToF J6.
+| **1 (Đầu USB-C)** | Pad 39 (+5V) | `+5V0` | Pad 40 (PB12) | `XSHUT_1` |
+| **2** | Pad 37 (GND) | `GND` | Pad 38 (PB13) | `XSHUT_2` |
+| **3** | Pad 35 (+3V3) | `+3V3` | Pad 36 (PB14) | `XSHUT_3` |
+| **4** | Pad 33 (PB10) | `LED_STATUS` | Pad 34 (PB15) | `XSHUT_4` |
+| **5** | Pad 31 (PB2) | **NC (Bỏ R4, an toàn DFU)** | Pad 32 (PA8) | **NC / Testpoint (Bỏ DIP)** |
+| **6** | Pad 29 (PB1) | **`LINE_SENS_R` (ADC1_IN9)** | Pad 30 (PA9) | `UART1_TX` (Bluetooth) |
+| **7** | Pad 27 (PB0) | **`LINE_SENS_L` (ADC1_IN8)** | Pad 28 (PA10) | `UART1_RX` (Bluetooth) |
+| **8** | Pad 25 (PA7) | `ENC_L_B` (TIM3_CH2) | Pad 26 (PA11) | `NC` (USB D−) |
+| **9** | Pad 23 (PA6) | `ENC_L_A` (TIM3_CH1) | Pad 24 (PA12) | `NC` (USB D+) |
+| **10** | Pad 21 (PA5) | `DRV_SLEEP` (qua R3 2.2k) | Pad 22 (PA15) | `BTN_START` (Nút bấm) |
+| **11** | Pad 19 (PA4) | `VBAT_SENSE` (Đo pin) | Pad 20 (PB3) | **NC / Testpoint (Bỏ DIP)** |
+| **12** | Pad 17 (PA3) | `MOT_IN4` (TIM2_CH4) | Pad 18 (PB4) | **NC / Testpoint (Bỏ DIP)** |
+| **13** | Pad 15 (PA2) | `MOT_IN3` (TIM2_CH3) | Pad 16 (PB5) | `BTN_MODE` (Nút bấm) |
+| **14** | Pad 13 (PA1) | `MOT_IN2` (TIM2_CH2) | Pad 14 (PB6) | `ENC_R_A` (TIM4_CH1) |
+| **15** | Pad 11 (PA0) | `MOT_IN1` (TIM2_CH1) | Pad 12 (PB7) | `ENC_R_B` (TIM4_CH2) |
+| **16** | Pad 9 (NRST) | `NRST` (Reset ngoài) | Pad 10 (PB8) | `I2C1_SCL` (ToF/IMU) |
+| **17** | Pad 7 (PC15) | `J9_PC15` (Header J9) | Pad 8 (PB9) | `I2C1_SDA` (ToF/IMU) |
+| **18** | Pad 5 (PC14) | `J9_PC14` (Header J9) | Pad 6 (+5V) | `+5V0` |
+| **19** | Pad 3 (PC13) | `MPU_INT` (Ngắt IMU) | Pad 4 (GND) | `GND` |
+| **20 (Đuôi kit)** | Pad 1 (VBAT) | `NC` | Pad 2 (+3V3) | `+3V3` |
 
 ---
 
-## 3. Phân tích kỹ thuật PB2 (BOOT1) & PB3 / PB4 / PA15 (JTAG)
+## 3. GHI CHÚ QUAN TRỌNG KHI VIẾT FIRMWARE
 
-- **PB2 (Cực kỳ quan trọng — Nguy cơ lỗi nạp DFU):**
-  - Trên **STM32F401, PB2 chính là chân BOOT1** (xem Bảng *Boot modes* trong RM0368 Reference Manual).
-  - Khi muốn nạp firmware qua cổng Type-C bằng USB DFU, người dùng phải giữ nút BOOT0 (đưa BOOT0 lên mức HIGH).
-  - Nếu chân PB2 bị điện trở pull-up R4 10 kΩ kéo lên 3V3, MCU sẽ đọc được cấu hình `BOOT0 = 1, BOOT1 = 1`. Theo bảng boot mode của ST, cấu hình này sẽ **bắt chip khởi động từ Embedded SRAM** (0x2000 0000) thay vì vào **System memory bootloader** (0x1FFF 0000)!
-  - Kết quả là máy tính sẽ không nhận cổng DFU và không nạp được code qua USB.
-  - **GIẢI PHÁP:** **BẮT BUỘC KHÔNG HÀN R4 (DNP - Do Not Populate)**. Chân PB2 trên kit Black Pill đã có trở kéo xuống mặc định. Không dùng tín hiệu `DRV_FAULT` (bỏ trống).
-
-- **PB3 (JTDO), PB4 (NJTRST) và PA15 (JTDI):**
-  - Không cần và **KHÔNG ĐƯỢC** gọi macro `__HAL_AFIO_REMAP_SWJ_NOJTAG()`. Macro này chỉ có trên STM32F1 do sử dụng khối ngoại vi AFIO.
-  - Trên STM32F401, **không có ngoại vi AFIO**. Thay vào đó, mỗi chân GPIO có các thanh ghi `MODER` và `AFR` độc lập.
-  - Bạn chỉ cần cấu hình bình thường:
-    ```c
-    GPIO_InitTypeDef GPIO_InitStruct = {0};
-    GPIO_InitStruct.Pin = GPIO_PIN_3 | GPIO_PIN_4; // hoặc GPIO_PIN_15
-    GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
-    GPIO_InitStruct.Pull = GPIO_PULLUP;
-    HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
-    ```
-    Hàm `HAL_GPIO_Init` sẽ tự động tách các chân này khỏi chức năng JTAG để làm GPIO thông thường, đồng thời **vẫn giữ nguyên 2 chân nạp SWD (PA13/SWDIO và PA14/SWCLK)**.
-
-## 4. Khác biệt Blue Pill ↔ Black Pill (lý do phải vẽ lại silkscreen)
-
-| Vị trí | STM32F103C8T6 (Blue Pill) | STM32F401RCT6 (Black Pill V3.1) |
-|:---:|---|---|
-| Hàng B, pos 16 | PB11 | **PB2 (BOOT1)** |
-| Hàng B, pos 17 | PB3 | **PB8** (Black Pill) |
-| Hàng A, pos 5 | NRST | NRST (giống) |
-
----
-
-## 5. Ghi chú firmware
-
-1. **Khởi tạo PB3/PB4/PA15 làm GPIO**: Dùng `HAL_GPIO_Init()` thông thường; **không** dùng macro AFIO của F1.
-2. PWM motor: **TIM2 CH1–CH4 @ 20 kHz** → PA0/PA1/PA2/PA3, một lần cấu hình cả 4 kênh.
-3. Encoder mode: **TIM3** (PA6/PA7), **TIM4** (PB6/PB7) — chế độ quadrature ×4.
-4. **I2C1** (PB8/PB9) @ 400 kHz cho bus ToF + ADS1115 (0x48). Pull-up ngoài R5/R6 4.7 kΩ song song với pull-up onboard module → 2.35 kΩ, vẫn > R_min 967 Ω.
-5. ADC1_IN4 (PA4) đọc phân áp pin — 12-bit, VREF = 3.3 V, hệ số chia 133/33 = 4.03. Đặt cảnh báo pin yếu ở 6.6 V (do diode D1 sụt 0.4–0.5 V).
-6. Trình tự khởi động ToF: kéo tất cả XSHUT LOW → thả lần lượt từng con, gán địa chỉ 0x30…0x33.
-7. **Cảm biến dò vạch**: Đọc 4 kênh analog từ module ADS1115 qua I2C1 với tốc độ 860 SPS. So sánh ngưỡng để nhận biết vạch đen biên và vạch đen đích.
-8. **Chế độ Lượt 1**: Đọc lệnh điều khiển thủ công từ HC-05 qua USART1 (PA9/PA10).
+1. **Khởi tạo PB3, PB4 và PA15 làm GPIO:**
+   - **Tuyệt đối KHÔNG gọi macro `__HAL_AFIO_REMAP_SWJ_NOJTAG()`** (macro này chỉ tồn tại trên dòng STM32F1 do có ngoại vi AFIO).
+   - Trên **STM32F401 không có ngoại vi AFIO**. Chỉ cần dùng hàm chuẩn `HAL_GPIO_Init()`:
+     ```c
+     GPIO_InitTypeDef GPIO_InitStruct = {0};
+     GPIO_InitStruct.Pin = GPIO_PIN_15; // BTN_START
+     GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+     GPIO_InitStruct.Pull = GPIO_PULLUP;
+     HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+     ```
+     Phần cứng STM32F4 sẽ tự động chuyển cổng sang GPIO Input mà vẫn giữ nguyên cổng nạp SWD (PA13/PA14).
+2. **Cấu hình Đọc Cảm biến Dò Vạch ADC (PB0 & PB1):**
+   - Bật xung nhịp `ADC1`, cấu hình scan mode hoặc continuous conversion qua DMA.
+   - Channel 8 (`PB0`) và Channel 9 (`PB1`) đọc luân phiên. Giá trị trả về $0\text{--}4095$:
+     * Mặt sàn gạch trắng phản xạ cao: ADC $\approx 300\text{--}800$.
+     * Băng dính đen hấp thụ ánh sáng: ADC $\approx 2500\text{--}3800$.
+     * Ngưỡng phát hiện vạch đen đặt ở mức trung bình (ví dụ $\sim 1800$, có thể auto-calib khi khởi động).
+3. **Cấu hình Encoder Phần cứng (TIM3 & TIM4):**
+   - TIM3 đếm encoder động cơ trái qua PA6/PA7.
+   - TIM4 đếm encoder động cơ phải qua PB6/PB7.
+   - Cấu hình chế độ `TIM_ENCODERMODE_TI12` để nhân tần số xung lên 4 lần ($\times 4$), nâng cao độ phân giải góc quay bánh xe.
+4. **Cấu hình PWM Động cơ (TIM2):**
+   - TIM2 chạy ở tần số $20\text{ kHz}$ với prescaler $= 0$, period $= 4200 - 1$ (với APB1 Timer Clock = $84\text{ MHz}$).
+   - Duty cycle điều khiển từ $0\text{--}4200$ tương ứng $0\text{--}100\%$.
+5. **Cảnh báo Pin yếu:**
+   - Đọc ADC1 Channel 4 (`PA4`). Do diode Schottky D1 sụt áp $\approx 0.45\text{ V}$, ngưỡng pin yếu phải cài đặt ở **$6.6\text{ V}$** (tương ứng $3.3\text{ V}$/cell LiPo) để bảo vệ cell pin và chống sụt nguồn buck làm reset chip.

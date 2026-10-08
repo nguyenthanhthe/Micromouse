@@ -1,10 +1,10 @@
 (kicad_sch
-	(version 20260306)
-	(generator "eeschema")
-	(generator_version "10.0")
-	(uuid "a5555555-5555-4555-8555-555555555555")
-	(paper "A3")
-	(title_block
+(version 20260306)
+(generator "eeschema")
+(generator_version "10.0")
+(uuid "a5555555-5555-4555-8555-555555555555")
+(paper "A3")
+(title_block
 		(title "05 - User Interface & Expansion Ports")
 		(date "2026-09-30")
 		(rev "v2")
@@ -12,7 +12,7 @@
 		(comment 1 "6x LEDs (1 Power, 3 Status, 2 Headlights), 2x Buttons with HW Debounce")
 		(comment 2 "3-Pos DIP Switch, J9 4-Pin Male Jumpers, J10 Debug Port")
 	)
-	(lib_symbols
+(lib_symbols
 		(symbol "Mircomouse:C_0603"
 			(pin_names
 				(offset 0)
@@ -1050,55 +1050,27 @@
 			(embedded_fonts no)
 		)
 	)
-	(junction
-		(at 123.19 163.83)
-		(diameter 1)
-		(color 0 0 0 0)
-		(uuid "19e9edcd-d3c0-575f-a10b-493b9c0872f1")
-	)
-	(junction
+(junction
 		(at 119.38 63.5)
 		(diameter 1)
 		(color 0 0 0 0)
 		(uuid "56abae86-2860-5d9f-812f-fcfec1db5511")
 	)
-	(junction
-		(at 120.65 161.29)
-		(diameter 1)
-		(color 0 0 0 0)
-		(uuid "aa18700d-fc44-5b19-b17c-6eab1f4d99e4")
-	)
-	(junction
+(junction
 		(at 119.38 101.6)
 		(diameter 1)
 		(color 0 0 0 0)
 		(uuid "add72b0d-6297-54b9-a076-f6248cdcf69e")
 	)
-	(junction
-		(at 125.73 166.37)
-		(diameter 1)
-		(color 0 0 0 0)
-		(uuid "d57c4393-bd5a-5eb9-9c32-b2ee7df1b2aa")
-	)
-	(no_connect
+(no_connect
 		(at 219.71 120.65)
 		(uuid "90a4adef-0001-0001-0001-000000000001")
 	)
-	(no_connect
+(no_connect
 		(at 219.71 133.35)
 		(uuid "90a4adef-0006-0006-0006-000000000006")
 	)
-	(wire
-		(pts
-			(xy 72.39 139.7) (xy 81.28 139.7)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "04ae0507-3062-40f6-b57d-ca0bf9d3c2ae")
-	)
-	(wire
+(wire
 		(pts
 			(xy 219.71 125.73) (xy 208.28 125.73)
 		)
@@ -1108,7 +1080,7 @@
 		)
 		(uuid "065de085-3907-4e13-957a-b2189de4fc9d")
 	)
-	(wire
+(wire
 		(pts
 			(xy 219.71 123.19) (xy 208.28 123.19)
 		)
@@ -1118,27 +1090,7 @@
 		)
 		(uuid "0b8825cc-5bdd-44a1-9ee9-a0b0deb206a7")
 	)
-	(wire
-		(pts
-			(xy 55.88 101.6) (xy 64.77 101.6)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "0f6dfd2d-0ad4-4917-a3b4-49bfad1ce677")
-	)
-	(wire
-		(pts
-			(xy 219.71 64.77) (xy 210.82 64.77)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "1184328a-a603-44e6-a91e-30df7d07443b")
-	)
-	(wire
+(wire
 		(pts
 			(xy 54.61 50.8) (xy 63.5 50.8)
 		)
@@ -1148,17 +1100,7 @@
 		)
 		(uuid "231865d4-d983-4594-902e-2967286817b1")
 	)
-	(wire
-		(pts
-			(xy 219.71 59.69) (xy 210.82 59.69)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "3870a743-9fc4-40b8-ba8d-2f4c2fe2d6e9")
-	)
-	(wire
+(wire
 		(pts
 			(xy 55.88 76.2) (xy 64.77 76.2)
 		)
@@ -1168,27 +1110,7 @@
 		)
 		(uuid "3c90a23e-9529-4657-b061-a583e3758914")
 	)
-	(wire
-		(pts
-			(xy 55.88 139.7) (xy 64.77 139.7)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "3d90e740-1edc-41ee-b0f3-e8479218cdee")
-	)
-	(wire
-		(pts
-			(xy 106.68 106.68) (xy 106.68 101.6)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "3e0dc9ff-10f5-4c18-911d-76ac1c348378")
-	)
-	(wire
+(wire
 		(pts
 			(xy 219.71 130.81) (xy 208.28 130.81)
 		)
@@ -1198,7 +1120,7 @@
 		)
 		(uuid "3e0f632d-9d13-4223-9f79-081b051f9646")
 	)
-	(wire
+(wire
 		(pts
 			(xy 119.38 55.88) (xy 119.38 63.5)
 		)
@@ -1208,7 +1130,7 @@
 		)
 		(uuid "43f8d489-3433-44ce-9386-f103c5842d1c")
 	)
-	(wire
+(wire
 		(pts
 			(xy 149.86 63.5) (xy 162.56 63.5)
 		)
@@ -1218,7 +1140,7 @@
 		)
 		(uuid "4400f448-4eeb-47d8-816d-bb0e29375fa6")
 	)
-	(wire
+(wire
 		(pts
 			(xy 119.38 45.72) (xy 119.38 40.64)
 		)
@@ -1228,17 +1150,7 @@
 		)
 		(uuid "45dc01dd-a921-48b1-a2e3-f95ec6e86823")
 	)
-	(wire
-		(pts
-			(xy 219.71 62.23) (xy 210.82 62.23)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "4a12055d-3416-4d23-ad28-ab2a1afcef9d")
-	)
-	(wire
+(wire
 		(pts
 			(xy 219.71 128.27) (xy 208.28 128.27)
 		)
@@ -1248,17 +1160,7 @@
 		)
 		(uuid "52d27d33-eab7-4e37-806a-086bbf0d8a90")
 	)
-	(wire
-		(pts
-			(xy 123.19 163.83) (xy 123.19 171.45)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "54aa2a98-b79a-4524-9b5f-9a017d580596")
-	)
-	(wire
+(wire
 		(pts
 			(xy 46.99 50.8) (xy 38.1 50.8)
 		)
@@ -1268,77 +1170,7 @@
 		)
 		(uuid "57dbe68a-efc4-4da6-a45f-6090431e9ba5")
 	)
-	(wire
-		(pts
-			(xy 158.75 163.83) (xy 171.45 163.83)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "5c834a3e-2726-47b0-9ae5-252e51e7cb2d")
-	)
-	(wire
-		(pts
-			(xy 106.68 76.2) (xy 106.68 81.28)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "6925d60e-2885-4726-a303-0a575db4158d")
-	)
-	(wire
-		(pts
-			(xy 109.22 161.29) (xy 101.6 161.29)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "786a1cbe-2219-4b78-8f72-dc322a9b5623")
-	)
-	(wire
-		(pts
-			(xy 72.39 127) (xy 81.28 127)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "794bf1ea-b55d-46cc-aac2-ca71ca979550")
-	)
-	(wire
-		(pts
-			(xy 45.72 139.7) (xy 38.1 139.7)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "7e41f4af-d47d-4d5a-93fe-df98de1d5055")
-	)
-	(wire
-		(pts
-			(xy 119.38 163.83) (xy 130.81 163.83)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "7f49383f-6047-4bcd-8699-83ebdd54d604")
-	)
-	(wire
-		(pts
-			(xy 109.22 163.83) (xy 101.6 163.83)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "84de158d-a49b-4ce6-b5cb-c0952468d9e1")
-	)
-	(wire
+(wire
 		(pts
 			(xy 45.72 76.2) (xy 38.1 76.2)
 		)
@@ -1348,67 +1180,7 @@
 		)
 		(uuid "891d2a09-fb5a-480f-a354-dc4ef459de65")
 	)
-	(wire
-		(pts
-			(xy 106.68 114.3) (xy 106.68 119.38)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "8aec1721-8f86-4c53-a117-3ac1cc1d56e5")
-	)
-	(wire
-		(pts
-			(xy 158.75 161.29) (xy 171.45 161.29)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "94063d1f-7225-4f83-8f63-bc15ce6505b6")
-	)
-	(wire
-		(pts
-			(xy 45.72 127) (xy 38.1 127)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "965f02a9-6863-4925-bd01-e9e57685fcd4")
-	)
-	(wire
-		(pts
-			(xy 55.88 127) (xy 64.77 127)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "9a5af675-9c9e-4a0f-92ff-63e01c93d068")
-	)
-	(wire
-		(pts
-			(xy 55.88 88.9) (xy 64.77 88.9)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "9bd96385-85dd-418f-a41f-1c50cf09a44c")
-	)
-	(wire
-		(pts
-			(xy 106.68 68.58) (xy 106.68 63.5)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "9ef6a446-935b-4b35-88f9-bdf358a4d2be")
-	)
-	(wire
+(wire
 		(pts
 			(xy 119.38 83.82) (xy 119.38 78.74)
 		)
@@ -1418,7 +1190,7 @@
 		)
 		(uuid "a0389447-44b5-4b5a-ac81-c29f8ed8e248")
 	)
-	(wire
+(wire
 		(pts
 			(xy 139.7 63.5) (xy 119.38 63.5)
 		)
@@ -1428,7 +1200,7 @@
 		)
 		(uuid "a1844014-0408-45b0-a004-89f8a802b1f2")
 	)
-	(wire
+(wire
 		(pts
 			(xy 72.39 76.2) (xy 81.28 76.2)
 		)
@@ -1438,37 +1210,7 @@
 		)
 		(uuid "aef8068c-4c1c-41d1-87fb-6624b696dd39")
 	)
-	(wire
-		(pts
-			(xy 45.72 88.9) (xy 38.1 88.9)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "b1479975-d301-480b-add0-fd44bd49979a")
-	)
-	(wire
-		(pts
-			(xy 72.39 101.6) (xy 81.28 101.6)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "b34c8166-461c-4f15-8248-9d0852098e5c")
-	)
-	(wire
-		(pts
-			(xy 109.22 166.37) (xy 101.6 166.37)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "b5a827db-ab36-43b4-8881-9ccfde6043f2")
-	)
-	(wire
+(wire
 		(pts
 			(xy 73.66 50.8) (xy 81.28 50.8)
 		)
@@ -1478,7 +1220,7 @@
 		)
 		(uuid "c050deb9-0f28-4db2-91a8-cd36d6f8691b")
 	)
-	(wire
+(wire
 		(pts
 			(xy 149.86 101.6) (xy 162.56 101.6)
 		)
@@ -1488,17 +1230,7 @@
 		)
 		(uuid "c33bd2e8-24ea-4469-aa96-c870a7f147bf")
 	)
-	(wire
-		(pts
-			(xy 125.73 166.37) (xy 125.73 173.99)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "c3584968-4a09-46ca-846e-1c5127fe8f5f")
-	)
-	(wire
+(wire
 		(pts
 			(xy 139.7 101.6) (xy 119.38 101.6)
 		)
@@ -1508,77 +1240,7 @@
 		)
 		(uuid "c3fceaf6-4ebf-4344-b06a-4263081de264")
 	)
-	(wire
-		(pts
-			(xy 106.68 63.5) (xy 119.38 63.5)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "c81cef40-b6df-4086-bbf1-bd54bc2d914a")
-	)
-	(wire
-		(pts
-			(xy 120.65 161.29) (xy 120.65 168.91)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "d20f6539-3917-4594-85e7-1de88e8ebfbb")
-	)
-	(wire
-		(pts
-			(xy 219.71 67.31) (xy 210.82 67.31)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "da2e26fa-f87f-489f-9dfe-60eeff0d3837")
-	)
-	(wire
-		(pts
-			(xy 119.38 166.37) (xy 130.81 166.37)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "db0ddb94-8b50-4b26-a6c9-742d0cf06b56")
-	)
-	(wire
-		(pts
-			(xy 158.75 166.37) (xy 171.45 166.37)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "e0e932a6-285e-44cb-a06b-20f7ae353250")
-	)
-	(wire
-		(pts
-			(xy 72.39 88.9) (xy 81.28 88.9)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "e27b5fc0-13ef-4448-91b7-5c68bb2d6940")
-	)
-	(wire
-		(pts
-			(xy 106.68 101.6) (xy 119.38 101.6)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "f0fab646-6b59-451c-9b31-9826357c4db9")
-	)
-	(wire
+(wire
 		(pts
 			(xy 119.38 93.98) (xy 119.38 101.6)
 		)
@@ -1588,90 +1250,7 @@
 		)
 		(uuid "f2695d1b-e0e6-4885-ab64-93b3a84ab3ae")
 	)
-	(wire
-		(pts
-			(xy 119.38 161.29) (xy 130.81 161.29)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "f43a9a21-ab46-4b4c-83f4-5662d155e81c")
-	)
-	(wire
-		(pts
-			(xy 45.72 101.6) (xy 38.1 101.6)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "f909620b-42e3-4934-b6db-ecec2dbdc2b6")
-	)
-	(global_label "LED_STATUS_2"
-		(shape input)
-		(at 81.28 88.9 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-		)
-		(uuid "0206e11c-6961-46af-875d-60612cbdcaae")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 81.28 88.9 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "+3V3"
-		(shape passive)
-		(at 38.1 139.7 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-		)
-		(uuid "02e7fe3d-f03c-4b55-a886-1eaccb34fccb")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 38.1 139.7 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "GND"
-		(shape passive)
-		(at 106.68 81.28 90)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-		)
-		(uuid "07be13f4-3656-4155-8592-5ee3d9690cf7")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 106.68 81.28 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "GND"
+(global_label "GND"
 		(shape passive)
 		(at 162.56 63.5 0)
 		(effects
@@ -1692,70 +1271,7 @@
 			)
 		)
 	)
-	(global_label "LED_STATUS_3"
-		(shape input)
-		(at 81.28 101.6 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-		)
-		(uuid "150df654-3869-43e3-b2f6-86945054e030")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 81.28 101.6 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "GND"
-		(shape passive)
-		(at 210.82 67.31 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-		)
-		(uuid "152bd4cc-9fc7-45d9-94aa-3410f9c05e9c")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 210.82 67.31 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "GND"
-		(shape passive)
-		(at 171.45 166.37 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-		)
-		(uuid "1e289774-a937-459b-8992-699ca3818cb5")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 171.45 166.37 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "+3V3"
+(global_label "+3V3"
 		(shape passive)
 		(at 119.38 40.64 90)
 		(effects
@@ -1776,49 +1292,7 @@
 			)
 		)
 	)
-	(global_label "+3V3"
-		(shape passive)
-		(at 38.1 127 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-		)
-		(uuid "24a8f94f-5015-4bee-b1fb-9ba823c1cee3")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 38.1 127 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "DIP_SW1"
-		(shape output)
-		(at 120.65 168.91 90)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-		)
-		(uuid "2e719303-1d60-467d-bce4-ad77532e91f6")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 120.65 168.91 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "UART1_RX"
+(global_label "UART1_RX"
 		(shape output)
 		(at 208.28 128.27 0)
 		(effects
@@ -1839,28 +1313,7 @@
 			)
 		)
 	)
-	(global_label "GND"
-		(shape passive)
-		(at 106.68 119.38 90)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-		)
-		(uuid "46cd6b81-8076-4e70-8916-4205a2f197d4")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 106.68 119.38 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "GND"
+(global_label "GND"
 		(shape passive)
 		(at 81.28 50.8 0)
 		(effects
@@ -1881,7 +1334,7 @@
 			)
 		)
 	)
-	(global_label "+3V3"
+(global_label "+3V3"
 		(shape passive)
 		(at 38.1 76.2 0)
 		(effects
@@ -1902,7 +1355,7 @@
 			)
 		)
 	)
-	(global_label "+3V3"
+(global_label "+3V3"
 		(shape passive)
 		(at 38.1 50.8 0)
 		(effects
@@ -1923,28 +1376,7 @@
 			)
 		)
 	)
-	(global_label "JUMP_PC14"
-		(shape bidirectional)
-		(at 210.82 62.23 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-		)
-		(uuid "6dfda46e-126d-4c93-9652-ef81c43dac3b")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 210.82 62.23 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "GND"
+(global_label "GND"
 		(shape passive)
 		(at 162.56 101.6 0)
 		(effects
@@ -1965,7 +1397,7 @@
 			)
 		)
 	)
-	(global_label "+5V0"
+(global_label "+5V0"
 		(shape passive)
 		(at 208.28 123.19 0)
 		(effects
@@ -1986,70 +1418,7 @@
 			)
 		)
 	)
-	(global_label "GND"
-		(shape passive)
-		(at 81.28 139.7 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-		)
-		(uuid "8d97ca21-6be0-4bba-ab6a-71541c3caa51")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 81.28 139.7 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "GND"
-		(shape passive)
-		(at 171.45 161.29 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-		)
-		(uuid "8ee3ea89-1882-4595-82c0-76446e7d6e25")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 171.45 161.29 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "JUMP_PC15"
-		(shape bidirectional)
-		(at 210.82 64.77 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-		)
-		(uuid "901e818d-bb55-4f26-8ec4-303064bd743b")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 210.82 64.77 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "BTN_MODE"
+(global_label "BTN_MODE"
 		(shape output)
 		(at 119.38 63.5 0)
 		(effects
@@ -2070,28 +1439,7 @@
 			)
 		)
 	)
-	(global_label "+3V3"
-		(shape passive)
-		(at 101.6 163.83 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-		)
-		(uuid "950712c1-9cef-4ba8-982e-48a54e4f1a33")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 101.6 163.83 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "UART1_TX"
+(global_label "UART1_TX"
 		(shape input)
 		(at 208.28 130.81 0)
 		(effects
@@ -2112,49 +1460,7 @@
 			)
 		)
 	)
-	(global_label "+3V3"
-		(shape passive)
-		(at 38.1 101.6 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-		)
-		(uuid "a9bed8c5-3818-4bb8-b5e4-f578094a6284")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 38.1 101.6 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "+3V3"
-		(shape passive)
-		(at 210.82 59.69 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-		)
-		(uuid "bc91a357-a98c-4c67-b6d7-73f37d7f7545")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 210.82 59.69 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "GND"
+(global_label "GND"
 		(shape passive)
 		(at 208.28 125.73 0)
 		(effects
@@ -2175,70 +1481,7 @@
 			)
 		)
 	)
-	(global_label "+3V3"
-		(shape passive)
-		(at 101.6 161.29 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-		)
-		(uuid "c73dba12-eec5-434d-804f-f576370b1bee")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 101.6 161.29 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "GND"
-		(shape passive)
-		(at 81.28 127 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-		)
-		(uuid "d1cd1bbf-2dbe-4812-bec0-db4f3ce77189")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 81.28 127 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "GND"
-		(shape passive)
-		(at 171.45 163.83 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-		)
-		(uuid "d360ff03-1d3f-422c-91af-b9b52bfc7dbd")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 171.45 163.83 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "LED_STATUS_1"
+(global_label "LED_STATUS"
 		(shape input)
 		(at 81.28 76.2 0)
 		(effects
@@ -2259,7 +1502,7 @@
 			)
 		)
 	)
-	(global_label "BTN_START"
+(global_label "BTN_START"
 		(shape output)
 		(at 119.38 101.6 0)
 		(effects
@@ -2280,70 +1523,7 @@
 			)
 		)
 	)
-	(global_label "+3V3"
-		(shape passive)
-		(at 101.6 166.37 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-		)
-		(uuid "e234f83c-9156-4605-bf27-2964a23d5227")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 101.6 166.37 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "+3V3"
-		(shape passive)
-		(at 38.1 88.9 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-		)
-		(uuid "e2f7b4ae-8fa8-4d9a-9dff-1f2c5b054049")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 38.1 88.9 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "DIP_SW3"
-		(shape output)
-		(at 125.73 173.99 90)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-		)
-		(uuid "e5b47f02-42a7-4536-9f9d-9e5f6abfc1af")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 125.73 173.99 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "+3V3"
+(global_label "+3V3"
 		(shape passive)
 		(at 119.38 78.74 90)
 		(effects
@@ -2364,196 +1544,7 @@
 			)
 		)
 	)
-	(global_label "DIP_SW2"
-		(shape output)
-		(at 123.19 171.45 90)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-		)
-		(uuid "f7be184e-3cc8-4124-bc55-4ecc5ad49148")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 123.19 171.45 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Mircomouse:DIP_Switch_x03")
-		(at 144.78 165.1 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "019c78a8-bb6a-505b-b8cd-6f1fe3b0e6ad")
-		(property "Reference" "SW2"
-			(at 144.78 156.21 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "DIP_Switch_x03"
-			(at 144.78 173.99 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Mircomouse:SW_DIP_x03_Mircomouse"
-			(at 144.78 165.1 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 144.78 165.1 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 144.78 165.1 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "13765cea-5c84-4572-8d77-2c4e46e23d9b")
-		)
-		(pin "6"
-			(uuid "c5472ee3-0736-4a7d-95fe-dc3cb57be07d")
-		)
-		(pin "4"
-			(uuid "6d297f54-e7a6-4d15-bdc5-f9bb4744f898")
-		)
-		(pin "2"
-			(uuid "9b50e8a7-15e5-4294-9825-933b0ed101dd")
-		)
-		(pin "3"
-			(uuid "518e13ce-a215-4075-a2ac-97e0c7812087")
-		)
-		(pin "5"
-			(uuid "6d121759-566b-4947-8a6e-952b03ae9cd9")
-		)
-		(instances
-			(project "Mircomouse"
-				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2/a5555555-5555-4555-8555-555555555555"
-					(reference "SW2")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Mircomouse:C_0603")
-		(at 106.68 72.39 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "03800757-6588-50e5-8746-f45efcfe7e5a")
-		(property "Reference" "C12"
-			(at 111.76 71.12 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "100nF"
-			(at 111.76 73.66 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Mircomouse:C_0603_1608Metric_Mircomouse"
-			(at 106.68 72.39 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 106.68 72.39 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Unpolarized capacitor 0603"
-			(at 90.424 72.136 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "2f741537-52aa-4ff3-b592-bc76990c9252")
-		)
-		(pin "1"
-			(uuid "e63e767c-36a3-41d9-9449-9e262b00fc6d")
-		)
-		(instances
-			(project "Mircomouse"
-				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2/a5555555-5555-4555-8555-555555555555"
-					(reference "C12")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
+(symbol
 		(lib_id "Mircomouse:R_0603")
 		(at 50.8 76.2 90)
 		(unit 1)
@@ -2630,7 +1621,7 @@
 			)
 		)
 	)
-	(symbol
+(symbol
 		(lib_id "Mircomouse:R_0603")
 		(at 119.38 88.9 0)
 		(unit 1)
@@ -2709,162 +1700,7 @@
 			)
 		)
 	)
-	(symbol
-		(lib_id "Mircomouse:R_0603")
-		(at 114.3 163.83 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "17c63443-abc7-51c4-8815-310b09c754eb")
-		(property "Reference" "R11"
-			(at 112.776 163.576 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "10k"
-			(at 115.824 160.274 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Mircomouse:R_0603_1608Metric_Mircomouse"
-			(at 114.3 163.83 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 114.3 163.83 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Resistor 0603"
-			(at 118.11 152.908 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "44cc2bde-51d6-4b7c-8bd3-405031cd95d4")
-		)
-		(pin "2"
-			(uuid "8822bf4a-6d14-4fb2-ba55-d1505813fca4")
-		)
-		(instances
-			(project "Mircomouse"
-				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2/a5555555-5555-4555-8555-555555555555"
-					(reference "R11")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Mircomouse:R_0603")
-		(at 50.8 139.7 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "3fe4fc1c-da1f-5c12-81e4-3a5b51f99b7f")
-		(property "Reference" "R21"
-			(at 49.276 143.764 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "470R"
-			(at 50.8 144.018 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Mircomouse:R_0603_1608Metric_Mircomouse"
-			(at 50.8 139.7 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 50.8 139.7 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Resistor 0603"
-			(at 52.578 139.7 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "38d05eaf-6973-44b9-b473-8b2a21418c4e")
-		)
-		(pin "2"
-			(uuid "014a1bd6-671b-440a-9e16-943c5cc59fb0")
-		)
-		(instances
-			(project "Mircomouse"
-				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2/a5555555-5555-4555-8555-555555555555"
-					(reference "R21")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
+(symbol
 		(lib_id "Mircomouse:SW_Push_SMD")
 		(at 144.78 101.6 0)
 		(unit 1)
@@ -2941,244 +1777,7 @@
 			)
 		)
 	)
-	(symbol
-		(lib_id "Mircomouse:LED_0805")
-		(at 68.58 139.7 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "4ff78212-8a3b-55e0-b16a-ff74f1d9d341")
-		(property "Reference" "LED6"
-			(at 68.58 134.62 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "White"
-			(at 68.58 144.78 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Mircomouse:LED_0805_2012Metric_Mircomouse"
-			(at 68.58 139.7 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 68.58 139.7 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode 0805"
-			(at 69.088 142.494 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "992f5987-d92d-4857-91f4-2a07e2dca251")
-		)
-		(pin "2"
-			(uuid "19c41f5f-2b7c-4da3-8b46-6542d37ad756")
-		)
-		(instances
-			(project "Mircomouse"
-				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2/a5555555-5555-4555-8555-555555555555"
-					(reference "LED6")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Mircomouse:LED_0805")
-		(at 68.58 101.6 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "894c2caf-09de-526a-b0ca-45cf7c95b462")
-		(property "Reference" "LED4"
-			(at 68.58 96.52 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "White"
-			(at 68.58 106.68 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Mircomouse:LED_0805_2012Metric_Mircomouse"
-			(at 68.58 101.6 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 68.58 101.6 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode 0805"
-			(at 68.58 104.902 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "4de485b3-46cc-48bf-be43-348638a1a804")
-		)
-		(pin "1"
-			(uuid "acb43795-c27a-4e83-b9cf-36f43a57b38d")
-		)
-		(instances
-			(project "Mircomouse"
-				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2/a5555555-5555-4555-8555-555555555555"
-					(reference "LED4")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Mircomouse:PinHeader_1x04")
-		(at 228.6 63.5 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "8e9c3a19-72c8-55c8-ada6-6bf50a3a059d")
-		(property "Reference" "J9"
-			(at 228.6 54.61 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "Jumpers_4P"
-			(at 228.6 72.39 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Mircomouse:PinHeader_1x04_P2.54mm_Mircomouse"
-			(at 228.6 63.5 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 228.6 63.5 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Pin header 1x04 P2.54mm (J9 Jumpers)"
-			(at 227.838 74.676 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "4"
-			(uuid "e1210841-1007-41b6-a2af-657eb06491d4")
-		)
-		(pin "3"
-			(uuid "fed33977-17ee-4eba-95e7-c8ac8ef383f2")
-		)
-		(pin "1"
-			(uuid "08570c7a-2347-42d3-a66d-6f54fe13e202")
-		)
-		(pin "2"
-			(uuid "f2ad093a-6c47-4746-bf6f-96e770aeb2df")
-		)
-		(instances
-			(project "Mircomouse"
-				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2/a5555555-5555-4555-8555-555555555555"
-					(reference "J9")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
+(symbol
 		(lib_id "Mircomouse:PinHeader_1x06")
 		(at 228.6 127 0)
 		(unit 1)
@@ -3267,161 +1866,7 @@
 			)
 		)
 	)
-	(symbol
-		(lib_id "Mircomouse:R_0603")
-		(at 50.8 127 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "a4f0c633-219f-5ffd-9d4b-7eef12093532")
-		(property "Reference" "R20"
-			(at 49.022 131.572 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "470R"
-			(at 50.8 132.08 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Mircomouse:R_0603_1608Metric_Mircomouse"
-			(at 50.8 127 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 50.8 127 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Resistor 0603"
-			(at 52.578 124.206 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "0a38f7ae-73fd-4aa5-94ba-07c7de1cdf32")
-		)
-		(pin "1"
-			(uuid "90fb7277-9f26-4812-8762-22c3cdf22366")
-		)
-		(instances
-			(project "Mircomouse"
-				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2/a5555555-5555-4555-8555-555555555555"
-					(reference "R20")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Mircomouse:R_0603")
-		(at 114.3 166.37 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "a86a983a-dd17-57ba-9383-0de395d5ebfc")
-		(property "Reference" "R12"
-			(at 112.776 167.132 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "10k"
-			(at 116.078 167.64 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Mircomouse:R_0603_1608Metric_Mircomouse"
-			(at 114.3 166.37 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 114.3 166.37 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Resistor 0603"
-			(at 108.966 162.56 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "d89405c0-f36c-4533-9b46-468ba7e5122c")
-		)
-		(pin "1"
-			(uuid "97eda5a8-1506-4125-9939-84683311231e")
-		)
-		(instances
-			(project "Mircomouse"
-				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2/a5555555-5555-4555-8555-555555555555"
-					(reference "R12")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
+(symbol
 		(lib_id "Mircomouse:R_0603")
 		(at 119.38 50.8 0)
 		(unit 1)
@@ -3500,161 +1945,7 @@
 			)
 		)
 	)
-	(symbol
-		(lib_id "Mircomouse:R_0603")
-		(at 50.8 88.9 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "ae6d7e33-3ff2-5349-848e-9eee8c6837e2")
-		(property "Reference" "R18"
-			(at 49.022 91.948 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "220R"
-			(at 50.546 92.202 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Mircomouse:R_0603_1608Metric_Mircomouse"
-			(at 50.8 88.9 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 50.8 88.9 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Resistor 0603"
-			(at 52.578 90.17 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "08356680-ff71-4b37-984f-77ef3d72540a")
-		)
-		(pin "2"
-			(uuid "af19417a-86a8-43a4-b23e-b3fdb525beec")
-		)
-		(instances
-			(project "Mircomouse"
-				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2/a5555555-5555-4555-8555-555555555555"
-					(reference "R18")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Mircomouse:LED_0805")
-		(at 68.58 88.9 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "bb968ad5-d2d7-52c4-ac07-9cc7e4725422")
-		(property "Reference" "LED3"
-			(at 68.58 83.82 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "White"
-			(at 68.58 93.98 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Mircomouse:LED_0805_2012Metric_Mircomouse"
-			(at 68.58 88.9 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 68.58 88.9 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode 0805"
-			(at 68.834 91.44 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "fcf2290d-51d7-48c7-a5fa-9eb2c8d1d098")
-		)
-		(pin "1"
-			(uuid "d362dd15-4eb2-4eb7-ae40-3b4fee05972a")
-		)
-		(instances
-			(project "Mircomouse"
-				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2/a5555555-5555-4555-8555-555555555555"
-					(reference "LED3")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
+(symbol
 		(lib_id "Mircomouse:SW_Push_SMD")
 		(at 144.78 63.5 0)
 		(unit 1)
@@ -3731,163 +2022,7 @@
 			)
 		)
 	)
-	(symbol
-		(lib_id "Mircomouse:LED_0805")
-		(at 68.58 127 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "c59565a1-8f96-58b6-a078-e6f5940e7c0b")
-		(property "Reference" "LED5"
-			(at 68.58 121.92 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "White"
-			(at 68.58 132.08 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Mircomouse:LED_0805_2012Metric_Mircomouse"
-			(at 68.58 127 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 68.58 127 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode 0805"
-			(at 68.58 129.794 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "c652d1da-9c4b-4918-b78f-6ea5d8f75ec5")
-		)
-		(pin "2"
-			(uuid "5aa172eb-23d0-49d9-b12b-d86ac8f4c2ee")
-		)
-		(instances
-			(project "Mircomouse"
-				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2/a5555555-5555-4555-8555-555555555555"
-					(reference "LED5")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Mircomouse:C_0603")
-		(at 106.68 110.49 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "db2bec2d-eeae-539d-a453-4899a1f04be9")
-		(property "Reference" "C13"
-			(at 111.76 109.22 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "100nF"
-			(at 111.76 111.76 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Mircomouse:C_0603_1608Metric_Mircomouse"
-			(at 106.68 110.49 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 106.68 110.49 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Unpolarized capacitor 0603"
-			(at 90.678 110.744 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "97f9da1b-e2d5-40bb-87d5-416a3cdca4e6")
-		)
-		(pin "1"
-			(uuid "e6f751d3-4a17-4037-ac22-751915640aea")
-		)
-		(instances
-			(project "Mircomouse"
-				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2/a5555555-5555-4555-8555-555555555555"
-					(reference "C13")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
+(symbol
 		(lib_id "Mircomouse:LED_0805")
 		(at 68.58 76.2 0)
 		(unit 1)
@@ -3964,85 +2099,7 @@
 			)
 		)
 	)
-	(symbol
-		(lib_id "Mircomouse:R_0603")
-		(at 114.3 161.29 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "f3f1e583-04c8-5c35-9dba-663a8cb568f6")
-		(property "Reference" "R10"
-			(at 112.522 159.766 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "10k"
-			(at 116.078 164.084 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Mircomouse:R_0603_1608Metric_Mircomouse"
-			(at 114.3 161.29 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 114.3 161.29 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Resistor 0603"
-			(at 105.156 173.482 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "e15f2942-f9ee-42ce-b5e8-077a6ab9acfc")
-		)
-		(pin "2"
-			(uuid "c735609b-5bc6-426d-8ef8-31f4af202a08")
-		)
-		(instances
-			(project "Mircomouse"
-				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2/a5555555-5555-4555-8555-555555555555"
-					(reference "R10")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
+(symbol
 		(lib_id "Mircomouse:R_0603")
 		(at 68.58 50.8 90)
 		(unit 1)
@@ -4119,7 +2176,7 @@
 			)
 		)
 	)
-	(symbol
+(symbol
 		(lib_id "Mircomouse:LED_0805")
 		(at 50.8 50.8 0)
 		(unit 1)
@@ -4191,83 +2248,6 @@
 			(project "Mircomouse"
 				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2/a5555555-5555-4555-8555-555555555555"
 					(reference "LED1")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Mircomouse:R_0603")
-		(at 50.8 101.6 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "f53cc328-6c43-5ce7-aec8-ce937518905d")
-		(property "Reference" "R19"
-			(at 49.022 106.426 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "220R"
-			(at 50.8 106.68 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Mircomouse:R_0603_1608Metric_Mircomouse"
-			(at 50.8 101.6 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 50.8 101.6 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Resistor 0603"
-			(at 52.832 104.14 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "3b7ce1e2-34df-49fb-ae97-4d5790298437")
-		)
-		(pin "1"
-			(uuid "6510a50a-ff54-4e74-b7d2-7c6e197cfd86")
-		)
-		(instances
-			(project "Mircomouse"
-				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2/a5555555-5555-4555-8555-555555555555"
-					(reference "R19")
 					(unit 1)
 				)
 			)
