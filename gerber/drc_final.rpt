@@ -1,8 +1,8 @@
 ** Drc report for Mircomouse.kicad_pcb **
-** Created on 2026-10-09T12:48:57 **
+** Created on 2026-10-09T19:40:47 **
 ** Report includes: Errors, Warnings **
 
-** Found 42 DRC violations **
+** Found 43 DRC violations **
 [track_dangling]: Track has unconnected end
     Local override; warning
     @(170.2000 mm, 60.7000 mm): Track [+3V3] on B.Cu, length 2.8000 mm
@@ -54,6 +54,10 @@
 [lib_footprint_mismatch]: Footprint 'MountingHole_2.2mm_M2' does not match copy in library 'MountingHole'
     Local override; warning
     @(121.5400 mm, 70.3000 mm): Footprint H1
+    @(121.4600 mm, 73.5400 mm): Reference field of H1
+[lib_footprint_mismatch]: Footprint 'uet' does not match copy in library 'Mircomouse'
+    Local override; warning
+    @(134.6600 mm, 103.0700 mm): Footprint G***
     @(121.4600 mm, 73.5400 mm): Reference field of H1
 [lib_footprint_mismatch]: Footprint 'MountingHole_2.2mm_M2' does not match copy in library 'MountingHole'
     Local override; warning
