@@ -1,10 +1,10 @@
 (kicad_sch
-(version 20260306)
-(generator "eeschema")
-(generator_version "10.0")
-(uuid "a5555555-5555-4555-8555-555555555555")
-(paper "A3")
-(title_block
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "a5555555-5555-4555-8555-555555555555")
+	(paper "A3")
+	(title_block
 		(title "05 - User Interface & Expansion Ports")
 		(date "2026-09-30")
 		(rev "v2")
@@ -12,7 +12,7 @@
 		(comment 1 "6x LEDs (1 Power, 3 Status, 2 Headlights), 2x Buttons with HW Debounce")
 		(comment 2 "3-Pos DIP Switch, J9 4-Pin Male Jumpers, J10 Debug Port")
 	)
-(lib_symbols
+	(lib_symbols
 		(symbol "Mircomouse:C_0603"
 			(pin_names
 				(offset 0)
@@ -1050,27 +1050,15 @@
 			(embedded_fonts no)
 		)
 	)
-(junction
-		(at 119.38 63.5)
-		(diameter 1)
-		(color 0 0 0 0)
-		(uuid "56abae86-2860-5d9f-812f-fcfec1db5511")
-	)
-(junction
-		(at 119.38 101.6)
-		(diameter 1)
-		(color 0 0 0 0)
-		(uuid "add72b0d-6297-54b9-a076-f6248cdcf69e")
-	)
-(no_connect
+	(no_connect
 		(at 219.71 120.65)
 		(uuid "90a4adef-0001-0001-0001-000000000001")
 	)
-(no_connect
+	(no_connect
 		(at 219.71 133.35)
 		(uuid "90a4adef-0006-0006-0006-000000000006")
 	)
-(wire
+	(wire
 		(pts
 			(xy 219.71 125.73) (xy 208.28 125.73)
 		)
@@ -1080,7 +1068,7 @@
 		)
 		(uuid "065de085-3907-4e13-957a-b2189de4fc9d")
 	)
-(wire
+	(wire
 		(pts
 			(xy 219.71 123.19) (xy 208.28 123.19)
 		)
@@ -1090,7 +1078,7 @@
 		)
 		(uuid "0b8825cc-5bdd-44a1-9ee9-a0b0deb206a7")
 	)
-(wire
+	(wire
 		(pts
 			(xy 54.61 50.8) (xy 63.5 50.8)
 		)
@@ -1100,17 +1088,7 @@
 		)
 		(uuid "231865d4-d983-4594-902e-2967286817b1")
 	)
-(wire
-		(pts
-			(xy 55.88 76.2) (xy 64.77 76.2)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "3c90a23e-9529-4657-b061-a583e3758914")
-	)
-(wire
+	(wire
 		(pts
 			(xy 219.71 130.81) (xy 208.28 130.81)
 		)
@@ -1120,7 +1098,7 @@
 		)
 		(uuid "3e0f632d-9d13-4223-9f79-081b051f9646")
 	)
-(wire
+	(wire
 		(pts
 			(xy 119.38 55.88) (xy 119.38 63.5)
 		)
@@ -1130,7 +1108,7 @@
 		)
 		(uuid "43f8d489-3433-44ce-9386-f103c5842d1c")
 	)
-(wire
+	(wire
 		(pts
 			(xy 149.86 63.5) (xy 162.56 63.5)
 		)
@@ -1140,7 +1118,7 @@
 		)
 		(uuid "4400f448-4eeb-47d8-816d-bb0e29375fa6")
 	)
-(wire
+	(wire
 		(pts
 			(xy 119.38 45.72) (xy 119.38 40.64)
 		)
@@ -1150,7 +1128,7 @@
 		)
 		(uuid "45dc01dd-a921-48b1-a2e3-f95ec6e86823")
 	)
-(wire
+	(wire
 		(pts
 			(xy 219.71 128.27) (xy 208.28 128.27)
 		)
@@ -1160,7 +1138,7 @@
 		)
 		(uuid "52d27d33-eab7-4e37-806a-086bbf0d8a90")
 	)
-(wire
+	(wire
 		(pts
 			(xy 46.99 50.8) (xy 38.1 50.8)
 		)
@@ -1170,7 +1148,7 @@
 		)
 		(uuid "57dbe68a-efc4-4da6-a45f-6090431e9ba5")
 	)
-(wire
+	(wire
 		(pts
 			(xy 45.72 76.2) (xy 38.1 76.2)
 		)
@@ -1180,7 +1158,17 @@
 		)
 		(uuid "891d2a09-fb5a-480f-a354-dc4ef459de65")
 	)
-(wire
+	(wire
+		(pts
+			(xy 55.88 76.2) (xy 64.77 76.2)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9c11ac41-fba0-477c-9ed2-715093df1bbc")
+	)
+	(wire
 		(pts
 			(xy 119.38 83.82) (xy 119.38 78.74)
 		)
@@ -1190,7 +1178,7 @@
 		)
 		(uuid "a0389447-44b5-4b5a-ac81-c29f8ed8e248")
 	)
-(wire
+	(wire
 		(pts
 			(xy 139.7 63.5) (xy 119.38 63.5)
 		)
@@ -1200,7 +1188,7 @@
 		)
 		(uuid "a1844014-0408-45b0-a004-89f8a802b1f2")
 	)
-(wire
+	(wire
 		(pts
 			(xy 72.39 76.2) (xy 81.28 76.2)
 		)
@@ -1210,7 +1198,7 @@
 		)
 		(uuid "aef8068c-4c1c-41d1-87fb-6624b696dd39")
 	)
-(wire
+	(wire
 		(pts
 			(xy 73.66 50.8) (xy 81.28 50.8)
 		)
@@ -1220,7 +1208,7 @@
 		)
 		(uuid "c050deb9-0f28-4db2-91a8-cd36d6f8691b")
 	)
-(wire
+	(wire
 		(pts
 			(xy 149.86 101.6) (xy 162.56 101.6)
 		)
@@ -1230,7 +1218,7 @@
 		)
 		(uuid "c33bd2e8-24ea-4469-aa96-c870a7f147bf")
 	)
-(wire
+	(wire
 		(pts
 			(xy 139.7 101.6) (xy 119.38 101.6)
 		)
@@ -1240,7 +1228,7 @@
 		)
 		(uuid "c3fceaf6-4ebf-4344-b06a-4263081de264")
 	)
-(wire
+	(wire
 		(pts
 			(xy 119.38 93.98) (xy 119.38 101.6)
 		)
@@ -1250,7 +1238,7 @@
 		)
 		(uuid "f2695d1b-e0e6-4885-ab64-93b3a84ab3ae")
 	)
-(global_label "GND"
+	(global_label "GND"
 		(shape passive)
 		(at 162.56 63.5 0)
 		(effects
@@ -1271,7 +1259,7 @@
 			)
 		)
 	)
-(global_label "+3V3"
+	(global_label "+3V3"
 		(shape passive)
 		(at 119.38 40.64 90)
 		(effects
@@ -1292,7 +1280,7 @@
 			)
 		)
 	)
-(global_label "UART1_RX"
+	(global_label "UART1_RX"
 		(shape output)
 		(at 208.28 128.27 0)
 		(effects
@@ -1313,7 +1301,7 @@
 			)
 		)
 	)
-(global_label "GND"
+	(global_label "GND"
 		(shape passive)
 		(at 81.28 50.8 0)
 		(effects
@@ -1334,7 +1322,7 @@
 			)
 		)
 	)
-(global_label "+3V3"
+	(global_label "+3V3"
 		(shape passive)
 		(at 38.1 76.2 0)
 		(effects
@@ -1355,7 +1343,7 @@
 			)
 		)
 	)
-(global_label "+3V3"
+	(global_label "+3V3"
 		(shape passive)
 		(at 38.1 50.8 0)
 		(effects
@@ -1376,7 +1364,7 @@
 			)
 		)
 	)
-(global_label "GND"
+	(global_label "GND"
 		(shape passive)
 		(at 162.56 101.6 0)
 		(effects
@@ -1397,7 +1385,7 @@
 			)
 		)
 	)
-(global_label "+5V0"
+	(global_label "+5V0"
 		(shape passive)
 		(at 208.28 123.19 0)
 		(effects
@@ -1418,7 +1406,7 @@
 			)
 		)
 	)
-(global_label "BTN_MODE"
+	(global_label "BTN_MODE"
 		(shape output)
 		(at 119.38 63.5 0)
 		(effects
@@ -1439,7 +1427,7 @@
 			)
 		)
 	)
-(global_label "UART1_TX"
+	(global_label "UART1_TX"
 		(shape input)
 		(at 208.28 130.81 0)
 		(effects
@@ -1460,7 +1448,7 @@
 			)
 		)
 	)
-(global_label "GND"
+	(global_label "GND"
 		(shape passive)
 		(at 208.28 125.73 0)
 		(effects
@@ -1481,7 +1469,7 @@
 			)
 		)
 	)
-(global_label "LED_STATUS"
+	(global_label "LED_STATUS"
 		(shape input)
 		(at 81.28 76.2 0)
 		(effects
@@ -1502,7 +1490,7 @@
 			)
 		)
 	)
-(global_label "BTN_START"
+	(global_label "BTN_START"
 		(shape output)
 		(at 119.38 101.6 0)
 		(effects
@@ -1523,7 +1511,7 @@
 			)
 		)
 	)
-(global_label "+3V3"
+	(global_label "+3V3"
 		(shape passive)
 		(at 119.38 78.74 90)
 		(effects
@@ -1544,7 +1532,7 @@
 			)
 		)
 	)
-(symbol
+	(symbol
 		(lib_id "Mircomouse:R_0603")
 		(at 50.8 76.2 90)
 		(unit 1)
@@ -1621,7 +1609,7 @@
 			)
 		)
 	)
-(symbol
+	(symbol
 		(lib_id "Mircomouse:R_0603")
 		(at 119.38 88.9 0)
 		(unit 1)
@@ -1633,7 +1621,7 @@
 		(dnp no)
 		(uuid "062a8c99-281d-56fd-8faf-0c6f2489d93e")
 		(property "Reference" "R9"
-			(at 124.46 87.63 0)
+			(at 121.158 87.884 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1644,7 +1632,7 @@
 			)
 		)
 		(property "Value" "10k"
-			(at 124.46 90.17 0)
+			(at 121.158 90.424 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1700,7 +1688,7 @@
 			)
 		)
 	)
-(symbol
+	(symbol
 		(lib_id "Mircomouse:SW_Push_SMD")
 		(at 144.78 101.6 0)
 		(unit 1)
@@ -1777,7 +1765,7 @@
 			)
 		)
 	)
-(symbol
+	(symbol
 		(lib_id "Mircomouse:PinHeader_1x06")
 		(at 228.6 127 0)
 		(unit 1)
@@ -1866,7 +1854,7 @@
 			)
 		)
 	)
-(symbol
+	(symbol
 		(lib_id "Mircomouse:R_0603")
 		(at 119.38 50.8 0)
 		(unit 1)
@@ -1878,7 +1866,7 @@
 		(dnp no)
 		(uuid "aaeef35e-353a-5b4d-bbc5-5461cb0e6f76")
 		(property "Reference" "R8"
-			(at 124.46 49.53 0)
+			(at 121.158 49.276 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1889,7 +1877,7 @@
 			)
 		)
 		(property "Value" "10k"
-			(at 124.46 52.07 0)
+			(at 121.158 51.816 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1945,7 +1933,7 @@
 			)
 		)
 	)
-(symbol
+	(symbol
 		(lib_id "Mircomouse:SW_Push_SMD")
 		(at 144.78 63.5 0)
 		(unit 1)
@@ -2022,7 +2010,7 @@
 			)
 		)
 	)
-(symbol
+	(symbol
 		(lib_id "Mircomouse:LED_0805")
 		(at 68.58 76.2 0)
 		(unit 1)
@@ -2099,7 +2087,7 @@
 			)
 		)
 	)
-(symbol
+	(symbol
 		(lib_id "Mircomouse:R_0603")
 		(at 68.58 50.8 90)
 		(unit 1)
@@ -2176,7 +2164,7 @@
 			)
 		)
 	)
-(symbol
+	(symbol
 		(lib_id "Mircomouse:LED_0805")
 		(at 50.8 50.8 0)
 		(unit 1)
