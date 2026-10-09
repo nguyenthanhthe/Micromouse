@@ -1,44 +1,56 @@
 ** Drc report for Mircomouse.kicad_pcb **
-** Created on 2026-10-08T18:03:13 **
+** Created on 2026-10-09T12:48:57 **
 ** Report includes: Errors, Warnings **
 
-** Found 38 DRC violations **
+** Found 42 DRC violations **
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(170.2000 mm, 60.7000 mm): Track [+3V3] on B.Cu, length 2.8000 mm
+    @(121.4600 mm, 73.5400 mm): Reference field of H1
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(138.3000 mm, 100.8000 mm): Track [+BATT] on B.Cu, length 2.2000 mm
+    @(121.4600 mm, 73.5400 mm): Reference field of H1
 [courtyards_overlap]: Courtyards overlap
-    Rule: board setup constraints courtyard; error
+    Rule: board setup constraints courtyard; warning
+    @(113.2500 mm, 94.0700 mm): Footprint R3
+    @(105.6025 mm, 91.9800 mm): Footprint J2
+[courtyards_overlap]: Courtyards overlap
+    Rule: board setup constraints courtyard; warning
     @(161.1200 mm, 122.9200 mm): Footprint U1
     @(153.3000 mm, 102.4000 mm): Footprint R2
 [courtyards_overlap]: Courtyards overlap
-    Rule: board setup constraints courtyard; error
+    Rule: board setup constraints courtyard; warning
     @(161.1200 mm, 122.9200 mm): Footprint U1
     @(154.0000 mm, 78.6250 mm): Footprint C4
 [courtyards_overlap]: Courtyards overlap
-    Rule: board setup constraints courtyard; error
+    Rule: board setup constraints courtyard; warning
     @(161.1200 mm, 122.9200 mm): Footprint U1
     @(153.4500 mm, 119.0200 mm): Footprint C2
 [courtyards_overlap]: Courtyards overlap
-    Rule: board setup constraints courtyard; error
+    Rule: board setup constraints courtyard; warning
     @(161.1200 mm, 122.9200 mm): Footprint U1
     @(154.9750 mm, 102.3750 mm): Footprint R1
 [courtyards_overlap]: Courtyards overlap
-    Rule: board setup constraints courtyard; error
+    Rule: board setup constraints courtyard; warning
     @(161.1200 mm, 122.9200 mm): Footprint U1
     @(154.3750 mm, 95.0750 mm): Footprint R9
 [courtyards_overlap]: Courtyards overlap
-    Rule: board setup constraints courtyard; error
+    Rule: board setup constraints courtyard; warning
     @(161.1200 mm, 122.9200 mm): Footprint U1
     @(154.1250 mm, 107.3750 mm): Footprint R8
 [courtyards_overlap]: Courtyards overlap
-    Rule: board setup constraints courtyard; error
+    Rule: board setup constraints courtyard; warning
     @(161.1200 mm, 122.9200 mm): Footprint U1
     @(155.4500 mm, 119.0625 mm): Footprint C1
-[track_dangling]: Track has unconnected end
-    Local override; warning
-    @(175.0300 mm, 95.4000 mm): Track [+3V3] on B.Cu, length 0.0424 mm
-    @(121.4600 mm, 73.5400 mm): Reference field of H1
-[track_dangling]: Track has unconnected end
-    Local override; warning
-    @(153.4000 mm, 116.2667 mm): Track [+3V3] on B.Cu, length 0.0471 mm
-    @(121.4600 mm, 73.5400 mm): Reference field of H1
+[courtyards_overlap]: Courtyards overlap
+    Rule: board setup constraints courtyard; warning
+    @(111.4900 mm, 100.8800 mm): Footprint C6
+    @(105.6025 mm, 91.9800 mm): Footprint J2
+[courtyards_overlap]: Courtyards overlap
+    Rule: board setup constraints courtyard; warning
+    @(113.8200 mm, 100.9200 mm): Footprint C15
+    @(105.6025 mm, 91.9800 mm): Footprint J2
 [lib_footprint_mismatch]: Footprint 'MountingHole_2.2mm_M2' does not match copy in library 'MountingHole'
     Local override; warning
     @(121.5400 mm, 70.3000 mm): Footprint H1
@@ -57,6 +69,10 @@
     @(121.4600 mm, 73.5400 mm): Reference field of H1
 [silk_overlap]: Silkscreen clearance
     Rule: board setup constraints silk; warning
+    @(113.1150 mm, 89.3220 mm): PCB text 'DRV8833' on F.Silkscreen
+    @(113.4800 mm, 84.0800 mm): PCB text 'ENC B' on F.Silkscreen
+[silk_overlap]: Silkscreen clearance
+    Rule: board setup constraints silk; warning
     @(103.8000 mm, 138.4000 mm): PCB text 'ON' on F.Silkscreen
     @(102.1100 mm, 134.1100 mm): Rectangle of SW1 on F.Silkscreen
 [silk_overlap]: Silkscreen clearance
@@ -65,12 +81,8 @@
     @(102.1100 mm, 134.1100 mm): Rectangle of SW1 on F.Silkscreen
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; warning
-    @(137.9104 mm, 100.6131 mm): Polygon of C6 on F.Silkscreen
-    @(138.7854 mm, 98.0631 mm): Pad 2 [GND] of C6 on F.Cu
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; warning
-    @(137.9104 mm, 100.6131 mm): Polygon of C6 on F.Silkscreen
-    @(138.7854 mm, 99.9631 mm): Pad 1 [+BATT] of C6 on F.Cu
+    @(157.8431 mm, 77.1970 mm): PCB text '37:GND' on F.Silkscreen
+    @(161.1200 mm, 77.2000 mm): PTH pad 37 [GND] of U1
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; warning
     @(158.8907 mm, 120.3770 mm): PCB text '3:13' on F.Silkscreen
@@ -97,26 +109,6 @@
     @(161.1200 mm, 122.9200 mm): PTH pad 1 [unconnected-(U1-VBAT-Pad1)] of U1
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; warning
-    @(157.9860 mm, 79.7370 mm): PCB text '35:3V3' on F.Silkscreen
-    @(161.1200 mm, 79.7400 mm): PTH pad 35 [+3V3] of U1
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; warning
-    @(157.8431 mm, 77.1970 mm): PCB text '37:GND' on F.Silkscreen
-    @(161.1200 mm, 77.2000 mm): PTH pad 37 [GND] of U1
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; warning
-    @(157.9145 mm, 82.2770 mm): PCB text '33:B10' on F.Silkscreen
-    @(161.1200 mm, 82.2800 mm): PTH pad 33 [LED_STATUS] of U1
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; warning
-    @(158.3907 mm, 84.8170 mm): PCB text '31:B2' on F.Silkscreen
-    @(161.1200 mm, 84.8200 mm): PTH pad 31 [unconnected-(U1-PB2-Pad31)] of U1
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; warning
-    @(158.3914 mm, 87.3570 mm): PCB text '29:B1' on F.Silkscreen
-    @(161.1200 mm, 87.3600 mm): PTH pad 29 [LINE_SENS_R] of U1
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; warning
     @(158.3907 mm, 89.8970 mm): PCB text '27:B0' on F.Silkscreen
     @(161.1200 mm, 89.9000 mm): PTH pad 27 [LINE_SENS_L] of U1
 [silk_over_copper]: Silkscreen clipped by solder mask
@@ -125,12 +117,12 @@
     @(161.1200 mm, 92.4400 mm): PTH pad 25 [ENC_L_B] of U1
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; warning
-    @(158.4622 mm, 94.9770 mm): PCB text '23:A6' on F.Silkscreen
-    @(161.1200 mm, 94.9800 mm): PTH pad 23 [ENC_L_A] of U1
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; warning
     @(158.4621 mm, 97.5170 mm): PCB text '21:A5' on F.Silkscreen
     @(161.1200 mm, 97.5200 mm): PTH pad 21 [MOT_EEP] of U1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(158.4622 mm, 94.9770 mm): PCB text '23:A6' on F.Silkscreen
+    @(161.1200 mm, 94.9800 mm): PTH pad 23 [ENC_L_A] of U1
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; warning
     @(158.4624 mm, 100.0570 mm): PCB text '19:A4' on F.Silkscreen
@@ -147,6 +139,30 @@
     Local override; warning
     @(158.4863 mm, 107.6770 mm): PCB text '13:A1' on F.Silkscreen
     @(161.1200 mm, 107.6800 mm): PTH pad 13 [MOT_IN2] of U1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(158.3914 mm, 87.3570 mm): PCB text '29:B1' on F.Silkscreen
+    @(161.1200 mm, 87.3600 mm): PTH pad 29 [LINE_SENS_R] of U1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(110.6150 mm, 102.4800 mm): Polygon of C6 on F.Silkscreen
+    @(111.4900 mm, 101.8300 mm): Pad 1 [+BATT] of C6 on F.Cu
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(110.6150 mm, 102.4800 mm): Polygon of C6 on F.Silkscreen
+    @(111.4900 mm, 99.9300 mm): Pad 2 [GND] of C6 on F.Cu
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(157.9145 mm, 82.2770 mm): PCB text '33:B10' on F.Silkscreen
+    @(161.1200 mm, 82.2800 mm): PTH pad 33 [LED_STATUS] of U1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(157.9860 mm, 79.7370 mm): PCB text '35:3V3' on F.Silkscreen
+    @(161.1200 mm, 79.7400 mm): PTH pad 35 [+3V3] of U1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(158.3907 mm, 84.8170 mm): PCB text '31:B2' on F.Silkscreen
+    @(161.1200 mm, 84.8200 mm): PTH pad 31 [unconnected-(U1-PB2-Pad31)] of U1
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; warning
     @(164.9984 mm, 135.6360 mm): PCB text '3:OUT+' on F.Silkscreen
