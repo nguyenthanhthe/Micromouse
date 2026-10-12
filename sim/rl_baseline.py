@@ -55,8 +55,7 @@ class PathFollower:
 
 
 def run_stage(stage: int, episodes: int = 5, seed: int = 0) -> dict:
-    here = Path(__file__).resolve().parent
-    layout = Layout.load(here / "layouts" / "demo.json")
+    layout = Layout.official()
     rets, times, passed = [], [], []
 
     for ep in range(episodes):
@@ -64,10 +63,10 @@ def run_stage(stage: int, episodes: int = 5, seed: int = 0) -> dict:
         env.reset(seed=seed + ep)
 
         # plan once on the known (static-only) map, like run 1 -> golden path
-        grid = OccupancyGrid(res=2.0, robot_radius=6.0, extra_margin=1.0)
+        grid = OccupancyGrid(res=2.0, robot_radius=6.0, extra_margin=1.0, tape_margin=5.0)
         grid.build(env.layout, include_random=False)
         try:
-            path = plan(grid, (env.x, env.y), (150.0, 3.0))["path"]
+            path = plan(grid, (env.x, max(env.y, 1.0)), (150.0, 3.0))["path"]
         except ValueError:
             path = []
 

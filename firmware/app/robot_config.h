@@ -10,7 +10,9 @@
 /* ---- Drive train (sim/params.py) -------------------------------------- */
 #define WHEEL_RADIUS_CM          1.6f
 #define WHEEL_TRACK_CM           7.2f
-#define ENC_COUNTS_PER_WHEEL_REV 1400.0f   /* MEASURE: 7 PPR x4 x gear 1:50 */
+/* N20 6 V / 500 rpm = the 1:30 gearbox (seller table in docs/): 7 PPR x4 x 30.
+ * MEASURE: turn a wheel 10 times by hand, the counter should move 8400. */
+#define ENC_COUNTS_PER_WHEEL_REV 840.0f
 #define CM_PER_COUNT             (6.2831853f * WHEEL_RADIUS_CM / ENC_COUNTS_PER_WHEEL_REV)
 
 /* MEASURE: +1/-1 so that "forward" drives both wheels forward and both
@@ -21,12 +23,15 @@
 #define ENC_RIGHT_SIGN           (-1)
 #define IMU_GYRO_Z_SIGN          (+1)      /* +1 when a left (CCW) turn reads positive */
 
-/* ---- Wheel speed loop (200 Hz) ---------------------------------------- */
-#define PID_KV_V_PER_CMS         0.12f     /* TUNE: feed-forward, volts per cm/s */
-#define PID_KS_V                 0.45f     /* TUNE: static friction, volts */
-#define PID_KP_V_PER_CMS         0.08f     /* TUNE */
-#define PID_KI_V_PER_CM          0.90f     /* TUNE */
-#define PID_MAX_VOLTS            6.0f      /* never ask the N20 for more than this */
+/* ---- Wheel speed loop (200 Hz) ----------------------------------------
+ * Feed-forward from the motor table at 6 V: stall 300 mA -> R = 20 ohm,
+ * no-load 30 mA -> 0.6 V lost to friction, the other 5.4 V is back-EMF at
+ * 500 rpm = 83.8 cm/s on the 32 mm wheel. `python -m sim.params` prints them. */
+#define PID_KV_V_PER_CMS         0.0645f   /* TUNE: back-EMF, volts per cm/s */
+#define PID_KS_V                 0.60f     /* TUNE: static friction, volts */
+#define PID_KP_V_PER_CMS         0.045f    /* TUNE: scaled with KV, same loop gain as before */
+#define PID_KI_V_PER_CM          0.50f     /* TUNE */
+#define PID_MAX_VOLTS            6.0f      /* motor rating; the 2S pack reaches 8.4 V */
 #define VBAT_NOMINAL_V           7.4f
 #define VBAT_DIVIDER             4.03f     /* (100k + 33k) / 33k */
 #define VBAT_DIODE_DROP_V        0.45f     /* Schottky D1 ahead of the divider */
@@ -53,28 +58,29 @@
 #define LINE_GUARD_OFF_END_CM    32.0f     /* ... and the finish line */
 
 /* ---- ToF array --------------------------------------------------------
- * Order follows XSHUT_1..4. Mount pose is relative to the axle centre:
- * x forward, y left, angle CCW from straight ahead.  MEASURE all of these. */
+ * Order follows XSHUT_1..4 (J3, J4, J5, J6). Mount pose is relative to the
+ * axle centre: x forward, y left, angle CCW from straight ahead. Taken from
+ * the PCB: centre and normal of each header row, axle at board x = 130.7 mm
+ * (middle of the wheel cut-outs). The fan is +15, +30 | -35, -15 deg - no
+ * sensor looks straight ahead.
+ * MEASURE: the VL53L0X window sits a few mm in front of its header row. */
 #define TOF_COUNT                4
-#define TOF_MOUNT_X_CM           { 5.2f,  5.4f,  5.2f,  4.6f }
-#define TOF_MOUNT_Y_CM           { 1.5f,  0.0f, -1.5f, -2.6f }
-#define TOF_MOUNT_ANGLE_RAD      { 0.5236f, 0.0f, -0.5236f, -1.5708f }
+#define TOF_MOUNT_X_CM           { 4.63f,  5.27f,  5.30f,  4.59f }
+#define TOF_MOUNT_Y_CM           { 3.13f,  0.99f, -0.93f, -3.08f }
+#define TOF_MOUNT_ANGLE_RAD      { 0.2618f, 0.5236f, -0.6109f, -0.2618f }
 #define TOF_HALF_FOV_RAD         0.218f    /* VL53L0X cone: 25 deg full angle */
 #define TOF_TIMING_BUDGET_US     20000U
 #define TOF_MAX_VALID_MM         2000U
-#define TOF_HALT_MM              { 80U, 80U, 80U, 40U }   /* emergency halt per sensor */
+/* Two halt distances. The car knows the static map, so a return that a
+ * static cube accounts for is expected - along the golden path they come as
+ * close as 82 mm, and 50 mm when the car was put down 1.5 deg off - and only
+ * halts the car when a touch is imminent. A return the map does not explain
+ * is the random cube: halt early enough to stop (tools/host_sim.c checks both). */
+#define TOF_HALT_MM              { 40U, 40U, 40U, 40U }   /* any return, per sensor */
+#define TOF_UNKNOWN_HALT_MM      110U      /* a return no static cube explains */
+#define TOF_STATIC_TOL_CM        10.0f     /* TUNE: odometry drift allowed when matching a static cube */
 #define TOF_HALT_CLEAR_EXTRA_MM  30U
 #define TOF_HALT_SAMPLES         2
-
-/* ---- Random-cube voting ----------------------------------------------- */
-#define VOTE_MAX_RANGE_CM        80.0f     /* TUNE: beyond this the 25 deg cone is too wide to tell spots apart */
-#define VOTE_MISS_MAX_RANGE_CM   70.0f     /* only trust "saw nothing" this close */
-#define VOTE_HIT_TOL_CM          8.0f
-#define VOTE_MIN_HITS            6
-#define VOTE_COMMIT_MARGIN_CM    12.0f     /* stop this far before the paths split */
-#define VOTE_HOLD_MS             2500U     /* wait at the split, then take the best guess */
-#define VOTE_DEFAULT_A           1         /* hypothesis before any evidence (0..2) */
-#define VOTE_DEFAULT_B           1
 
 /* ---- Safety guard ------------------------------------------------------ */
 #define GUARD_BRAKE_MS           120U
@@ -92,7 +98,9 @@
 #define MANUAL_TURN_RADS         2.0f
 #define MANUAL_CMD_TIMEOUT_MS    1000U     /* dead-man; 0 disables */
 
-/* ---- Start procedure --------------------------------------------------- */
+/* ---- Start procedure ---------------------------------------------------
+ * The run starts at pose (0, 0, START_HEADING_RAD): the origin is the car
+ * itself when START is released, +Y straight ahead. */
 #define START_DELAY_MS           300U      /* after the button is released */
 #define START_HEADING_RAD        1.5707963f
 

@@ -6,12 +6,6 @@
 #define SEARCH_AHEAD_CM   25.0f
 #define DONE_TOLERANCE_CM 1.0f
 
-void pure_pursuit_set_path(pure_pursuit_t *pp, const path_t *path, const pose_t *pose, float s_hint, float window_cm)
-{
-    pp->path = path;
-    pp->s = path_project(path, pose->x, pose->y, s_hint - window_cm, s_hint + window_cm, 0);
-}
-
 void pure_pursuit_update(pure_pursuit_t *pp, const pose_t *pose, float lookahead_cm, pure_pursuit_out_t *out)
 {
     const path_t *path = pp->path;

@@ -22,8 +22,7 @@ from .env import CURRICULUM, MicromouseEnv
 
 
 def make_env(stage: int, seed: int = 0):
-    here = Path(__file__).resolve().parent
-    layout = Layout.load(here / "layouts" / "demo.json")
+    layout = Layout.official()
 
     def _init():
         env = MicromouseEnv(layout=layout, stage=stage, seed=seed)

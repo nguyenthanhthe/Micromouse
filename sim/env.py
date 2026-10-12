@@ -1,13 +1,13 @@
 """Gymnasium environment for the UET Micromouse task.
 
 The reward function is a direct transcription of the official scoring sheet
-(`docs/Luat thi Nhung chinh thuc.pdf`, 04/10/2026) plus a small, potential-based
+(`docs/Luat thi Nhung.pdf`, 12/10/2026) plus a small, potential-based
 shaping term so a learner gets a gradient before it ever reaches the goal.
 
 Scoring (rules, run 2 only):
-    +10  pass a static obstacle   (both wheels cross the "pass line" through the
-                                   obstacle's far edge, obstacle still upright,
-                                   robot stayed inside the map)
+    +10  pass a static obstacle   (the whole car crosses the last line of the
+                                   "part" the obstacle sits in, obstacle still
+                                   on its mark - see arena.progress)
     +15  pass a random obstacle
     +40  reach the goal (whole body crosses the goal line)
     +(240 - t)/6   speed bonus, t in seconds
@@ -21,14 +21,14 @@ Scoring (rules, run 2 only):
 Three curriculum stages (the user's plan):
     stage 0  "empty"   no obstacles at all           - learn the kinematics + U
     stage 1  "sparse"  a few obstacles (static+rand)  - learn avoidance
-    stage 2  "full"    8 static + 2 random            - the real competition
+    stage 2  "full"    17 static + 1 random           - the real competition
 
 Design notes
 ------------
 * Action is continuous (v, w) normalised to [-1, 1]; the same two numbers the
   firmware's motor loop consumes, so a policy can be distilled for the STM32.
-* Observation is 18 numbers built only from quantities the real robot has
-  (encoder/IMU pose, 4 ToF ranges, 5 line sensors, goal vector). No privileged
+* Observation is 15 numbers built only from quantities the real robot has
+  (encoder/IMU pose, 4 ToF ranges, 2 line sensors, goal vector). No privileged
   information, so sim-to-real stays honest.
 * Shaping is potential-based (Ng et al. 1999): r_shape = gamma*Phi(s') - Phi(s)
   with Phi = -normalised distance to goal. This cannot change the optimal
@@ -53,7 +53,7 @@ except Exception:  # pragma: no cover - gymnasium is installed in this repo
 from . import arena as A
 from . import params as P
 from .arena import Layout
-from .sensors import tof_readings, outside_map, TOF_MAX_RANGE
+from .sensors import TOF_LABELS, TOF_MAX_RANGE, line_sensors, outside_map, tof_readings
 
 
 # --------------------------------------------------------------------------
@@ -94,8 +94,8 @@ class Stage:
 
 CURRICULUM: tuple[Stage, ...] = (
     Stage("empty", 0, 0, "no obstacles: learn kinematics and the U corridor"),
-    Stage("sparse", 4, 1, "a few obstacles: learn detection and avoidance"),
-    Stage("full", 8, 2, "8 static + 2 random: the real competition"),
+    Stage("sparse", 6, 1, "a few obstacles: learn detection and avoidance"),
+    Stage("full", P.N_STATIC, P.N_RANDOM, "17 static + 1 random: the real competition"),
 )
 
 
@@ -162,9 +162,7 @@ class MicromouseEnv(gym.Env if _HAS_GYM else object):
     ) -> None:
         super().__init__()
         if layout is None:
-            from pathlib import Path
-
-            layout = Layout.load(Path(__file__).resolve().parent / "layouts" / "demo.json")
+            layout = Layout.official()
         self.base_layout = layout
         self.stage_idx = stage
         self.stage = CURRICULUM[stage]
@@ -175,7 +173,7 @@ class MicromouseEnv(gym.Env if _HAS_GYM else object):
         self._rng = np.random.default_rng(seed)
         self.p = P.DEFAULT
 
-        n_obs = 18
+        n_obs = 6 + len(TOF_LABELS) + len(P.LINE_SENSORS) + 3
         if _HAS_GYM:
             self.action_space = spaces.Box(-1.0, 1.0, shape=(2,), dtype=np.float32)
             self.observation_space = spaces.Box(
@@ -191,24 +189,17 @@ class MicromouseEnv(gym.Env if _HAS_GYM else object):
         L = Layout(
             name=f"{self.stage.name}",
             static_obstacles=list(self.base_layout.static_obstacles),
-            random_zones=dict(self.base_layout.random_zones),
+            random_candidates=list(self.base_layout.random_candidates),
         )
-        # trim / draw to the stage counts
+        # trim to the stage count
         k = self.stage.n_static
         if k < len(L.static_obstacles):
             idx = self._rng.choice(len(L.static_obstacles), size=k, replace=False)
             L.static_obstacles = [L.static_obstacles[i] for i in sorted(idx)]
-        elif k > len(L.static_obstacles):
-            # pad by re-drawing extra static cubes from the random zones
-            extra = list(L.random_zones.get("A", [])) + list(L.random_zones.get("B", []))
-            self._rng.shuffle(extra)
-            from .arena import Obstacle
 
-            for (x, y) in extra[: k - len(L.static_obstacles)]:
-                L.static_obstacles.append(Obstacle(x, y, A.OBSTACLE_SIZE, "static"))
-
-        n = self.stage.n_random
-        L.random_obstacles = L.sample_random(self._rng)[:n]
+        # one cube on one of the marked spots (rule 1)
+        if self.stage.n_random and L.random_candidates:
+            L.random_obstacles = [L.candidate(int(self._rng.integers(0, len(L.random_candidates))))]
         return L
 
     def reset(self, *, seed: int | None = None, options: dict | None = None):
@@ -231,6 +222,7 @@ class MicromouseEnv(gym.Env if _HAS_GYM else object):
         self.tape_flagged = [False, False]
         self.passed: set[int] = set()
         self.displaced: set[int] = set()
+        self._prog = -1.0
         self._prev_phi = self._potential()
         self.trail = [(self.x, self.y)]
 
@@ -248,19 +240,23 @@ class MicromouseEnv(gym.Env if _HAS_GYM else object):
     def _check_passes(self) -> float:
         """Award points for every obstacle the whole body has now passed.
 
-        Pass line = the plane through the obstacle's far edge, perpendicular to
-        the corridor. In arc-length terms the robot's *rear* must be past the
-        obstacle's far edge (rules: "dau xe da qua ma duoi chua qua thi chua
-        tinh" - the nose being past is not enough).
+        Rule 4: an obstacle scores once the whole car is past the last line of
+        the part it sits in ("dau xe qua ma duoi chua qua thi chua tinh"), so
+        the trailing body corner decides.
         """
         reward = 0.0
-        s_robot = _centerline_s(self.x, self.y)
-        rear_margin = self.p.robot_length / 2.0
+        hl, hw = self.p.robot_length / 2.0, self.p.robot_width / 2.0
+        c, s = math.cos(self.th), math.sin(self.th)
+        rear = min(
+            A.progress(self.x + px * c - py * s, self.y + px * s + py * c)
+            for px, py in ((-hl, -hw), (hl, -hw), (hl, hw), (-hl, hw))
+        )
+        if self._prog < rear < self._prog + 3.0:
+            self._prog = rear
         for k, ob in enumerate(self._obstacles()):
             if k in self.passed or k in self.displaced:
                 continue
-            far_edge_s = _centerline_s(ob.x, ob.y) + ob.size / 2.0
-            if s_robot - rear_margin > far_edge_s:
+            if ob.part < math.floor(self._prog):
                 self.passed.add(k)
                 reward += (
                     self.W.random_pass if ob.kind == "random" else self.W.static_pass
@@ -386,15 +382,10 @@ class MicromouseEnv(gym.Env if _HAS_GYM else object):
             self.w / p.w_max,
         ]
         tof = tof_readings(_Pose(self.x, self.y, self.th), self._obstacles())
-        for ang in p.tof_angles_deg:
-            from .sensors import TOF_ANGLES
-
-            label = dict(TOF_ANGLES)[ang]
+        for label in TOF_LABELS:
             obs.append(min(tof[label], TOF_MAX_RANGE) / TOF_MAX_RANGE)
 
-        from .sensors import line_sensors
-
-        obs.extend(1.0 if b else 0.0 for b in line_sensors(_Pose(self.x, self.y, self.th), p.line_offsets_cm))
+        obs.extend(1.0 if b else 0.0 for b in line_sensors(_Pose(self.x, self.y, self.th)))
 
         # goal vector in the body frame + distance
         gx, gy = 150.0, 0.0
@@ -441,10 +432,7 @@ class _Pose:
 # Smoke test
 # --------------------------------------------------------------------------
 if __name__ == "__main__":
-    from pathlib import Path
-
-    here = Path(__file__).resolve().parent
-    layout = Layout.load(here / "layouts" / "demo.json")
+    layout = Layout.official()
 
     for si, st in enumerate(CURRICULUM):
         env = MicromouseEnv(layout=layout, stage=si, seed=0)
