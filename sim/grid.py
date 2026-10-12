@@ -23,8 +23,11 @@ from . import arena as A
 @dataclass
 class OccupancyGrid:
     res: float = 2.0            # cell size, cm
-    robot_radius: float = 7.5   # inflation margin (half of the 15 cm body length)
+    robot_radius: float = 7.5   # inflation margin around cubes
     extra_margin: float = 1.0   # safety pad on top of the robot radius
+    # Margin kept from the lane edge. The tape is not a wall and a wheel may
+    # touch it, so this can be smaller than the cube margin. None = same.
+    tape_margin: float | None = None
 
     def __post_init__(self) -> None:
         self.nx = int(round(A.ARENA_W / self.res))
@@ -50,28 +53,28 @@ class OccupancyGrid:
     def build(self, layout: A.Layout, include_random: bool = True) -> "OccupancyGrid":
         """Rasterise the corridor and inflate every obstacle."""
         m = self.margin
+        tm = m if self.tape_margin is None else self.tape_margin
         xs = (np.arange(self.nx) + 0.5) * self.res
         ys = (np.arange(self.ny) + 0.5) * self.res
         XX, YY = np.meshgrid(xs, ys, indexing="ij")
 
-        # 1) corridor test (vectorised form of arena.inside_corridor)
-        free = (XX >= m) & (XX <= A.ARENA_W - m) & (YY <= A.ARENA_H - m)
-        # bottom edge open only over the start/goal legs
-        bottom = YY < m
-        in_start = (XX >= A.START_OPENING[0] + m) & (XX <= A.START_OPENING[1] - m)
-        in_goal = (XX >= A.GOAL_OPENING[0] + m) & (XX <= A.GOAL_OPENING[1] - m)
-        free &= (~bottom) | in_start | in_goal
-        # forbidden centre block
+        # 1) lane test. The bottom edge of both legs is open (start / goal
+        #    line), so no margin is applied at y = 0.
+        free = (XX >= tm) & (XX <= A.ARENA_W - tm) & (YY <= A.ARENA_H - tm)
         fx0, fy0, fx1, fy1 = A.FORBIDDEN
-        in_block = (XX >= fx0 - m) & (XX <= fx1 + m) & (YY <= fy1 + m)
+        in_block = (XX >= fx0 - tm) & (XX <= fx1 + tm) & (YY <= fy1 + tm)
         free &= ~in_block
 
         blocked = ~free
 
         # 2) inflate obstacles
+        #    Rounded (Euclidean) inflation: a square one closes diagonal gaps
+        #    between two cubes that the robot does in fact fit through.
         for ob in layout.obstacles(include_random=include_random):
-            x0, y0, x1, y1 = A.inflate_rect(ob.rect, m)
-            blocked |= (XX >= x0) & (XX <= x1) & (YY >= y0) & (YY <= y1)
+            x0, y0, x1, y1 = ob.rect
+            dx = np.maximum(np.maximum(x0 - XX, XX - x1), 0.0)
+            dy = np.maximum(np.maximum(y0 - YY, YY - y1), 0.0)
+            blocked |= (dx * dx + dy * dy) <= m * m
 
         self.blocked = blocked
         return self

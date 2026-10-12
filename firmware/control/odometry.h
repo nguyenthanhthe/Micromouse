@@ -1,6 +1,7 @@
 /* Dead reckoning: distance from the wheel encoders, heading from the gyro
  * (encoder heading is the fallback when the IMU is missing).
- * World frame: cm, origin at the arena's bottom-left corner, heading CCW from +X.
+ * Frame: cm, heading CCW from +X. The origin is wherever odom_reset() put it -
+ * for a run that is the car's own position when it starts (see golden_path.h).
  */
 #ifndef ODOMETRY_H
 #define ODOMETRY_H

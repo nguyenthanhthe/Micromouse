@@ -5,16 +5,16 @@
 #include "bsp.h"
 #include "control_task.h"
 #include "drv8833.h"
+#include "golden_path.h"
 #include "hc05.h"
 #include "mpu6050.h"
 #include "odometry.h"
-#include "path_library_9cases.h"
 #include "pure_pursuit.h"
 #include "robot_config.h"
 #include "safety_guard.h"
 #include "sensor_hub.h"
 #include "tcrt5000.h"
-#include "tof_voting.h"
+#include "tof_ray.h"
 #include "ui.h"
 #include "vel_profile.h"
 
@@ -27,11 +27,9 @@ static state_t s_state;
 static uint32_t s_state_ms;          /* time spent in the current state */
 
 /* Run 2 */
-static uint8_t s_spot_a, s_spot_b;
-static bool s_decided_a, s_decided_b;
-static pure_pursuit_t s_pp;
+static pure_pursuit_t s_pp = { &g_golden_path, 0.0f };
 static float s_v_cmd;
-static uint32_t s_run_t0_ms, s_hold_ms, s_release_ms;
+static uint32_t s_run_t0_ms, s_release_ms;
 static pose_t s_start_pose;
 static bool s_resume;
 static uint8_t s_ckpt;
@@ -69,11 +67,8 @@ static void enter_armed(void)
 
 static void enter_manual(void)
 {
-    const path_t *path = path_lib_get(VOTE_DEFAULT_A, VOTE_DEFAULT_B);
-    pose_t pose;
+    const pose_t pose = { 0.0f, 0.0f, START_HEADING_RAD };   /* origin = where the car stands now */
 
-    path_point_at(path, 0.0f, &pose.x, &pose.y);
-    pose.th = START_HEADING_RAD;
     odom_reset(&pose);
     sensor_hub_set_stationary(false);
     safety_guard_arm(false, false);
@@ -85,46 +80,34 @@ static void enter_manual(void)
     ui_led_blink(100, 900);
     ui_clear_presses();
     set_state(ST_MANUAL);
-    hc05_printf("# MANUAL: F B L R S drive, 1-9 speed, X stop+time. Lines: P=pose O=obstacle hit (mm)\n");
-}
-
-static void select_path(void)
-{
-    pose_t pose;
-
-    odom_get(&pose);
-    pure_pursuit_set_path(&s_pp, path_lib_get(s_spot_a, s_spot_b), &pose, s_pp.s, 40.0f);
+    hc05_printf("# MANUAL: F B L R S drive, 1-9 speed, X stop+time. Lines: P=pose O=obstacle hit (mm from here)\n");
 }
 
 static void begin_run(bool resume)
 {
-    const path_t *path;
+    const path_t *path = &g_golden_path;
 
     s_resume = resume;
+    s_pp.path = path;
     if (!resume) {
         bool floor_ok = tcrt5000_calibration_commit();
         hc05_printf("# START: gyro bias %d mdps (%s), line thr %u (%s)\n",
                     (int)lroundf(mpu6050_bias_dps() * 1000.0f), sensor_hub_gyro_ready() ? "ok" : "NOT READY",
                     tcrt5000_threshold(), floor_ok ? "calibrated" : "DEFAULT - check polarity");
-        s_spot_a = VOTE_DEFAULT_A;
-        s_spot_b = VOTE_DEFAULT_B;
-        s_decided_a = s_decided_b = false;
-        tof_voting_reset();
-        path = path_lib_get(s_spot_a, s_spot_b);
-        path_point_at(path, 0.0f, &s_start_pose.x, &s_start_pose.y);
+        hc05_printf("# origin (0,0) = here; arena = pose + (%d,%d) mm\n", g_path_origin_arena.x_mm,
+                    g_path_origin_arena.y_mm);
+        /* The path table is stored relative to its own first point, so the
+         * run starts at (0, 0) wherever the team put the car down. */
+        s_start_pose.x = s_start_pose.y = 0.0f;
         s_start_pose.th = START_HEADING_RAD;
-        s_pp.path = path;
         s_pp.s = 0.0f;
     } else {
-        path = path_lib_get(s_spot_a, s_spot_b);
         float s = 0.1f * (float)path->ckpt_s_mm[s_ckpt];
         path_point_at(path, s, &s_start_pose.x, &s_start_pose.y);
         s_start_pose.th = path_heading_at(path, s);
-        s_pp.path = path;
         s_pp.s = s;
-        hc05_printf("# RESUME from checkpoint %u\n", s_ckpt);
+        hc05_printf("# RESUME from part line %u\n", s_ckpt);
     }
-    s_hold_ms = 0;
     s_release_ms = 0;
     ui_led_blink(50, 50);
     set_state(ST_START_DELAY);
@@ -149,7 +132,7 @@ static void enter_recovery(const char *why)
     s_wait_release = true;
     ui_led_count((uint8_t)(s_ckpt + 1U));
     set_state(ST_RECOVERY);
-    hc05_printf("# RECOVERY (%s): checkpoint %u, MODE = next, START = resume\n", why, s_ckpt);
+    hc05_printf("# RECOVERY (%s): put the car just past part line %u, MODE = next line, START = resume\n", why, s_ckpt);
 }
 
 /* ------------------------------------------------------------------------ */
@@ -189,48 +172,6 @@ static void step_start_delay(void)
     set_state(ST_RUN);
 }
 
-/* Speed cap that lets the robot stop before the point where the candidate
- * paths split, while the box is still undecided. At the split it waits for
- * the vote, then takes the best guess. */
-static float commit_cap(box_t box, bool *decided, uint8_t *spot, uint8_t fallback, float s_commit_cm, float s, float v_cap)
-{
-    if (*decided) {
-        return v_cap;
-    }
-    float dist = s_commit_cm - VOTE_COMMIT_MARGIN_CM - s;
-    if (dist <= 0.0f) {
-        s_hold_ms += STEP_MS;
-        if (s_hold_ms >= VOTE_HOLD_MS) {
-            *spot = tof_voting_force(box, fallback);
-            *decided = true;
-            s_hold_ms = 0;
-            select_path();
-            hc05_printf("# VOTE %c timeout -> spot %u\n", box == BOX_A ? 'A' : 'B', *spot + (box == BOX_A ? 1U : 4U));
-        }
-        return 0.0f;
-    }
-    float cap = sqrtf(2.0f * DECEL_CMS2 * dist);
-    return cap < v_cap ? cap : v_cap;
-}
-
-static void poll_votes(void)
-{
-    if (!s_decided_a && tof_voting_decided(BOX_A)) {
-        s_spot_a = tof_voting_spot(BOX_A);
-        s_decided_a = true;
-        s_hold_ms = 0;
-        select_path();
-        hc05_printf("# VOTE A -> spot %u\n", s_spot_a + 1U);
-    }
-    if (!s_decided_b && tof_voting_decided(BOX_B)) {
-        s_spot_b = tof_voting_spot(BOX_B);
-        s_decided_b = true;
-        s_hold_ms = 0;
-        select_path();
-        hc05_printf("# VOTE B -> spot %u\n", s_spot_b + 4U);
-    }
-}
-
 static void step_run(void)
 {
     pure_pursuit_out_t out;
@@ -249,7 +190,6 @@ static void step_run(void)
         return;
     }
 
-    poll_votes();
     odom_get(&pose);
     pure_pursuit_update(&s_pp, &pose, LOOKAHEAD_CM, &out);
     const path_t *path = s_pp.path;
@@ -270,10 +210,6 @@ static void step_run(void)
     safety_guard_arm(out.s > LINE_GUARD_OFF_START_CM && out.remaining > LINE_GUARD_OFF_END_CM,
                      out.remaining > 10.0f);
 
-    float v_cap = CRUISE_SPEED_CMS;
-    v_cap = commit_cap(BOX_A, &s_decided_a, &s_spot_a, VOTE_DEFAULT_A, 0.1f * (float)path->s_commit_a_mm, out.s, v_cap);
-    v_cap = commit_cap(BOX_B, &s_decided_b, &s_spot_b, VOTE_DEFAULT_B, 0.1f * (float)path->s_commit_b_mm, out.s, v_cap);
-
     if (safety_guard_active()) {
         /* The guard owns the wheels; restart the ramp from rest afterwards. */
         s_v_cmd = 0.0f;
@@ -281,11 +217,11 @@ static void step_run(void)
         return;
     }
 
-    float v_target = vel_profile_limit(path, out.s, v_cap, DECEL_CMS2);
+    float v_target = vel_profile_limit(path, out.s, CRUISE_SPEED_CMS, DECEL_CMS2);
     s_v_cmd = vel_profile_ramp(s_v_cmd, v_target, ACCEL_CMS2, DECEL_CMS2, STEP_DT);
 
     float v = s_v_cmd, w;
-    if (v_cap > 0.0f && fabsf(out.heading_err) > PIVOT_HEADING_ERR_RAD) {
+    if (fabsf(out.heading_err) > PIVOT_HEADING_ERR_RAD) {
         /* Pointing well away from the path (e.g. after a resume): turn in place. */
         v = s_v_cmd = 0.0f;
         w = out.heading_err > 0.0f ? PIVOT_OMEGA_RADS : -PIVOT_OMEGA_RADS;
@@ -300,9 +236,8 @@ static void step_run(void)
 
     if (bsp_millis() - s_telemetry_ms >= 200U) {
         s_telemetry_ms = bsp_millis();
-        hc05_printf("R,%lu,%d,%d,%d,%d,%d,%d,%u%u,%u%u\n", (unsigned long)(bsp_millis() - s_run_t0_ms), mm(out.s),
-                    mm(pose.x), mm(pose.y), cdeg(pose.th), mm(out.cross_track), mm(v), s_spot_a + 1U, s_spot_b + 4U,
-                    s_decided_a, s_decided_b);
+        hc05_printf("R,%lu,%d,%d,%d,%d,%d,%d\n", (unsigned long)(bsp_millis() - s_run_t0_ms), mm(out.s),
+                    mm(pose.x), mm(pose.y), cdeg(pose.th), mm(out.cross_track), mm(v));
     }
 }
 
@@ -318,7 +253,7 @@ static void step_recovery(void)
     if (ui_pressed(BTN_MODE)) {
         s_ckpt = (uint8_t)((s_ckpt + 1U) % g_path_num_checkpoints);
         ui_led_count((uint8_t)(s_ckpt + 1U));
-        hc05_printf("# checkpoint %u\n", s_ckpt);
+        hc05_printf("# part line %u\n", s_ckpt);
     }
     if (ui_pressed(BTN_START)) {
         begin_run(true);
@@ -404,8 +339,10 @@ static void on_tof_sample(uint8_t sensor, uint16_t range_mm)
     pose_t pose;
 
     if (s_state == ST_RUN) {
+        /* The map is known, so a close return that no static cube explains
+         * is the random cube (or the car is lost): let the guard stop for it. */
         odom_get(&pose);
-        tof_voting_feed(&pose, sensor, range_mm);
+        safety_guard_tof_unknown(sensor, range_mm < TOF_UNKNOWN_HALT_MM && !tof_ray_hits_static(&pose, sensor, range_mm));
     } else if (s_state == ST_MANUAL && range_mm <= 600U) {
         float x, y;
 

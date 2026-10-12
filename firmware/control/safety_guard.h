@@ -3,8 +3,9 @@
  *  - Tape: the ADC watchdog interrupt brakes the motors the moment a line
  *    sensor crosses the tape threshold. The 1 kHz tick confirms it, then backs
  *    off and pivots the nose inward, away from the tape.
- *  - Cube: an unexpectedly close ToF reading halts the robot; if the way stays
- *    blocked it backs off and retries a limited number of times.
+ *  - Cube: a ToF reading that is too close - or close and not on the map -
+ *    halts the robot; if the way stays blocked it backs off and retries a
+ *    limited number of times.
  */
 #ifndef SAFETY_GUARD_H
 #define SAFETY_GUARD_H
@@ -29,6 +30,9 @@ guard_cmd_t safety_guard_command(float *v_left, float *v_right);
 
 /* Latest ranges from the main loop (0xFFFF = no target / sensor absent). */
 void safety_guard_tof_update(const uint16_t range_mm[], uint8_t count);
+/* The caller knows the map: mark a sensor whose return is close and not
+ * explained by a static cube. Call it before safety_guard_tof_update(). */
+void safety_guard_tof_unknown(uint8_t sensor, bool close);
 
 bool     safety_guard_active(void);
 uint16_t safety_guard_line_events(void);

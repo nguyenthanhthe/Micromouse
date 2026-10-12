@@ -199,3 +199,141 @@ def plan(
         "field": field,
         "length": path_length(smoothed),
     }
+
+
+# --------------------------------------------------------------------------
+# Route planning for the U lane (start line -> goal line)
+# --------------------------------------------------------------------------
+# Distance the axle centre keeps from the lane edge. The TCRT5000 sit 6.7 cm
+# from the axle centre (5.8 fwd, 3.5 out), so a route closer to the tape than
+# that sweeps a sensor over it in every turn and trips the line guard.
+TAPE_MARGIN = 7.5
+
+def floodfill_multi(grid: OccupancyGrid, goals: list[tuple[int, int]]) -> np.ndarray:
+    """Dijkstra distance field seeded from several goal cells at once."""
+    dist = np.full((grid.nx, grid.ny), np.inf, dtype=np.float64)
+    pq = []
+    for gi, gj in goals:
+        if grid.is_free(gi, gj):
+            dist[gi, gj] = 0.0
+            pq.append((0.0, gi, gj))
+    heapq.heapify(pq)
+    blocked = grid.blocked
+    nx, ny = grid.nx, grid.ny
+    while pq:
+        d, i, j = heapq.heappop(pq)
+        if d > dist[i, j]:
+            continue
+        for di, dj, c in NEIGH8:
+            ni, nj = i + di, j + dj
+            if 0 <= ni < nx and 0 <= nj < ny and not blocked[ni, nj]:
+                nd = d + c
+                if nd < dist[ni, nj]:
+                    dist[ni, nj] = nd
+                    heapq.heappush(pq, (nd, ni, nj))
+    return dist
+
+
+def fillet(path: list[tuple[float, float]], cut: float = 6.0) -> list[tuple[float, float]]:
+    """Round each vertex, cutting at most `cut` cm into either neighbour.
+
+    Plain Chaikin cuts 25 % of every segment, which on a 40 cm segment pulls
+    the path centimetres toward the cube it was bending around. Capping the cut
+    keeps the planned clearance.
+    """
+    if len(path) < 3:
+        return list(path)
+    out = [path[0]]
+    for a, b, c in zip(path[:-2], path[1:-1], path[2:]):
+        la, lc = math.dist(a, b), math.dist(b, c)
+        da, dc = min(cut, la / 3.0), min(cut, lc / 3.0)
+        if la < 1e-9 or lc < 1e-9:
+            out.append(b)
+            continue
+        p = (b[0] + (a[0] - b[0]) * da / la, b[1] + (a[1] - b[1]) * da / la)
+        q = (b[0] + (c[0] - b[0]) * dc / lc, b[1] + (c[1] - b[1]) * dc / lc)
+        m = (0.25 * p[0] + 0.5 * b[0] + 0.25 * q[0], 0.25 * p[1] + 0.5 * b[1] + 0.25 * q[1])
+        out += [p, m, q]
+    out.append(path[-1])
+    return out
+
+
+def resample(path: list[tuple[float, float]], ds: float = 1.0) -> list[tuple[float, float]]:
+    """Re-space a polyline to points `ds` apart (what the tracker consumes)."""
+    if len(path) < 2:
+        return list(path)
+    out = [path[0]]
+    carry = 0.0
+    for a, b in zip(path[:-1], path[1:]):
+        seg = math.dist(a, b)
+        if seg < 1e-9:
+            continue
+        t = ds - carry
+        while t <= seg:
+            out.append((a[0] + (b[0] - a[0]) * t / seg, a[1] + (b[1] - a[1]) * t / seg))
+            t += ds
+        carry = seg - (t - ds)
+    if math.dist(out[-1], path[-1]) > 1e-6:
+        out.append(path[-1])
+    return out
+
+
+def plan_route(layout, include_random: bool = True, radius: float = 7.0,
+               tape_margin: float = TAPE_MARGIN, res: float = 1.0,
+               start_x: float | None = None, runoff: float = 16.0,
+               start_xy: tuple[float, float] | None = None) -> dict | None:
+    """Plan start line -> goal line for a robot kept `radius` cm from every cube.
+
+    The goal is the whole goal line and, when `start_x` is None, the start is
+    the best point on the start line (the team chooses where to put the car).
+    `start_xy` re-plans mid-run from an arbitrary position instead.
+    Returns None when the inflated cubes seal the lane.
+    """
+    from . import arena as A
+
+    grid = OccupancyGrid(res=res, robot_radius=radius, extra_margin=0.0,
+                         tape_margin=tape_margin).build(layout, include_random=include_random)
+    row = lambda x0, x1: [(i, 0) for i in range(grid.nx)
+                          if x0 <= (i + 0.5) * res <= x1 and grid.is_free(i, 0)]
+    field = floodfill_multi(grid, row(*A.GOAL_OPENING))
+    if start_xy is not None:
+        c = grid.nearest_free(*start_xy, max_ring=12)
+        starts = [] if c is None else [c]
+    else:
+        starts = row(*A.START_OPENING)
+        if start_x is not None:
+            starts = sorted(starts, key=lambda c: abs((c[0] + 0.5) * res - start_x))[:1]
+    starts = [c for c in starts if np.isfinite(field[c])]
+    if not starts:
+        return None
+    s = min(starts, key=lambda c: field[c])
+    raw = descend(grid, field, s)
+    if not raw:
+        return None
+    pts = fillet(string_pull(grid, raw))
+    sx, ex = pts[0][0], pts[-1][0]
+    head = [start_xy] if start_xy is not None else [(sx, A.START_Y)]
+    full = resample(head + pts + [(ex, -runoff)], 1.0)
+    return {"path": full, "grid": grid, "radius": radius, "start_x": sx,
+            "length": path_length(full), "field": field}
+
+
+def plan_max_clearance(layout, include_random: bool = True,
+                       radii: tuple[float, ...] = (10.0, 9.5, 9.0, 8.5, 8.0, 7.5, 7.0, 6.5, 6.0, 5.5),
+                       detour: float = 1.10, **kw) -> tuple[dict | None, list[tuple[float, float | None]]]:
+    """Widest-margin route that is not much longer than the shortest one.
+
+    A clean run is worth more than a fast one (-5 per fault = 30 s of speed
+    bonus), so take the largest cube margin whose route is within `detour`
+    of the shortest feasible route. Returns (route, [(radius, length|None)]).
+    """
+    routes = [(r, plan_route(layout, include_random, radius=r, **kw)) for r in radii]
+    table = [(r, None if rt is None else rt["length"]) for r, rt in routes]
+    ok = [(r, rt) for r, rt in routes if rt is not None]
+    if not ok:
+        return None, table
+    shortest = min(rt["length"] for _, rt in ok)
+    for r, rt in ok:                       # radii are in descending order
+        if rt["length"] <= detour * shortest:
+            return rt, table
+    return ok[-1][1], table

@@ -83,3 +83,5 @@ skills/
 
 # ===== Firmware build output =====
 firmware/build/
+
+scratch/

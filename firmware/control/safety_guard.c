@@ -25,6 +25,7 @@ static uint8_t s_tof_streak, s_tof_retries;
 static volatile uint16_t s_line_events, s_tof_events;
 
 static const uint16_t k_halt_mm[TOF_COUNT] = TOF_HALT_MM;
+static bool s_unknown_close[TOF_COUNT];
 
 static void enter(sg_state_t st)
 {
@@ -46,6 +47,9 @@ void safety_guard_reset(void)
     s_tof_blocked = false;
     s_tof_streak = s_tof_retries = 0;
     s_line_events = s_tof_events = 0;
+    for (uint8_t i = 0; i < TOF_COUNT; i++) {
+        s_unknown_close[i] = false;
+    }
 }
 
 void safety_guard_arm(bool line, bool tof)
@@ -186,15 +190,22 @@ guard_cmd_t safety_guard_command(float *v_left, float *v_right)
     }
 }
 
+void safety_guard_tof_unknown(uint8_t sensor, bool close)
+{
+    if (sensor < TOF_COUNT) {
+        s_unknown_close[sensor] = close;
+    }
+}
+
 void safety_guard_tof_update(const uint16_t range_mm[], uint8_t count)
 {
     bool close = false, all_clear = true;
 
     for (uint8_t i = 0; i < count && i < TOF_COUNT; i++) {
-        if (range_mm[i] < k_halt_mm[i]) {
+        if (range_mm[i] < k_halt_mm[i] || s_unknown_close[i]) {
             close = true;
         }
-        if (range_mm[i] < k_halt_mm[i] + TOF_HALT_CLEAR_EXTRA_MM) {
+        if (range_mm[i] < k_halt_mm[i] + TOF_HALT_CLEAR_EXTRA_MM || s_unknown_close[i]) {
             all_clear = false;
         }
     }

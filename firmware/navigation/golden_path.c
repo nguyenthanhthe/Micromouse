@@ -1,17 +1,6 @@
-#include "path_library_9cases.h"
+#include "golden_path.h"
 
 #include <math.h>
-
-const path_t *path_lib_get(uint8_t spot_a, uint8_t spot_b)
-{
-    if (spot_a >= PATH_SPOTS_PER_BOX) {
-        spot_a = 0;
-    }
-    if (spot_b >= PATH_SPOTS_PER_BOX) {
-        spot_b = 0;
-    }
-    return &g_path_lib[spot_a][spot_b];
-}
 
 float path_length_cm(const path_t *path) { return (float)(path->n - 1U) * (float)path->step_mm * 0.1f; }
 

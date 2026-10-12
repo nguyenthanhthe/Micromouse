@@ -2,7 +2,7 @@
 #ifndef VEL_PROFILE_H
 #define VEL_PROFILE_H
 
-#include "path_library_9cases.h"
+#include "golden_path.h"
 
 /* Highest speed allowed at arc length s such that every curvature limit
  * ahead, and the stop at the end of the path, can still be met at `decel`. */
