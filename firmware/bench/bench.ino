@@ -388,6 +388,7 @@ void loop()
     s_stream_ms = now;
     snapshot();
   }
-  /* Heartbeat; the LED follows a held button so both can be checked without a console. */
-  digitalWrite(PIN_LED, (!digitalRead(PIN_BTN_START) || !digitalRead(PIN_BTN_MODE)) ? HIGH : (now / 500U) % 2U);
+  /* Heartbeat; the LED stays on while a button is held, so both can be checked
+   * without a console. LED2 hangs from +3V3: the pin sinks it, LOW = on. */
+  digitalWrite(PIN_LED, (!digitalRead(PIN_BTN_START) || !digitalRead(PIN_BTN_MODE)) ? LOW : (now / 500U) % 2U);
 }
