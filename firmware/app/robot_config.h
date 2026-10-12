@@ -16,7 +16,7 @@
 #define CM_PER_COUNT             (6.2831853f * WHEEL_RADIUS_CM / ENC_COUNTS_PER_WHEEL_REV)
 
 /* MEASURE: +1/-1 so that "forward" drives both wheels forward and both
- * encoders count up. Check with the bench commands in MANUAL mode. */
+ * encoders count up. Check with the bench sketch (bench/bench.ino). */
 #define MOTOR_LEFT_SIGN          (+1)
 #define MOTOR_RIGHT_SIGN         (+1)
 #define ENC_LEFT_SIGN            (+1)

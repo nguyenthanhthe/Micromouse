@@ -91,6 +91,27 @@ M+ · 3V3 · A · B · GND · M−. Plugged straight, power is right and both th
 encoder direction are swapped together – which is what the `*_SIGN` macros are for.
 **A reversed cable swaps 3V3 and GND on the hall sensors**; check with a meter before power-up.
 
+## Bench test (Arduino IDE)
+
+`bench/bench.ino` checks a freshly soldered board block by block with raw PWM and raw readings –
+no `*_SIGN`, PID or guard in the way. **Wheels off the ground.**
+
+Board manager URL `https://raw.githubusercontent.com/stm32duino/BoardManagerFiles/master/STM32/package_stm_index.json`
+→ install *STM32 MCU based boards*. Tools: *Generic STM32F4 series* / *Generic F401RCTx*, USB support
+*CDC (generic 'Serial' supersede U(S)ART)*, upload method *STM32CubeProgrammer (DFU)* (needs
+STM32CubeProgrammer installed; hold BOOT0, tap NRST). The console is on USB-C and on the HC-05, 115200.
+
+| Key | Checks |
+|---|---|
+| `s` / `t` | snapshot / 5 Hz stream: encoder counts, battery, line ADC, buttons, gyro z |
+| `i`, `x`, `m` | I2C scan, ToF XSHUT + addressing (0x30…0x33), MPU-6050 |
+| `1`–`9`, `l` `L` `r` `R` `f` `b` | duty, then one 2 s run; prints the encoder delta → `MOTOR_*_SIGN`, `ENC_*_SIGN` |
+| `z` | zero the counters; 10 wheel turns by hand must read 8400 |
+| `k` | duty sweep `K duty mV left right` (mm/s) → `PID_KV_V_PER_CMS` (slope), `PID_KS_V` (offset) |
+
+The LED blinks at 1 Hz and stays on while a button is held. ToF *ranging* is not in the sketch:
+flash the real firmware and send `?`.
+
 ## Before the first drive
 
 Everything marked `MEASURE` in `app/robot_config.h`: motor/encoder/gyro signs, encoder counts per
