@@ -1,9 +1,0 @@
-{
-  "mcpServers": {
-    "stm32": {
-      "type": "stdio",
-      "command": "python",
-      "args": ["firmware/tools/stm32_mcp_server.py"]
-    }
-  }
-}
