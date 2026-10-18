@@ -80,7 +80,7 @@ static void enter_manual(void)
     ui_led_blink(100, 900);
     ui_clear_presses();
     set_state(ST_MANUAL);
-    hc05_printf("# MANUAL: F B L R S drive, 1-9 speed, X stop+time. Lines: P=pose O=obstacle hit (mm from here)\n");
+    hc05_printf("# MANUAL: W/A/S/D drive, Space/K stop, 1-9 speed, X finish, M return\n");
 }
 
 static void begin_run(bool resume)
@@ -305,11 +305,22 @@ static void manual_command(char c)
         return;
     }
     switch (c) {
+    case 'W':
     case 'F': v = s_manual_speed; break;
+    case 'S':
     case 'B': v = -s_manual_speed; break;
+    case 'A':
     case 'L': w = MANUAL_TURN_RADS; break;
+    case 'D':
     case 'R': w = -MANUAL_TURN_RADS; break;
-    case 'S': break;
+    case 'Q': v = s_manual_speed; w = MANUAL_TURN_RADS * 0.6f; break;
+    case 'E': v = s_manual_speed; w = -MANUAL_TURN_RADS * 0.6f; break;
+    case 'Z': v = -s_manual_speed; w = MANUAL_TURN_RADS * 0.6f; break;
+    case 'C': v = -s_manual_speed; w = -MANUAL_TURN_RADS * 0.6f; break;
+    case ' ':
+    case 'K':
+    case '0': break;                             /* brake / stop */
+    case 'M': enter_armed(); return;             /* remote exit to ARMED */
     case 'X': {
         uint32_t t = bsp_millis() - s_manual_t0_ms;
         hc05_printf("# MAPPING DONE t=%lu.%lus\n", (unsigned long)(t / 1000U), (unsigned long)(t % 1000U / 100U));
@@ -401,6 +412,8 @@ void app_loop(void)
             print_status();
         } else if (s_state == ST_MANUAL) {
             manual_command((char)c);
+        } else if (s_state == ST_ARMED && (c == 'm' || c == 'M')) {
+            enter_manual();
         }
     }
 
