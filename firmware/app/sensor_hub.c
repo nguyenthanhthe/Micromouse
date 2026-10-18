@@ -91,6 +91,7 @@ static void imu_service(void)
     if (s_stationary) {
         mpu6050_bias_feed();
     } else if (dt < IMU_MAX_DT_S) {
+        odom_set_gyro_rate(m.gyro_z_rads);
         odom_add_gyro(m.gyro_z_rads * dt);
     }
 

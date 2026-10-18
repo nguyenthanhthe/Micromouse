@@ -329,21 +329,36 @@ bool vl53l0x_init(vl53l0x_t *dev, uint8_t new_addr, uint32_t timing_budget_us)
 
 bool vl53l0x_poll(vl53l0x_t *dev, uint16_t *range_mm)
 {
-    uint8_t status = 0, b[2], clear = 0x01;
+    uint8_t b[13];
 
     if (!dev->present) {
         return false;
     }
-    if (!bsp_i2c_read(dev->addr, RESULT_INTERRUPT_STATUS, &status, 1) || (status & 0x07U) == 0U) {
+    /* Burst read 13 bytes starting at RESULT_INTERRUPT_STATUS (0x13):
+     * b[0]: RESULT_INTERRUPT_STATUS (bits 2:0 non-zero = new sample ready)
+     * b[1]: RESULT_RANGE_STATUS (bits 6:3 = status code, 11 = STATUS_GOOD)
+     * b[7..8]: peak signal rate, 9.7 fixed point (signal >= 13 is ~0.1 Mcps)
+     * b[11..12]: range in mm (big endian)
+     */
+    if (!bsp_i2c_read(dev->addr, RESULT_INTERRUPT_STATUS, b, 13)) {
         return false;
     }
-    bool ok = bsp_i2c_read(dev->addr, RESULT_RANGE_STATUS + 10U, b, 2);
+    if ((b[0] & 0x07U) == 0U) {
+        return false; /* sample not ready yet */
+    }
+
+    uint8_t clear = 0x01U;
     (void)bsp_i2c_write(dev->addr, SYSTEM_INTERRUPT_CLEAR, &clear, 1);
-    if (!ok) {
-        return false;
+
+    uint8_t range_status = (b[1] & 0x78U) >> 3;
+    uint16_t signal = (uint16_t)((b[7] << 8) | b[8]);
+    uint16_t mm = (uint16_t)((b[11] << 8) | b[12]);
+
+    /* STATUS_GOOD is 11. Low signal rate (< 0.1 Mcps) indicates weak reflection/noise */
+    if (range_status != 11U || signal < 13U || mm == 0U || mm >= 8000U) {
+        *range_mm = VL53L0X_OUT_OF_RANGE;
+    } else {
+        *range_mm = mm;
     }
-    uint16_t mm = (uint16_t)((b[0] << 8) | b[1]);
-    /* 8190/8191 is the sensor's "no target"; 0 is never a real distance. */
-    *range_mm = (mm == 0U || mm >= 8000U) ? VL53L0X_OUT_OF_RANGE : mm;
     return true;
 }

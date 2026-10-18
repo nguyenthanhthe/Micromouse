@@ -1,11 +1,19 @@
 #include "motor_pid.h"
 
+#include <math.h>
+
 #include "robot_config.h"
 
 void motor_pid_reset(motor_pid_t *pid) { pid->integral = 0.0f; }
 
 float motor_pid_step(motor_pid_t *pid, float target, float measured, float vbat, float dt)
 {
+    /* Deadband reset: when commanded to stand still, reset integral to prevent windup */
+    if (fabsf(target) < 0.5f) {
+        pid->integral = 0.0f;
+        return 0.0f;
+    }
+
     float err = target - measured;
     float ff = PID_KV_V_PER_CMS * target;
 

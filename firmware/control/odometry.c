@@ -7,6 +7,9 @@
 
 static volatile pose_t s_pose;
 static volatile bool s_use_gyro;
+static volatile float s_gyro_w;       /* rad/s, latest measured yaw rate */
+
+#define SLIP_RATE_RADS 1.5f           /* rad/s mismatch threshold (~85 deg/s) */
 
 float wrap_pi(float a)
 {
@@ -23,6 +26,7 @@ void odom_reset(const pose_t *pose)
 {
     __disable_irq();
     s_pose = *pose;
+    s_gyro_w = 0.0f;
     __enable_irq();
 }
 
@@ -36,7 +40,20 @@ void odom_update_wheels(float d_left_cm, float d_right_cm)
     if (!s_use_gyro) {
         float dth = (d_right_cm - d_left_cm) / WHEEL_TRACK_CM;
         s_pose.th = wrap_pi(th + dth);
-        th += 0.5f * dth;
+        th += 0.5f * dth; /* midpoint angle */
+    } else {
+        /* Midpoint angle integration with slip detection:
+         * At 1 kHz, dt is 0.001 s. Compare encoder rotation rate with gyro rate. */
+        float w = s_gyro_w;
+        float dth_enc = (d_right_cm - d_left_cm) / WHEEL_TRACK_CM;
+        float w_enc = dth_enc * 1000.0f;
+        if (fabsf(w_enc - w) > SLIP_RATE_RADS) {
+            /* Wheel slip detected: reject encoder yaw, integrate purely with gyro midpoint */
+            th = wrap_pi(th + 0.5f * w * 0.001f);
+        } else {
+            /* Consistent: blend gyro and wheel midpoint */
+            th = wrap_pi(th + 0.5f * (0.85f * w * 0.001f + 0.15f * dth_enc));
+        }
     }
     s_pose.x += ds * cosf(th);
     s_pose.y += ds * sinf(th);
@@ -50,6 +67,11 @@ void odom_add_gyro(float d_theta_rad)
     __disable_irq();
     s_pose.th = wrap_pi(s_pose.th + d_theta_rad);
     __enable_irq();
+}
+
+void odom_set_gyro_rate(float gyro_z_rads)
+{
+    s_gyro_w = gyro_z_rads;
 }
 
 void odom_get(pose_t *out)
