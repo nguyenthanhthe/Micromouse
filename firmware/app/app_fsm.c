@@ -80,7 +80,7 @@ static void enter_manual(void)
     ui_led_blink(100, 900);
     ui_clear_presses();
     set_state(ST_MANUAL);
-    hc05_printf("# MANUAL: W/A/S/D drive, Space/K stop, 1-9 speed, X finish, M return\n");
+    hc05_printf("# MANUAL: W/A/S/D drive, Space stop, 1-9 speed, X finish, M return\n");
 }
 
 static void begin_run(bool resume)
@@ -305,21 +305,15 @@ static void manual_command(char c)
         return;
     }
     switch (c) {
-    case 'W':
-    case 'F': v = s_manual_speed; break;
-    case 'S':
-    case 'B': v = -s_manual_speed; break;
-    case 'A':
-    case 'L': w = MANUAL_TURN_RADS; break;
-    case 'D':
-    case 'R': w = -MANUAL_TURN_RADS; break;
+    case 'W': v = s_manual_speed; break;
+    case 'S': v = -s_manual_speed; break;
+    case 'A': w = MANUAL_TURN_RADS; break;
+    case 'D': w = -MANUAL_TURN_RADS; break;
     case 'Q': v = s_manual_speed; w = MANUAL_TURN_RADS * 0.6f; break;
     case 'E': v = s_manual_speed; w = -MANUAL_TURN_RADS * 0.6f; break;
     case 'Z': v = -s_manual_speed; w = MANUAL_TURN_RADS * 0.6f; break;
     case 'C': v = -s_manual_speed; w = -MANUAL_TURN_RADS * 0.6f; break;
-    case ' ':
-    case 'K':
-    case '0': break;                             /* brake / stop */
+    case ' ': break;                             /* brake / stop */
     case 'M': enter_armed(); return;             /* remote exit to ARMED */
     case 'X': {
         uint32_t t = bsp_millis() - s_manual_t0_ms;

@@ -10,13 +10,13 @@ Supports:
   - Live visual HUD dashboard with virtual stick, speedometer, and telemetry monitor
 
 Firmware mapping:
-  - W / F       : Forward (at current gear speed)
-  - S / B       : Backward (at current gear speed)
-  - A / L       : Pivot Left
-  - D / R       : Pivot Right
+  - W           : Forward (at current gear speed)
+  - S           : Backward (at current gear speed)
+  - A           : Pivot Left
+  - D           : Pivot Right
   - Q / E       : Arc Forward-Left / Forward-Right
   - Z / C       : Arc Backward-Left / Backward-Right
-  - Space / K   : Emergency Brake / Stop
+  - Space       : Emergency Brake / Stop
   - 1 .. 9      : Speed gears (4 to 36 cm/s)
   - M           : Toggle Manual Mode <-> Armed
   - X           : Finish mapping / print timing
@@ -486,7 +486,7 @@ class GamepadController:
             ]
             help_col3 = [
                 "[Start / Back]       : Manual Mode Toggle (M)",
-                "[Space / K]          : Stop",
+                "[Space]              : Brake / Stop",
                 "[ESC]                : Quit Controller",
             ]
 
