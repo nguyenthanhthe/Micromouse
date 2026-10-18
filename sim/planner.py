@@ -204,9 +204,9 @@ def plan(
 # --------------------------------------------------------------------------
 # Route planning for the U lane (start line -> goal line)
 # --------------------------------------------------------------------------
-# Distance the axle centre keeps from the lane edge. The TCRT5000 sit 6.7 cm
-# from the axle centre (5.8 fwd, 3.5 out), so a route closer to the tape than
-# that sweeps a sensor over it in every turn and trips the line guard.
+# Distance the axle centre keeps from the lane edge. The ITR1502SR40A sit
+# at (x=4.87, y=+/-3.27) cm (~5.86 cm from the axle centre), so keeping
+# TAPE_MARGIN = 7.5 cm keeps the sensors comfortably clear of the tape in turns.
 TAPE_MARGIN = 7.5
 
 def floodfill_multi(grid: OccupancyGrid, goals: list[tuple[int, int]]) -> np.ndarray:

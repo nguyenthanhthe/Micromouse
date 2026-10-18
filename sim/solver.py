@@ -37,7 +37,7 @@ HOLD_TIMEOUT = 2.5         # s, then assume the spot is occupied
 SPOT_MARGIN = P.BODY_HALF_WIDTH + 2.0
 
 # Line guard
-GUARD_OFF_Y = 20.0         # legs: ignore the TCRT near the start / goal line
+GUARD_OFF_Y = 20.0         # legs: ignore line guard near the start / goal line
 GUARD_TIME = 0.25          # s of corrective steering per trigger
 GUARD_OMEGA = 1.5          # rad/s
 GUARD_SPEED = 12.0
@@ -169,7 +169,7 @@ def simulate(truth: A.Layout, route: dict, cfg: RunConfig = RunConfig(),
             else:
                 hold_since = None
 
-        # -- TCRT5000 line guard --------------------------------------------
+        # -- ITR1502 line guard ---------------------------------------------
         w_bias = 0.0
         if cfg.line_guard:
             in_leg = robot.est.x < 60.0 or robot.est.x > 120.0

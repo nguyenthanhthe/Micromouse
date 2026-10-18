@@ -35,7 +35,7 @@ def _row(tag: str, r: dict) -> str:
     t = "  —  " if r["time"] is None else f"{r['time']:5.1f}"
     return (f"  {tag:<22} điểm {r['score']:6.1f} | về đích {'có ' if r['finished'] else 'KHÔNG'} "
             f"t={t}s | vật {r['cubes_passed']:2d}/{r['n_cubes']} | xô {r['displaced']} | "
-            f"bánh ra vạch {r['wheel_faults']} | TCRT kích {r['guard_hits']} | "
+            f"bánh ra vạch {r['wheel_faults']} | ITR1502 kích {r['guard_hits']} | "
             f"khe nhỏ nhất {r['min_clearance']:4.1f} cm")
 
 
@@ -201,7 +201,7 @@ def main(argv=None) -> int:
         for v, scale, guard in cases:
             cfg = RunConfig(v_cruise=v, line_guard=guard)
             m = monte_carlo(layout, route, cfg, args.mc, args.seed, scale)
-            print(f"  v={v:3.0f} cm/s sai số {scale:.1f}x TCRT {'bật' if guard else 'tắt'}: "
+            print(f"  v={v:3.0f} cm/s sai số {scale:.1f}x LineGuard {'bật' if guard else 'tắt'}: "
                   f"về đích {100 * m['finish_rate']:5.1f}% | chạy sạch {100 * m['clean_rate']:5.1f}% | "
                   f"điểm TB {m['score_mean']:6.1f} (min {m['score_min']:5.1f}) | "
                   f"xô {m['displaced_per_run']:.2f}/lượt | bánh ra vạch {m['wheel_faults_per_run']:.2f}/lượt | "

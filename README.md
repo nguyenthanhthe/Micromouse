@@ -28,7 +28,7 @@ Bo mạch carrier 2 lớp kích thước $90.0 \times 81.5\text{ mm}$ được t
 
 ### Mặt dưới bo mạch (Bottom Side - B.Cu)
 ![Mặt dưới bo mạch Mircomouse](docs/img_pcb_bottom.png)
-*Hình 1.2: Mặt phẳng tiếp địa GND Pour liền khối ($>5100\text{ mm}^2$) giảm thiểu vòng lặp dòng điện động cơ, logo UET in lụa, và 2 mắt quang TCRT5000 hướng thẳng xuống mặt sàn tại 2 góc mép mũi xe.*
+*Hình 1.2: Mặt phẳng tiếp địa GND Pour liền khối ($>5100\text{ mm}^2$) giảm thiểu vòng lặp dòng điện động cơ, logo UET in lụa, và 2 mắt quang ITR1502SR40A hướng thẳng xuống mặt sàn tại 2 góc mép mũi xe.*
 
 ---
 
@@ -64,10 +64,10 @@ Công thức tính điểm Lượt 2 phạt cực nặng lỗi đè vạch ($-5$
 | **Mạch công suất động cơ** | TI **DRV8833** Dual H-Bridge Module | Dòng định mức 1.5A/kênh, điều khiển qua 4 kênh PWM đồng bộ pha |
 | **Động cơ & Encoder** | 2× Động cơ **N20** (tỉ số truyền 1:50) kèm Encoder từ | $1400\text{ xung/vòng}$ bánh xe; đường kính bánh $32\text{ mm}$, khoảng cách trục $72\text{ mm}$ |
 | **Cảm biến khoảng cách** | 4× **VL53L0X** Laser Time-of-Flight (ToF) | Mảng cánh cung ($+30^\circ, 0^\circ, -30^\circ, -90^\circ$), đổi địa chỉ động `0x30..0x33` |
-| **Cảm biến dò vạch biên** | 2× **TCRT5000** Quang phản xạ tại mũi xe | Đọc trực tiếp ADC1 12-bit, mạch cực phát chung (Emitter-Follower), ngắt AWD $\approx 33\ \mu\text{s}$ |
+| **Cảm biến dò vạch biên** | 2× **ITR1502SR40A** SMD quang phản xạ tại mũi xe | Đọc trực tiếp ADC1 12-bit, mạch cực phát chung (22k pull-down), ngắt AWD $\approx 33\ \mu\text{s}$, kích hoạt phát IR qua PA8 |
 | **Cảm biến quán tính** | **MPU-6050** 6-DoF IMU Module | Giao tiếp bus I2C1 chung, ngắt Data Ready qua `PC13` (EXTI13) |
 | **Truyền thông không dây** | Module Bluetooth **HC-05** | UART1 ($115200\text{ bps}$), nhận lệnh điều khiển thủ công ở Lượt 1 |
-| **Khối nguồn** | Pin **Li-Po 2S** ($7.4\text{V} - 8.4\text{V}$) + Buck **MP1584EN** ($5\text{V}/3\text{A}$) | Diode Schottky SS34 chống cắm ngược; cầu phân áp đo pin $R_1=100\text{k}, R_2=33\text{k}$ |
+| **Khối nguồn** | Pin **Li-Po 2S** ($7.4\text{V} - 8.4\text{V}$) + Buck **MP1584EN** ($5\text{V}/3\text{A}$) | P-MOSFET AO3401A (Q1) chống cắm ngược; cầu phân áp đo pin $R_1=100\text{k}, R_2=33\text{k}$ |
 | **Quy tắc an toàn cơ khí** | 4 lỗ ốc gá động cơ $H_1 - H_4$ | Bán kính cách ly đồng $2.6\text{ mm}$, khoảng hở an toàn thực tế $> 1.45\text{ mm}$ |
 | **Kiểm tra quy tắc thiết kế** | **KiCad 10 DRC: 100% Pass** | **0 unconnected items** · **0 copper clearance violations** |
 
@@ -87,6 +87,7 @@ Danh sách các chân ngoại vi vi điều khiển STM32F401RCT6 thực sự k�
 | **PA5** | `MOT_EEP` | GPIO Output | Kích hoạt chân nSLEEP của DRV8833 (qua trở $2.2\text{ k}\Omega$) |
 | **PA6** | `ENC_L_A` | **TIM3_CH1** (AF2) | Encoder Trái pha A (Giải mã phần cứng $\times 4$) |
 | **PA7** | `ENC_L_B` | **TIM3_CH2** (AF2) | Encoder Trái pha B |
+| **PA8** | `LINE_LED_EN` | GPIO Output | Kích hoạt N-MOSFET Q2 cấp nguồn LED phát hồng ngoại ITR1502 |
 | **PA9** | `UART1_TX` | **USART1_TX** (AF7) | Truyền dữ liệu telemetry Bluetooth ($115200\text{ baud}$) |
 | **PA10** | `UART1_RX` | **USART1_RX** (AF7) | Nhận lệnh điều khiển thủ công Lượt 1 từ máy tính |
 | **PA15** | `BTN_START` | GPIO Input (Pull-up) | Nút nhấn xuất phát Lượt 2 (tích hợp chống dội $20\text{ ms}$) |

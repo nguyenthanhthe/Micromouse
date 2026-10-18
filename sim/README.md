@@ -30,18 +30,18 @@ Kết quả ở `sim/out/`: `golden_path.png`, `run2_case1..4.png`, `scan_random
 | Xác nhận vạch chia ô góc (giả định chia đều: 2 tia 30° và 60° từ góc trong chữ U) | `arena.py` → `progress()` |
 
 Đã lấy từ PCB (không còn là giả định): trục bánh ở x = 130,7 mm trên board (giữa hai khoét bánh
-và giữa 4 lỗ bắt giá N20), pose 4 ToF = tâm và pháp tuyến của hàng chân J3–J6, 2 TCRT5000 = tâm 4 pad.
+và giữa 4 lỗ bắt giá N20), pose 4 ToF = tâm và góc hàng chân J3–J6, 2 ITR1502SR40A = tâm pad SENS1/SENS2.
 
 ## Module
 
 | File | Vai trò |
 |---|---|
-| `params.py` | Luật + phần cứng thật: thân xe, bảng thông số N20, pose 4 ToF và 2 TCRT5000 trên PCB |
+| `params.py` | Luật + phần cứng thật: thân xe, bảng thông số N20, pose 4 ToF và 2 ITR1502 trên PCB |
 | `arena.py` | Hình học làn chữ U, băng dính, `progress()` = toạ độ "phần" dọc đường đua, `Layout` |
 | `grid.py` | Occupancy grid, nở khối theo bán kính **tròn**, lề riêng cho băng dính |
 | `planner.py` | Floodfill (Dijkstra) đa đích, string-pull, bo góc, `plan_max_clearance()` |
 | `robot.py` | Động học vi sai, bão hoà động cơ, Pure Pursuit; tách pose **thật** và pose **ước lượng** |
-| `sensors.py` | ToF hình nón (chỉ thấy khối xốp — băng dính không phải tường), TCRT5000 |
+| `sensors.py` | ToF hình nón (chỉ thấy khối xốp — băng dính không phải tường), ITR1502 |
 | `rules.py` | Trọng tài: chấm điểm đúng Điều 3–5 |
 | `solver.py` | Vòng lặp lượt 2: bỏ phiếu ToF tìm vật ngẫu nhiên, floodfill lại, line guard, Monte-Carlo |
 | `plot.py` / `main.py` | Vẽ và CLI |

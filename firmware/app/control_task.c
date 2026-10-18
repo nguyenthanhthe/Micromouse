@@ -6,7 +6,7 @@
 #include "odometry.h"
 #include "robot_config.h"
 #include "safety_guard.h"
-#include "tcrt5000.h"
+#include "itr1502.h"
 
 #define SPEED_LOOP_DIV 5                 /* 1 kHz / 5 = 200 Hz */
 #define SPEED_LOOP_DT  (0.001f * SPEED_LOOP_DIV)
@@ -69,7 +69,7 @@ void bsp_control_tick_callback(void)
     s_acc_l += dl;
     s_acc_r += dr;
 
-    safety_guard_tick_1khz(tcrt5000_on_tape(LINE_LEFT), tcrt5000_on_tape(LINE_RIGHT));
+    safety_guard_tick_1khz(itr1502_on_tape(LINE_LEFT), itr1502_on_tape(LINE_RIGHT));
 
     control_mode_t mode = s_mode;
     if (mode == CONTROL_VELOCITY && safety_guard_brake_pending()) {

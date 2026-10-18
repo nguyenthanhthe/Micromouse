@@ -1,11 +1,11 @@
-"""Sensor models: the 4 x VL53L0X fan and the 2 x TCRT5000 floor sensors.
+"""Sensor models: the 4 x VL53L0X fan and the 2 x ITR1502SR40A floor sensors.
 
 Mount poses come from the PCB (`params.TOF_MOUNTS`, `params.LINE_SENSORS`),
 not from a nominal drawing.
 
 * ToF sees foam cubes only. The lane boundary is tape on the floor, so it never
   returns a range - the arena has no walls.
-* TCRT5000 looks straight down: black tape reads "dark". It is the only sensor
+* ITR1502 looks straight down: black tape reads "dark". It is the only sensor
   that knows where the lane edge is.
 """
 
@@ -82,7 +82,7 @@ def tof_readings(pose, obstacles, max_range: float = P.TOF_RANGE_EFFECTIVE, rng=
 
 
 def line_sensors(pose) -> list[bool]:
-    """TCRT5000 states, left then right: True = over black tape."""
+    """ITR1502SR40A states, left then right: True = over black tape."""
     c, s = math.cos(pose.th), math.sin(pose.th)
     return [A.on_tape(pose.x + lx * c - ly * s, pose.y + lx * s + ly * c)
             for _, lx, ly in P.LINE_SENSORS]

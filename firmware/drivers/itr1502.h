@@ -1,7 +1,39 @@
-/* Driver header alias for Everlight ITR1502SR40A SMD reflective sensors */
+/* Two downward ITR1502SR40A SMD reflective optical sensors (ADC1 IN8 left, IN9 right).
+ * Optimal ground clearance: 4.0 mm (range: 1.0 .. 6.0 mm).
+ * Emitter IR LEDs powered via PA8 (LINE_LED_EN -> Q2 N-MOSFET).
+ */
 #ifndef ITR1502_H
 #define ITR1502_H
 
-#include "tcrt5000.h"
+#include <stdbool.h>
+#include <stdint.h>
 
-#endif
+typedef enum { LINE_LEFT = 0, LINE_RIGHT = 1 } line_side_t;
+
+void     itr1502_init(void);
+uint16_t itr1502_raw(line_side_t side);
+bool     itr1502_on_tape(line_side_t side);   /* one sample against the threshold */
+uint16_t itr1502_threshold(void);
+
+/* Moving-average floor calibration during the pre-start phase. Call
+ * feed() regularly over the white floor; commit() locks the threshold.
+ * Returns false when the spread between left and right is suspiciously
+ * wide (check the sensor polarity). */
+void itr1502_calibration_reset(void);
+void itr1502_calibration_feed(void);
+bool itr1502_calibration_commit(void);
+
+/* Arm/disarm the ADC watchdog interrupt on the tape threshold. */
+void itr1502_irq_arm(bool on);
+
+/* Backward compatibility aliases for TCRT5000 naming */
+#define tcrt5000_init                itr1502_init
+#define tcrt5000_raw                 itr1502_raw
+#define tcrt5000_on_tape             itr1502_on_tape
+#define tcrt5000_threshold           itr1502_threshold
+#define tcrt5000_calibration_reset   itr1502_calibration_reset
+#define tcrt5000_calibration_feed    itr1502_calibration_feed
+#define tcrt5000_calibration_commit  itr1502_calibration_commit
+#define tcrt5000_irq_arm             itr1502_irq_arm
+
+#endif /* ITR1502_H */

@@ -47,13 +47,14 @@ static Console con;
 
 static const uint8_t PIN_IN[4] = { PA0, PA1, PA2, PA3 };       /* IN1..IN4, TIM2 CH1..4 */
 static const uint8_t PIN_XSHUT[4] = { PB12, PB13, PB14, PB15 };
-#define PIN_EEP       PA5
-#define PIN_LED       PB10
-#define PIN_BTN_START PA15
-#define PIN_BTN_MODE  PB5
-#define PIN_LINE_L    PB0
-#define PIN_LINE_R    PB1
-#define PIN_VBAT      PA4
+#define PIN_EEP          PA5
+#define PIN_LINE_LED_EN  PA8
+#define PIN_LED          PB10
+#define PIN_BTN_START    PA15
+#define PIN_BTN_MODE     PB5
+#define PIN_LINE_L       PB0
+#define PIN_LINE_R       PB1
+#define PIN_VBAT         PA4
 
 #define MPU_ADDR      0x68
 #define TOF_BOOT_ADDR 0x29
@@ -165,8 +166,8 @@ static void run_stop(void)
 /* ---- analog ---------------------------------------------------------------- */
 static int vbat_mv(void)
 {
-  /* 100k/33k divider (x4.03) behind the Schottky D1 (0.45 V). */
-  return (int)((long)analogRead(PIN_VBAT) * 3300L / 4095L * 403L / 100L) + 450;
+  /* 100k/33k divider (x4.03) behind P-FET AO3401A (Q1) reverse protection (negligible drop). */
+  return (int)((long)analogRead(PIN_VBAT) * 3300L / 4095L * 403L / 100L);
 }
 
 /* ---- I2C ------------------------------------------------------------------- */
@@ -348,6 +349,8 @@ void setup()
 {
   pinMode(PIN_EEP, OUTPUT);
   digitalWrite(PIN_EEP, LOW);
+  pinMode(PIN_LINE_LED_EN, OUTPUT);
+  digitalWrite(PIN_LINE_LED_EN, HIGH);
   pinMode(PIN_LED, OUTPUT);
   pinMode(PIN_BTN_START, INPUT_PULLUP);
   pinMode(PIN_BTN_MODE, INPUT_PULLUP);

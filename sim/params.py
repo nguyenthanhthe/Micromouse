@@ -119,19 +119,17 @@ VBATT_MIN = 6.0
 VBATT_MAX = 8.4
 
 # --------------------------------------------------------------------------
-# Sensors - poses measured on the PCB (pad positions over KiCad IPC)
+# Sensors - poses measured on the PCB (Mircomouse.kicad_pcb)
 # --------------------------------------------------------------------------
 TOF_MODEL = "VL53L0X"
 # (label, x fwd cm, y left cm, facing deg CCW from straight ahead), XSHUT_1..4.
-# Position = centre of the 6-pin header row; facing = normal of that row. The
-# rows are rotated -165 / -150 / +145 / +165 deg on the board, so NO sensor
-# looks straight ahead; the fan is +15, +30 | -35, -15.
-# MEASURE: the VL53L0X window sits a few mm in front of its header row.
+# Measured from axle centre (X=130.78mm, Y=99.19mm) to header centres/angles:
+# J3: +45 deg, J4: +10 deg, J5: -10 deg, J6: -45 deg.
 TOF_MOUNTS = (
-    ("L15", 4.63, 3.13, 15.0),    # J3  XSHUT_1 0x30
-    ("L30", 5.27, 0.99, 30.0),    # J4  XSHUT_2 0x31
-    ("R35", 5.30, -0.93, -35.0),  # J5  XSHUT_3 0x32
-    ("R15", 4.59, -3.08, -15.0),  # J6  XSHUT_4 0x33
+    ("L45", 4.95, 3.86, 45.0),    # J3  XSHUT_1 0x30 (+45 deg Diag-L)
+    ("L10", 5.56, 1.98, 10.0),    # J4  XSHUT_2 0x31 (+10 deg Front-L)
+    ("R10", 5.78, -0.65, -10.0),  # J5  XSHUT_3 0x32 (-10 deg Front-R)
+    ("R45", 5.84, -3.00, -45.0),  # J6  XSHUT_4 0x33 (-45 deg Diag-R)
 )
 TOF_HALF_FOV_DEG = 12.5    # datasheet 25 deg full cone
 TOF_RANGE_MAX = 200.0      # cm, datasheet
@@ -144,12 +142,11 @@ TOF_NOISE_MIN = 0.5        # cm
 
 IMU_MODEL = "MPU6050"
 
-# Two TCRT5000 on the bottom side at the front corners (ADC1_IN8 / IN9),
-# almost exactly in line with the drive wheels and ~5.5 cm ahead of them.
-# Position = centre of the four pads (between emitter and detector).
+# Two ITR1502SR40A SMD reflective sensors on the bottom side (ADC1_IN8 / IN9),
+# positioned symmetrically at x = 4.87 cm ahead of the axle, y = +/-3.27 cm (span 6.54 cm).
 LINE_SENSORS = (
-    ("L", 5.45, 3.28),     # SENS1 -> PB0
-    ("R", 5.47, -3.25),    # SENS2 -> PB1
+    ("L", 4.87, 3.27),     # SENS1 -> PB0 (ITR1502SR40A)
+    ("R", 4.87, -3.27),    # SENS2 -> PB1 (ITR1502SR40A)
 )
 
 I2C_FREQ_HZ = 400_000
@@ -281,4 +278,4 @@ if __name__ == "__main__":
     print(f"  PID_KV / KS  {p.kv_volts_per_cms:.4f} V per cm/s / {p.ks_volts:.2f} V")
     print(f"  ToF fan      {[m[3] for m in TOF_MOUNTS]} deg, cone +/-{TOF_HALF_FOV_DEG} deg, "
           f"trusted to {TOF_RANGE_EFFECTIVE:.0f} cm")
-    print(f"  TCRT5000     {[(m[1], m[2]) for m in LINE_SENSORS]} (x fwd, y left)")
+    print(f"  ITR1502      {[(m[1], m[2]) for m in LINE_SENSORS]} (x fwd, y left)")

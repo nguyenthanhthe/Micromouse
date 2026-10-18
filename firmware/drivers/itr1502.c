@@ -1,4 +1,4 @@
-#include "tcrt5000.h"
+#include "itr1502.h"
 
 #include "bsp.h"
 #include "robot_config.h"
@@ -15,37 +15,37 @@ static void apply_window(void)
 #endif
 }
 
-void tcrt5000_init(void)
+void itr1502_init(void)
 {
     bsp_line_led_enable(true);
     s_threshold = LINE_DEFAULT_THRESHOLD;
     apply_window();
-    tcrt5000_calibration_reset();
+    itr1502_calibration_reset();
 }
 
-uint16_t tcrt5000_raw(line_side_t side)
+uint16_t itr1502_raw(line_side_t side)
 {
     return side == LINE_LEFT ? bsp_adc_line_left() : bsp_adc_line_right();
 }
 
-bool tcrt5000_on_tape(line_side_t side)
+bool itr1502_on_tape(line_side_t side)
 {
 #if LINE_TAPE_IS_LOW
-    return tcrt5000_raw(side) < s_threshold;
+    return itr1502_raw(side) < s_threshold;
 #else
-    return tcrt5000_raw(side) > s_threshold;
+    return itr1502_raw(side) > s_threshold;
 #endif
 }
 
-uint16_t tcrt5000_threshold(void) { return s_threshold; }
+uint16_t itr1502_threshold(void) { return s_threshold; }
 
-void tcrt5000_calibration_reset(void)
+void itr1502_calibration_reset(void)
 {
     s_sum[0] = s_sum[1] = 0;
     s_count = 0;
 }
 
-void tcrt5000_calibration_feed(void)
+void itr1502_calibration_feed(void)
 {
     if (s_count < 60000U) {
         s_sum[0] += bsp_adc_line_left();
@@ -54,7 +54,7 @@ void tcrt5000_calibration_feed(void)
     }
 }
 
-bool tcrt5000_calibration_commit(void)
+bool itr1502_calibration_commit(void)
 {
     if (s_count < 50U) {
         return false;
@@ -77,4 +77,4 @@ bool tcrt5000_calibration_commit(void)
     return true;
 }
 
-void tcrt5000_irq_arm(bool on) { bsp_adc_watchdog_irq(on); }
+void itr1502_irq_arm(bool on) { bsp_adc_watchdog_irq(on); }

@@ -1,8 +1,8 @@
 #include "safety_guard.h"
 
 #include "drv8833.h"
+#include "itr1502.h"
 #include "robot_config.h"
-#include "tcrt5000.h"
 
 typedef enum {
     SG_CLEAR = 0,
@@ -57,7 +57,7 @@ void safety_guard_arm(bool line, bool tof)
     s_tof_armed = tof;
     if (line != s_line_armed) {
         s_line_armed = line;
-        tcrt5000_irq_arm(line);
+        itr1502_irq_arm(line);
     }
 }
 
@@ -87,7 +87,7 @@ void safety_guard_tick_1khz(bool left_on_tape, bool right_on_tape)
             enter(SG_LINE_PENDING);
         } else {
             if (s_line_armed) {
-                tcrt5000_irq_arm(true);      /* the watchdog interrupt is one-shot */
+                itr1502_irq_arm(true);      /* the watchdog interrupt is one-shot */
             }
             if (s_tof_armed && s_tof_blocked) {
                 s_tof_events++;

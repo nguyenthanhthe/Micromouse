@@ -13,7 +13,7 @@
 #include "robot_config.h"
 #include "safety_guard.h"
 #include "sensor_hub.h"
-#include "tcrt5000.h"
+#include "itr1502.h"
 #include "tof_ray.h"
 #include "ui.h"
 #include "vel_profile.h"
@@ -59,7 +59,7 @@ static void enter_armed(void)
     safety_guard_arm(false, false);
     safety_guard_reset();
     sensor_hub_set_stationary(true);
-    tcrt5000_calibration_reset();
+    itr1502_calibration_reset();
     ui_clear_presses();
     set_state(ST_ARMED);
     hc05_printf("# ARMED: calibrating, press START to run, MODE for manual mapping\n");
@@ -90,10 +90,10 @@ static void begin_run(bool resume)
     s_resume = resume;
     s_pp.path = path;
     if (!resume) {
-        bool floor_ok = tcrt5000_calibration_commit();
+        bool floor_ok = itr1502_calibration_commit();
         hc05_printf("# START: gyro bias %d mdps (%s), line thr %u (%s)\n",
                     (int)lroundf(mpu6050_bias_dps() * 1000.0f), sensor_hub_gyro_ready() ? "ok" : "NOT READY",
-                    tcrt5000_threshold(), floor_ok ? "calibrated" : "DEFAULT - check polarity");
+                    itr1502_threshold(), floor_ok ? "calibrated" : "DEFAULT - check polarity");
         hc05_printf("# origin (0,0) = here; arena = pose + (%d,%d) mm\n", g_path_origin_arena.x_mm,
                     g_path_origin_arena.y_mm);
         /* The path table is stored relative to its own first point, so the
@@ -138,7 +138,7 @@ static void enter_recovery(const char *why)
 /* ------------------------------------------------------------------------ */
 static void step_armed(void)
 {
-    tcrt5000_calibration_feed();
+    itr1502_calibration_feed();
     if (sensor_hub_gyro_ready()) {
         ui_led_solid(true);
     } else {
@@ -289,7 +289,7 @@ static void step_manual(void)
         s_telemetry_ms = now;
         odom_get(&pose);
         hc05_printf("P,%lu,%d,%d,%d,%u,%u,%u,%u,%u,%u\n", (unsigned long)(now - s_manual_t0_ms), mm(pose.x), mm(pose.y),
-                    cdeg(pose.th), d[0], d[1], d[2], d[3], tcrt5000_raw(LINE_LEFT), tcrt5000_raw(LINE_RIGHT));
+                    cdeg(pose.th), d[0], d[1], d[2], d[3], itr1502_raw(LINE_LEFT), itr1502_raw(LINE_RIGHT));
     }
 }
 
@@ -329,8 +329,8 @@ static void print_status(void)
 
     hc05_printf("# state=%d vbat=%dmV imu=%d gyro_ready=%d tof_mask=0x%X d=%u,%u,%u,%u line=%u,%u thr=%u i2c_err=%lu hse=%d\n",
                 (int)s_state, (int)lroundf(sensor_hub_vbat() * 1000.0f), sensor_hub_imu_ok(), sensor_hub_gyro_ready(),
-                sensor_hub_tof_present_mask(), d[0], d[1], d[2], d[3], tcrt5000_raw(LINE_LEFT), tcrt5000_raw(LINE_RIGHT),
-                tcrt5000_threshold(), (unsigned long)bsp_i2c_error_count(), bsp_clock_is_hse());
+                sensor_hub_tof_present_mask(), d[0], d[1], d[2], d[3], itr1502_raw(LINE_LEFT), itr1502_raw(LINE_RIGHT),
+                itr1502_threshold(), (unsigned long)bsp_i2c_error_count(), bsp_clock_is_hse());
 }
 
 /* ToF samples arrive here from the main loop, one sensor at a time. */
@@ -356,7 +356,7 @@ static void on_tof_sample(uint8_t sensor, uint16_t range_mm)
 void app_init(void)
 {
     drv8833_init();
-    tcrt5000_init();
+    itr1502_init();
     hc05_init();
     safety_guard_init();
     ui_led_solid(true);
