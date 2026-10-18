@@ -17,6 +17,7 @@ static void apply_window(void)
 
 void tcrt5000_init(void)
 {
+    bsp_line_led_enable(true);
     s_threshold = LINE_DEFAULT_THRESHOLD;
     apply_window();
     tcrt5000_calibration_reset();

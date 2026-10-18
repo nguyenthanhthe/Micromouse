@@ -1,4 +1,4 @@
-/* Two downward TCRT5000 edge sensors (ADC1 IN8 left, IN9 right). */
+/* Two downward ITR1502SR40A SMD reflective sensors (ADC1 IN8 left, IN9 right). */
 #ifndef TCRT5000_H
 #define TCRT5000_H
 
@@ -21,5 +21,15 @@ bool tcrt5000_calibration_commit(void);
 
 /* Arm/disarm the ADC watchdog interrupt on the tape threshold. */
 void tcrt5000_irq_arm(bool on);
+
+/* Aliases for ITR1502SR40A naming */
+#define itr1502_init                tcrt5000_init
+#define itr1502_raw                 tcrt5000_raw
+#define itr1502_on_tape             tcrt5000_on_tape
+#define itr1502_threshold           tcrt5000_threshold
+#define itr1502_calibration_reset   tcrt5000_calibration_reset
+#define itr1502_calibration_feed    tcrt5000_calibration_feed
+#define itr1502_calibration_commit  tcrt5000_calibration_commit
+#define itr1502_irq_arm             tcrt5000_irq_arm
 
 #endif

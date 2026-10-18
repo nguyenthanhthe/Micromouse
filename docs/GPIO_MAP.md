@@ -39,6 +39,7 @@
 |---|---|---|---|---|
 | **PB0** | Mắt dò vạch Mép Trái | `LINE_SENS_L` | **ADC1_IN8** (12-bit) | Đọc tín hiệu analog từ phototransistor mũi xe mép trái. Tốc độ lấy mẫu ADC1 đạt tới **$2.4\text{ MSPS}$**, độ trễ micro-giây, phản xạ phanh tức thì khi chớm chạm vạch đen biên. |
 | **PB1** | Mắt dò vạch Mép Phải | `LINE_SENS_R` | **ADC1_IN9** (12-bit) | Đọc tín hiệu analog từ phototransistor mũi xe mép phải. Hiệu chỉnh ngưỡng (threshold) tự động bằng phần mềm. |
+| **PA8** | Bật LED phát hồng ngoại | `LINE_LED_EN` | GPIO Output | Điều khiển cực Gate của N-MOSFET Q2 (AO3400A) để cấp nguồn Catot cho 2 LED phát hồng ngoại ITR1502. Xuất mức 1 để bật LED phát. |
 
 ### 1.4 Bus I2C cho 4× ToF VL53L0X & IMU MPU6050
 
@@ -46,10 +47,10 @@
 |---|---|---|---|---|
 | **PB8** | Xung nhịp I2C | `I2C1_SCL` | **I2C1_SCL** (AF4) | Chạy chuẩn Fast Mode $400\text{ kHz}$. Pull-up ngoài $4.7\text{ k}\Omega$ (R5/R6) song song với pull-up onboard module $\approx 2.35\text{ k}\Omega$. Cả 4 ToF và MPU6050 dùng chung bus này. |
 | **PB9** | Dữ liệu I2C | `I2C1_SDA` | **I2C1_SDA** (AF4) |
-| **PB12** | Đổi địa chỉ ToF Trước-Trái | `XSHUT_1` | GPIO Output | Địa chỉ sau khởi tạo: `0x30` |
-| **PB13** | Đổi địa chỉ ToF Trước-Giữa | `XSHUT_2` | GPIO Output | Địa chỉ sau khởi tạo: `0x31` |
-| **PB14** | Đổi địa chỉ ToF Chéo-Phải | `XSHUT_3` | GPIO Output | Địa chỉ sau khởi tạo: `0x32` |
-| **PB15** | Đổi địa chỉ ToF Phải | `XSHUT_4` | GPIO Output | Địa chỉ sau khởi tạo: `0x33` |
+| **PB12** | Đổi địa chỉ ToF Chéo-Trái (+45°) | `XSHUT_1` | GPIO Output | Địa chỉ sau khởi tạo: `0x30` |
+| **PB13** | Đổi địa chỉ ToF Trước-Trái (+10°) | `XSHUT_2` | GPIO Output | Địa chỉ sau khởi tạo: `0x31` |
+| **PB14** | Đổi địa chỉ ToF Trước-Phải (-10°) | `XSHUT_3` | GPIO Output | Địa chỉ sau khởi tạo: `0x32` |
+| **PB15** | Đổi địa chỉ ToF Chéo-Phải (-45°) | `XSHUT_4` | GPIO Output | Địa chỉ sau khởi tạo: `0x33` |
 | **PC13** | Ngắt dữ liệu IMU | `MPU_INT` | EXTI13 | Ngõ vào ngắt nhận tín hiệu Data Ready từ MPU6050 (địa chỉ I2C `0x68`). |
 
 ### 1.5 Bluetooth HC-05 (Điều khiển không dây Lượt 1) & Đo Pin
@@ -58,22 +59,21 @@
 |---|---|---|---|---|
 | **PA9** | UART TX | `UART1_TX` | **USART1_TX** (AF7) | Nối chân RX của HC-05. Tốc độ baud $115200\text{ bps}$, phục vụ nhận lệnh lái thủ công ở Lượt 1. |
 | **PA10** | UART RX | `UART1_RX` | **USART1_RX** (AF7) | Nối chân TX của HC-05. |
-| **PA4** | Đo điện áp Pin LiPo | `VBAT_SENSE` | **ADC1_IN4** | Phân áp $R_1 = 100\text{ k}\Omega / R_2 = 33\text{ k}\Omega$ (hệ số chia 4.03). Khi pin đầy $8.4\text{ V} \rightarrow 2.08\text{ V}$ an toàn. Ngưỡng báo pin yếu đặt tại $6.6\text{ V}$. |
+| **PA4** | Đo điện áp Pin LiPo | `VBAT_SENSE` | **ADC1_IN4** | Phân áp $R_1 = 100\text{ k}\Omega / R_2 = 33\text{ k}\Omega$ (hệ số chia 4.03). Mạch chống ngược pin dùng P-MOSFET Q2 (AO3401A) sụt áp $\approx 0\text{ V}$. Khi pin đầy $8.4\text{ V} \rightarrow 2.08\text{ V}$ an toàn. Ngưỡng báo pin yếu đặt tại $6.6\text{ V}$. |
 
 ### 1.6 Nút nhấn & LED chỉ thị
 
 | Chân MCU | Chức năng | Tên Net | Ghi chú |
 |---|---|---|---|
-| **PB5** | Nút chọn chế độ | `BTN_MODE` | GPIO Input, pull-up $10\text{ k}\Omega$ (R8). Chống dội 20ms bằng phần mềm. |
-| **PA15** | Nút bấm xuất phát | `BTN_START` | GPIO Input, pull-up $10\text{ k}\Omega$ (R9). Cấu hình GPIO bình thường qua `HAL_GPIO_Init()`. |
-| **PB10** | Đèn báo trạng thái MCU | `LED_STATUS` | GPIO Output, điều khiển LED2 trắng qua R17 $390\Omega$. |
+| **PB5** | Nút chọn chế độ | `BTN_MODE` | GPIO Input, pull-up $10\text{ k}\Omega$ (R8). Chống dội 20ms bằng phần mềm (mức 0 = nhấn). |
+| **PA15** | Nút bấm xuất phát | `BTN_START` | GPIO Input, pull-up $10\text{ k}\Omega$ (R9). Cấu hình GPIO bình thường qua `HAL_GPIO_Init()` (mức 0 = nhấn). |
+| **PB10** | Đèn báo trạng thái MCU | `LED_STATUS` | GPIO Output, điều khiển LED2 trắng qua R17 $390\Omega$. Cực Catot nối PB10, Anot nối +3V3 (Active-Low: mức 0 = SÁNG, mức 1 = TẮT). |
 | — | Đèn báo nguồn 3.3V | `LED_PWR` | LED1 xanh lá nối cứng vào rail +3V3 qua R7 $470\Omega$. |
 
 ### 1.7 Chân không sử dụng / Dự phòng
 
 | Chân MCU | Trạng thái | Ghi chú |
 |---|---|---|
-| **PA8** | NC | Không sử dụng |
 | **PB2** | NC | Chân BOOT1 phần cứng của STM32F4, để hở tự do |
 | **PB3, PB4** | NC | Không sử dụng |
 | **PC14, PC15** | Header J9 | Đưa ra header cắm dự phòng (tắt LSE) |
@@ -95,7 +95,7 @@
 | **2** | Pad 37 (GND) | `GND` | Pad 38 (PB13) | `XSHUT_2` |
 | **3** | Pad 35 (+3V3) | `+3V3` | Pad 36 (PB14) | `XSHUT_3` |
 | **4** | Pad 33 (PB10) | `LED_STATUS` | Pad 34 (PB15) | `XSHUT_4` |
-| **5** | Pad 31 (PB2) | `NC` | Pad 32 (PA8) | `NC` |
+| **5** | Pad 31 (PB2) | `NC` | Pad 32 (PA8) | `LINE_LED_EN` |
 | **6** | Pad 29 (PB1) | `LINE_SENS_R` | Pad 30 (PA9) | `UART1_TX` |
 | **7** | Pad 27 (PB0) | `LINE_SENS_L` | Pad 28 (PA10) | `UART1_RX` |
 | **8** | Pad 25 (PA7) | `ENC_L_B` | Pad 26 (PA11) | `NC` (USB D−) |
@@ -141,4 +141,4 @@
    - TIM2 chạy ở tần số $20\text{ kHz}$ với prescaler $= 0$, period $= 4200 - 1$ (với APB1 Timer Clock = $84\text{ MHz}$).
    - Duty cycle điều khiển từ $0\text{--}4200$ tương ứng $0\text{--}100\%$.
 5. **Cảnh báo Pin yếu:**
-   - Đọc ADC1 Channel 4 (`PA4`). Do diode Schottky D1 sụt áp $\approx 0.45\text{ V}$, ngưỡng pin yếu phải cài đặt ở **$6.6\text{ V}$** (tương ứng $3.3\text{ V}$/cell LiPo) để bảo vệ cell pin và chống sụt nguồn buck làm reset chip.
+   - Đọc ADC1 Channel 4 (`PA4`). Mạch nguồn sử dụng P-MOSFET AO3401A (Q1) chống cắm ngược cực với điện trở nội $R_{DS(on)} \approx 40\text{ m}\Omega$ (sụt áp $\approx 0\text{ V}$, không còn diode Schottky sụt áp 0.45V). Ngưỡng pin yếu đặt tại **$6.6\text{ V}$** (tương ứng $3.3\text{ V}$/cell LiPo) để bảo vệ cell pin và chống sụt nguồn buck làm reset chip.

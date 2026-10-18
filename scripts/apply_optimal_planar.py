@@ -1,0 +1,84 @@
+import re
+import uuid
+
+pcb_file = 'hardware/Mircomouse.kicad_pcb'
+with open(pcb_file, 'r', encoding='utf-8') as f:
+    content = f.read()
+
+seg_block_re = re.compile(
+    r'(\t\(segment\s+\(start\s+[-0-9\.]+\s+[-0-9\.]+\)\s+\(end\s+[-0-9\.]+\s+[-0-9\.]+\)\s+\(width\s+[-0-9\.]+\)\s+\(layer\s+"[^"]+"\)\s+\(net\s+"([^"]*)"\)[\s\S]*?\t\)\n)',
+    re.MULTILINE
+)
+
+to_remove = []
+for m in seg_block_re.finditer(content):
+    block = m.group(1)
+    net = m.group(2)
+    start_m = re.search(r'\(start\s+([-0-9\.]+)\s+([-0-9\.]+)\)', block)
+    end_m = re.search(r'\(end\s+([-0-9\.]+)\s+([-0-9\.]+)\)', block)
+    layer_m = re.search(r'\(layer\s+"([^"]+)"\)', block)
+    if not (start_m and end_m and layer_m):
+        continue
+    x1, y1 = float(start_m.group(1)), float(start_m.group(2))
+    x2, y2 = float(end_m.group(1)), float(end_m.group(2))
+    layer = layer_m.group(1)
+
+    if layer == 'F.Cu':
+        if net == '+5V0' and min(y1,y2) >= 64.0 and max(y1,y2) <= 78.0 and min(x1,x2) >= 103.0 and max(x1,x2) <= 157.0:
+            to_remove.append(block)
+        elif net == 'UART1_TX' and min(y1,y2) >= 71.0 and max(y1,y2) <= 88.0:
+            to_remove.append(block)
+        elif net == 'UART1_RX' and min(y1,y2) >= 69.0 and max(y1,y2) <= 90.5:
+            to_remove.append(block)
+
+print(f"Removing {len(to_remove)} old segments...")
+new_content = content
+for blk in to_remove:
+    new_content = new_content.replace(blk, '')
+
+route_5v = [
+    (106.40, 64.12, 110.43, 68.15),
+    (110.43, 68.15, 152.25, 68.15),
+    (152.25, 68.15, 153.30, 67.10),
+    (153.30, 67.10, 156.70, 67.10),
+]
+
+route_tx = [
+    (106.40, 71.74, 107.26, 72.60),
+    (107.26, 72.60, 131.10, 72.60),
+    (131.10, 72.60, 145.90, 87.40),
+]
+
+route_rx = [
+    (106.40, 69.20, 105.80, 69.20),
+    (105.80, 69.20, 104.80, 70.20),
+    (104.80, 70.20, 104.80, 75.80),
+    (104.80, 75.80, 107.70, 75.80),
+    (107.70, 75.80, 109.70, 73.80),
+    (109.70, 73.80, 129.80, 73.80),
+    (129.80, 73.80, 145.90, 89.90),
+]
+
+new_segments = []
+for x1, y1, x2, y2 in route_5v:
+    u = str(uuid.uuid4())
+    s = f"\t(segment\n\t\t(start {x1:.6f} {y1:.6f})\n\t\t(end {x2:.6f} {y2:.6f})\n\t\t(width 0.2)\n\t\t(layer \"F.Cu\")\n\t\t(net \"+5V0\")\n\t\t(uuid \"{u}\")\n\t)\n"
+    new_segments.append(s)
+
+for x1, y1, x2, y2 in route_tx:
+    u = str(uuid.uuid4())
+    s = f"\t(segment\n\t\t(start {x1:.6f} {y1:.6f})\n\t\t(end {x2:.6f} {y2:.6f})\n\t\t(width 0.2)\n\t\t(layer \"F.Cu\")\n\t\t(net \"UART1_TX\")\n\t\t(uuid \"{u}\")\n\t)\n"
+    new_segments.append(s)
+
+for x1, y1, x2, y2 in route_rx:
+    u = str(uuid.uuid4())
+    s = f"\t(segment\n\t\t(start {x1:.6f} {y1:.6f})\n\t\t(end {x2:.6f} {y2:.6f})\n\t\t(width 0.2)\n\t\t(layer \"F.Cu\")\n\t\t(net \"UART1_RX\")\n\t\t(uuid \"{u}\")\n\t)\n"
+    new_segments.append(s)
+
+insert_pos = new_content.rfind(')')
+new_content = new_content[:insert_pos] + "".join(new_segments) + new_content[insert_pos:]
+
+with open(pcb_file, 'w', encoding='utf-8') as f:
+    f.write(new_content)
+
+print(f"Successfully applied optimal routing to {pcb_file}!")

@@ -49,14 +49,18 @@ static void gpio_init(void)
     __HAL_RCC_GPIOC_CLK_ENABLE();
     __HAL_RCC_SYSCFG_CLK_ENABLE();
 
-    /* Outputs: PA5 MOT_EEP, PB12..15 XSHUT_1..4 (all low), PB10 LED_STATUS (high = off). */
+    /* Outputs: PA5 MOT_EEP, PA8 LINE_LED_EN, PB10 LED_STATUS, PB12..15 XSHUT_1..4.
+     * Note: LED_STATUS on PB10 is active-low (cathode on PB10, anode to +3V3 via R17).
+     * Set PB10 high so LED starts OFF.
+     * Set PA8 high to enable line sensor IR LEDs via N-FET Q2. */
     HAL_GPIO_WritePin(GPIOA, GPIO_PIN_5, GPIO_PIN_RESET);
-    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_12 | GPIO_PIN_13 | GPIO_PIN_14 | GPIO_PIN_15, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET);
     HAL_GPIO_WritePin(GPIOB, GPIO_PIN_10, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_12 | GPIO_PIN_13 | GPIO_PIN_14 | GPIO_PIN_15, GPIO_PIN_RESET);
     g.Mode = GPIO_MODE_OUTPUT_PP;
     g.Pull = GPIO_NOPULL;
     g.Speed = GPIO_SPEED_FREQ_LOW;
-    g.Pin = GPIO_PIN_5;
+    g.Pin = GPIO_PIN_5 | GPIO_PIN_8;
     HAL_GPIO_Init(GPIOA, &g);
     g.Pin = GPIO_PIN_10;
     HAL_GPIO_Init(GPIOB, &g);
@@ -110,8 +114,9 @@ uint32_t bsp_millis(void) { return HAL_GetTick(); }
 uint32_t bsp_micros(void) { return TIM5->CNT; }
 void bsp_delay_ms(uint32_t ms) { HAL_Delay(ms); }
 
-/* LED2 hangs from +3V3 through R17; the pin sinks it. */
+/* LED2 hangs from +3V3 through R17; the pin sinks it (active low). */
 void bsp_led_set(bool on) { HAL_GPIO_WritePin(GPIOB, GPIO_PIN_10, on ? GPIO_PIN_RESET : GPIO_PIN_SET); }
+void bsp_line_led_enable(bool on) { HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, on ? GPIO_PIN_SET : GPIO_PIN_RESET); }
 bool bsp_btn_start_down(void) { return HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_15) == GPIO_PIN_RESET; }
 bool bsp_btn_mode_down(void) { return HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_5) == GPIO_PIN_RESET; }
 void bsp_motor_sleep(bool awake) { HAL_GPIO_WritePin(GPIOA, GPIO_PIN_5, awake ? GPIO_PIN_SET : GPIO_PIN_RESET); }

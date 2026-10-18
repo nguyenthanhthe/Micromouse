@@ -1,0 +1,76 @@
+(footprint "ITR1502SR40A_Mircomouse"
+  (version 20241229)
+  (generator "kicad-mcp")
+  (generator_version "9.0")
+  (layer "F.Cu")
+  (descr "Everlight ITR1502SR40A/TR8 reflective photointerrupter, SMD 4.0x3.0x2.0mm (LCSC C183793). 1=E 2=C 3=K 4=A")
+  (tags "reflective sensor IR ITR1502")
+
+  (property "Reference" "REF**" (at 0 -2.8 0)
+    (layer "F.SilkS")
+    (uuid "b1c231a0-d25e-4778-bf13-e9991fa1837b")
+    (effects (font (size 1 1) (thickness 0.15)))
+  )
+  (property "Value" "ITR1502SR40A_Mircomouse" (at 0 2.8 0)
+    (layer "F.Fab")
+    (uuid "4f757882-a8a7-4420-8668-05d28bf9aff9")
+    (effects (font (size 1 1) (thickness 0.15)))
+  )
+  (property "Datasheet" "" (at 0 0 0)
+    (layer "F.Fab")
+    (uuid "00acf7e8-bd31-4348-8145-69ffa2e78f6f")
+    (effects (font (size 1 1) (thickness 0.15)))
+  )
+
+  (fp_rect
+    (start -2.9 -2)
+    (end 2.9 2)
+    (stroke (width 0.05) (type default))
+    (fill none)
+    (layer "F.CrtYd")
+    (uuid "a3ed61d5-2ec1-437e-b740-2777bbed83fd")
+  )
+
+  (fp_rect
+    (start -2 -1.5)
+    (end 2 1.5)
+    (stroke (width 0.1) (type default))
+    (fill none)
+    (layer "F.Fab")
+    (uuid "952bcbc6-fc94-4343-9bcd-18f5661e08d4")
+  )
+
+  (pad "1" smd rect
+    (at -1.79 -1.04)
+    (size 1.625 1.159)
+    (layers "F.Cu" "F.Paste" "F.Mask")
+    (uuid "bc745b9a-5306-4e1c-8939-6a7ad005a136")
+  )
+
+  (pad "2" smd rect
+    (at -1.79 1.04)
+    (size 1.625 1.159)
+    (layers "F.Cu" "F.Paste" "F.Mask")
+    (uuid "c0a9d2b3-a84e-42e2-bf93-fbded1d1c488")
+  )
+
+  (pad "3" smd rect
+    (at 1.79 1.04)
+    (size 1.625 1.159)
+    (layers "F.Cu" "F.Paste" "F.Mask")
+    (uuid "fe156cae-7f0f-446e-885c-af923141047e")
+  )
+
+  (pad "4" smd rect
+    (at 1.79 -1.04)
+    (size 1.625 1.159)
+    (layers "F.Cu" "F.Paste" "F.Mask")
+    (uuid "c78a1372-661c-4302-a0ed-585bf3774b2b")
+  )
+
+	(model "${KIPRJMOD}/3dmodels/ITR1502SR40A.wrl"
+		(offset (xyz 0 0 0))
+		(scale (xyz 1 1 1))
+		(rotate (xyz 0 0 0))
+	)
+)

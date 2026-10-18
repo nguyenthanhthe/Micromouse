@@ -19,6 +19,7 @@ void     bsp_delay_ms(uint32_t ms);
 
 /* ---- GPIO --------------------------------------------------------------- */
 void bsp_led_set(bool on);
+void bsp_line_led_enable(bool on);    /* PA8: Q2 gate to enable line sensor IR LEDs */
 bool bsp_btn_start_down(void);        /* raw, active low on the pin */
 bool bsp_btn_mode_down(void);
 void bsp_motor_sleep(bool awake);     /* DRV8833 nSLEEP */

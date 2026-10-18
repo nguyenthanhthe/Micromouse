@@ -34,7 +34,7 @@
 #define PID_MAX_VOLTS            6.0f      /* motor rating; the 2S pack reaches 8.4 V */
 #define VBAT_NOMINAL_V           7.4f
 #define VBAT_DIVIDER             4.03f     /* (100k + 33k) / 33k */
-#define VBAT_DIODE_DROP_V        0.45f     /* Schottky D1 ahead of the divider */
+#define VBAT_DIODE_DROP_V        0.0f      /* P-FET AO3401A (Q1) reverse protection, negligible drop */
 #define VBAT_LOW_V               6.6f
 
 /* ---- Trajectory tracking ---------------------------------------------- */
@@ -47,27 +47,30 @@
 #define PIVOT_HEADING_ERR_RAD    1.05f     /* beyond this, turn in place first */
 #define PIVOT_OMEGA_RADS         2.0f
 
-/* ---- Line sensors (TCRT5000 on ADC1) ----------------------------------
- * 1: emitter follower, white floor reads HIGH and black tape LOW.
- * 0: the opposite (docs/GPIO_MAP.md section 3 describes it this way).
- * MEASURE on the real floor - the two project documents disagree. */
+/* ---- Line sensors (ITR1502SR40A on ADC1 IN8/IN9) ---------------------
+ * Everlight ITR1502SR40A/TR8 SMD reflective photointerrupters (SENS1, SENS2).
+ * Optimal ground clearance / focal distance: 4.0 mm (range 1.0..6.0 mm).
+ * Mapped to ADC1_IN8 (PB0, Left) and ADC1_IN9 (PB1, Right).
+ * IR LED emitters enabled via PA8 (LINE_LED_EN -> N-FET Q2).
+ * 1: emitter-follower with 22k pull-down: white floor reads HIGH and black tape LOW.
+ * Position from axle center: x = +4.87 cm, y = +/-3.27 cm (span 6.54 cm). */
 #define LINE_TAPE_IS_LOW         1
 #define LINE_DEFAULT_THRESHOLD   1800      /* used until the floor is calibrated */
 #define LINE_CONFIRM_SAMPLES     3         /* consecutive 1 kHz samples */
 #define LINE_GUARD_OFF_START_CM  25.0f     /* guard off while crossing the start line */
 #define LINE_GUARD_OFF_END_CM    32.0f     /* ... and the finish line */
+#define LINE_MOUNT_X_CM          4.87f
+#define LINE_MOUNT_Y_SPAN_CM     6.54f
 
 /* ---- ToF array --------------------------------------------------------
- * Order follows XSHUT_1..4 (J3, J4, J5, J6). Mount pose is relative to the
- * axle centre: x forward, y left, angle CCW from straight ahead. Taken from
- * the PCB: centre and normal of each header row, axle at board x = 130.7 mm
- * (middle of the wheel cut-outs). The fan is +15, +30 | -35, -15 deg - no
- * sensor looks straight ahead.
- * MEASURE: the VL53L0X window sits a few mm in front of its header row. */
+ * Order follows XSHUT_1..4 (J3: Diag-L +45 deg, J4: Front-L +10 deg,
+ * J5: Front-R -10 deg, J6: Diag-R -45 deg).
+ * Mount pose is relative to axle center (X=130.78mm, Y=99.19mm):
+ * x forward, y left, angle CCW from straight ahead (+X). */
 #define TOF_COUNT                4
-#define TOF_MOUNT_X_CM           { 4.63f,  5.27f,  5.30f,  4.59f }
-#define TOF_MOUNT_Y_CM           { 3.13f,  0.99f, -0.93f, -3.08f }
-#define TOF_MOUNT_ANGLE_RAD      { 0.2618f, 0.5236f, -0.6109f, -0.2618f }
+#define TOF_MOUNT_X_CM           { 4.95f,  5.56f,  5.78f,  5.84f }
+#define TOF_MOUNT_Y_CM           { 3.86f,  1.98f, -0.65f, -3.00f }
+#define TOF_MOUNT_ANGLE_RAD      { 0.7854f, 0.1745f, -0.1745f, -0.7854f }
 #define TOF_HALF_FOV_RAD         0.218f    /* VL53L0X cone: 25 deg full angle */
 #define TOF_TIMING_BUDGET_US     20000U
 #define TOF_MAX_VALID_MM         2000U

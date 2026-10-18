@@ -807,18 +807,479 @@
 			)
 			(embedded_fonts no)
 		)
-	)
-	(junction
-		(at 325.12 66.04)
-		(diameter 1)
-		(color 0 0 0 0)
-		(uuid "13aaa0ee-fe3b-4acb-948a-143b48038ddd")
-	)
-	(junction
-		(at 325.12 167.64)
-		(diameter 1)
-		(color 0 0 0 0)
-		(uuid "cee39cf1-ff45-4b7b-9ea2-5c4554440093")
+		(symbol "Mircomouse:ITR1502SR40A"
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "SW"
+				(id 0)
+				(at 0 6.35 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "ITR1502SR40A/TR8"
+				(id 1)
+				(at 0 -6.35 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" "itr:SW-SMD_4P-L4.0-W3.0_ITR1502SR40A-TR8"
+				(id 2)
+				(at 0 -8.89 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					) hide)
+			)
+			(property "Datasheet" "https://www.lcsc.com/datasheet/C183793.pdf"
+				(id 3)
+				(at 0 -11.43 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					) hide)
+			)
+			(property "Manufacturer" "EVERLIGHT(亿光)"
+				(id 4)
+				(at 0 -13.97 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					) hide)
+			)
+			(property "MPN" "ITR1502SR40A/TR8"
+				(id 5)
+				(at 0 -16.51 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					) hide)
+			)
+			(property "LCSC Part" "C183793"
+				(id 6)
+				(at 0 -19.05 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					) hide)
+			)
+			(symbol "ITR1502SR40A_0_1"
+				(rectangle
+					(start -15.24 3.81)
+					(end 15.24 -3.81)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(circle
+					(center -13.97 2.54)
+					(radius 0.38)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(pin passive line
+					(at -17.78 1.27 0)
+					(length 2.54)
+					(name "Emitter"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -17.78 -1.27 0)
+					(length 2.54)
+					(name "Collector"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 17.78 -1.27 180)
+					(length 2.54)
+					(name "Cathode"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 17.78 1.27 180)
+					(length 2.54)
+					(name "Anode"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+		)
+		(symbol "Mircomouse:AO3400A"
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "Q"
+				(at 5.08 1.905 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "AO3400A"
+				(at 5.08 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+				(at 5.08 -1.905 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+						(italic yes)
+					)
+					(justify left)
+				)
+			)
+			(property "Datasheet" "http://www.aosmd.com/pdfs/datasheet/AO3400A.pdf"
+				(at 5.08 -3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Description" "30V Vds, 5.7A Id, N-Channel MOSFET, SOT-23"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "N-Channel MOSFET"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "AO3400A_0_1"
+				(polyline
+					(pts
+						(xy 0.254 1.905) (xy 0.254 -1.905)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.254 0) (xy -2.54 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 2.286) (xy 0.762 1.27)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 0.508) (xy 0.762 -0.508)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 -1.27) (xy 0.762 -2.286)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 -1.778) (xy 3.302 -1.778) (xy 3.302 1.778) (xy 0.762 1.778)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.016 0) (xy 2.032 0.381) (xy 2.032 -0.381) (xy 1.016 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(circle
+					(center 1.651 0)
+					(radius 2.794)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.54 2.54) (xy 2.54 1.778)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center 2.54 1.778)
+					(radius 0.254)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(circle
+					(center 2.54 -1.778)
+					(radius 0.254)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.54 -2.54) (xy 2.54 0) (xy 0.762 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.921 0.381) (xy 3.683 0.381)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 3.302 0.381) (xy 2.921 -0.254) (xy 3.683 -0.254) (xy 3.302 0.381)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "AO3400A_1_1"
+				(pin input line
+					(at -5.08 0 0)
+					(length 2.54)
+					(name "G"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 2.54 -5.08 90)
+					(length 2.54)
+					(name "S"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 2.54 5.08 270)
+					(length 2.54)
+					(name "D"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+			(property "ki_fp_filters" "SOT?23*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
 	)
 	(no_connect
 		(at 265.43 125.73)
@@ -916,16 +1377,6 @@
 	)
 	(wire
 		(pts
-			(xy 294.64 66.04) (xy 284.48 66.04)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "24561044-dad3-43ab-ac12-d1925fa6e9c8")
-	)
-	(wire
-		(pts
 			(xy 190.5 46.99) (xy 190.5 40.64)
 		)
 		(stroke
@@ -1003,26 +1454,6 @@
 			(type default)
 		)
 		(uuid "349d7431-fbfe-4921-b8ab-79446df66bd6")
-	)
-	(wire
-		(pts
-			(xy 294.64 167.64) (xy 284.48 167.64)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "3a04cc88-1dce-4ba1-b36a-b52e43984faa")
-	)
-	(wire
-		(pts
-			(xy 314.96 162.56) (xy 325.12 162.56)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "3ed07ddf-9687-455b-9c64-e265855a0356")
 	)
 	(wire
 		(pts
@@ -1156,16 +1587,6 @@
 	)
 	(wire
 		(pts
-			(xy 294.64 60.96) (xy 289.56 60.96)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "7f56df74-d832-4fa8-b253-4ded431003bf")
-	)
-	(wire
-		(pts
 			(xy 134.62 45.72) (xy 121.92 45.72)
 		)
 		(stroke
@@ -1226,16 +1647,6 @@
 	)
 	(wire
 		(pts
-			(xy 294.64 162.56) (xy 289.56 162.56)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "b0910ee9-221e-4acd-8d1d-3f608f64e365")
-	)
-	(wire
-		(pts
 			(xy 134.62 200.66) (xy 121.92 200.66)
 		)
 		(stroke
@@ -1243,16 +1654,6 @@
 			(type default)
 		)
 		(uuid "b59ca4fa-b450-47bf-85c9-54a280ac2c8d")
-	)
-	(wire
-		(pts
-			(xy 314.96 60.96) (xy 325.12 60.96)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "b733ab76-d1f1-4796-a1fe-08014596fb81")
 	)
 	(wire
 		(pts
@@ -1303,16 +1704,6 @@
 			(type default)
 		)
 		(uuid "ced449af-6f69-4bb2-a881-48de1e366777")
-	)
-	(wire
-		(pts
-			(xy 314.96 167.64) (xy 325.12 167.64)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "d41df5db-6bc2-44c4-b5aa-dea2fce2d125")
 	)
 	(wire
 		(pts
@@ -1373,16 +1764,6 @@
 			(type default)
 		)
 		(uuid "e8741543-cff0-41ea-80fd-f7bf2853874b")
-	)
-	(wire
-		(pts
-			(xy 314.96 66.04) (xy 325.12 66.04)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "e905a550-f695-41f4-b62d-7a305242c6a3")
 	)
 	(wire
 		(pts
@@ -1570,27 +1951,6 @@
 			)
 		)
 	)
-	(global_label "+3V3"
-		(shape passive)
-		(at 325.12 60.96 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-		)
-		(uuid "19638a0c-8d15-4d7c-b59a-946d20ad3f59")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 325.12 60.96 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
 	(global_label "XSHUT_2"
 		(shape input)
 		(at 121.92 106.68 0)
@@ -1623,27 +1983,6 @@
 		(uuid "277e33d7-7449-4171-b104-fd33e6dac3ab")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 229.87 125.73 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "GND"
-		(shape passive)
-		(at 284.48 66.04 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-		)
-		(uuid "2ee7d70b-a1dd-4f86-a0a1-14ff8b2ab852")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 284.48 66.04 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1875,27 +2214,6 @@
 		(uuid "64997305-10a6-4728-bf57-c4d98f60909c")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 229.87 123.19 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "+3V3"
-		(shape passive)
-		(at 325.12 162.56 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-		)
-		(uuid "69afb099-3037-47ba-96e4-5d192bbd36f2")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 325.12 162.56 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2391,27 +2709,6 @@
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 284.48 167.64 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-		)
-		(uuid "d2c9ab2a-a526-42f7-bd50-a338a9d3c8ba")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 284.48 167.64 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "GND"
-		(shape passive)
 		(at 229.87 120.65 0)
 		(effects
 			(font
@@ -2574,97 +2871,6 @@
 			(effects
 				(font
 					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Mircomouse:TCRT5000")
-		(at 304.8 63.5 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "0e20b958-6e99-4151-9a48-393491d03f63")
-		(property "Reference" "SENS1"
-			(at 304.8 55.88 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "TCRT5000"
-			(at 304.8 71.12 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Mircomouse:TCRT5000_Mircomouse"
-			(at 304.8 63.5 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "https://www.vishay.com/docs/83760/tcrt5000.pdf"
-			(at 304.8 63.5 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Reflective Optical Sensor with Transistor Output"
-			(at 304.8 63.5 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "e59bf880-1127-4823-b513-b389f3902e15")
-		)
-		(pin "2"
-			(uuid "5fcbfcaa-16d4-4891-887b-7d91079dbab4")
-		)
-		(pin "3"
-			(uuid "cb1f945a-ca71-4d43-ab72-4e747be25a2e")
-		)
-		(pin "4"
-			(uuid "6df3f951-ed59-4478-b0ce-20724571b455")
-		)
-		(instances
-			(project "04_Sensors_ToF"
-				(path "/a4444444-4444-4444-8444-444444444444"
-					(reference "SENS1")
-					(unit 1)
-				)
-			)
-			(project "Mircomouse"
-				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2/a4444444-4444-4444-8444-444444444444"
-					(reference "SENS1")
-					(unit 1)
 				)
 			)
 		)
@@ -2860,7 +3066,7 @@
 				)
 			)
 		)
-		(property "Value" "VL53L0X_DiagRight"
+		(property "Value" "VL53L0X_FrontRight"
 			(at 157.988 151.892 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3123,7 +3329,7 @@
 				)
 			)
 		)
-		(property "Value" "180R"
+		(property "Value" "100R"
 			(at 283.718 158.75 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3208,7 +3414,7 @@
 				)
 			)
 		)
-		(property "Value" "10k"
+		(property "Value" "22k"
 			(at 322.326 82.042 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3712,7 +3918,7 @@
 				)
 			)
 		)
-		(property "Value" "180R"
+		(property "Value" "100R"
 			(at 286.258 56.896 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3882,7 +4088,7 @@
 				)
 			)
 		)
-		(property "Value" "VL53L0X_Right"
+		(property "Value" "VL53L0X_DiagRight"
 			(at 156.718 202.692 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3977,7 +4183,7 @@
 				)
 			)
 		)
-		(property "Value" "VL53L0X_FrontCenter"
+		(property "Value" "VL53L0X_FrontLeft"
 			(at 159.004 100.584 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4072,7 +4278,7 @@
 				)
 			)
 		)
-		(property "Value" "10k"
+		(property "Value" "22k"
 			(at 322.072 183.896 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4323,97 +4529,6 @@
 		)
 	)
 	(symbol
-		(lib_id "Mircomouse:TCRT5000")
-		(at 304.8 165.1 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "edc5e50e-f13c-48f7-a4a8-9eabf5f93e94")
-		(property "Reference" "SENS2"
-			(at 304.8 157.48 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "TCRT5000"
-			(at 304.8 172.72 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Mircomouse:TCRT5000_Mircomouse"
-			(at 304.8 165.1 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "https://www.vishay.com/docs/83760/tcrt5000.pdf"
-			(at 304.8 165.1 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Reflective Optical Sensor with Transistor Output"
-			(at 304.8 165.1 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "0f995664-2724-484f-aed3-4e2a847aaca2")
-		)
-		(pin "2"
-			(uuid "001480c0-e106-40e7-9f14-ab1509c9d485")
-		)
-		(pin "3"
-			(uuid "8a2167ca-540d-4259-a482-e81ed11d7769")
-		)
-		(pin "4"
-			(uuid "d3364dcc-fe7a-4736-a60c-1f74c23d6126")
-		)
-		(instances
-			(project "04_Sensors_ToF"
-				(path "/a4444444-4444-4444-8444-444444444444"
-					(reference "SENS2")
-					(unit 1)
-				)
-			)
-			(project "Mircomouse"
-				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2/a4444444-4444-4444-8444-444444444444"
-					(reference "SENS2")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "Mircomouse:VL53L0X_ToF_Module")
 		(at 152.4 50.8 0)
 		(unit 1)
@@ -4434,7 +4549,7 @@
 				)
 			)
 		)
-		(property "Value" "VL53L0X_FrontLeft"
+		(property "Value" "VL53L0X_DiagLeft"
 			(at 157.988 50.038 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4507,6 +4622,641 @@
 				)
 			)
 		)
+	)
+	(symbol
+		(lib_id "Mircomouse:ITR1502SR40A")
+		(at 304.8 101.6 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "082795b7-ae7a-4ed8-935d-cb4dcf0981ca")
+		(property "Reference" "SENS1"
+			(at 306.832 101.6 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "ITR1502SR40A"
+			(at 304.8 104.13999999999999 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Mircomouse:ITR1502SR40A_Mircomouse"
+			(at 304.8 101.6 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "https://www.lcsc.com/datasheet/C183793.pdf"
+			(at 304.8 101.6 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 304.8 101.6 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C183793"
+			(at 304.8 101.6 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "ITR1502SR40A/TR8"
+			(at 304.8 101.6 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "1e09c174-2779-466c-935d-bc9699236d8c")
+		)
+		(pin "2"
+			(uuid "9daf4f1d-a84f-42f2-819d-65c851a53b82")
+		)
+		(pin "3"
+			(uuid "bfe4cfdb-5dd9-4880-93c6-1a7408460f6a")
+		)
+		(pin "4"
+			(uuid "e2b22af2-b255-4c82-9d12-3db70a13a3f3")
+		)
+		(instances
+			(project "Mircomouse"
+				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2/a4444444-4444-4444-8444-444444444444"
+					(reference "SENS1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Mircomouse:ITR1502SR40A")
+		(at 304.8 210.82 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "587641ad-2bb6-4daa-b2de-ffe93045f528")
+		(property "Reference" "SENS2"
+			(at 306.832 210.82 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "ITR1502SR40A"
+			(at 304.8 213.35999999999999 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Mircomouse:ITR1502SR40A_Mircomouse"
+			(at 304.8 210.82 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "https://www.lcsc.com/datasheet/C183793.pdf"
+			(at 304.8 210.82 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 304.8 210.82 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C183793"
+			(at 304.8 210.82 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "ITR1502SR40A/TR8"
+			(at 304.8 210.82 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "3802e64c-584d-4833-9d34-522c922c0e21")
+		)
+		(pin "2"
+			(uuid "0b9d7d19-3daf-4ae8-b383-b7992a83f22f")
+		)
+		(pin "3"
+			(uuid "f2b5aa24-9ecf-4978-b7ba-e844db99e0af")
+		)
+		(pin "4"
+			(uuid "bbaaf0e6-f9f7-4f2f-a102-c8b7add427f0")
+		)
+		(instances
+			(project "Mircomouse"
+				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2/a4444444-4444-4444-8444-444444444444"
+					(reference "SENS2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Mircomouse:AO3400A")
+		(at 330.2 139.7 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "68e63c0e-fd01-4595-a662-fdd30936f2ec")
+		(property "Reference" "Q2"
+			(at 335.28 141.605 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "AO3400A"
+			(at 335.28 139.7 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Mircomouse:SOT-23_Mircomouse"
+			(at 335.28 137.795 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+					(italic yes)
+				)
+				(justify left)
+			)
+		)
+		(property "Datasheet" "http://www.aosmd.com/pdfs/datasheet/AO3400A.pdf"
+			(at 335.28 135.89 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Description" "30V Vds, 5.7A Id, N-Channel MOSFET, SOT-23"
+			(at 330.2 139.7 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C20917"
+			(at 330.2 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "AO3400A"
+			(at 330.2 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "1056f7cf-be5b-4aae-983f-d92eecf5cea6")
+		)
+		(pin "2"
+			(uuid "752b9098-2006-4bbe-9b64-ce5c851fa10b")
+		)
+		(pin "3"
+			(uuid "dcded502-ac1b-48a6-be0c-b088e601a0b3")
+		)
+		(instances
+			(project "Mircomouse"
+				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2/a4444444-4444-4444-8444-444444444444"
+					(reference "Q2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Mircomouse:R_0603")
+		(at 314.96 139.7 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "a9b91f9f-03cd-4828-8e2b-cb55a0b30bf0")
+		(property "Reference" "R19"
+			(at 314.96 137.668 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "100R"
+			(at 314.96 141.732 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Mircomouse:R_0603_1608Metric_Mircomouse"
+			(at 314.96 139.7 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 314.96 139.7 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor 0603"
+			(at 314.96 139.7 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "1735b001-4f52-4dcd-aed4-4441f793c185")
+		)
+		(pin "2"
+			(uuid "25abb176-3bf8-43b2-81e1-990488228a53")
+		)
+		(instances
+			(project "Mircomouse"
+				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2/a4444444-4444-4444-8444-444444444444"
+					(reference "R19")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Mircomouse:R_0603")
+		(at 320.04 149.86 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "40312fb7-3d5a-44d5-8f2e-469c6aaed115")
+		(property "Reference" "R20"
+			(at 322.072 149.86 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "100k"
+			(at 318.008 149.86 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Mircomouse:R_0603_1608Metric_Mircomouse"
+			(at 320.04 149.86 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 320.04 149.86 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor 0603"
+			(at 320.04 149.86 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "c9eb0829-a6f7-43fc-9285-2f49afb82ebb")
+		)
+		(pin "2"
+			(uuid "b94b3b7e-b953-49fb-ab1d-fd6ecf77a51b")
+		)
+		(instances
+			(project "Mircomouse"
+				(path "/b24e8d52-353f-4da8-b2fb-4b704bc507e2/a4444444-4444-4444-8444-444444444444"
+					(reference "R20")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 320.03999999999996 139.7) (xy 325.12 139.7)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "76a67a5d-9c06-4e23-ab65-d313c941ed73")
+	)
+	(wire
+		(pts
+			(xy 320.04 144.78) (xy 320.03999999999996 139.7)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "019c95b3-3c1d-47fe-876d-633d54a10b61")
+	)
+	(junction
+		(at 320.04 139.7)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "4cee0e9e-5ed9-4a4a-b3e1-05428aae23cc")
+	)
+	(global_label "LINE_LED_EN"
+		(at 309.88 139.7 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "fb7c0fa6-f265-4512-99a7-9474ea3e6a55")
+	)
+	(global_label "GND"
+		(at 320.04 154.94000000000003 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "d96429af-10d1-43f9-bdb4-fc649ba6fd9f")
+	)
+	(global_label "GND"
+		(at 332.74 144.78 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "eaa46c7a-c6ca-4841-b66d-d7b6f5894ac5")
+	)
+	(label "LINE_LED_K"
+		(at 332.74 134.61999999999998 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "abbbe417-76cd-43c6-aee8-05c7557f0db9")
+	)
+	(label "LINE_LED_K"
+		(at 322.58000000000004 102.86999999999999 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "c7596535-f25c-4e8d-a93f-86afe058a94c")
+	)
+	(label "LINE_LED_K"
+		(at 322.58000000000004 212.09 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "39694b6d-0669-498d-8041-3ca352878c0b")
+	)
+	(label "LED_A_L"
+		(at 322.58000000000004 100.33 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "f8b39b2b-3463-4067-ab5c-a174dad64e68")
+	)
+	(label "LED_A_L"
+		(at 289.56 60.96 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "cfdf68ed-b88f-43eb-90f9-00cddcc7b1a1")
+	)
+	(label "LED_A_R"
+		(at 322.58000000000004 209.54999999999998 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "d0e6f8da-7520-444d-abfe-d80b0f0a1ed2")
+	)
+	(label "LED_A_R"
+		(at 289.56 162.56 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "9291a379-a7b0-42c2-90a4-5edf4170f5a3")
+	)
+	(global_label "+3V3"
+		(at 287.02 102.86999999999999 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "a84114ea-b448-420d-82e8-9f137d74d438")
+	)
+	(global_label "+3V3"
+		(at 287.02 212.09 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "ace88229-1d4d-4b16-b3a2-817be93f145e")
+	)
+	(global_label "LINE_SENS_L"
+		(at 287.02 100.33 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "5b34fe0c-33c2-4a0d-aa36-76e116822cca")
+	)
+	(global_label "LINE_SENS_R"
+		(at 287.02 209.54999999999998 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "adf29ca2-cbf0-4dc2-8394-1da9e6ea7450")
 	)
 	(sheet_instances
 		(path "/"
