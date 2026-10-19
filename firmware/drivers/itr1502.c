@@ -65,7 +65,9 @@ bool itr1502_calibration_commit(void)
     if (floor < 1500U) {
         return false;                            /* not a bright floor: wrong polarity or on tape */
     }
-    s_threshold = (uint16_t)(floor / 2U);
+    /* Argon: 40% of bright floor prevents false trips on tile grout lines (2mm)
+     * while decisively catching 19mm black tape (which drops below 20%). */
+    s_threshold = (uint16_t)(floor * 4U / 10U);
 #else
     uint32_t floor = l > r ? l : r;
     if (floor > 2500U) {

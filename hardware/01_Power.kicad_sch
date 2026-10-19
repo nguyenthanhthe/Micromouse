@@ -9,7 +9,7 @@
 		(date "2026-09-30")
 		(rev "v2")
 		(company "UET Micromouse Team")
-		(comment 1 "LiPo 2S 7.4V -> SS34 Schottky -> Buck 5V 3A -> Black Pill AMS1117")
+		(comment 1 "Lithium 7.4V 2S 20C -> AO3401A PMOS -> Buck 5V 3A -> Black Pill LDO 3.3V")
 		(comment 2 "Battery Sense Divider to PA4 (ADC1_IN4)")
 	)
 	(lib_symbols
@@ -709,7 +709,7 @@
 					)
 				)
 			)
-			(property "Value" "LiPo_Conn_2P"
+			(property "Value" "Lithium_7.4V_2S_20C"
 				(at 0 -5.08 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -2567,7 +2567,7 @@
 				)
 			)
 		)
-		(property "Value" "LiPo_Conn_2P"
+		(property "Value" "Lithium_7.4V_2S_20C"
 			(at 50.8 71.12 0)
 			(show_name no)
 			(do_not_autoplace no)

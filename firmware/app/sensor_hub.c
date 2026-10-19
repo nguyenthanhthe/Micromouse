@@ -92,7 +92,6 @@ static void imu_service(void)
         mpu6050_bias_feed();
     } else if (dt < IMU_MAX_DT_S) {
         odom_set_gyro_rate(m.gyro_z_rads);
-        odom_add_gyro(m.gyro_z_rads * dt);
     }
 
 #if defined(PICKUP_TILT_G)
@@ -149,7 +148,8 @@ static void vbat_service(void)
     }
     s_vbat_ms = now;
     float v = (float)bsp_adc_vbat() * (3.3f / 4095.0f) * VBAT_DIVIDER + VBAT_DIODE_DROP_V;
-    s_vbat += 0.1f * (v - s_vbat);
+    /* Argon: 95/5 EMA filter smooths out 20kHz PWM switching noise without hardware capacitor */
+    s_vbat += 0.05f * (v - s_vbat);
     /* On USB power alone the divider reads ~0 V: keep the loop gains sane. */
     control_task_set_vbat(s_vbat > 5.0f ? s_vbat : VBAT_NOMINAL_V);
 }

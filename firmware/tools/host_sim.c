@@ -131,7 +131,11 @@ int main(int argc, char **argv)
             }
         }
 
-        pure_pursuit_update(&pp, &pose, LOOKAHEAD_CM, &out);
+        float cur_v = fabsf(v_cmd);
+        float lookahead = LOOKAHEAD_MIN_CM + LOOKAHEAD_KV_S * cur_v;
+        if (lookahead > LOOKAHEAD_MAX_CM) lookahead = LOOKAHEAD_MAX_CM;
+        if (lookahead < LOOKAHEAD_MIN_CM) lookahead = LOOKAHEAD_MIN_CM;
+        pure_pursuit_update(&pp, &pose, lookahead, &out);
         if (out.cross_track > max_xte) max_xte = out.cross_track;
         for (int i = 0; i < n; i++) {
             float d = dist_cube(pose.x, pose.y, cubes[i]);

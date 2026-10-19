@@ -32,6 +32,7 @@
 #define PID_KP_V_PER_CMS         0.045f    /* TUNE: scaled with KV, same loop gain as before */
 #define PID_KI_V_PER_CM          0.50f     /* TUNE */
 #define PID_MAX_VOLTS            6.0f      /* motor rating; the 2S pack reaches 8.4 V */
+#define MOTOR_SLEW_RATE_DUTY_MAX 0.20f     /* Argon: max duty change per 5ms loop to prevent inductive spikes */
 #define VBAT_NOMINAL_V           7.4f
 #define VBAT_DIVIDER             4.03f     /* (100k + 33k) / 33k */
 #define VBAT_DIODE_DROP_V        0.0f      /* P-FET AO3401A (Q1) reverse protection, negligible drop */
@@ -43,7 +44,10 @@
 #define ACCEL_CMS2               60.0f
 #define DECEL_CMS2               80.0f
 #define OMEGA_MAX_RADS           3.0f
-#define LOOKAHEAD_CM             10.0f
+#define LOOKAHEAD_CM             10.0f     /* default fallback lookahead */
+#define LOOKAHEAD_MIN_CM         7.5f      /* Argon: tight lookahead in curves to eliminate corner-cutting */
+#define LOOKAHEAD_MAX_CM         12.0f     /* smooth stability on straight segments */
+#define LOOKAHEAD_KV_S           0.18f     /* adaptive scaling: Ld = clamp(MIN + KV * v, MIN, MAX) */
 #define PIVOT_HEADING_ERR_RAD    1.05f     /* beyond this, turn in place first */
 #define PIVOT_OMEGA_RADS         2.0f
 
@@ -84,13 +88,14 @@
 #define TOF_STATIC_TOL_CM        10.0f     /* TUNE: odometry drift allowed when matching a static cube */
 #define TOF_HALT_CLEAR_EXTRA_MM  30U
 #define TOF_HALT_SAMPLES         2
+#define TOF_FLANK_CLEARANCE_CM   8.5f      /* Argon: keep clearance until axle (6.5cm behind) clears obstacle */
 
 /* ---- Safety guard ------------------------------------------------------ */
-#define GUARD_BRAKE_MS           120U
-#define GUARD_BACKOFF_MS         350U
-#define GUARD_PIVOT_MS           160U
-#define GUARD_BACKOFF_CMS        10.0f
-#define GUARD_PIVOT_CMS          8.0f      /* wheel speed while pivoting inward */
+#define GUARD_BRAKE_MS           80U       /* Argon: firm stop within 80ms */
+#define GUARD_BACKOFF_MS         150U      /* Argon: controlled short backoff ~2cm instead of blind 350ms */
+#define GUARD_PIVOT_MS           120U      /* gentle 15 deg pivot inward */
+#define GUARD_BACKOFF_CMS        7.0f      /* controlled reverse speed */
+#define GUARD_PIVOT_CMS          6.0f      /* wheel speed while pivoting inward */
 #define GUARD_TOF_BLOCK_MS       1500U     /* blocked this long -> back off and retry */
 #define GUARD_TOF_MAX_RETRIES    3         /* then wait for the team (recovery) */
 #define PICKUP_TILT_G            0.57f     /* ~35 deg; 0 disables pickup detection */

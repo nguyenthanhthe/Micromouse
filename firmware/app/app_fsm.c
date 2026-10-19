@@ -191,7 +191,16 @@ static void step_run(void)
     }
 
     odom_get(&pose);
-    pure_pursuit_update(&s_pp, &pose, LOOKAHEAD_CM, &out);
+    /* Argon: Adaptive lookahead scales with speed: tight in curves (7.5cm) to prevent corner-cutting,
+     * longer at speed (up to 12cm) for straight stability. */
+    float cur_v = fabsf(s_v_cmd);
+    float lookahead = LOOKAHEAD_MIN_CM + LOOKAHEAD_KV_S * cur_v;
+    if (lookahead > LOOKAHEAD_MAX_CM) {
+        lookahead = LOOKAHEAD_MAX_CM;
+    } else if (lookahead < LOOKAHEAD_MIN_CM) {
+        lookahead = LOOKAHEAD_MIN_CM;
+    }
+    pure_pursuit_update(&s_pp, &pose, lookahead, &out);
     const path_t *path = s_pp.path;
 
     if (out.done) {
@@ -396,9 +405,15 @@ void app_loop(void)
     sensor_hub_poll();
 
     uint32_t now = bsp_millis();
-    while (s_last_ms != now) {
+    uint32_t elapsed = now - s_last_ms;
+    if (elapsed > 50U) {
+        elapsed = 50U;
+        s_last_ms = now - elapsed;
+    }
+    while (elapsed > 0U) {
         s_last_ms++;
         ui_update();
+        elapsed--;
     }
 
     for (int c = hc05_read(); c >= 0; c = hc05_read()) {

@@ -4,6 +4,7 @@
 
 typedef struct {
     float integral;   /* volts */
+    float last_duty;  /* for slew-rate limiting (voltage surge protection) */
 } motor_pid_t;
 
 void  motor_pid_reset(motor_pid_t *pid);

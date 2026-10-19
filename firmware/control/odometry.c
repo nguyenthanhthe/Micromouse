@@ -47,13 +47,16 @@ void odom_update_wheels(float d_left_cm, float d_right_cm)
         float w = s_gyro_w;
         float dth_enc = (d_right_cm - d_left_cm) / WHEEL_TRACK_CM;
         float w_enc = dth_enc * 1000.0f;
+        float dth;
         if (fabsf(w_enc - w) > SLIP_RATE_RADS) {
-            /* Wheel slip detected: reject encoder yaw, integrate purely with gyro midpoint */
-            th = wrap_pi(th + 0.5f * w * 0.001f);
+            /* Wheel slip detected: reject encoder yaw, integrate purely with gyro */
+            dth = w * 0.001f;
         } else {
             /* Consistent: blend gyro and wheel midpoint */
-            th = wrap_pi(th + 0.5f * (0.85f * w * 0.001f + 0.15f * dth_enc));
+            dth = 0.85f * w * 0.001f + 0.15f * dth_enc;
         }
+        s_pose.th = wrap_pi(th + dth);
+        th += 0.5f * dth; /* midpoint angle */
     }
     s_pose.x += ds * cosf(th);
     s_pose.y += ds * sinf(th);

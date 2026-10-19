@@ -52,7 +52,9 @@ size_t bsp_uart_write(const void *data, size_t len)
         s_tx[s_tx_head] = p[n++];
         s_tx_head = next;
     }
-    USART1->CR1 |= USART_CR1_TXEIE;
+    if (n > 0U) {
+        USART1->CR1 |= USART_CR1_TXEIE;
+    }
     return n;
 }
 

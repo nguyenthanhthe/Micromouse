@@ -4,13 +4,18 @@
 
 #include "robot_config.h"
 
-void motor_pid_reset(motor_pid_t *pid) { pid->integral = 0.0f; }
+void motor_pid_reset(motor_pid_t *pid)
+{
+    pid->integral = 0.0f;
+    pid->last_duty = 0.0f;
+}
 
 float motor_pid_step(motor_pid_t *pid, float target, float measured, float vbat, float dt)
 {
     /* Deadband reset: when commanded to stand still, reset integral to prevent windup */
     if (fabsf(target) < 0.5f) {
         pid->integral = 0.0f;
+        pid->last_duty = 0.0f;
         return 0.0f;
     }
 
@@ -30,6 +35,11 @@ float motor_pid_step(motor_pid_t *pid, float target, float measured, float vbat,
      * the error would pull it back out of saturation. */
     if ((volts < limit && volts > -limit) || (volts >= limit && err < 0.0f) || (volts <= -limit && err > 0.0f)) {
         pid->integral += PID_KI_V_PER_CM * err * dt;
+        if (pid->integral > limit) {
+            pid->integral = limit;
+        } else if (pid->integral < -limit) {
+            pid->integral = -limit;
+        }
     }
     if (volts > limit) {
         volts = limit;
@@ -39,5 +49,17 @@ float motor_pid_step(motor_pid_t *pid, float target, float measured, float vbat,
     if (vbat < 3.0f) {
         vbat = 3.0f;
     }
-    return volts / vbat;
+
+    float target_duty = volts / vbat;
+#if defined(MOTOR_SLEW_RATE_DUTY_MAX)
+    /* Slew-rate limiter: prevents instant -100% to +100% inductive spikes on DRV8833 VM */
+    float delta = target_duty - pid->last_duty;
+    if (delta > MOTOR_SLEW_RATE_DUTY_MAX) {
+        target_duty = pid->last_duty + MOTOR_SLEW_RATE_DUTY_MAX;
+    } else if (delta < -MOTOR_SLEW_RATE_DUTY_MAX) {
+        target_duty = pid->last_duty - MOTOR_SLEW_RATE_DUTY_MAX;
+    }
+#endif
+    pid->last_duty = target_duty;
+    return target_duty;
 }
