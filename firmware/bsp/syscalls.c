@@ -1,6 +1,7 @@
-/* Minimal newlib stubs: the firmware formats text with vsnprintf only and has
- * no file I/O, but the C library still references these symbols. */
+/* Minimal newlib stubs: the firmware has no file I/O and formats text with
+ * its own fmt.c, but the C library still references these symbols. */
 #include <errno.h>
+#include <stddef.h>
 #include <sys/stat.h>
 
 int _close(int fd) { (void)fd; return -1; }
@@ -11,3 +12,12 @@ int _fstat(int fd, struct stat *st) { (void)fd; st->st_mode = S_IFCHR; return 0;
 int _isatty(int fd) { (void)fd; return 1; }
 int _getpid(void) { return 1; }
 int _kill(int pid, int sig) { (void)pid; (void)sig; errno = EINVAL; return -1; }
+
+/* No heap. Nothing in the firmware allocates; should a library path ever try,
+ * malloc() gets NULL here instead of quietly growing toward the stack. */
+void *_sbrk(ptrdiff_t incr)
+{
+    (void)incr;
+    errno = ENOMEM;
+    return (void *)-1;
+}

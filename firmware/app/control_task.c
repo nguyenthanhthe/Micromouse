@@ -21,12 +21,18 @@ static int32_t s_acc_l, s_acc_r;
 static uint8_t s_div;
 static bool s_pid_running;
 
+/* Loop-budget accounting, written by the tick ISR only. */
+static uint32_t s_budget_cyc;
+static volatile uint32_t s_win_sum, s_win_n, s_win_max;
+static volatile uint32_t s_last_cyc, s_over_budget, s_overruns, s_ticks;
+
 void control_task_init(void)
 {
     s_mode = CONTROL_COAST;
     s_target_l = s_target_r = 0.0f;
     motor_pid_reset(&s_pid_l);
     motor_pid_reset(&s_pid_r);
+    s_budget_cyc = LOOP_BUDGET_US * bsp_cycles_per_us();
     bsp_control_tick_start();
 }
 
@@ -36,18 +42,45 @@ void control_task_set_twist(float v_cms, float omega_rads)
 {
     float half = 0.5f * WHEEL_TRACK_CM * omega_rads;
 
-    __disable_irq();
+    uint32_t pm = bsp_irq_save();
     s_target_l = v_cms - half;
     s_target_r = v_cms + half;
-    __enable_irq();
+    bsp_irq_restore(pm);
 }
 
 void control_task_set_vbat(float volts) { s_vbat = volts; }
 
+/* Both wheels from the same tick: the ISR updates them as a pair. */
 void control_task_get_wheel_speeds(float *left_cms, float *right_cms)
 {
+    uint32_t pm = bsp_irq_save();
     *left_cms = s_speed_l;
     *right_cms = s_speed_r;
+    bsp_irq_restore(pm);
+}
+
+void control_task_get_targets(float *left_cms, float *right_cms)
+{
+    uint32_t pm = bsp_irq_save();
+    *left_cms = s_target_l;
+    *right_cms = s_target_r;
+    bsp_irq_restore(pm);
+}
+
+void control_task_stats(control_stats_t *out, bool reset_window)
+{
+    uint32_t pm = bsp_irq_save();
+    uint32_t cpu = bsp_cycles_per_us();
+    out->last_us = s_last_cyc / cpu;
+    out->max_us = s_win_max / cpu;
+    out->avg_us = s_win_n ? (s_win_sum / s_win_n) / cpu : 0U;
+    out->over_budget = s_over_budget;
+    out->overruns = s_overruns;
+    out->ticks = s_ticks;
+    if (reset_window) {
+        s_win_sum = s_win_n = s_win_max = 0;
+    }
+    bsp_irq_restore(pm);
 }
 
 static void pid_stop(void)
@@ -59,8 +92,7 @@ static void pid_stop(void)
     }
 }
 
-/* TIM10 interrupt. */
-void bsp_control_tick_callback(void)
+static void control_tick(void)
 {
     int32_t dl = ENC_LEFT_SIGN * (int32_t)bsp_encoder_left_delta();
     int32_t dr = ENC_RIGHT_SIGN * (int32_t)bsp_encoder_right_delta();
@@ -107,8 +139,40 @@ void bsp_control_tick_callback(void)
     }
     s_pid_running = true;
     float vbat = s_vbat;
-    drv8833_set(motor_pid_step(&s_pid_l, tl, s_speed_l, vbat, SPEED_LOOP_DT),
-                motor_pid_step(&s_pid_r, tr, s_speed_r, vbat, SPEED_LOOP_DT));
+    float duty_l = motor_pid_step(&s_pid_l, tl, s_speed_l, vbat, SPEED_LOOP_DT);
+    float duty_r = motor_pid_step(&s_pid_r, tr, s_speed_r, vbat, SPEED_LOOP_DT);
+
+    /* The ADC tape ISR can brake at any instant: decide and write the PWM
+     * with it masked, so a brake can never be overwritten by stale duty. */
+    uint32_t pm = bsp_irq_save();
+    if (safety_guard_brake_pending()) {
+        drv8833_brake();
+    } else {
+        drv8833_set(duty_l, duty_r);
+    }
+    bsp_irq_restore(pm);
+}
+
+/* TIM10 interrupt, 1 kHz. */
+void bsp_control_tick_callback(void)
+{
+    uint32_t t0 = bsp_cycles();
+    control_tick();
+    uint32_t dt = bsp_cycles() - t0;
+
+    s_last_cyc = dt;
+    s_win_sum += dt;
+    s_win_n++;
+    if (dt > s_win_max) {
+        s_win_max = dt;
+    }
+    if (dt > s_budget_cyc) {
+        s_over_budget++;
+    }
+    if (bsp_control_tick_overrun()) {
+        s_overruns++;
+    }
+    s_ticks++;
 }
 
 /* ADC analog-watchdog interrupt: a line sensor crossed the tape threshold. */

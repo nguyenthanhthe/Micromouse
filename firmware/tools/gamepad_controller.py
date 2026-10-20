@@ -33,7 +33,11 @@ import math
 import sys
 import threading
 import time
+from pathlib import Path
 from typing import Optional
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import mm_link  # noqa: E402
 
 try:
     import serial
@@ -139,15 +143,16 @@ class GamepadController:
                                     self.telem.gyro_ready = (part.split("=")[1] == "1")
                                 elif part.startswith("thr="):
                                     self.telem.line_thr = int(part.split("=")[1])
-                    elif line.startswith("P,"):
-                        parts = line.split(",")
-                        if len(parts) >= 11:
-                            self.telem.pose_x_mm = int(parts[2])
-                            self.telem.pose_y_mm = int(parts[3])
-                            self.telem.pose_th_deg = float(parts[4]) / 100.0
-                            self.telem.tofs_mm = [int(p) for p in parts[5:9]]
-                            self.telem.line_l = int(parts[9])
-                            self.telem.line_r = int(parts[10])
+                    elif line.startswith("$T,"):
+                        s = mm_link.parse(line)
+                        if s and s.checksum_ok and s.values:
+                            v = s.values
+                            self.telem.pose_x_mm = v["x_mm"]
+                            self.telem.pose_y_mm = v["y_mm"]
+                            self.telem.pose_th_deg = v["th_deg"]
+                            self.telem.tofs_mm = v["tof"]
+                            self.telem.line_l = v["line_l"]
+                            self.telem.line_r = v["line_r"]
             except Exception:
                 time.sleep(0.05)
 

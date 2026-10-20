@@ -20,6 +20,7 @@ void sensor_hub_set_stationary(bool stationary);
 bool     sensor_hub_imu_ok(void);
 bool     sensor_hub_gyro_ready(void);
 uint8_t  sensor_hub_tof_present_mask(void);
+uint32_t sensor_hub_tof_samples(void);       /* fresh ToF samples since boot, all sensors */
 const uint16_t *sensor_hub_tof_ranges(void); /* TOF_COUNT entries, 0xFFFF = none */
 float    sensor_hub_vbat(void);
 bool     sensor_hub_picked_up(void);         /* tilted past PICKUP_TILT_G */

@@ -96,12 +96,21 @@ static void micros_init(void)
     TIM5->CR1 = TIM_CR1_CEN;
 }
 
+/* DWT cycle counter: one count per core clock, read by bsp_cycles(). */
+static void cycles_init(void)
+{
+    CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+    DWT->CYCCNT = 0;
+    DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+}
+
 void bsp_init(void)
 {
     HAL_Init();
     clock_init();
     gpio_init();
     micros_init();
+    cycles_init();
     bsp_pwm_init();
     bsp_encoder_init();
     bsp_adc_init();
@@ -141,6 +150,10 @@ void bsp_control_tick_start(void)
     HAL_NVIC_EnableIRQ(TIM1_UP_TIM10_IRQn);
     TIM10->CR1 = TIM_CR1_CEN;
 }
+
+/* Called at the end of the tick: the update flag set again means the
+ * callback ran for a full period and the next tick is already late. */
+bool bsp_control_tick_overrun(void) { return (TIM10->SR & TIM_SR_UIF) != 0U; }
 
 __attribute__((weak)) void bsp_control_tick_callback(void) {}
 __attribute__((weak)) void bsp_mpu_int_callback(void) {}

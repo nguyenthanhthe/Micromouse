@@ -11,6 +11,11 @@
 
 #define TOF_BASE_ADDR      0x30U
 #define TOF_STALE_MS       200U     /* no fresh sample for this long -> treat as "no target" */
+/* Back-to-back ranging delivers one sample per timing budget. A sensor is
+ * not polled again until shortly before its next sample is due, so the bus
+ * carries ~1-3 one-byte status probes per sample instead of a poll every 4 ms. */
+#define TOF_PERIOD_US      TOF_TIMING_BUDGET_US
+#define TOF_EARLY_US       2000U
 #define IMU_FALLBACK_US    4000U    /* poll anyway if MPU_INT never fires */
 #define IMU_MAX_DT_S       0.02f
 #define VBAT_PERIOD_MS     20U
@@ -18,6 +23,8 @@
 static vl53l0x_t s_tof[TOF_COUNT];
 static uint16_t s_range[TOF_COUNT];
 static uint32_t s_range_ms[TOF_COUNT];
+static uint32_t s_tof_due_us[TOF_COUNT];
+static uint32_t s_tof_samples;
 static uint8_t s_tof_mask, s_tof_next;
 static tof_sample_fn s_tof_cb;
 
@@ -47,6 +54,7 @@ static void tof_bringup(void)
         bsp_delay_ms(5);
         if (vl53l0x_init(&s_tof[i], (uint8_t)(TOF_BASE_ADDR + i), TOF_TIMING_BUDGET_US)) {
             s_tof_mask |= (uint8_t)(1U << i);
+            s_tof_due_us[i] = bsp_micros();          /* poll from the start */
         } else {
             bsp_xshut_write(i, false);   /* keep a dead sensor off the default address */
         }
@@ -116,26 +124,33 @@ static void tof_service(void)
     uint32_t now_ms = bsp_millis();
     uint16_t mm;
 
-    if (now_us - s_tof_poll_us < 1000U) {      /* one status poll per millisecond */
+    if (now_us - s_tof_poll_us < 1000U) {      /* at most one sensor poll per millisecond */
         return;
     }
     s_tof_poll_us = now_us;
 
-    uint8_t i = s_tof_next;
-    s_tof_next = (uint8_t)((s_tof_next + 1U) % TOF_COUNT);
+    /* Round robin over the sensors whose sample is (nearly) due. */
+    for (uint8_t k = 0; k < TOF_COUNT; k++) {
+        uint8_t i = (uint8_t)((s_tof_next + k) % TOF_COUNT);
 
-    if (!(s_tof_mask & (1U << i))) {
-        return;
-    }
-    if (vl53l0x_poll(&s_tof[i], &mm)) {
-        s_range[i] = mm;
-        s_range_ms[i] = now_ms;
-        if (s_tof_cb) {
-            s_tof_cb(i, mm);
+        if (!(s_tof_mask & (1U << i)) || (int32_t)(now_us - s_tof_due_us[i]) < 0) {
+            continue;
         }
-    } else if (now_ms - s_range_ms[i] > TOF_STALE_MS) {
-        s_range[i] = VL53L0X_OUT_OF_RANGE;
+        s_tof_next = (uint8_t)((i + 1U) % TOF_COUNT);
+        if (vl53l0x_poll(&s_tof[i], &mm)) {
+            s_range[i] = mm;
+            s_range_ms[i] = now_ms;
+            s_tof_due_us[i] = now_us + TOF_PERIOD_US - TOF_EARLY_US;
+            s_tof_samples++;
+            if (s_tof_cb) {
+                s_tof_cb(i, mm);
+            }
+        } else if (now_ms - s_range_ms[i] > TOF_STALE_MS) {
+            s_range[i] = VL53L0X_OUT_OF_RANGE;
+        }
+        break;
     }
+    /* Every millisecond, as before: TOF_HALT_SAMPLES counts these calls. */
     safety_guard_tof_update(s_range, TOF_COUNT);
 }
 
@@ -164,6 +179,7 @@ void sensor_hub_poll(void)
 bool sensor_hub_imu_ok(void) { return s_imu_ok; }
 bool sensor_hub_gyro_ready(void) { return !s_imu_ok || mpu6050_bias_ready(); }
 uint8_t sensor_hub_tof_present_mask(void) { return s_tof_mask; }
+uint32_t sensor_hub_tof_samples(void) { return s_tof_samples; }
 const uint16_t *sensor_hub_tof_ranges(void) { return s_range; }
 float sensor_hub_vbat(void) { return s_vbat; }
 bool sensor_hub_picked_up(void) { return s_picked_up; }

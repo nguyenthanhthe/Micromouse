@@ -8,6 +8,7 @@
 
 static volatile uint8_t s_tx[TX_SIZE], s_rx[RX_SIZE];
 static volatile uint16_t s_tx_head, s_tx_tail, s_rx_head, s_rx_tail;
+static uint32_t s_tx_dropped;   /* main-loop context only, like bsp_uart_write() */
 
 void bsp_uart_init(uint32_t baud)
 {
@@ -52,11 +53,14 @@ size_t bsp_uart_write(const void *data, size_t len)
         s_tx[s_tx_head] = p[n++];
         s_tx_head = next;
     }
+    s_tx_dropped += (uint32_t)(len - n);
     if (n > 0U) {
         USART1->CR1 |= USART_CR1_TXEIE;
     }
     return n;
 }
+
+uint32_t bsp_uart_tx_dropped(void) { return s_tx_dropped; }
 
 void USART1_IRQHandler(void)
 {

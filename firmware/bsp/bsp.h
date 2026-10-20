@@ -17,6 +17,20 @@ uint32_t bsp_millis(void);
 uint32_t bsp_micros(void);            /* free-running, wraps after ~71 min */
 void     bsp_delay_ms(uint32_t ms);
 
+/* DWT cycle counter (84 MHz core clock): for loop-budget measurement. */
+static inline uint32_t bsp_cycles(void) { return DWT->CYCCNT; }
+static inline uint32_t bsp_cycles_per_us(void) { return SystemCoreClock / 1000000U; }
+
+/* Nestable critical section: mask every interrupt, restore the previous
+ * PRIMASK (so it is safe to call from code that already masked them). */
+static inline uint32_t bsp_irq_save(void)
+{
+    uint32_t primask = __get_PRIMASK();
+    __disable_irq();
+    return primask;
+}
+static inline void bsp_irq_restore(uint32_t primask) { __set_PRIMASK(primask); }
+
 /* ---- GPIO --------------------------------------------------------------- */
 void bsp_led_set(bool on);
 void bsp_line_led_enable(bool on);    /* PA8: Q2 gate to enable line sensor IR LEDs */
@@ -50,14 +64,17 @@ void bsp_i2c_init(void);
 bool bsp_i2c_write(uint8_t addr7, uint8_t reg, const uint8_t *data, uint16_t len);
 bool bsp_i2c_read(uint8_t addr7, uint8_t reg, uint8_t *data, uint16_t len);
 uint32_t bsp_i2c_error_count(void);
+uint32_t bsp_i2c_busy_us(void);       /* cumulative time spent inside transfers */
 
 /* ---- USART1 (HC-05) ----------------------------------------------------- */
 void   bsp_uart_init(uint32_t baud);
 int    bsp_uart_getc(void);                         /* -1 when empty */
 size_t bsp_uart_write(const void *data, size_t len); /* non-blocking, drops on overflow */
+uint32_t bsp_uart_tx_dropped(void);                 /* bytes lost to a full TX ring */
 
 /* ---- 1 kHz control tick (TIM10) ----------------------------------------- */
 void bsp_control_tick_start(void);
 void bsp_control_tick_callback(void);  /* weak; called from the timer ISR */
+bool bsp_control_tick_overrun(void);   /* the next tick is already pending */
 
 #endif

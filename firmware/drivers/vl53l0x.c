@@ -329,30 +329,34 @@ bool vl53l0x_init(vl53l0x_t *dev, uint8_t new_addr, uint32_t timing_budget_us)
 
 bool vl53l0x_poll(vl53l0x_t *dev, uint16_t *range_mm)
 {
-    uint8_t b[13];
+    uint8_t status, b[12];
 
     if (!dev->present) {
         return false;
     }
-    /* Burst read 13 bytes starting at RESULT_INTERRUPT_STATUS (0x13):
-     * b[0]: RESULT_INTERRUPT_STATUS (bits 2:0 non-zero = new sample ready)
-     * b[1]: RESULT_RANGE_STATUS (bits 6:3 = status code, 11 = STATUS_GOOD)
-     * b[7..8]: peak signal rate, 9.7 fixed point (signal >= 13 is ~0.1 Mcps)
-     * b[11..12]: range in mm (big endian)
-     */
-    if (!bsp_i2c_read(dev->addr, RESULT_INTERRUPT_STATUS, b, 13)) {
+    /* Most polls find no sample yet: probe the 1-byte status first
+     * (~4 bus bytes) and only then burst the result block (~16 bytes). */
+    if (!bsp_i2c_read(dev->addr, RESULT_INTERRUPT_STATUS, &status, 1)) {
         return false;
     }
-    if ((b[0] & 0x07U) == 0U) {
+    if ((status & 0x07U) == 0U) {
         return false; /* sample not ready yet */
+    }
+    /* 12 bytes from RESULT_RANGE_STATUS (0x14):
+     * b[0]: range status (bits 6:3 = status code, 11 = STATUS_GOOD)
+     * b[6..7]: peak signal rate, 9.7 fixed point (signal >= 13 is ~0.1 Mcps)
+     * b[10..11]: range in mm (big endian)
+     */
+    if (!bsp_i2c_read(dev->addr, RESULT_RANGE_STATUS, b, sizeof b)) {
+        return false;
     }
 
     uint8_t clear = 0x01U;
     (void)bsp_i2c_write(dev->addr, SYSTEM_INTERRUPT_CLEAR, &clear, 1);
 
-    uint8_t range_status = (b[1] & 0x78U) >> 3;
-    uint16_t signal = (uint16_t)((b[7] << 8) | b[8]);
-    uint16_t mm = (uint16_t)((b[11] << 8) | b[12]);
+    uint8_t range_status = (b[0] & 0x78U) >> 3;
+    uint16_t signal = (uint16_t)((b[6] << 8) | b[7]);
+    uint16_t mm = (uint16_t)((b[10] << 8) | b[11]);
 
     /* STATUS_GOOD is 11. Low signal rate (< 0.1 Mcps) indicates weak reflection/noise */
     if (range_status != 11U || signal < 13U || mm == 0U || mm >= 8000U) {

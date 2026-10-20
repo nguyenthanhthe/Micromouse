@@ -1,9 +1,9 @@
 #include "hc05.h"
 
 #include <stdarg.h>
-#include <stdio.h>
 
 #include "bsp.h"
+#include "fmt.h"
 
 void hc05_init(void)
 {
@@ -13,15 +13,17 @@ void hc05_init(void)
 
 int hc05_read(void) { return bsp_uart_getc(); }
 
+void hc05_write(const char *data, size_t len) { (void)bsp_uart_write(data, len); }
+
 void hc05_printf(const char *fmt, ...)
 {
     char buf[160];
     va_list ap;
 
     va_start(ap, fmt);
-    int n = vsnprintf(buf, sizeof buf, fmt, ap);
+    int n = fmt_vsnprintf(buf, sizeof buf, fmt, ap);
     va_end(ap);
     if (n > 0) {
-        bsp_uart_write(buf, (size_t)n < sizeof buf ? (size_t)n : sizeof buf - 1U);
+        hc05_write(buf, (size_t)n < sizeof buf ? (size_t)n : sizeof buf - 1U);
     }
 }

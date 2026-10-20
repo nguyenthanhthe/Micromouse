@@ -7,6 +7,7 @@
 
 static I2C_HandleTypeDef s_i2c;
 static uint32_t s_errors;
+static uint32_t s_busy_us;
 
 static void pins_as_i2c(void)
 {
@@ -89,14 +90,21 @@ static bool finish(HAL_StatusTypeDef st)
 
 bool bsp_i2c_write(uint8_t addr7, uint8_t reg, const uint8_t *data, uint16_t len)
 {
-    return finish(HAL_I2C_Mem_Write(&s_i2c, (uint16_t)(addr7 << 1), reg, I2C_MEMADD_SIZE_8BIT,
-                                    (uint8_t *)data, len, I2C_TIMEOUT_MS));
+    uint32_t t0 = bsp_micros();
+    HAL_StatusTypeDef st = HAL_I2C_Mem_Write(&s_i2c, (uint16_t)(addr7 << 1), reg, I2C_MEMADD_SIZE_8BIT,
+                                             (uint8_t *)data, len, I2C_TIMEOUT_MS);
+    s_busy_us += bsp_micros() - t0;
+    return finish(st);
 }
 
 bool bsp_i2c_read(uint8_t addr7, uint8_t reg, uint8_t *data, uint16_t len)
 {
-    return finish(HAL_I2C_Mem_Read(&s_i2c, (uint16_t)(addr7 << 1), reg, I2C_MEMADD_SIZE_8BIT,
-                                   data, len, I2C_TIMEOUT_MS));
+    uint32_t t0 = bsp_micros();
+    HAL_StatusTypeDef st = HAL_I2C_Mem_Read(&s_i2c, (uint16_t)(addr7 << 1), reg, I2C_MEMADD_SIZE_8BIT,
+                                            data, len, I2C_TIMEOUT_MS);
+    s_busy_us += bsp_micros() - t0;
+    return finish(st);
 }
 
 uint32_t bsp_i2c_error_count(void) { return s_errors; }
+uint32_t bsp_i2c_busy_us(void) { return s_busy_us; }

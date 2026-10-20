@@ -7,8 +7,10 @@
 #include "drv8833.h"
 #include "golden_path.h"
 #include "hc05.h"
+#include "link.h"
 #include "mpu6050.h"
 #include "odometry.h"
+#include "params.h"
 #include "pure_pursuit.h"
 #include "robot_config.h"
 #include "safety_guard.h"
@@ -20,6 +22,9 @@
 
 #define STEP_MS 10U
 #define STEP_DT 0.01f
+#define STATS_WINDOW_MS 1000U
+
+#define UL(x) ((unsigned long)(x))
 
 typedef enum { ST_ARMED, ST_START_DELAY, ST_RUN, ST_RECOVERY, ST_FINISHED, ST_MANUAL } state_t;
 
@@ -36,11 +41,17 @@ static uint8_t s_ckpt;
 static bool s_wait_release;
 
 /* Run 1 */
-static float s_manual_speed = MANUAL_SPEED_CMS;
+static uint8_t s_manual_gear = 5;    /* 1..9, speed = MAN_V * gear / 5 */
 static uint32_t s_manual_t0_ms, s_manual_cmd_ms;
 static bool s_manual_moving;
 
-static uint32_t s_last_ms, s_last_step_ms, s_telemetry_ms;
+/* Link */
+static uint32_t s_tlm_period_ms = LINK_TLM_DEFAULT_HZ ? 1000U / LINK_TLM_DEFAULT_HZ : 0U;
+static uint32_t s_tlm_ms;
+static float s_tlm_s_cm, s_tlm_xte_cm;     /* last tracker output, 0 outside a run */
+static uint32_t s_win_ms, s_win_busy_us, s_win_tof;
+
+static uint32_t s_last_ms, s_last_step_ms, s_slow_ms;
 
 static int mm(float cm) { return (int)lroundf(cm * 10.0f); }
 static int cdeg(float rad) { return (int)lroundf(rad * 5729.578f); }
@@ -61,6 +72,7 @@ static void enter_armed(void)
     sensor_hub_set_stationary(true);
     itr1502_calibration_reset();
     ui_clear_presses();
+    s_tlm_s_cm = s_tlm_xte_cm = 0.0f;
     set_state(ST_ARMED);
     hc05_printf("# ARMED: calibrating, press START to run, MODE for manual mapping\n");
 }
@@ -174,6 +186,7 @@ static void step_start_delay(void)
 
 static void step_run(void)
 {
+    const params_t *p = params();
     pure_pursuit_out_t out;
     pose_t pose;
 
@@ -194,14 +207,16 @@ static void step_run(void)
     /* Argon: Adaptive lookahead scales with speed: tight in curves (7.5cm) to prevent corner-cutting,
      * longer at speed (up to 12cm) for straight stability. */
     float cur_v = fabsf(s_v_cmd);
-    float lookahead = LOOKAHEAD_MIN_CM + LOOKAHEAD_KV_S * cur_v;
-    if (lookahead > LOOKAHEAD_MAX_CM) {
-        lookahead = LOOKAHEAD_MAX_CM;
-    } else if (lookahead < LOOKAHEAD_MIN_CM) {
-        lookahead = LOOKAHEAD_MIN_CM;
+    float lookahead = p->la_min_cm + p->la_kv_s * cur_v;
+    if (lookahead > p->la_max_cm) {
+        lookahead = p->la_max_cm;
+    } else if (lookahead < p->la_min_cm) {
+        lookahead = p->la_min_cm;
     }
     pure_pursuit_update(&s_pp, &pose, lookahead, &out);
     const path_t *path = s_pp.path;
+    s_tlm_s_cm = out.s;
+    s_tlm_xte_cm = out.cross_track;
 
     if (out.done) {
         uint32_t t = bsp_millis() - s_run_t0_ms;
@@ -209,8 +224,8 @@ static void step_run(void)
         safety_guard_arm(false, false);
         ui_led_solid(true);
         set_state(ST_FINISHED);
-        hc05_printf("# FINISH t=%lu.%lus line_events=%u tof_events=%u\n", (unsigned long)(t / 1000U),
-                    (unsigned long)(t % 1000U / 100U), safety_guard_line_events(), safety_guard_tof_events());
+        hc05_printf("# FINISH t=%lu.%lus line_events=%u tof_events=%u\n", UL(t / 1000U),
+                    UL(t % 1000U / 100U), safety_guard_line_events(), safety_guard_tof_events());
         return;
     }
 
@@ -226,8 +241,8 @@ static void step_run(void)
         return;
     }
 
-    float v_target = vel_profile_limit(path, out.s, CRUISE_SPEED_CMS, DECEL_CMS2);
-    s_v_cmd = vel_profile_ramp(s_v_cmd, v_target, ACCEL_CMS2, DECEL_CMS2, STEP_DT);
+    float v_target = vel_profile_limit(path, out.s, p->cruise_cms, p->decel_cms2);
+    s_v_cmd = vel_profile_ramp(s_v_cmd, v_target, p->accel_cms2, p->decel_cms2, STEP_DT);
 
     float v = s_v_cmd, w;
     if (fabsf(out.heading_err) > PIVOT_HEADING_ERR_RAD) {
@@ -236,18 +251,12 @@ static void step_run(void)
         w = out.heading_err > 0.0f ? PIVOT_OMEGA_RADS : -PIVOT_OMEGA_RADS;
     } else {
         w = v * out.curvature;
-        if (fabsf(w) > OMEGA_MAX_RADS) {
-            w = w > 0.0f ? OMEGA_MAX_RADS : -OMEGA_MAX_RADS;
+        if (fabsf(w) > p->omega_max_rads) {
+            w = w > 0.0f ? p->omega_max_rads : -p->omega_max_rads;
             v = s_v_cmd = w / out.curvature;
         }
     }
     control_task_set_twist(v, w);
-
-    if (bsp_millis() - s_telemetry_ms >= 200U) {
-        s_telemetry_ms = bsp_millis();
-        hc05_printf("R,%lu,%d,%d,%d,%d,%d,%d\n", (unsigned long)(bsp_millis() - s_run_t0_ms), mm(out.s),
-                    mm(pose.x), mm(pose.y), cdeg(pose.th), mm(out.cross_track), mm(v));
-    }
 }
 
 static void step_recovery(void)
@@ -291,42 +300,36 @@ static void step_manual(void)
         control_task_set_twist(0.0f, 0.0f);     /* link lost: stop */
         s_manual_moving = false;
     }
-    if (now - s_telemetry_ms >= 100U) {
-        const uint16_t *d = sensor_hub_tof_ranges();
-        pose_t pose;
-
-        s_telemetry_ms = now;
-        odom_get(&pose);
-        hc05_printf("P,%lu,%d,%d,%d,%u,%u,%u,%u,%u,%u\n", (unsigned long)(now - s_manual_t0_ms), mm(pose.x), mm(pose.y),
-                    cdeg(pose.th), d[0], d[1], d[2], d[3], itr1502_raw(LINE_LEFT), itr1502_raw(LINE_RIGHT));
-    }
 }
 
 static void manual_command(char c)
 {
+    const params_t *p = params();
+    float speed = p->manual_speed_cms * (float)s_manual_gear / 5.0f;
+    float turn = p->manual_turn_rads;
     float v = 0.0f, w = 0.0f;
 
     if (c >= 'a' && c <= 'z') {
         c = (char)(c - 'a' + 'A');
     }
     if (c >= '1' && c <= '9') {
-        s_manual_speed = MANUAL_SPEED_CMS * (float)(c - '0') / 5.0f;
+        s_manual_gear = (uint8_t)(c - '0');
         return;
     }
     switch (c) {
-    case 'W': v = s_manual_speed; break;
-    case 'S': v = -s_manual_speed; break;
-    case 'A': w = MANUAL_TURN_RADS; break;
-    case 'D': w = -MANUAL_TURN_RADS; break;
-    case 'Q': v = s_manual_speed; w = MANUAL_TURN_RADS * 0.6f; break;
-    case 'E': v = s_manual_speed; w = -MANUAL_TURN_RADS * 0.6f; break;
-    case 'Z': v = -s_manual_speed; w = MANUAL_TURN_RADS * 0.6f; break;
-    case 'C': v = -s_manual_speed; w = -MANUAL_TURN_RADS * 0.6f; break;
+    case 'W': v = speed; break;
+    case 'S': v = -speed; break;
+    case 'A': w = turn; break;
+    case 'D': w = -turn; break;
+    case 'Q': v = speed; w = turn * 0.6f; break;
+    case 'E': v = speed; w = -turn * 0.6f; break;
+    case 'Z': v = -speed; w = turn * 0.6f; break;
+    case 'C': v = -speed; w = -turn * 0.6f; break;
     case ' ': break;                             /* brake / stop */
     case 'M': enter_armed(); return;             /* remote exit to ARMED */
     case 'X': {
         uint32_t t = bsp_millis() - s_manual_t0_ms;
-        hc05_printf("# MAPPING DONE t=%lu.%lus\n", (unsigned long)(t / 1000U), (unsigned long)(t % 1000U / 100U));
+        hc05_printf("# MAPPING DONE t=%lu.%lus\n", UL(t / 1000U), UL(t % 1000U / 100U));
         break;
     }
     default:
@@ -341,10 +344,12 @@ static void print_status(void)
 {
     const uint16_t *d = sensor_hub_tof_ranges();
 
-    hc05_printf("# state=%d vbat=%dmV imu=%d gyro_ready=%d tof_mask=0x%X d=%u,%u,%u,%u line=%u,%u thr=%u i2c_err=%lu hse=%d\n",
+    hc05_printf("# state=%d vbat=%dmV imu=%d gyro_ready=%d tof_mask=0x%X d=%u,%u,%u,%u line=%u,%u thr=%u i2c_err=%lu hse=%d "
+                "tlm=%lu bench=%d\n",
                 (int)s_state, (int)lroundf(sensor_hub_vbat() * 1000.0f), sensor_hub_imu_ok(), sensor_hub_gyro_ready(),
                 sensor_hub_tof_present_mask(), d[0], d[1], d[2], d[3], itr1502_raw(LINE_LEFT), itr1502_raw(LINE_RIGHT),
-                itr1502_threshold(), (unsigned long)bsp_i2c_error_count(), bsp_clock_is_hse());
+                itr1502_threshold(), UL(bsp_i2c_error_count()), bsp_clock_is_hse(),
+                UL(s_tlm_period_ms ? 1000U / s_tlm_period_ms : 0U), LINK_BENCH_MODE);
 }
 
 /* ToF samples arrive here from the main loop, one sensor at a time. */
@@ -362,13 +367,276 @@ static void on_tof_sample(uint8_t sensor, uint16_t range_mm)
 
         odom_get(&pose);
         tof_ray_hit(&pose, sensor, range_mm, &x, &y);
-        hc05_printf("O,%u,%d,%d\n", sensor, mm(x), mm(y));
+        link_send("O,%u,%d,%d", sensor, mm(x), mm(y));
+    }
+}
+
+/* ---- downlink ------------------------------------------------------------
+ * $T  state stream at the $TLM rate (default 50 Hz)
+ * $L  loop budget, I2C load and link health, once per stats window */
+static void send_telemetry(uint32_t now)
+{
+    const uint16_t *d = sensor_hub_tof_ranges();
+    float tl, tr, vl, vr;
+    pose_t pose;
+
+    odom_get(&pose);
+    control_task_get_targets(&tl, &tr);
+    control_task_get_wheel_speeds(&vl, &vr);
+    link_send("T,%lu,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%u,%u,%u,%u,%u,%u,%u", UL(now), (int)s_state, mm(pose.x),
+              mm(pose.y), cdeg(pose.th), mm(tl), mm(tr), mm(vl), mm(vr), mm(s_tlm_s_cm), mm(s_tlm_xte_cm), d[0],
+              d[1], d[2], d[3], itr1502_raw(LINE_LEFT), itr1502_raw(LINE_RIGHT), safety_guard_state());
+}
+
+static void loop_stats(uint32_t now, bool emit, bool reset)
+{
+    control_stats_t cs;
+    uint32_t busy = bsp_i2c_busy_us(), tof = sensor_hub_tof_samples();
+    uint32_t win = now - s_win_ms ? now - s_win_ms : 1U;
+
+    control_task_stats(&cs, reset);
+    if (emit) {
+        /* bus_pm: I2C busy time in per mille (us per ms) of the window. */
+        link_send("L,%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu,%d,%lu,%lu", UL(now), UL(cs.max_us), UL(cs.avg_us),
+                  UL(cs.over_budget), UL(cs.overruns), UL((busy - s_win_busy_us) / win),
+                  UL((tof - s_win_tof) * 1000U / win), UL(bsp_i2c_error_count()),
+                  (int)lroundf(sensor_hub_vbat() * 1000.0f), UL(bsp_uart_tx_dropped()),
+                  UL(s_tlm_period_ms ? 1000U / s_tlm_period_ms : 0U));
+    }
+    if (reset) {
+        s_win_ms = now;
+        s_win_busy_us = busy;
+        s_win_tof = tof;
+    }
+}
+
+/* ---- uplink commands -----------------------------------------------------
+ * Every '$' command needs a valid checksum except $STOP, which is honoured
+ * however it arrives: stopping is always the safe reading of a garbled line. */
+enum {
+    CMD_ANY_STATE = 1U << 0,   /* also accepted while the car is running */
+    CMD_BENCH     = 1U << 1,   /* only with LINK_BENCH_MODE (rule 8.2) */
+    CMD_NO_CSUM   = 1U << 2,
+};
+
+typedef struct {
+    const char *name;
+    uint8_t flags;
+    void (*fn)(const link_cmd_t *c);
+} command_t;
+
+static void send_param(uint8_t i)
+{
+    char v[16];
+
+    link_format_float(v, sizeof v, params_value(i));
+    link_send("P,%s,%s", params_name(i), v);
+}
+
+static int param_index(const char *name)
+{
+    for (uint8_t i = 0; i < params_count(); i++) {
+        if (link_streq(name, params_name(i))) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+static void cmd_stop(const link_cmd_t *c)
+{
+    (void)c;
+    if (s_state == ST_RUN || s_state == ST_START_DELAY) {
+        enter_recovery("remote stop");
+    } else if (s_state == ST_MANUAL) {
+        control_task_set_twist(0.0f, 0.0f);
+        s_manual_moving = false;
+    }
+    link_send("ACK,STOP");
+}
+
+static void cmd_ping(const link_cmd_t *c)
+{
+    (void)c;
+    link_send("ACK,PING,%lu", UL(bsp_millis()));
+}
+
+static void cmd_get(const link_cmd_t *c)
+{
+    if (c->argc < 2U) {
+        for (uint8_t i = 0; i < params_count(); i++) {
+            send_param(i);
+        }
+        link_send("ACK,GET,%u", params_count());
+        return;
+    }
+    int i = param_index(c->argv[1]);
+    if (i < 0) {
+        link_send("NAK,GET,NAME");
+        return;
+    }
+    send_param((uint8_t)i);
+    link_send("ACK,GET,1");
+}
+
+static void cmd_set(const link_cmd_t *c)
+{
+    float v;
+    int i = c->argc >= 3U ? param_index(c->argv[1]) : -1;
+
+    if (i < 0) {
+        link_send("NAK,SET,NAME");
+    } else if (!link_parse_float(c->argv[2], &v)) {
+        link_send("NAK,SET,VALUE");
+    } else if (!params_set(params_name((uint8_t)i), v)) {
+        link_send("NAK,SET,RANGE");
+    } else {
+        send_param((uint8_t)i);
+        link_send("ACK,SET");
+    }
+}
+
+static void cmd_def(const link_cmd_t *c)
+{
+    (void)c;
+    params_reset();
+    link_send("ACK,DEF");
+}
+
+static void cmd_tlm(const link_cmd_t *c)
+{
+    uint32_t hz;
+
+    if (c->argc >= 2U) {
+        if (!link_parse_uint(c->argv[1], &hz) || hz > LINK_TLM_MAX_HZ) {
+            link_send("NAK,TLM,VALUE");
+            return;
+        }
+        s_tlm_period_ms = hz ? 1000U / hz : 0U;
+    }
+    link_send("ACK,TLM,%lu", UL(s_tlm_period_ms ? 1000U / s_tlm_period_ms : 0U));
+}
+
+static void cmd_stat(const link_cmd_t *c)
+{
+    (void)c;
+    print_status();
+    loop_stats(bsp_millis(), true, false);
+    link_send("ACK,STAT");
+}
+
+static void cmd_man(const link_cmd_t *c)
+{
+    (void)c;
+    if (s_state != ST_ARMED) {
+        link_send("NAK,MAN,STATE");
+        return;
+    }
+    enter_manual();
+    link_send("ACK,MAN");
+}
+
+static void cmd_arm(const link_cmd_t *c)
+{
+    (void)c;
+    enter_armed();
+    link_send("ACK,ARM");
+}
+
+static void cmd_cal(const link_cmd_t *c)
+{
+    if (s_state != ST_ARMED) {
+        link_send("NAK,CAL,STATE");          /* the car must be resting on the floor */
+    } else if (c->argc >= 2U && link_streq(c->argv[1], "LINE")) {
+        if (itr1502_calibration_commit()) {
+            link_send("ACK,CAL,LINE,%u", itr1502_threshold());
+        } else {
+            link_send("NAK,CAL,FLOOR");      /* too dark / too few samples: threshold unchanged */
+        }
+    } else if (c->argc >= 2U && link_streq(c->argv[1], "GYRO")) {
+        mpu6050_bias_restart();
+        link_send("ACK,CAL,GYRO");
+    } else {
+        link_send("NAK,CAL,ARG");
+    }
+}
+
+static void cmd_run(const link_cmd_t *c)
+{
+    (void)c;
+    if (s_state != ST_ARMED) {
+        link_send("NAK,RUN,STATE");
+        return;
+    }
+    begin_run(false);
+    link_send("ACK,RUN");
+}
+
+static const command_t k_commands[] = {
+    { "STOP", CMD_ANY_STATE | CMD_NO_CSUM, cmd_stop },
+    { "PING", CMD_ANY_STATE, cmd_ping },
+    { "GET",  CMD_ANY_STATE, cmd_get },
+    { "TLM",  CMD_ANY_STATE, cmd_tlm },
+    { "STAT", CMD_ANY_STATE, cmd_stat },
+    { "MAN",  0U, cmd_man },
+    { "ARM",  0U, cmd_arm },
+    { "SET",  CMD_BENCH, cmd_set },
+    { "DEF",  CMD_BENCH, cmd_def },
+    { "CAL",  CMD_BENCH, cmd_cal },
+    { "RUN",  CMD_BENCH, cmd_run },
+};
+
+static void on_link_command(const link_cmd_t *c)
+{
+    if (c->argc == 0U) {
+        link_send("NAK,?,FORMAT");
+        return;
+    }
+    for (unsigned k = 0; k < sizeof k_commands / sizeof k_commands[0]; k++) {
+        const command_t *cmd = &k_commands[k];
+        if (!link_streq(c->argv[0], cmd->name)) {
+            continue;
+        }
+        bool running = s_state == ST_RUN || s_state == ST_START_DELAY;
+        if (!(cmd->flags & CMD_NO_CSUM) && !(c->has_checksum && c->checksum_ok)) {
+            link_send("NAK,%s,CSUM", cmd->name);
+        } else if (!(cmd->flags & CMD_ANY_STATE) && running) {
+            link_send("NAK,%s,STATE", cmd->name);
+        } else if ((cmd->flags & CMD_BENCH) && !LINK_BENCH_MODE) {
+            link_send("NAK,%s,LOCKED", cmd->name);
+        } else {
+            cmd->fn(c);
+        }
+        return;
+    }
+    link_send("NAK,%s,UNKNOWN", c->argv[0]);
+}
+
+static void service_link(uint32_t now)
+{
+    link_cmd_t cmd;
+
+    for (int c = hc05_read(); c >= 0; c = hc05_read()) {
+        link_rx_t r = link_rx_byte((uint8_t)c, now, &cmd);
+        if (r == LINK_RX_LINE) {
+            on_link_command(&cmd);
+        } else if (r == LINK_RX_BUSY) {
+            continue;
+        } else if (c == '?') {
+            print_status();
+        } else if (s_state == ST_MANUAL) {
+            manual_command((char)c);
+        } else if (s_state == ST_ARMED && (c == 'm' || c == 'M')) {
+            enter_manual();
+        }
     }
 }
 
 /* ------------------------------------------------------------------------ */
 void app_init(void)
 {
+    params_reset();
+    link_reset();
     drv8833_init();
     itr1502_init();
     hc05_init();
@@ -376,6 +644,9 @@ void app_init(void)
     ui_led_solid(true);
     bsp_led_set(true);
     hc05_printf("\n# Mircomouse firmware (" __DATE__ " " __TIME__ ")\n");
+    if (LINK_BENCH_MODE) {
+        hc05_printf("# BENCH MODE: $SET/$DEF/$CAL/$RUN accepted (LINK_BENCH_MODE 0 for competition)\n");
+    }
 
     sensor_hub_init();
     sensor_hub_on_tof_sample(on_tof_sample);
@@ -392,7 +663,8 @@ void app_init(void)
         hc05_printf("# WARNING: ToF sensor(s) missing, mask=0x%X\n", sensor_hub_tof_present_mask());
     }
 
-    s_last_ms = s_last_step_ms = bsp_millis();
+    s_last_ms = s_last_step_ms = s_slow_ms = s_tlm_ms = bsp_millis();
+    loop_stats(s_last_ms, false, true);
     if (bsp_btn_mode_down()) {
         enter_manual();          /* MODE held at power-up: straight into Run-1 mapping */
     } else {
@@ -416,14 +688,14 @@ void app_loop(void)
         elapsed--;
     }
 
-    for (int c = hc05_read(); c >= 0; c = hc05_read()) {
-        if (c == '?') {
-            print_status();
-        } else if (s_state == ST_MANUAL) {
-            manual_command((char)c);
-        } else if (s_state == ST_ARMED && (c == 'm' || c == 'M')) {
-            enter_manual();
-        }
+    service_link(now);
+
+    if (s_tlm_period_ms != 0U && now - s_tlm_ms >= s_tlm_period_ms) {
+        s_tlm_ms = now;
+        send_telemetry(now);
+    }
+    if (now - s_win_ms >= STATS_WINDOW_MS) {
+        loop_stats(now, s_tlm_period_ms != 0U, true);
     }
 
     if (now - s_last_step_ms < STEP_MS) {
@@ -441,8 +713,8 @@ void app_loop(void)
     case ST_MANUAL:      step_manual(); break;
     }
 
-    if (s_state != ST_RUN && s_state != ST_MANUAL && now - s_telemetry_ms >= 1000U) {
-        s_telemetry_ms = now;
+    if (s_state != ST_RUN && s_state != ST_MANUAL && now - s_slow_ms >= 1000U) {
+        s_slow_ms = now;
         if (sensor_hub_vbat() > 5.0f && sensor_hub_vbat() < VBAT_LOW_V) {
             hc05_printf("# WARNING: battery low %dmV\n", (int)lroundf(sensor_hub_vbat() * 1000.0f));
         }

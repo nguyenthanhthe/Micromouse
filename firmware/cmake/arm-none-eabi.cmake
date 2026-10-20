@@ -23,6 +23,7 @@ set(CMAKE_C_COMPILER   "${_prefix}gcc${_exe}")
 set(CMAKE_ASM_COMPILER "${_prefix}gcc${_exe}")
 set(CMAKE_OBJCOPY      "${_prefix}objcopy${_exe}" CACHE FILEPATH "objcopy")
 set(CMAKE_SIZE         "${_prefix}size${_exe}" CACHE FILEPATH "size")
+set(CMAKE_NM           "${_prefix}nm${_exe}" CACHE FILEPATH "nm")
 
 set(_cpu "-mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard")
 set(CMAKE_C_FLAGS_INIT   "${_cpu} -ffunction-sections -fdata-sections -fno-common")

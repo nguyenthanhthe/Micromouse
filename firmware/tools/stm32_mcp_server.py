@@ -25,6 +25,7 @@ import glob
 import os
 import shutil
 import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -35,6 +36,7 @@ except ImportError:  # mcp 1.x
     from mcp.server.fastmcp import FastMCP as _Server
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))   # mm_link (link protocol)
 EXE = ".exe" if os.name == "nt" else ""
 OUTPUT_TAIL = 6000  # characters of tool output returned to the caller
 
@@ -356,11 +358,123 @@ def serial_read(timeout_s: float = 1.0, max_bytes: int = 8000, until: str = "") 
 
 @mcp.tool()
 def serial_write(data: str, append_newline: bool = False) -> dict:
-    """Send text to the open serial port (e.g. the F/B/L/R/S drive commands)."""
+    """Send raw text to the open serial port (e.g. the W/A/S/D/space drive keys).
+
+    For '$' commands prefer link_command, which adds the checksum and waits for the reply."""
     if not _serial.port:
         raise RuntimeError("no serial port open - call serial_connect first")
     payload = data.encode() + (b"\n" if append_newline else b"")
     return {"ok": True, "bytes": _serial.port.write(payload)}
+
+
+def _take_until(predicate, timeout_s: float) -> tuple[list[str], str | None]:
+    """Consume complete lines from the reader buffer until predicate(line) or timeout."""
+    deadline = time.monotonic() + max(0.0, timeout_s)
+    seen: list[str] = []
+    while True:
+        with _serial.lock:
+            nl = _serial.buf.find(b"\n")
+            raw = None
+            if nl >= 0:
+                raw = bytes(_serial.buf[:nl])
+                del _serial.buf[: nl + 1]
+        if raw is not None:
+            line = raw.decode("utf-8", "replace").strip()
+            seen.append(line)
+            if predicate(line):
+                return seen, line
+            continue
+        if time.monotonic() >= deadline or _serial.error:
+            return seen, None
+        time.sleep(0.01)
+
+
+@mcp.tool()
+def link_command(command: str, timeout_s: float = 1.5) -> dict:
+    """Send a checksummed ground-station command and wait for its $ACK/$NAK.
+
+    command: e.g. "PING", "GET", "GET,KP", "SET,KP,0.05", "TLM,50", "CAL,LINE",
+             "STAT", "STOP" (also "set kp 0.05"). The '$' and checksum are added.
+    Returns the reply plus every other line (telemetry, '#' events, $P values)
+    that arrived meanwhile. Protocol: docs/TELEMETRY_PROTOCOL.md.
+    """
+    import mm_link
+
+    if not _serial.port:
+        raise RuntimeError("no serial port open - call serial_connect first")
+    body = mm_link.normalize_command(command)
+    name = body.split(",", 1)[0]
+    _serial.port.write(mm_link.frame(body))
+
+    def is_reply(line: str) -> bool:
+        s = mm_link.parse(line)
+        return bool(s and s.checksum_ok and s.tag in ("ACK", "NAK") and s.values.get("cmd") == name)
+
+    seen, reply = _take_until(is_reply, timeout_s)
+    params = {}
+    for line in seen:
+        s = mm_link.parse(line)
+        if s and s.checksum_ok and s.tag == "P" and s.values:
+            params[s.values["name"]] = s.values["value"]
+    return {
+        "sent": f"${body}",
+        "reply": reply,
+        "ok": bool(reply and reply.startswith("$ACK")),
+        "params": params,
+        "events": [x for x in seen if x.startswith("#")],
+        "other_lines": len(seen) - (1 if reply else 0),
+    }
+
+
+@mcp.tool()
+def link_snapshot(timeout_s: float = 1.5) -> dict:
+    """Decode the telemetry stream: the newest $T state frame and $L loop stats.
+
+    Drains what has arrived (waiting up to timeout_s for a $L, which comes once
+    per second), and reports '#' events, $O obstacle hits and checksum errors.
+    """
+    import mm_link
+
+    if not _serial.port:
+        raise RuntimeError("no serial port open - call serial_connect first")
+    last = {"T": None, "L": None}
+    events, obstacles, bad, n_t = [], [], 0, 0
+
+    def take(line: str) -> None:
+        nonlocal bad, n_t
+        s = mm_link.parse(line)
+        if s is None:
+            if line.startswith("#"):
+                events.append(line)
+        elif not s.checksum_ok:
+            bad += 1
+        elif s.tag in last and s.values:
+            last[s.tag] = s.values
+            n_t += s.tag == "T"
+        elif s.tag == "O" and s.values:
+            obstacles.append(s.values)
+
+    def take_until_both(line: str) -> bool:
+        take(line)
+        return last["L"] is not None and last["T"] is not None
+
+    def take_all(line: str) -> bool:
+        take(line)
+        return False
+
+    _take_until(take_until_both, timeout_s)   # wait (bounded) for at least one of each
+    _take_until(take_all, 0.0)                # then drain the rest, so "newest" really is
+    loop = last["L"]
+    return {
+        "telemetry": last["T"],
+        "loop": loop,
+        "loop_within_budget": None if loop is None else
+        (loop["max_us"] < mm_link.LOOP_BUDGET_US and loop["overruns"] == 0),
+        "t_frames": n_t,
+        "bad_checksums": bad,
+        "events": events,
+        "obstacles": obstacles,
+    }
 
 
 @mcp.tool()

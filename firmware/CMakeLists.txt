@@ -43,7 +43,7 @@ target_include_directories(${PROJECT_NAME}.elf PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/navigation
     ${CMAKE_CURRENT_LIST_DIR}/app)
 target_compile_options(${PROJECT_NAME}.elf PRIVATE
-    -Wall -Wextra -Wshadow -Wdouble-promotion -Wno-unused-parameter)
+    -Wall -Wextra -Wshadow -Wdouble-promotion -Wno-unused-parameter -Werror)
 target_link_options(${PROJECT_NAME}.elf PRIVATE
     -T${CMAKE_CURRENT_LIST_DIR}/STM32F401RCTx_FLASH.ld
     -Wl,-Map=${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}.map,--cref
@@ -53,4 +53,6 @@ target_link_libraries(${PROJECT_NAME}.elf PRIVATE m)
 add_custom_command(TARGET ${PROJECT_NAME}.elf POST_BUILD
     COMMAND ${CMAKE_OBJCOPY} -O ihex $<TARGET_FILE:${PROJECT_NAME}.elf> ${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}.hex
     COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${PROJECT_NAME}.elf> ${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}.bin
-    COMMAND ${CMAKE_SIZE} $<TARGET_FILE:${PROJECT_NAME}.elf>)
+    COMMAND ${CMAKE_SIZE} $<TARGET_FILE:${PROJECT_NAME}.elf>
+    COMMAND ${CMAKE_COMMAND} -DNM=${CMAKE_NM} -DELF=$<TARGET_FILE:${PROJECT_NAME}.elf>
+            -P ${CMAKE_CURRENT_LIST_DIR}/cmake/check_no_heap.cmake)

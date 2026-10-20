@@ -18,7 +18,11 @@ from __future__ import annotations
 import argparse
 import sys
 import time
+from pathlib import Path
 from typing import Optional
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import mm_link  # noqa: E402
 
 try:
     import serial
@@ -80,6 +84,19 @@ class HardwareBringup:
                 return res
         return {}
 
+    def latest_telemetry(self, window_s: float = 0.3) -> Optional[dict]:
+        """Newest decoded $T frame seen within window_s (older buffered frames are skipped)."""
+        if not self.ser:
+            return None
+        latest = None
+        t0 = time.time()
+        while time.time() - t0 < window_s:
+            line = self.ser.readline().decode("utf-8", errors="replace").strip()
+            s = mm_link.parse(line) if line.startswith("$T,") else None
+            if s and s.checksum_ok and s.values:
+                latest = s.values
+        return latest
+
     def test_health_and_power(self):
         print("\n" + "=" * 65)
         print("  TEST 1: POWER, CLOCKS, AND BUS INTEGRITY")
@@ -130,14 +147,11 @@ class HardwareBringup:
         t0 = time.time()
         try:
             while time.time() - t0 < duration_s:
-                line = self.ser.readline().decode("utf-8", errors="replace").strip()
-                if line.startswith("P,"):
-                    parts = line.split(",")
-                    if len(parts) >= 9:
-                        tofs = [int(p) for p in parts[5:9]]
-                        bars = ["#" * min(20, max(0, int(d / 15))) for d in tofs]
-                        print(f"\r  ToF: [L45:{tofs[0]:4d}mm] [L10:{tofs[1]:4d}mm] [R10:{tofs[2]:4d}mm] [R45:{tofs[3]:4d}mm]", end="", flush=True)
-                time.sleep(0.02)
+                v = self.latest_telemetry(0.1)
+                if v:
+                    tofs = v["tof"]
+                    print(f"\r  ToF: [L45:{tofs[0]:5d}mm] [L10:{tofs[1]:5d}mm] [R10:{tofs[2]:5d}mm] [R45:{tofs[3]:5d}mm]"
+                          f"  (65535 = no target)", end="", flush=True)
         except KeyboardInterrupt:
             pass
         print("\n  -> ToF range test finished.")
@@ -201,16 +215,10 @@ class HardwareBringup:
         self.ser.flush()
 
         time.sleep(0.2)
-        # Read final pose
-        pose_x, pose_y = 0, 0
-        for _ in range(5):
-            line = self.ser.readline().decode("utf-8", errors="replace").strip()
-            if line.startswith("P,"):
-                parts = line.split(",")
-                if len(parts) >= 4:
-                    pose_x = int(parts[2])
-                    pose_y = int(parts[3])
-                    break
+        # Read final pose: drop frames buffered during the move, keep the newest.
+        self.ser.reset_input_buffer()
+        v = self.latest_telemetry(0.3)
+        pose_x, pose_y = (v["x_mm"], v["y_mm"]) if v else (0, 0)
 
         print(f"  -> Odometry delta: X={pose_x}mm, Y={pose_y}mm")
         if pose_y > 10:

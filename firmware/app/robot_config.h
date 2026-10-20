@@ -37,6 +37,7 @@
 #define VBAT_DIVIDER             4.03f     /* (100k + 33k) / 33k */
 #define VBAT_DIODE_DROP_V        0.0f      /* P-FET AO3401A (Q1) reverse protection, negligible drop */
 #define VBAT_LOW_V               6.6f
+#define LOOP_BUDGET_US           350U      /* 1 kHz tick must finish within this (reported in $L) */
 
 /* ---- Trajectory tracking ---------------------------------------------- */
 #define CRUISE_SPEED_CMS         28.0f     /* safe cruise: clean run beats speed */
@@ -105,6 +106,15 @@
 #define MANUAL_SPEED_CMS         20.0f
 #define MANUAL_TURN_RADS         2.0f
 #define MANUAL_CMD_TIMEOUT_MS    1000U     /* dead-man; 0 disables */
+
+/* ---- Ground-station link (docs/TELEMETRY_PROTOCOL.md) -------------------
+ * Rule 8.2 allows Bluetooth for map scanning and telemetry only. Bench mode
+ * additionally accepts $SET/$DEF/$CAL/$RUN; whatever the mode, nothing but
+ * $STOP/$PING/$GET/$TLM/$STAT is accepted while the car is running.
+ * Set LINK_BENCH_MODE to 0 for competition. */
+#define LINK_BENCH_MODE          1
+#define LINK_TLM_DEFAULT_HZ      50U       /* $T rate; 100 Hz uses ~85% of the 115200 link */
+#define LINK_TLM_MAX_HZ          100U
 
 /* ---- Start procedure ---------------------------------------------------
  * The run starts at pose (0, 0, START_HEADING_RAD): the origin is the car

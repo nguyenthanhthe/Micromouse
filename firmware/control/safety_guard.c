@@ -1,5 +1,6 @@
 #include "safety_guard.h"
 
+#include "bsp.h"
 #include "drv8833.h"
 #include "itr1502.h"
 #include "robot_config.h"
@@ -15,7 +16,12 @@ typedef enum {
     SG_TOF_GAVE_UP,
 } sg_state_t;
 
+/* Ownership: s_state and the counters below are written only by the 1 kHz
+ * tick (or by main-loop calls inside a critical section). The ADC ISR runs at
+ * a higher priority and may preempt the tick mid-switch, so it never touches
+ * s_state: it brakes and raises s_line_latch, which the tick consumes. */
 static volatile sg_state_t s_state;
+static volatile bool s_line_latch;
 static volatile bool s_line_armed, s_tof_armed;
 static volatile bool s_tof_blocked;
 static uint16_t s_timer_ms;
@@ -39,9 +45,12 @@ void safety_guard_init(void)
     safety_guard_reset();
 }
 
+/* Main loop: masked so the tick never sees a half-reset guard. */
 void safety_guard_reset(void)
 {
+    uint32_t pm = bsp_irq_save();
     s_state = SG_CLEAR;
+    s_line_latch = false;
     s_timer_ms = 0;
     s_confirm = s_clear = 0;
     s_tof_blocked = false;
@@ -50,15 +59,20 @@ void safety_guard_reset(void)
     for (uint8_t i = 0; i < TOF_COUNT; i++) {
         s_unknown_close[i] = false;
     }
+    bsp_irq_restore(pm);
 }
 
+/* Main loop: masked because arming read-modify-writes ADC1->CR1, which the
+ * ADC ISR and the tick also write. */
 void safety_guard_arm(bool line, bool tof)
 {
+    uint32_t pm = bsp_irq_save();
     s_tof_armed = tof;
     if (line != s_line_armed) {
         s_line_armed = line;
         itr1502_irq_arm(line);
     }
+    bsp_irq_restore(pm);
 }
 
 /* Highest-priority interrupt: stop the wheels first, decide later. */
@@ -68,15 +82,21 @@ void safety_guard_line_irq(void)
         return;
     }
     drv8833_brake();
-    if (s_state == SG_CLEAR || s_state == SG_TOF_HALT) {
-        s_confirm = s_clear = 0;
-        enter(SG_LINE_PENDING);
-    }
+    s_line_latch = true;
 }
 
 void safety_guard_tick_1khz(bool left_on_tape, bool right_on_tape)
 {
     bool tape = left_on_tape || right_on_tape;
+
+    if (s_line_latch) {
+        /* A second ISR hit before this clear is the same tape event. */
+        s_line_latch = false;
+        if (s_state == SG_CLEAR || s_state == SG_TOF_HALT) {
+            s_confirm = s_clear = 0;
+            enter(SG_LINE_PENDING);
+        }
+    }
 
     switch (s_state) {
     case SG_CLEAR:
@@ -160,7 +180,7 @@ void safety_guard_tick_1khz(bool left_on_tape, bool right_on_tape)
     }
 }
 
-bool safety_guard_brake_pending(void) { return s_state == SG_LINE_PENDING; }
+bool safety_guard_brake_pending(void) { return s_state == SG_LINE_PENDING || s_line_latch; }
 
 guard_cmd_t safety_guard_command(float *v_left, float *v_right)
 {
@@ -228,3 +248,4 @@ bool safety_guard_active(void) { return s_state != SG_CLEAR; }
 uint16_t safety_guard_line_events(void) { return s_line_events; }
 uint16_t safety_guard_tof_events(void) { return s_tof_events; }
 bool safety_guard_tof_gave_up(void) { return s_state == SG_TOF_GAVE_UP; }
+uint8_t safety_guard_state(void) { return (uint8_t)s_state; }

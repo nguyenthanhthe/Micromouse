@@ -34,10 +34,16 @@ By hand: `cmake -S firmware -B firmware/build/Release -G Ninja -DARM_TOOLCHAIN_B
 Bluetooth (HC-05, 115200 8N1; the module must be set to that baud with `AT+UART=115200,0,0`):
 
 - any state: `?` prints a status line (battery, sensors present, raw line/ToF readings).
-- MANUAL: `F` `B` `L` `R` `S` drive, `1`–`9` speed, `X` stop and print elapsed time.
-  The robot streams `P,t_ms,x_mm,y_mm,heading_cdeg,tof0..3_mm,lineL,lineR` at 10 Hz and
-  `O,sensor,x_mm,y_mm` for every ToF return under 60 cm – the cube faces in arena coordinates.
-- RUN: `R,t_ms,s_mm,x_mm,y_mm,heading_cdeg,xte_mm,v_mm/s` at 5 Hz, plus `# START …`, `# FINISH …`.
+- MANUAL: `W` `A` `S` `D` (`Q` `E` `Z` `C` arcs) drive, space stop, `1`–`9` speed, `X` print elapsed
+  time, `M` back to ARMED. `$O,sensor,x_mm,y_mm` reports every ToF return under 60 cm.
+- every state: a checksummed `$T` state frame at 50 Hz (pose, wheel targets and speeds, path
+  progress and cross-track error, ToF, line, guard) and a `$L` loop-health line once a second,
+  plus `# START …`, `# FINISH …` events.
+- `$` commands tune PID/speed/lookahead (`$SET,KP,0.05`), recalibrate, change the rate or start
+  a bench run without reflashing. Bench-only commands are locked with `LINK_BENCH_MODE 0`
+  (competition). Full sentence and command list: [docs/TELEMETRY_PROTOCOL.md](../docs/TELEMETRY_PROTOCOL.md).
+- `tools/live_telemetry.py` logs and lets you type commands. `tools/link_selftest.py --port COMx`
+  verifies the link and the 350 µs loop budget on the robot.
 
 ## Coordinates: (0, 0) is the car
 

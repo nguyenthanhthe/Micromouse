@@ -1,16 +1,23 @@
-"""Live Telemetry Bridge & Monitor for Mircomouse.
+"""Live Telemetry Ground Station for Mircomouse.
 
-Connects to the robot over Bluetooth HC-05 (or ST-Link / USB-UART virtual COM port),
-receives real-time telemetry packets, logs them to CSV, and provides live diagnostics.
+Connects to the robot over Bluetooth HC-05 (or a USB-UART on J10), decodes the
+checksummed sentence stream (docs/TELEMETRY_PROTOCOL.md), logs it and lets you
+send commands while it runs.
 
-Telemetry formats streamed by firmware/app/app_fsm.c:
-  R,ms,s,x,y,th_cdeg,cross_track,v      - Run tracking & Pure Pursuit
-  P,ms,x,y,th,tof0..3,lineL,lineR        - Pose, ToF, and floor sensors
-  O,sensor,x,y                           - Obstacle hit coordinates in arena frame
-  # ...                                  - Diagnostic messages & events
+Sentences from firmware/app/app_fsm.c:
+  $T,...   state stream (pose, wheel targets/speeds, path s & cross-track, ToF, line, guard)
+  $L,...   1 Hz loop budget, I2C load, link health
+  $O,...   ToF hit in the odometry frame (manual mapping)
+  $P / $ACK / $NAK   command replies
+  # ...    free-text events
+
+Type at the prompt while it streams (sent with checksum):
+  set kp 0.05 | get | get kp | tlm 100 | cal line | cal gyro | run | stop | arm | man | stat | ping | def
+  w / a / s / d / space ... single characters are sent raw as manual-drive keys
 
 Usage:
-  python firmware/tools/live_telemetry.py [--port COM4] [--baud 115200] [--plot]
+  python -X utf8 firmware/tools/live_telemetry.py [--port COM5] [--baud 115200] [--tlm 50] [--quiet]
+Output: sim/out/telemetry_<stamp>_T.csv (one row per $T) and _events.log (everything else).
 """
 
 from __future__ import annotations
@@ -18,6 +25,7 @@ from __future__ import annotations
 import argparse
 import csv
 import sys
+import threading
 import time
 from datetime import datetime
 from pathlib import Path
@@ -29,7 +37,11 @@ except ImportError:
     print("Error: pyserial is required. Run: pip install pyserial")
     sys.exit(1)
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import mm_link  # noqa: E402
+
 LOG_DIR = Path(__file__).resolve().parents[2] / "sim" / "out"
+PRINT_PERIOD_S = 0.25          # console refresh for $T; the CSV gets every frame
 
 
 def list_ports():
@@ -40,11 +52,35 @@ def list_ports():
     return [p.device for p in ports]
 
 
+def fmt_tof(d: int) -> str:
+    return " --- " if d == mm_link.TOF_NONE else f"{d:4d} "
+
+
+def command_prompt(link: mm_link.Link, stop: threading.Event) -> None:
+    """Read commands from stdin and send them while the main thread logs."""
+    while not stop.is_set():
+        try:
+            text = input()
+        except (EOFError, KeyboardInterrupt):
+            return
+        if not text.strip() and text != " ":
+            continue
+        if len(text) == 1:
+            link.send_raw(text.encode("ascii", "replace"))      # drive key, '?', ...
+            continue
+        body = mm_link.normalize_command(text)
+        if body:
+            link.send_raw(mm_link.frame(body))
+            print(f"  >> ${body}")
+
+
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="Mircomouse Live Telemetry Bridge")
+    ap = argparse.ArgumentParser(description="Mircomouse Live Telemetry Ground Station")
     ap.add_argument("--port", default="", help="COM port (e.g. COM4, COM5). Auto-detected if empty.")
     ap.add_argument("--baud", type=int, default=115200, help="Baud rate (default 115200)")
-    ap.add_argument("--out", default="", help="Custom output CSV path")
+    ap.add_argument("--tlm", type=int, default=-1, help="set the $T rate on connect (0..100 Hz)")
+    ap.add_argument("--out", default="", help="output file stem (default sim/out/telemetry_<stamp>)")
+    ap.add_argument("--quiet", action="store_true", help="do not print $T frames, only events")
     args = ap.parse_args(argv)
 
     avail = list_ports()
@@ -59,83 +95,86 @@ def main(argv=None) -> int:
         port = bt_ports[0] if bt_ports else avail[0]
         print(f"\nAuto-selected port: {port}")
 
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    out_path = Path(args.out) if args.out else LOG_DIR / f"telemetry_{timestamp}.csv"
-    out_path.parent.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    stem = Path(args.out) if args.out else LOG_DIR / f"telemetry_{stamp}"
+    stem.parent.mkdir(parents=True, exist_ok=True)
+    t_path, ev_path = stem.with_name(stem.name + "_T.csv"), stem.with_name(stem.name + "_events.log")
 
     print(f"Connecting to {port} @ {args.baud} bps...")
     try:
-        ser = serial.Serial(port, args.baud, timeout=1.0)
+        ser = serial.Serial(port, args.baud, timeout=0.05)
     except Exception as e:
         print(f"Connection failed to {port}: {e}")
         return 1
 
-    print(f"Connected! Logging telemetry to: {out_path}")
-    print("Waiting for robot stream... (Press Ctrl+C to stop)\n" + "=" * 60)
+    print(f"Connected! $T -> {t_path}\n           events -> {ev_path}")
+    print("Type commands (e.g. 'set kp 0.05', 'get', 'tlm 100', 'stop'); Ctrl+C to quit.\n" + "=" * 72)
 
-    csv_file = open(out_path, "w", newline="", encoding="utf-8")
-    writer = csv.writer(csv_file)
-    writer.writerow(["tag", "time_ms", "field1", "field2", "field3", "field4", "field5", "field6", "field7", "raw"])
+    link = mm_link.Link(ser)
+    stop = threading.Event()
+    threading.Thread(target=command_prompt, args=(link, stop), daemon=True).start()
+    if args.tlm >= 0:
+        link.send(f"TLM,{args.tlm}")
 
-    run_count = 0
-    start_time = time.time()
+    t_file = open(t_path, "w", newline="", encoding="utf-8")
+    ev_file = open(ev_path, "w", encoding="utf-8")
+    t_csv = csv.writer(t_file)
+    t_csv.writerow(["host_s", *mm_link.T_FIELDS])
+    start = time.time()
+    n_t, last_print = 0, 0.0
 
     try:
         while True:
-            line = ser.readline().decode("utf-8", errors="replace").strip()
+            line = link.readline(0.5)
             if not line:
                 continue
+            host_s = time.time() - start
+            s = mm_link.parse(line)
 
-            # Diagnostic messages
-            if line.startswith("#"):
+            if s is None:                       # '#' text or noise
                 print(f"[ROBOT] {line}")
-                writer.writerow(["#", int((time.time() - start_time) * 1000), line, "", "", "", "", "", "", line])
-                csv_file.flush()
+                ev_file.write(f"{host_s:9.3f} {line}\n")
+                ev_file.flush()
+                continue
+            if not s.checksum_ok:
+                ev_file.write(f"{host_s:9.3f} BADCS {line}\n")
                 continue
 
-            parts = [p.strip() for p in line.split(",")]
-            tag = parts[0]
+            v = s.values
+            if s.tag == "T" and v:
+                n_t += 1
+                t_csv.writerow([f"{host_s:.3f}", *(v[k] for k in mm_link.T_FIELDS)])
+                if not args.quiet and host_s - last_print >= PRINT_PERIOD_S:
+                    last_print = host_s
+                    print(f"  [{v['state_name']:<8}] t={v['t_ms']:>8}ms pos=({v['x_mm'] / 10:6.1f},{v['y_mm'] / 10:6.1f})cm "
+                          f"th={v['th_deg']:6.1f}° v=({v['vl_mms'] / 10:5.1f},{v['vr_mms'] / 10:5.1f})/"
+                          f"({v['tl_mms'] / 10:5.1f},{v['tr_mms'] / 10:5.1f})cm/s xte={v['xte_mm'] / 10:+5.1f}cm "
+                          f"ToF[{''.join(fmt_tof(d) for d in v['tof'])}] line={v['line_l']},{v['line_r']} "
+                          f"{'' if v['guard'] == 0 else 'GUARD=' + v['guard_name']}")
+                continue
 
-            if tag == "R" and len(parts) >= 8:
-                run_count += 1
-                t_ms, s_mm, x_mm, y_mm, th_cdeg, cross_mm, v_mms = parts[1:8]
-                x_cm = float(x_mm) / 10.0
-                y_cm = float(y_mm) / 10.0
-                th_deg = float(th_cdeg) / 100.0
-                v_cms = float(v_mms) / 10.0
-                cross_cm = float(cross_mm) / 10.0
-
-                if run_count % 5 == 0:  # Print every 5 samples (~4 Hz) to keep terminal legible
-                    print(f"  [RUN] t={int(t_ms):>6}ms | pos=({x_cm:5.1f}, {y_cm:5.1f}) cm | "
-                          f"th={th_deg:5.1f}° | err={cross_cm:+4.1f}cm | v={v_cms:4.1f}cm/s")
-
-                writer.writerow([tag, t_ms, s_mm, x_mm, y_mm, th_cdeg, cross_mm, v_mms, "", line])
-                csv_file.flush()
-
-            elif tag == "P" and len(parts) >= 11:
-                t_ms, x_mm, y_mm, th_cdeg = parts[1:5]
-                tofs = parts[5:9]
-                line_l, line_r = parts[9:11]
-                print(f"  [POSE] t={t_ms}ms | ToF={tofs} | Line=(L:{line_l}, R:{line_r})")
-                writer.writerow([tag, t_ms, x_mm, y_mm, th_cdeg, tofs[0], tofs[1], tofs[2], tofs[3], line])
-                csv_file.flush()
-
-            elif tag == "O" and len(parts) >= 4:
-                sensor, x_mm, y_mm = parts[1:4]
-                print(f"  [OBSTACLE DETECTED] Sensor {sensor} at arena X={float(x_mm)/10:.1f}cm, Y={float(y_mm)/10:.1f}cm")
-                writer.writerow([tag, int((time.time() - start_time) * 1000), sensor, x_mm, y_mm, "", "", "", "", line])
-                csv_file.flush()
-
+            ev_file.write(f"{host_s:9.3f} {line}\n")
+            ev_file.flush()
+            if s.tag == "L" and v:
+                budget = "OK" if v["max_us"] < mm_link.LOOP_BUDGET_US and v["overruns"] == 0 else "OVER BUDGET"
+                print(f"  [LOOP] tick max {v['max_us']}us avg {v['avg_us']}us ({budget}) | I2C {v['bus_pm'] / 10:.1f}% "
+                      f"ToF {v['tof_hz']}/s err {v['i2c_err']} | vbat {v['vbat_mv'] / 1000:.2f}V | "
+                      f"tlm {v['tlm_hz']}Hz drop {v['tx_drop']}B | link bad CS {link.bad_checksums}")
+            elif s.tag == "O" and v:
+                print(f"  [OBSTACLE] sensor {v['sensor']} at X={v['x_mm'] / 10:.1f}cm, Y={v['y_mm'] / 10:.1f}cm")
+            elif s.tag in ("ACK", "NAK", "P"):
+                print(f"  << {line}")
             else:
-                writer.writerow(["RAW", int((time.time() - start_time) * 1000), line, "", "", "", "", "", "", line])
-                csv_file.flush()
+                print(f"  [{s.tag}] {line}")
 
     except KeyboardInterrupt:
         print("\nTelemetry session stopped by user.")
     finally:
+        stop.set()
         ser.close()
-        csv_file.close()
-        print(f"Saved {run_count} run packets to {out_path}")
+        t_file.close()
+        ev_file.close()
+        print(f"Saved {n_t} $T frames to {t_path} ({link.bad_checksums} bad checksums)")
 
     return 0
 
