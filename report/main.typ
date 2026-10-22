@@ -222,11 +222,11 @@ và ngược lại, tốc độ đặt cho từng bánh khi biết $v$ và $omeg
 
 $ v_L = v - (omega W) / 2, quad v_R = v + (omega W) / 2. $
 
-Thiết kế cơ khí dùng bánh xe đường kính 32 mm (bán kính $r$ = 16 mm) và $W$ = 72 mm. Encoder từ gắn trên trục động cơ N20 cho 7 xung mỗi vòng động cơ trên mỗi kênh; giải mã vuông pha ×4 và hộp số 1:50 cho $N$ = 7 × 4 × 50 = 1400 xung mỗi vòng bánh xe. Quãng đường ứng với một xung là
+Thiết kế cơ khí dùng bánh xe đường kính 32 mm (bán kính $r$ = 16 mm) và $W$ = 72 mm. Động cơ N20 định mức 6 V, tốc độ không tải 500 rpm tương ứng hộp số giảm tốc tỉ số truyền 1:30 theo thông số nhà sản xuất. Encoder từ gắn trên trục động cơ cho 7 xung mỗi vòng trên mỗi kênh; giải mã vuông pha ×4 phần cứng trên Timer STM32 cho $N$ = 7 × 4 × 30 = 840 xung mỗi vòng bánh xe. Quãng đường ứng với một xung đếm là
 
-$ delta = (2 pi r) / N = (2 pi times 16) / 1400 approx 0.072 "mm". $
+$ delta = (2 pi r) / N = (2 pi times 16) / 840 approx 0.120 "mm". $
 
-Tỉ số truyền 1:50 là giá trị giả định của loại động cơ nhóm đặt mua và phải được đo lại (Mục 5.3). Trong mỗi chu kỳ 1 ms, firmware đọc số xung $n_L$, $n_R$ của hai bánh và cập nhật vị trí:
+Số xung trên 1 cm quãng đường di chuyển là xấp xỉ 83,6 xung/cm. Giá trị này được kiểm chứng thực tế khi hoàn thiện lắp ráp (Mục 5.3). Trong mỗi chu kỳ 1 ms, firmware đọc số xung $n_L$, $n_R$ của hai bánh và cập nhật vị trí:
 
 $ Delta s = delta (n_L + n_R) / 2, quad x arrow.l x + Delta s cos theta, quad y arrow.l y + Delta s sin theta. $
 
@@ -558,11 +558,11 @@ Trạng thái `RECOVERY` hiện thực quy tắc chỉnh xe của luật thi. Th
 
 === Vòng điều khiển tốc độ bánh xe
 
-Mỗi bánh xe có một vòng điều khiển riêng chạy ở 200 Hz. Ở 28 cm/s, mỗi bánh chỉ phát khoảng 4 xung encoder mỗi mili giây, quá ít để ước lượng tốc độ; gom trong 5 ms cho khoảng 20 xung và nhiễu lượng tử chấp nhận được. Tốc độ đo được lọc thông thấp bậc một. Luật điều khiển gồm thành phần truyền thẳng và thành phần PI:
+Mỗi bánh xe có một vòng điều khiển riêng chạy ở 200 Hz (chu kỳ 5 ms). Ở tốc độ hành trình 28 cm/s, mỗi bánh phát khoảng 2,34 xung encoder mỗi mili giây (tương đương 2340 Hz), nếu ước lượng tốc độ ở 1 kHz thì sai số lượng tử hóa rất lớn; gom tích lũy trong 5 ms cho khoảng 12 xung và kết hợp bộ lọc thông thấp IIR bậc một ($alpha = 0,5$) để tín hiệu vận tốc mượt mà. Luật điều khiển gồm thành phần truyền thẳng và thành phần PI:
 
 $ u = K_v v^* + K_s "sgn"(v^*) + K_p e + K_i integral e dif t, quad e = v^* - v, $
 
-trong đó $u$ là điện áp cần đặt lên động cơ, $v^*$ là tốc độ đặt và $v$ là tốc độ đo. Thành phần truyền thẳng $K_v v^*$ cung cấp phần lớn điện áp cần thiết, $K_s$ bù ma sát tĩnh, khâu PI chỉ phải sửa sai số còn lại. Độ rộng xung là $u \/ V_"pin"$ với $V_"pin"$ đo được, nên đáp ứng không đổi khi pin yếu dần. Khâu tích phân ngừng tích lũy khi ngõ ra bão hòa, và điện áp đặt lên động cơ bị giới hạn ở 6 V. Vòng điều khiển không dùng khâu vi phân vì tín hiệu tốc độ từ encoder có nhiễu lượng tử lớn. Các hệ số khởi đầu là $K_v$ = 0,12 V·s/cm, $K_s$ = 0,45 V, $K_p$ = 0,08 V·s/cm và $K_i$ = 0,9 V/cm; chúng sẽ được chỉnh lại trên động cơ thật.
+trong đó $u$ là điện áp cần đặt lên động cơ, $v^*$ là tốc độ đặt và $v$ là tốc độ đo. Thành phần truyền thẳng $K_v v^*$ cung cấp phần lớn điện áp cần thiết, $K_s$ bù ma sát tĩnh, khâu PI chỉ phải sửa sai số còn lại. Độ rộng xung là $u \/ V_"pin"$ với $V_"pin"$ đo được, nên đáp ứng không đổi khi pin yếu dần. Khâu tích phân ngừng tích lũy khi ngõ ra bão hòa, và điện áp đặt lên động cơ bị giới hạn ở 6 V. Vòng điều khiển không dùng khâu vi phân vì tín hiệu tốc độ từ encoder có nhiễu lượng tử lớn. Từ thông số datasheet động cơ N20 6 V 500 rpm (dòng không tải 30 mA, dòng kẹt 300 mA cho nội trở $R = 20 Omega$, tốc độ cực đại không tải 83,8 cm/s), các hệ số khởi đầu được tính toán lý thuyết là $K_v$ = 0,0645 V·s/cm (bù sức phản điện động), $K_s$ = 0,60 V (bù ma sát tĩnh), $K_p$ = 0,045 V·s/cm và $K_i$ = 0,50 V/cm; chúng sẽ được tinh chỉnh thực nghiệm trên sàn thi đấu thật qua giao thức telemetry Bluetooth.
 
 == Thuật toán dẫn đường và né vật cản
 
@@ -729,7 +729,7 @@ Công việc còn lại được chia thành năm bước.
     columns: (2.2fr, 1.6fr, 3fr),
     [Tham số], [Giá trị hiện tại], [Cách xác định],
     [Chiều quay động cơ, chiều đếm encoder, dấu con quay], [Giả định], [Lái tay tiến và quay trái, quan sát dấu của các số đo],
-    [Số xung mỗi vòng bánh xe], [1400], [Đẩy xe đi thẳng 1 m, đọc tổng số xung],
+    [Số xung mỗi vòng bánh xe], [840 (hộp số 1:30)], [Đẩy xe đi thẳng 1 m, đọc tổng số xung (kỳ vọng ~8356 xung)],
     [Khoảng cách hai bánh hiệu dụng], [72 mm], [Quay tại chỗ 10 vòng, so với góc của con quay],
     [Cực tính và ngưỡng mắt dò vạch], [Vạch đen cho điện áp thấp], [Đọc số đo thô trên sàn và trên băng dính thật],
     [Vị trí và góc lắp bốn ToF], [+30°, 0°, −30°, −90°], [Đo trên xe; kiểm tra với một khối xốp ở vị trí biết trước],
