@@ -63,6 +63,12 @@ hardware/3dmodels/*snapshot*
 hardware/3dmodels/*.zip
 hardware/3dmodels/*.SLDASM
 hardware/3dmodels/*.SLDPRT
+hardware/3dmodels/shot_*
+hardware/3dmodels/crop_*
+hardware/3dmodels/preview_*
+hardware/3dmodels/assembly_preview_*
+hardware/3dmodels/build_*.json
+hardware/3dmodels/test_*
 # Backup do MCP/KiCad sinh ra
 hardware/.mcp-backups/
 hardware/Mircomouse.pretty/fp-lib-table
