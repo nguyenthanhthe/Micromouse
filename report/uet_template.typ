@@ -52,7 +52,7 @@
         #line(length: 38%, stroke: 1pt + black)
 
         #v(0.5fr)
-        #image("images/logo_uet.png", width: 2.8cm)
+        #image("images/logo_uet.svg", width: 2.8cm)
         #v(0.5fr)
 
         #text(size: 16pt, weight: "bold")[BÁO CÁO BÀI TẬP LỚN]
