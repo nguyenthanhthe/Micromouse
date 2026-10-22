@@ -33,7 +33,7 @@
 // Số chương hiện tại, dùng để đánh số Hình/Bảng/Công thức theo chương.
 #let chapter-number() = counter(heading).get().first()
 
-#let cover-page(title, course, course_id, instructor, authors, year) = page(
+#let cover-page(title, course, course_id, instructor, authors, year, repo: "https://github.com/nguyenthanhthe/Micromouse") = page(
   paper: "a4",
   margin: (top: 2cm, bottom: 2cm, left: 2.5cm, right: 2cm),
   numbering: none,
@@ -41,9 +41,9 @@
   footer: none,
 )[
   #set par(first-line-indent: 0pt, justify: false, leading: 0.75em)
-  // Khung viền đôi: nét ngoài 2.5pt, nét trong 0.8pt cách 4pt, nội dung lùi 1.2cm.
+  // Khung viền đôi: nét ngoài 2.5pt, nét trong 0.8pt cách 4pt, nội dung lùi 1.0cm.
   #rect(width: 100%, height: 100%, stroke: 2.5pt + uet-blue, inset: 4pt)[
-    #rect(width: 100%, height: 100%, stroke: 0.8pt + uet-blue, inset: 1.2cm)[
+    #rect(width: 100%, height: 100%, stroke: 0.8pt + uet-blue, inset: 1.0cm)[
       #align(center)[
         #text(size: 13pt)[ĐẠI HỌC QUỐC GIA HÀ NỘI] \
         #text(size: 14pt, weight: "bold")[TRƯỜNG ĐẠI HỌC CÔNG NGHỆ] \
@@ -51,20 +51,23 @@
         #v(0.1cm)
         #line(length: 38%, stroke: 1pt + black)
 
-        #v(1fr)
-        #text(size: 16pt, weight: "bold")[BÁO CÁO BÀI TẬP LỚN]
-        #v(0.2cm)
-        #text(size: 14pt)[Môn học:] #text(size: 14pt, weight: "bold")[#upper(course)] \
-        #text(size: 13pt)[Lớp học phần: #course_id]
+        #v(0.5fr)
+        #image("images/logo_uet.png", width: 2.8cm)
+        #v(0.5fr)
 
-        #v(1fr)
+        #text(size: 16pt, weight: "bold")[BÁO CÁO BÀI TẬP LỚN]
+        #v(0.15cm)
+        #text(size: 13pt)[Môn học:] #text(size: 13pt, weight: "bold")[#upper(course)] \
+        #text(size: 12pt)[Lớp học phần: #course_id]
+
+        #v(0.6fr)
         #text(size: 13pt)[ĐỀ TÀI]
-        #v(0.2cm)
+        #v(0.15cm)
         #block(width: 96%)[
-          #set par(leading: 0.8em)
-          #text(size: 18pt, weight: "bold")[#title]
+          #set par(leading: 0.75em)
+          #text(size: 16pt, weight: "bold")[#title]
         ]
-        #v(1.2fr)
+        #v(0.8fr)
       ]
 
       #align(center)[
@@ -73,7 +76,7 @@
           #grid(
             columns: (auto, auto, auto),
             column-gutter: 0.35cm,
-            row-gutter: 0.45cm,
+            row-gutter: 0.4cm,
             text(weight: "bold")[Giảng viên hướng dẫn:], grid.cell(colspan: 2)[#instructor],
             ..authors
               .enumerate()
@@ -83,12 +86,18 @@
                 [MSSV: #a.id],
               ))
               .flatten(),
+            ..if repo != none {
+              (
+                text(weight: "bold")[Kho mã nguồn (Git):],
+                grid.cell(colspan: 2)[#link(repo)[#text(size: 11pt, font: ("Consolas", "DejaVu Sans Mono"))[#repo]]],
+              )
+            } else { () },
           )
         ]
       ]
 
-      #v(1.5fr)
-      #align(center)[#text(size: 14pt, weight: "bold")[#year]]
+      #v(1.2fr)
+      #align(center)[#text(size: 13pt, weight: "bold")[#year]]
     ]
   ]
 ]
@@ -100,6 +109,7 @@
   instructor: "",
   authors: (),
   year: "Hà Nội – 2026",
+  repo: "https://github.com/nguyenthanhthe/Micromouse",
   body,
 ) = {
   set document(title: title, author: authors.map(a => a.name))
@@ -162,7 +172,7 @@
   show outline: set par(first-line-indent: 0pt, leading: 0.75em)
 
   // ---- Trang bìa (không đánh số) ---------------------------------------------
-  cover-page(title, course, course_id, instructor, authors, year)
+  cover-page(title, course, course_id, instructor, authors, year, repo: repo)
 
   // ---- Phần mở đầu: đánh số La Mã ở giữa chân trang ---------------------------
   set page(

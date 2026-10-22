@@ -27,7 +27,7 @@ Do thời gian và kinh nghiệm còn hạn chế, báo cáo không tránh khỏ
 
 = Lời cam đoan
 
-Nhóm xin cam đoan báo cáo này là kết quả làm việc của các thành viên trong nhóm dưới sự hướng dẫn của TS. Phạm Đức Quang. Sơ đồ nguyên lý, mạch in, mã nguồn firmware và công cụ mô phỏng mô tả trong báo cáo đều nằm trong kho mã nguồn của nhóm; mọi số liệu được trích trực tiếp từ các tệp thiết kế và từ kết quả chạy công cụ, không sao chép từ báo cáo của nhóm khác.
+Nhóm xin cam đoan báo cáo này là kết quả làm việc độc lập của các thành viên trong nhóm dưới sự hướng dẫn của TS. Phạm Đức Quang. Toàn bộ thiết kế phần cứng (sơ đồ nguyên lý, mạch in KiCad 10), mã nguồn firmware bare-metal C và công cụ mô phỏng mô tả trong báo cáo đều được công khai tại kho mã nguồn mở của nhóm trên GitHub: #link("https://github.com/nguyenthanhthe/Micromouse"). Mọi số liệu được trích trực tiếp từ các tệp thiết kế và từ kết quả chạy thực nghiệm mô phỏng, hoàn toàn không sao chép từ bất kỳ báo cáo nào khác.
 
 Trong quá trình thực hiện, nhóm có sử dụng công cụ trợ lý lập trình dựa trên trí tuệ nhân tạo để hỗ trợ viết mã, định tuyến mạch in và biên soạn tài liệu. Nhóm chịu trách nhiệm kiểm chứng và về toàn bộ nội dung trình bày.
 
@@ -48,11 +48,11 @@ Báo cáo trình bày quá trình thiết kế một robot tự hành cỡ nhỏ
 
 Về phần cứng, nhóm thiết kế bo mạch carrier 2 lớp kích thước 90,0 × 81,5 mm trên KiCad 10 cho kit STM32F401RCT6 (Black Pill V3.1, 84 MHz). Bo mạch tích hợp mạch cầu H DRV8833, hai động cơ N20 có encoder, bốn cảm biến khoảng cách laser VL53L0X đổi địa chỉ I2C động qua chân XSHUT, hai cảm biến dò vạch quang phản xạ SMD ITR1502SR40A đọc trực tiếp bằng ADC nội, cảm biến quán tính MPU-6050 và module Bluetooth HC-05. Bản mạch đã định tuyến xong, không còn đường nối hở và không có lỗi khoảng cách đồng, đã xuất bộ tệp Gerber để gia công.
 
-Về phần mềm, firmware viết bằng C không dùng hệ điều hành, tổ chức thành các tầng `bsp`, `drivers`, `control`, `navigation` và `app`; chiếm 40,6 KB Flash và 3,6 KB RAM. Do hai vật cản ngẫu nhiên chỉ có 3 × 3 = 9 cách bố trí, nhóm tính sẵn 9 quỹ đạo, dùng cảm biến ToF biểu quyết xem ô nào có vật cản rồi bám quỹ đạo tương ứng bằng thuật toán Pure Pursuit. Ngắt Analog Watchdog của ADC phanh xe ngay khi mắt dò vạch chạm băng dính.
+Về phần mềm, firmware viết bằng C không dùng hệ điều hành, tổ chức thành các tầng `bsp`, `drivers`, `control`, `navigation` và `app`; chiếm 40,6 KB Flash và 3,6 KB RAM. Do hai vật cản ngẫu nhiên chỉ có 3 × 3 = 9 cách bố trí, nhóm tính sẵn 9 quỹ đạo, dùng mảng cảm biến ToF nhận diện và xác thực vị trí khối hộp có vật cản rồi bám quỹ đạo tương ứng bằng thuật toán Pure Pursuit. Ngắt Analog Watchdog của ADC phanh xe ngay khi mắt dò vạch chạm băng dính.
 
 Mô phỏng trên máy tính với chính mã nguồn dẫn đường của firmware cho kết quả 9/9 kịch bản nhận diện đúng vật cản và về đích sau khoảng 11 đến 12 giây, tâm robot cách mặt vật cản gần nhất tối thiểu 9,4 cm. Tại thời điểm viết báo cáo, robot chưa được lắp ráp và chạy thử trên sa bàn thật; các tham số cần đo và kế hoạch thử nghiệm được nêu ở Chương 5.
 
-*Từ khóa:* Micromouse, STM32F401, VL53L0X, Pure Pursuit, Analog Watchdog, robot vi sai.
+*Từ khóa:* Micromouse, STM32F401, VL53L0X, ITR1502SR40A, Pure Pursuit, Analog Watchdog, robot vi sai.
 
 = Abstract
 
@@ -60,11 +60,11 @@ This report describes the design of a small autonomous robot for the final conte
 
 On the hardware side we designed a two-layer 90.0 × 81.5 mm carrier board in KiCad 10 for an STM32F401RCT6 module (Black Pill V3.1, 84 MHz). It carries a DRV8833 dual H-bridge, two N20 gear motors with quadrature encoders, four VL53L0X time-of-flight rangers re-addressed at boot through their XSHUT pins, two SMD ITR1502SR40A edge sensors read directly by the internal ADC, an MPU-6050 inertial unit and an HC-05 Bluetooth module. The board is fully routed with no unconnected nets and no copper-clearance violations, and its Gerber files have been exported.
 
-The firmware is bare-metal C organised into `bsp`, `drivers`, `control`, `navigation` and `app` layers, using 40.6 KB of Flash and 3.6 KB of RAM. Because the two random obstacles allow only 3 × 3 = 9 arrangements, nine trajectories are computed offline; the robot votes on the occupied spot from its range readings and tracks the matching trajectory with a pure-pursuit controller. An ADC analog-watchdog interrupt brakes the motors as soon as an edge sensor reaches the tape.
+The firmware is bare-metal C organised into `bsp`, `drivers`, `control`, `navigation` and `app` layers, using 40.6 KB of Flash and 3.6 KB of RAM. Because the two random obstacles allow only 3 × 3 = 9 arrangements, nine trajectories are computed offline; the robot identifies and validates the occupied spot from its multi-ray ToF range readings and tracks the matching trajectory with a pure-pursuit controller. An ADC analog-watchdog interrupt brakes the motors as soon as an edge sensor reaches the tape.
 
 A host simulation that runs the firmware's own navigation code identifies the obstacles correctly and finishes in all nine arrangements within about 11 to 12 seconds, keeping the robot centre at least 9.4 cm from the nearest obstacle face. At the time of writing the robot has not yet been assembled or driven on the real field; the parameters still to be measured and the test plan are given in Chapter 5.
 
-*Keywords:* Micromouse, STM32F401, VL53L0X, pure pursuit, analog watchdog, differential-drive robot.
+*Keywords:* Micromouse, STM32F401, VL53L0X, ITR1502SR40A, pure pursuit, analog watchdog, differential-drive robot.
 
 #outline(title: [Mục lục], depth: 3, indent: auto)
 
@@ -244,11 +244,13 @@ với $c$ là vận tốc ánh sáng. Do đo thời gian chứ không đo cườ
 
 Hai đặc tính của cảm biến ảnh hưởng trực tiếp đến thuật toán. Thứ nhất, trường nhìn là một hình nón có góc mở khoảng 25°, nên ở cự ly 50 cm vùng được chiếu rộng khoảng 22 cm: cảm biến cho biết có vật trong hình nón ở cự ly nào, không cho biết chính xác hướng nào. Thứ hai, mỗi phép đo cần một khoảng thời gian tích lũy photon; nhóm chọn ngân sách thời gian 20 ms cho mỗi phép đo, tương ứng tối đa khoảng 50 mẫu mỗi giây cho mỗi cảm biến.
 
-=== Cảm biến dò vạch TCRT5000
+=== Cảm biến quang phản xạ dò vạch Everlight ITR1502SR40A/TR8
 
-TCRT5000 gồm một LED hồng ngoại 950 nm và một phototransistor đặt cạnh nhau, cùng nhìn xuống sàn. Sàn sáng màu phản xạ nhiều ánh sáng, phototransistor dẫn mạnh; băng dính đen hấp thụ ánh sáng, phototransistor gần như khóa. Trong thiết kế của nhóm, collector của phototransistor nối lên 3,3 V, emitter nối xuống đất qua điện trở 10 kΩ và đưa thẳng vào chân ADC (mạch lặp emitter). Với cách mắc này, điện áp ra cao trên sàn sáng và thấp trên băng dính đen.
+ITR1502SR40A/TR8 là cảm biến quang phản xạ dạng dán bề mặt (SMD Subminiature Reflective Optical Sensor) tích hợp một diode phát hồng ngoại GaAs bước sóng đỉnh 940 nm và một phototransistor silicon NPN độ nhạy cao trong cùng một vỏ siêu nhỏ ($4,0 times 3,0 times 2,0 "mm"$) [7]. Cảm biến có khoảng cách làm việc tối ưu là 4,0 mm (dải đo hiệu quả từ 1,0 đến 6,0 mm). Với gầm xe cách sàn khoảng 2,4 đến 3,5 mm, bề mặt sàn sáng màu phản xạ mạnh tia hồng ngoại làm phototransistor dẫn bão hòa; ngược lại, dải băng dính đen hấp thụ hầu hết bức xạ hồng ngoại khiến phototransistor chuyển sang trạng thái ngắt.
 
-Hai tài liệu thiết kế của nhóm từng ghi chiều điện áp ngược nhau, nên firmware để cực tính thành một tham số cấu hình (`LINE_TAPE_IS_LOW`) và việc đo xác nhận trên sàn thật là mục bắt buộc trong kế hoạch thử nghiệm. Vì tín hiệu là tương tự, ngưỡng phân biệt sàn và vạch không cố định mà được tính từ độ sáng thật của sàn, đo trong lúc xe bị khóa trước khi xuất phát.
+Trong thiết kế phần cứng của nhóm, cực collector của phototransistor nối lên nguồn 3,3 V, cực emitter nối xuống đất qua điện trở tải 22 kΩ (mạch lặp emitter) và đưa thẳng vào kênh tương tự của ADC1 (PB0 cho mắt trái, PB1 cho mắt phải). Cách mắc này cho điện áp ra mức cao trên nền sàn trắng và điện áp ra mức thấp trên vạch băng dính đen (`LINE_TAPE_IS_LOW = 1`). Đặc biệt, cực catot của 2 LED phát hồng ngoại được điều khiển đóng cắt bởi transistor N-MOSFET AO3400A (Q2) thông qua chân PA8 (`LINE_LED_EN`). Thiết kế này cho phép vi điều khiển chủ động bật LED khi xe chạy hoặc tắt LED để tiết kiệm năng lượng và hỗ trợ thuật toán bù trừ ánh sáng môi trường động.
+
+Ngưỡng phân biệt sàn và vạch không cố định mà được vi điều khiển tự động học và cân chỉnh từ độ sáng thật của sàn trong 30 giây khóa xe trước khi xuất phát. Khi phát hiện mép vạch đen, sự sụt giảm điện áp trên chân ADC lập tức kích hoạt bộ giám sát ngưỡng Analog Watchdog (AWD) để can thiệp phanh xe khẩn cấp.
 
 === Cảm biến quán tính MPU-6050
 
@@ -299,7 +301,7 @@ Phần cứng được tổ chức quanh một bo mạch carrier: kit vi điều
       column-gutter: 9pt,
       row-gutter: 9pt,
       align: horizon,
-      khoi([KHỐI NGUỒN], [Pin LiPo 2S 6,0--8,4 V], [Công tắc SW1, điốt SS34], [Buck 5 V / 3 A], [LDO 3,3 V trên kit], [Phân áp đo pin #sym.arrow.r PA4]),
+      khoi([KHỐI NGUỒN], [Pin LiPo 2S 6,0--8,4 V], [Công tắc SW1, P-MOSFET AO3401A (Q1)], [Buck 5 V / 3 A], [LDO 3,3 V trên kit], [Phân áp đo pin #sym.arrow.r PA4]),
       grid.cell(rowspan: 2, rect(width: 100%, stroke: 1.4pt + black, inset: 9pt)[
         #align(center)[*KHỐI XỬ LÝ TRUNG TÂM* \ *STM32F401RCT6* \ (Black Pill V3.1, 84 MHz)]
         #v(2pt)
@@ -313,7 +315,7 @@ Phần cứng được tổ chức quanh một bo mạch carrier: kit vi điều
       ]),
       khoi([KHỐI ĐỘNG LỰC], [Cầu H kép DRV8833], [nSLEEP #sym.arrow.l PA5], [2 × động cơ N20], [2 × encoder từ #sym.arrow.r TIM3/TIM4]),
       khoi([GIAO TIẾP NGƯỜI DÙNG], [Nút START (PA15)], [Nút MODE (PB5)], [LED trạng thái (PB10)], [Bluetooth HC-05 (USART1)]),
-      khoi([KHỐI CẢM BIẾN], [4 × VL53L0X (I2C1)], [XSHUT: PB12..PB15], [2 × ITR1502 #sym.arrow.r PB0, PB1], [MPU-6050 (I2C1, PC13)]),
+      khoi([KHỐI CẢM BIẾN], [4 × VL53L0X (I2C1)], [XSHUT: PB12..PB15], [2 × ITR1502 #sym.arrow.r PB0, PB1], [LED phát IR: PA8 #sym.arrow.r Q2], [MPU-6050 (I2C1, PC13)]),
     )
   ],
   caption: [Sơ đồ khối phần cứng của robot],
@@ -384,7 +386,7 @@ Firmware điều khiển theo kiểu suy giảm chậm: một ngõ vào giữ �
 
 === Mảng bốn cảm biến ToF và cơ chế đổi địa chỉ I2C
 
-Bốn module VL53L0X đặt ở mũi xe, theo thứ tự tín hiệu `XSHUT_1` đến `XSHUT_4` là chéo-trái (+45°), trước-trái (+10°), trước-phải (−10°) và chéo-phải (−45°) tạo thành mảng cánh cung đối xứng nhìn bao quát toàn bộ phía trước và hai bên sườn xe. Firmware định các góc lắp này tương ứng trong mảng tham số, bảo đảm độ phân giải phát hiện vật cản tối ưu cho thuật toán biểu quyết.
+Bốn module VL53L0X đặt ở mũi xe, theo thứ tự tín hiệu `XSHUT_1` đến `XSHUT_4` là chéo-trái (+45°), trước-trái (+10°), trước-phải (−10°) và chéo-phải (−45°) tạo thành mảng cánh cung đối xứng nhìn bao quát toàn bộ phía trước và hai bên sườn xe. Firmware định các góc lắp này tương ứng trong mảng tham số, bảo đảm độ phân giải và trường bao quát phát hiện vật cản tối ưu cho thuật toán định vị không gian.
 
 Mọi VL53L0X khi cấp nguồn đều có địa chỉ I2C `0x29`, nên không thể nối bốn cảm biến lên một bus nếu không đổi địa chỉ. Giải pháp là dùng chân XSHUT của từng module, nối riêng tới PB12 đến PB15 và có điện trở kéo lên 10 kΩ. Trình tự khởi động như sau:
 
@@ -425,8 +427,8 @@ Bảng 3.3 liệt kê toàn bộ chân vi điều khiển được sử dụng t
     [PA9], [`UART1_TX`], [USART1_TX], [Gửi dữ liệu đo về máy tính qua HC-05],
     [PA10], [`UART1_RX`], [USART1_RX], [Nhận lệnh lái tay ở lượt 1],
     [PA15], [`BTN_START`], [GPIO vào], [Nút xuất phát, tích cực mức thấp, kéo lên 10 kΩ],
-    [PB0], [`LINE_SENS_L`], [ADC1_IN8], [Mắt dò vạch trái (ITR1502SR40A, cực phát chung)],
-    [PB1], [`LINE_SENS_R`], [ADC1_IN9], [Mắt dò vạch phải (ITR1502SR40A, cực phát chung)],
+    [PB0], [`LINE_SENS_L`], [ADC1_IN8], [Mắt dò vạch trái (ITR1502SR40A, mạch lặp cực phát)],
+    [PB1], [`LINE_SENS_R`], [ADC1_IN9], [Mắt dò vạch phải (ITR1502SR40A, mạch lặp cực phát)],
     [PB5], [`BTN_MODE`], [GPIO vào], [Nút chọn chế độ và chọn điểm đặt lại],
     [PB6], [`ENC_R_A`], [TIM4_CH1], [Encoder phải, pha A],
     [PB7], [`ENC_R_B`], [TIM4_CH2], [Encoder phải, pha B],
@@ -501,12 +503,12 @@ Firmware viết bằng C11, không dùng hệ điều hành thời gian thực, 
 #figure(
   data-table(
     columns: (1.2fr, 2.8fr, 3fr),
-    [Tầng], [Module], [Trách nhiệm],
-    [`app`], [`app_fsm`, `control_task`, `sensor_hub`, `ui`, `robot_config.h`], [Máy trạng thái thi đấu, tác vụ thời gian thực 1 kHz, phục vụ cảm biến, nút và LED, toàn bộ tham số hiệu chỉnh],
-    [`navigation`], [`path_library_9cases`, `tof_voting`], [Thư viện 9 quỹ đạo tính sẵn, biểu quyết vị trí vật cản],
-    [`control`], [`odometry`, `motor_pid`, `vel_profile`, `pure_pursuit`, `safety_guard`], [Định vị, vòng tốc độ bánh xe, biên dạng tốc độ, bám quỹ đạo, phản xạ an toàn],
-    [`drivers`], [`drv8833`, `vl53l0x`, `mpu6050`, `itr1502`, `hc05`], [Giao tiếp với từng linh kiện],
-    [`bsp`], [Xung nhịp, GPIO, PWM, encoder, ADC, I2C, USART, nhịp 1 kHz], [Khởi tạo và truy cập ngoại vi của vi điều khiển],
+    [Tầng], [Module], [Chức năng & Nhiệm vụ],
+    [`app`], [`app_fsm`, `control_task`, `sensor_hub`, `ui`, `robot_config.h`], [Máy trạng thái thi đấu, tác vụ thời gian thực 1 kHz, phục vụ cảm biến, giao diện nút và LED, tập trung tham số cấu hình],
+    [`navigation`], [`path_library_9cases`, `tof_voting`], [Thư viện 9 quỹ đạo tính sẵn, thuật toán nhận diện và xác định vị trí vật cản ToF],
+    [`control`], [`odometry`, `motor_pid`, `vel_profile`, `pure_pursuit`, `safety_guard`], [Ước lượng trạng thái (odometry), điều khiển vòng kín tốc độ (PID), tạo biên dạng tốc độ, bám quỹ đạo Pure Pursuit và phản xạ an toàn],
+    [`drivers`], [`drv8833`, `vl53l0x`, `mpu6050`, `itr1502`, `hc05`], [Giao tiếp và điều khiển trực tiếp từng linh kiện ngoại vi],
+    [`bsp`], [Xung nhịp, GPIO, PWM, encoder, ADC, I2C, USART, nhịp 1 kHz], [Khởi tạo xung nhịp, ngắt hệ thống, cấu hình và truy cập thanh ghi ngoại vi vi điều khiển],
   ),
   caption: [Các tầng của firmware],
 )
@@ -525,7 +527,7 @@ Không có hệ điều hành, tính thời gian thực được bảo đảm b�
     [Ngắt TIM10, ưu tiên 1], [1 ms], [Đọc encoder, cập nhật vị trí, xác nhận sự kiện vạch, chạy máy trạng thái an toàn],
     [Trong ngắt TIM10], [5 ms], [Ước lượng tốc độ bánh xe, vòng điều khiển tốc độ, xuất PWM],
     [Vòng lặp nền], [Liên tục], [Đọc IMU khoảng 500 lần mỗi giây, hỏi lần lượt bốn cảm biến ToF, đo pin],
-    [Vòng lặp nền], [10 ms], [Máy trạng thái, biểu quyết, Pure Pursuit, biên dạng tốc độ],
+    [Vòng lặp nền], [10 ms], [Máy trạng thái, nhận diện vật cản ToF, Pure Pursuit, biên dạng tốc độ],
   ),
   caption: [Phân chia công việc theo ngữ cảnh thực thi],
 )
@@ -564,7 +566,7 @@ Máy trạng thái có sáu trạng thái (Hình 4.1 và Bảng 4.3). Xe luôn k
     [Trạng thái], [Hoạt động], [LED],
     [`ARMED`], [Động cơ thả trôi. Học độ lệch con quay và độ sáng sàn. START: bắt đầu lượt 2; MODE: sang lái tay], [Nháy chậm, sáng hẳn khi đã sẵn sàng],
     [`START_DELAY`], [Chờ ngón tay rời nút và thêm 0,3 s để xe hết rung, rồi đặt lại vị trí], [Nháy rất nhanh],
-    [`RUN`], [Lượt 2: biểu quyết, bám quỹ đạo, phản xạ an toàn], [Nháy nhanh],
+    [`RUN`], [Lượt 2: nhận diện vật cản ToF, bám quỹ đạo, phản xạ an toàn], [Nháy nhanh],
     [`RECOVERY`], [Động cơ thả trôi. MODE: chọn điểm đặt lại kế tiếp; START: chạy tiếp], [Nháy N lần: điểm thứ N],
     [`FINISHED`], [Phanh 1 giây rồi thả trôi; gửi thời gian chạy và số sự kiện an toàn], [Sáng hẳn],
     [`MANUAL`], [Lượt 1: lái tay qua Bluetooth, gửi vị trí xe và tọa độ mặt vật cản], [Chớp ngắn mỗi giây],
@@ -572,7 +574,7 @@ Máy trạng thái có sáu trạng thái (Hình 4.1 và Bảng 4.3). Xe luôn k
   caption: [Các trạng thái của firmware],
 )
 
-Trạng thái `RECOVERY` hiện thực quy tắc chỉnh xe của luật thi. Thư viện quỹ đạo lưu chín điểm đặt lại: vạch xuất phát và một điểm ngay sau mỗi vật cản tĩnh. Khi xe bị dừng, firmware chọn sẵn điểm gần nhất đã đi qua; người thi đặt xe tại đó theo hướng đường chạy, bấm MODE nếu muốn đổi điểm rồi bấm START. Vị trí và góc hướng của xe được đặt lại theo điểm đã chọn, kết quả biểu quyết trước đó được giữ nguyên.
+Trạng thái `RECOVERY` hiện thực quy tắc chỉnh xe của luật thi. Thư viện quỹ đạo lưu chín điểm đặt lại: vạch xuất phát và một điểm ngay sau mỗi vật cản tĩnh. Khi xe bị dừng, firmware chọn sẵn điểm gần nhất đã đi qua; người thi đặt xe tại đó theo hướng đường chạy, bấm MODE nếu muốn đổi điểm rồi bấm START. Vị trí và góc hướng của xe được đặt lại theo điểm đã chọn, kết quả nhận diện vật cản trước đó được bảo lưu.
 
 Ở trạng thái `MANUAL`, xe nhận các lệnh một ký tự `F`, `B`, `L`, `R`, `S` (tiến, lùi, trái, phải, dừng), `1` đến `9` (mức tốc độ) và `X` (kết thúc, báo thời gian). Xe tự dừng nếu quá 1 giây không nhận được lệnh, phòng trường hợp mất kết nối. Trong lúc chạy, xe gửi mười lần mỗi giây vị trí của mình và gửi tọa độ điểm mà mỗi tia ToF chạm tới trong phạm vi 60 cm. Từ dữ liệu này nhóm xác định tọa độ tám vật cản tĩnh để tính lại quỹ đạo trước lượt 2.
 
@@ -615,18 +617,18 @@ và vận tốc góc cần đặt là $omega = v kappa$ [5]. Firmware dùng $L_d
 
 Tốc độ đặt tuân theo biên dạng hình thang. Tại mỗi thời điểm, tốc độ cho phép là giá trị nhỏ nhất của ba giới hạn: tốc độ hành trình 28 cm/s; tốc độ còn kịp giảm xuống giới hạn theo độ cong của mọi điểm trong 45 cm phía trước với gia tốc hãm 80 cm/s²; và tốc độ còn kịp dừng ở cuối quỹ đạo. Tốc độ đặt tiến về giá trị đó với gia tốc tăng tốc 60 cm/s². Vận tốc góc bị giới hạn ở 3 rad/s; khi chạm giới hạn này, vận tốc dài được giảm theo để giữ đúng độ cong.
 
-=== Biểu quyết vị trí vật cản bằng cảm biến ToF
+=== Thuật toán nhận diện và xác định vị trí vật cản ngẫu nhiên bằng mảng cảm biến ToF
 
-Mỗi mẫu đo của một cảm biến ToF được coi là một hình nón 25° xuất phát từ vị trí đã biết của cảm biến trên sân. Với từng vị trí bốc thăm nằm trong tầm 80 cm, thuật toán xét:
+Mỗi mẫu đo của cảm biến ToF được mô hình hóa thành một hình nón phát xạ 25° xuất phát từ tọa độ và hướng thực tế của cảm biến trên khung quy chiếu sân đấu. Đối với từng vị trí bốc thăm ứng viên nằm trong bán kính quan sát hiệu dụng 80 cm, thuật toán kiểm tra tính hợp lý của giả thuyết hình học theo hai loại bằng chứng:
 
-- _Phiếu thuận:_ vị trí đó nằm trong hình nón và khoảng cách đo được trùng với khoảng cách tới mặt gần của khối xốp giả định, sai lệch không quá 8 cm.
-- _Phiếu chống:_ vị trí đó nằm chính giữa chùm tia, gần hơn 70 cm, nhưng cảm biến đo được vật ở xa hơn ít nhất 15 cm hoặc không thấy gì. Chùm tia đã đi xuyên qua chỗ lẽ ra có khối xốp.
+- _Mẫu đo xác thực (Positive Evidence):_ Vị trí ứng viên nằm trong búp sóng hình nón và khoảng cách đo được từ cảm biến $d_"ToF"$ trùng khớp với khoảng cách hình học tính toán tới bề mặt trước của khối xốp, với dung sai cho phép $|d_"ToF" - d_"dự kiến"| \le 8$ cm.
+- _Mẫu đo loại trừ (Negative Evidence):_ Vị trí ứng viên nằm ngay trục chính của chùm tia trong cự ly khả kiến ($< 70$ cm), nhưng cảm biến đo được vật thể ở xa hơn ít nhất 15 cm hoặc vượt ngưỡng phát hiện (out-of-range). Hiện tượng này chứng minh chùm tia quang học đã truyền xuyên qua vùng không gian lẽ ra bị khối xốp che khuất, đồng nghĩa vị trí ứng viên này đang trống.
 
-Do sân không có tường, một cảm biến có thể nhìn xuyên qua vùng cấm tới tận nhánh bên kia. Thuật toán vì vậy loại bỏ ba loại mẫu đo không thể quy cho vị trí nào: mẫu giải thích được bằng một vật cản tĩnh đã biết, mẫu giải thích được bằng vật cản của hộp đã có kết luận, và mẫu khớp đồng thời với vị trí của cả hai hộp. Loại thứ ba được bổ sung sau khi mô phỏng phát hiện xe kết luận sai về hộp A từ một tia thật ra chạm vào vật cản của hộp B ở cùng cự ly.
+Do sa bàn không có tường bao quanh, cảm biến có thể nhìn xuyên qua các vùng cấm để bắt tới các vật thể ở phân vùng khác. Thuật toán vì vậy áp dụng bộ lọc không gian để loại bỏ ba nguồn gây nhiễu phán đoán: mẫu đo trùng với bề mặt của các vật cản tĩnh đã định vị trước, mẫu đo thuộc về hộp vật cản đã được chốt kết luận, và mẫu đo đồng thời giao cắt với vị trí ứng viên của cả hai hộp A và B (tránh gán nhầm tín hiệu của hộp B cho hộp A khi chúng nằm trên cùng cự ly ngắm).
 
-Một hộp có kết luận khi vị trí dẫn đầu đạt ít nhất 6 phiếu thuận và nhiều hơn hai lần số phiếu của vị trí thứ hai cộng thêm 2; hoặc khi hai vị trí đã bị thấy trống ít nhất 12 lần mỗi vị trí, khi đó vị trí còn lại được chọn. Ngay khi có kết luận, xe chuyển sang quỹ đạo tương ứng. Vì các quỹ đạo trùng nhau trước điểm tách, việc chuyển đổi không tạo ra bước nhảy.
+Thuật toán chốt khẳng định vị trí của một hộp khi một vị trí ứng viên đạt tối thiểu 6 mẫu đo xác thực và điểm tin cậy vượt trội so với vị trí xếp sau ($S_1 \ge 2 S_2 + 2$); hoặc khi hai vị trí ứng viên đã tích lũy tối thiểu 12 mẫu đo loại trừ khẳng định khoảng trống, khi đó vị trí còn lại được suy diễn là nơi đặt vật cản. Ngay khi có kết luận, thuật toán lập tức trỏ sang quỹ đạo tương ứng trong thư viện. Do các quỹ đạo trong cùng phân nhóm hoàn toàn đồng nhất trước điểm rẽ, việc chuyển tiếp diễn ra liên tục mà không gây gián đoạn động học.
 
-Nếu xe tới cách điểm tách 12 cm mà chưa có kết luận, nó giảm tốc và dừng lại, tiếp tục đo trong tối đa 2,5 giây, rồi chọn vị trí có điểm số cao nhất (hai lần số phiếu thuận trừ số phiếu chống). Phản xạ dừng khẩn cấp ở mục sau là lớp bảo vệ cuối cùng nếu lựa chọn đó sai.
+Nếu xe di chuyển đến cách điểm rẽ 12 cm mà chưa đủ độ tin cậy để chốt kết luận, xe chủ động hãm tốc và dừng chờ tối đa 2,5 giây để tiếp tục đo mẫu tĩnh, sau đó quyết định theo vị trí có điểm đánh giá cực đại ($2 times N_"xác thực" - N_"loại trừ"$). Lớp phản xạ an toàn thời gian thực ở tầng dưới là chốt chặn bảo vệ cuối cùng nếu việc lựa chọn gặp sai sót trên thực địa.
 
 === Lớp phản xạ an toàn
 
@@ -763,7 +765,7 @@ Công việc còn lại được chia thành năm bước.
 
 *Bước 5: tinh chỉnh thông số thi đấu.* Chỉ sau khi chín kịch bản chạy sạch ổn định mới xem xét tăng tốc độ hành trình. Chuẩn bị quy trình cho buổi thi: lái tay lượt 1, cập nhật tọa độ, sinh lại quỹ đạo, chạy lại mô phỏng, nạp firmware trước lượt 2.
 
-Rủi ro lớn nhất là sai số định vị tích lũy, vì cả bám quỹ đạo lẫn biểu quyết đều dựa vào vị trí ước lượng. Nếu thử nghiệm cho thấy sai số vượt quá vài centimet ở cuối đường chạy, nhóm sẽ bổ sung việc hiệu chỉnh vị trí theo các mốc đã biết: thời điểm mắt dò vạch cắt qua vạch xuất phát và khoảng cách ToF tới các vật cản tĩnh đã có tọa độ.
+Rủi ro lớn nhất là sai số định vị tích lũy, vì cả bám quỹ đạo lẫn thuật toán nhận diện vật cản ToF đều dựa vào vị trí ước lượng. Nếu thử nghiệm cho thấy sai số vượt quá vài centimet ở cuối đường chạy, nhóm sẽ bổ sung việc hiệu chỉnh vị trí theo các mốc đã biết: thời điểm mắt dò vạch cắt qua vạch xuất phát và khoảng cách ToF tới các vật cản tĩnh đã có tọa độ.
 
 // ==============================================================================
 // KẾT LUẬN VÀ TÀI LIỆU THAM KHẢO
@@ -778,7 +780,7 @@ Rủi ro lớn nhất là sai số định vị tích lũy, vì cả bám quỹ 
 
 - Bo mạch carrier 2 lớp 90,0 × 81,5 mm cho kit STM32F401RCT6 đã định tuyến xong, không còn chân chưa nối, không có lỗi khoảng cách đồng và đã xuất bộ tệp gia công. Phiên bản V3 đưa cảm biến dò vạch lên thẳng ADC nội và bảo toàn các chân nạp mã.
 - Firmware C không dùng hệ điều hành gồm năm tầng đã biên dịch được, chiếm 15,5 % Flash và 5,5 % RAM. Firmware bao trọn thể thức thi: tự hiệu chuẩn trong 30 giây khóa xe, lái tay và thu thập bản đồ ở lượt 1, tự hành ở lượt 2 và đặt lại xe sau khi bị can thiệp.
-- Chiến lược dẫn đường khai thác đặc điểm của luật thi: chín quỹ đạo tính sẵn, biểu quyết vị trí vật cản bằng cảm biến ToF và một lớp phản xạ an toàn dựa trên ngắt Analog Watchdog.
+- Chiến lược dẫn đường khai thác đặc điểm của luật thi: chín quỹ đạo tính sẵn, thuật toán nhận diện và xác định vị trí vật cản ngẫu nhiên bằng mảng cảm biến ToF và một lớp phản xạ an toàn dựa trên ngắt Analog Watchdog.
 - Mô phỏng với chính mã nguồn của firmware cho kết quả 9/9 kịch bản nhận diện đúng và về đích trong 11 đến 12 giây, cách vật cản tối thiểu 9,4 cm.
 
 Phần chưa hoàn thành là lắp ráp và thử nghiệm trên sa bàn thật. Các kết quả về hành vi của robot trong báo cáo đều là kết quả mô phỏng trên một bố trí vật cản giả định. Bản mạch hiện tại còn một hạn chế đã biết là đường nguồn pin và đường ra động cơ hẹp.
@@ -809,10 +811,12 @@ Bài học lớn nhất nhóm rút ra là giá trị của việc đọc kỹ lu
 
 [6] R. Siegwart, I. R. Nourbakhsh, and D. Scaramuzza, _Introduction to Autonomous Mobile Robots_, 2nd ed. Cambridge, MA: MIT Press, 2011.
 
-[7] Vishay Semiconductors, "TCRT5000, TCRT5000L Reflective Optical Sensor with Transistor Output," Datasheet 83760.
+[7] Everlight Electronics Co., Ltd., "ITR1502SR40A/TR8 Subminiature Reflective Optical Sensor," Datasheet DSE-0020845.
 
 [8] JLCPCB, "PCB Manufacturing and Assembly Capabilities," tài liệu trực tuyến của nhà sản xuất.
 
 [9] Bộ môn phụ trách học phần Nhập môn Hệ thống nhúng, Trường Đại học Công nghệ -- ĐHQGHN, "Luật thi xe dò mê cung," văn bản luật thi chính thức của học phần.
 
-[10] Lê Duy Quang, "uet-graduation-latex: Mẫu khóa luận tốt nghiệp Trường Đại học Công nghệ," kho mã nguồn GitHub `leduyquang753/uet-graduation-latex`.
+[10] Nhóm 16, "Mã nguồn mở Firmware và Thiết kế Phần cứng Micromouse STM32F401," Kho lưu trữ GitHub: `https://github.com/nguyenthanhthe/Micromouse`.
+
+[11] Lê Duy Quang, "uet-graduation-latex: Mẫu khóa luận tốt nghiệp Trường Đại học Công nghệ," kho mã nguồn GitHub `leduyquang753/uet-graduation-latex`.
