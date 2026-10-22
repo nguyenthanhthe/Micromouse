@@ -31,7 +31,7 @@
 | **Slide 3** | **Kiến trúc Hệ thống Tổng thể** | Sơ đồ khối 5 phần cứng: Xử lý, Động lực, Cảm biến, Nguồn, Giao tiếp. | Phân nhánh nguồn động lực/điều khiển; module hóa 100% qua header $2.54\text{ mm}$. |
 | **Slide 4** | **Sơ đồ Chân & Phân bổ Ngoại vi** | Bảng phân bổ chân MCU STM32F401: TIM2 PWM, TIM3/4 Encoder x4, ADC1 AWD, I2C1, USART1. | Tận dụng tối đa bộ giải mã encoder phần cứng, PWM đồng bộ pha và ngắt Analog Watchdog. |
 | **Slide 5** | **Thiết kế Phần cứng Bo mạch Carrier V3** | Kích thước $90 \times 81.5\text{ mm}$, 2 lớp (KiCad 10). Mạch tiếp địa GND liền khối ($>5100\text{ mm}^2$). | Vượt qua 100% DRC (0 unconnected, 0 clearance errors). Mạch bảo vệ SS34 chống ngược pin. |
-| **Slide 6** | **Khối Cảm biến & Cơ chế Nhận diện** | Mảng 4 cảm biến laser ToF VL53L0X góc $+30^\circ, 0^\circ, -30^\circ, -90^\circ$. Đổi địa chỉ động qua chân XSHUT. IMU MPU-6050. | Đo cự ly độc lập với màu sắc vật cản; thuật toán biểu quyết (Voting Matrix) xác định hộp ngẫu nhiên. |
+| **Slide 6** | **Khối Cảm biến & Cơ chế Nhận diện** | Mảng 4 cảm biến laser ToF VL53L0X góc $+45^\circ, +10^\circ, -10^\circ, -45^\circ$. Đổi địa chỉ động qua chân XSHUT. IMU MPU-6050. | Đo cự ly độc lập với màu sắc vật cản; thuật toán biểu quyết (Voting Matrix) xác định hộp ngẫu nhiên. |
 | **Slide 7** | **Kiến trúc Phần mềm Bare-metal C** | Mô hình phân tầng: `bsp` $\rightarrow$ `drivers` $\rightarrow$ `control` $\rightarrow$ `navigation` $\rightarrow$ `app`. | Dung lượng tối ưu ($40.6\text{ KB}$ Flash, $3.6\text{ KB}$ RAM). Máy trạng thái FSM 6 pha (`ARMED`, `RUN`, `RECOVERY`...). |
 | **Slide 8** | **Nguyên lý Điều khiển Động cơ & Bám Quỹ đạo** | Điều khiển vi sai 2 bánh; vòng kín PI vận tốc $200\text{ Hz}$ bù điện áp thực tế $u/V_{bat}$ và ma sát tĩnh; Pure Pursuit bám 9 quỹ đạo. | Tuyến tính hóa qua Slow Decay; quỹ đạo nới rộng biên an toàn $\ge 9.4\text{ cm}$. |
 | **Slide 9** | **Cơ chế An toàn: Ngắt Analog Watchdog** | 2 mắt quang ITR1502SR40A nối thẳng kênh ADC chèn (Injected). Ngắt phần cứng AWD phản xạ phanh $\approx 33\ \mu\text{s}$. | Độ trễ cực thấp: ở $28\text{ cm/s}$, xe đi chưa tới $0.01\text{ mm}$ đã phanh, chống đè vạch tuyệt đối. |
@@ -64,10 +64,10 @@
 | **PB8** | `I2C1_SCL` | **I2C1_SCL** (AF4) | Xung nhịp bus I2C chung ($400\text{ kHz}$) cho 4 ToF và IMU |
 | **PB9** | `I2C1_SDA` | **I2C1_SDA** (AF4) | Đường truyền dữ liệu bus I2C chung |
 | **PB10** | `LED_STATUS` | GPIO Output | Đèn LED báo trạng thái robot (Active Low) |
-| **PB12** | `XSHUT_1` | GPIO Output (OD) | Chân chọn địa chỉ ToF Trước-Trái (chuyển sang `0x30`) |
-| **PB13** | `XSHUT_2` | GPIO Output (OD) | Chân chọn địa chỉ ToF Trước-Giữa (chuyển sang `0x31`) |
-| **PB14** | `XSHUT_3` | GPIO Output (OD) | Chân chọn địa chỉ ToF Chéo-Phải (chuyển sang `0x32`) |
-| **PB15** | `XSHUT_4` | GPIO Output (OD) | Chân chọn địa chỉ ToF Phải (chuyển sang `0x33`) |
+| **PB12** | `XSHUT_1` | GPIO Output (OD) | Chân chọn địa chỉ ToF Chéo-Trái (+45°, chuyển sang `0x30`) |
+| **PB13** | `XSHUT_2` | GPIO Output (OD) | Chân chọn địa chỉ ToF Trước-Trái (+10°, chuyển sang `0x31`) |
+| **PB14** | `XSHUT_3` | GPIO Output (OD) | Chân chọn địa chỉ ToF Trước-Phải (−10°, chuyển sang `0x32`) |
+| **PB15** | `XSHUT_4` | GPIO Output (OD) | Chân chọn địa chỉ ToF Chéo-Phải (−45°, chuyển sang `0x33`) |
 | **PC13** | `MPU_INT` | **EXTI13** Input | Ngắt sườn lên báo dữ liệu sẵn sàng (Data Ready) từ IMU MPU-6050 |
 
 ---

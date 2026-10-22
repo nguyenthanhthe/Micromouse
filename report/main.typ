@@ -46,7 +46,7 @@ Báo cáo phân biệt rõ ba mức độ kết quả: _đã thiết kế_ (mạ
 
 Báo cáo trình bày quá trình thiết kế một robot tự hành cỡ nhỏ cho bài thi của học phần Nhập môn Hệ thống nhúng: đi hết đường chữ U trên sa bàn 180 × 120 cm, vượt 8 vật cản tĩnh và 2 vật cản bốc thăm ngẫu nhiên, không để bánh xe ra khỏi vạch băng dính đen và đưa cả thân xe qua vạch đích.
 
-Về phần cứng, nhóm thiết kế bo mạch carrier 2 lớp kích thước 90,0 × 81,5 mm trên KiCad 10 cho kit STM32F401RCT6 (Black Pill V3.1, 84 MHz). Bo mạch tích hợp mạch cầu H DRV8833, hai động cơ N20 có encoder, bốn cảm biến khoảng cách laser VL53L0X đổi địa chỉ I2C động qua chân XSHUT, hai cảm biến dò vạch TCRT5000 đọc trực tiếp bằng ADC nội, cảm biến quán tính MPU-6050 và module Bluetooth HC-05. Bản mạch đã định tuyến xong, không còn đường nối hở và không có lỗi khoảng cách đồng, đã xuất bộ tệp Gerber để gia công.
+Về phần cứng, nhóm thiết kế bo mạch carrier 2 lớp kích thước 90,0 × 81,5 mm trên KiCad 10 cho kit STM32F401RCT6 (Black Pill V3.1, 84 MHz). Bo mạch tích hợp mạch cầu H DRV8833, hai động cơ N20 có encoder, bốn cảm biến khoảng cách laser VL53L0X đổi địa chỉ I2C động qua chân XSHUT, hai cảm biến dò vạch quang phản xạ SMD ITR1502SR40A đọc trực tiếp bằng ADC nội, cảm biến quán tính MPU-6050 và module Bluetooth HC-05. Bản mạch đã định tuyến xong, không còn đường nối hở và không có lỗi khoảng cách đồng, đã xuất bộ tệp Gerber để gia công.
 
 Về phần mềm, firmware viết bằng C không dùng hệ điều hành, tổ chức thành các tầng `bsp`, `drivers`, `control`, `navigation` và `app`; chiếm 40,6 KB Flash và 3,6 KB RAM. Do hai vật cản ngẫu nhiên chỉ có 3 × 3 = 9 cách bố trí, nhóm tính sẵn 9 quỹ đạo, dùng cảm biến ToF biểu quyết xem ô nào có vật cản rồi bám quỹ đạo tương ứng bằng thuật toán Pure Pursuit. Ngắt Analog Watchdog của ADC phanh xe ngay khi mắt dò vạch chạm băng dính.
 
@@ -58,7 +58,7 @@ Mô phỏng trên máy tính với chính mã nguồn dẫn đường của firm
 
 This report describes the design of a small autonomous robot for the final contest of the Introduction to Embedded Systems course: drive a U-shaped course on a 180 × 120 cm field, pass eight fixed obstacles and two randomly drawn ones, keep every wheel inside the black boundary tape and bring the whole body across the finish line.
 
-On the hardware side we designed a two-layer 90.0 × 81.5 mm carrier board in KiCad 10 for an STM32F401RCT6 module (Black Pill V3.1, 84 MHz). It carries a DRV8833 dual H-bridge, two N20 gear motors with quadrature encoders, four VL53L0X time-of-flight rangers re-addressed at boot through their XSHUT pins, two TCRT5000 edge sensors read directly by the internal ADC, an MPU-6050 inertial unit and an HC-05 Bluetooth module. The board is fully routed with no unconnected nets and no copper-clearance violations, and its Gerber files have been exported.
+On the hardware side we designed a two-layer 90.0 × 81.5 mm carrier board in KiCad 10 for an STM32F401RCT6 module (Black Pill V3.1, 84 MHz). It carries a DRV8833 dual H-bridge, two N20 gear motors with quadrature encoders, four VL53L0X time-of-flight rangers re-addressed at boot through their XSHUT pins, two SMD ITR1502SR40A edge sensors read directly by the internal ADC, an MPU-6050 inertial unit and an HC-05 Bluetooth module. The board is fully routed with no unconnected nets and no copper-clearance violations, and its Gerber files have been exported.
 
 The firmware is bare-metal C organised into `bsp`, `drivers`, `control`, `navigation` and `app` layers, using 40.6 KB of Flash and 3.6 KB of RAM. Because the two random obstacles allow only 3 × 3 = 9 arrangements, nine trajectories are computed offline; the robot votes on the occupied spot from its range readings and tracks the matching trajectory with a pure-pursuit controller. An ADC analog-watchdog interrupt brakes the motors as soon as an edge sensor reaches the tape.
 
@@ -313,13 +313,13 @@ Phần cứng được tổ chức quanh một bo mạch carrier: kit vi điều
       ]),
       khoi([KHỐI ĐỘNG LỰC], [Cầu H kép DRV8833], [nSLEEP #sym.arrow.l PA5], [2 × động cơ N20], [2 × encoder từ #sym.arrow.r TIM3/TIM4]),
       khoi([GIAO TIẾP NGƯỜI DÙNG], [Nút START (PA15)], [Nút MODE (PB5)], [LED trạng thái (PB10)], [Bluetooth HC-05 (USART1)]),
-      khoi([KHỐI CẢM BIẾN], [4 × VL53L0X (I2C1)], [XSHUT: PB12..PB15], [2 × TCRT5000 #sym.arrow.r PB0, PB1], [MPU-6050 (I2C1, PC13)]),
+      khoi([KHỐI CẢM BIẾN], [4 × VL53L0X (I2C1)], [XSHUT: PB12..PB15], [2 × ITR1502 #sym.arrow.r PB0, PB1], [MPU-6050 (I2C1, PC13)]),
     )
   ],
   caption: [Sơ đồ khối phần cứng của robot],
 )
 
-Bảng 3.1 liệt kê các linh kiện chính theo đúng tệp mạch in hiện tại (phiên bản V3). So với bản V2, phiên bản này bỏ công tắc DIP và ba LED trạng thái, bỏ module ADC ngoài cho cảm biến dò vạch và đưa hai mắt TCRT5000 lên thẳng bo mạch.
+Bảng 3.1 liệt kê các linh kiện chính theo đúng tệp mạch in hiện tại (phiên bản V3). So với bản V2, phiên bản này bỏ công tắc DIP và ba LED trạng thái, bỏ module ADC ngoài cho cảm biến dò vạch và đưa hai mắt quang phản xạ SMD ITR1502SR40A lên thẳng bo mạch.
 
 #figure(
   data-table(
@@ -330,11 +330,11 @@ Bảng 3.1 liệt kê các linh kiện chính theo đúng tệp mạch in hiện
     [J2], [Module cầu H kép DRV8833], [1], [VM 2,7 đến 10,8 V],
     [J7, J8], [Động cơ N20 có hộp số và encoder từ], [2], [Cáp 6 dây: động cơ, 3,3 V, A, B, GND],
     [J3 đến J6], [Module VL53L0X], [4], [Cấp 3,3 V; địa chỉ `0x30` đến `0x33`],
-    [SENS1, SENS2], [TCRT5000], [2], [Hàn ở mũi bo, nhìn xuống sàn],
+    [SENS1, SENS2], [ITR1502SR40A/TR8], [2], [Mắt quang SMD ở mũi bo, nhìn xuống sàn],
     [U2], [Module MPU-6050], [1], [Địa chỉ I2C `0x68`],
     [J10], [Module Bluetooth HC-05], [1], [USART1, 115200 bps],
     [J12], [Module buck DC-DC 5 V / 3 A], [1], [17,5 × 12 mm, hàn trực tiếp],
-    [D1], [Điốt Schottky SS34], [1], [Chống cắm ngược cực pin],
+    [Q1], [P-MOSFET AO3401A], [1], [Chống cắm ngược cực pin ($R_(D S(o n)) approx 40 "m"Omega$, sụt áp $approx 0 "V"$)],
     [SW1], [Công tắc gạt SS12D00], [1], [Công tắc nguồn],
     [SW3, SW4], [Nút nhấn dán], [2], [MODE và START],
     [C3, C5], [Tụ tantalum 100 µF / 16 V], [2], [Tụ khối cho đường pin và DRV8833],
@@ -347,7 +347,7 @@ Bảng 3.1 liệt kê các linh kiện chính theo đúng tệp mạch in hiện
 
 === Khối nguồn
 
-Nguồn là pin LiPo 2S, điện áp từ 6,0 V (cạn) đến 8,4 V (đầy). Dòng điện đi qua đầu nối J11, công tắc SW1 và điốt Schottky SS34 chống cắm ngược cực, tạo thành đường `+BATT`. Điốt làm sụt khoảng 0,45 V. Từ `+BATT` có hai nhánh:
+Nguồn là pin LiPo 2S, điện áp từ 6,0 V (cạn) đến 8,4 V (đầy). Dòng điện đi qua đầu nối J11, công tắc SW1 và mạch bảo vệ chống cắm ngược cực dùng P-MOSFET AO3401A (Q1), tạo thành đường `+BATT`. Nhờ nội trở dẫn chỉ khoảng 40 mΩ, sụt áp trên MOSFET gần như bằng 0 V (thay vì làm sụt khoảng 0,45 V nếu dùng điốt Schottky), giữ nguyên trọn vẹn năng lượng cho động cơ. Từ `+BATT` có hai nhánh:
 
 - Nhánh động lực cấp thẳng cho chân VM của DRV8833. Động cơ không lấy điện qua mạch hạ áp để mạch hạ áp không phải chịu dòng khởi động, và điện áp 8,4 V vẫn nằm trong giới hạn 10,8 V của DRV8833.
 - Nhánh điều khiển đi qua module hạ áp xung 5 V / 3 A tạo đường `+5V0`, cấp vào chân 5 V của kit. Mạch ổn áp tuyến tính trên kit hạ tiếp xuống 3,3 V cho vi điều khiển, bốn cảm biến ToF, encoder, IMU và các điện trở kéo lên.
@@ -372,7 +372,7 @@ Nhóm chọn module hạ áp bản 5 V chứ không phải 3,3 V vì cấp 3,3 V
 
 $ V_"PA4" = V_"pin" R_2 / (R_1 + R_2) = V_"pin" / 4.03. $
 
-Khi pin đầy, $V_"PA4"$ = 8,4 / 4,03 = 2,08 V, thấp hơn 3,3 V; dòng qua cầu chỉ 63 µA. Firmware dùng điện áp đo được cho hai việc: chuẩn hóa độ rộng xung để tốc độ động cơ không đổi khi pin yếu dần, và cảnh báo khi pin xuống dưới 6,6 V (3,3 V mỗi cell). Ngưỡng 6,6 V còn bảo đảm ngõ vào mạch hạ áp cao hơn 5 V ít nhất 1,1 V sau khi trừ sụt áp trên điốt.
+Khi pin đầy, $V_"PA4"$ = 8,4 / 4,03 = 2,08 V, thấp hơn 3,3 V; dòng qua cầu chỉ 63 µA. Firmware dùng điện áp đo được cho hai việc: chuẩn hóa độ rộng xung để tốc độ động cơ không đổi khi pin yếu dần, và cảnh báo khi pin xuống dưới 6,6 V (3,3 V mỗi cell). Ngưỡng 6,6 V còn bảo đảm ngõ vào mạch hạ áp cao hơn 5 V ít nhất 1,6 V để mạch Buck hoạt động ổn định.
 
 === Khối động lực
 
@@ -384,7 +384,7 @@ Firmware điều khiển theo kiểu suy giảm chậm: một ngõ vào giữ �
 
 === Mảng bốn cảm biến ToF và cơ chế đổi địa chỉ I2C
 
-Bốn module VL53L0X đặt ở mũi xe, theo thứ tự tín hiệu `XSHUT_1` đến `XSHUT_4` là trước-trái, trước-giữa, chéo-phải và phải. Firmware hiện giả định các góc lắp +30°, 0°, −30° và −90° so với hướng tiến; góc và vị trí thật của từng module phải được đo sau khi lắp vì thuật toán biểu quyết phụ thuộc trực tiếp vào chúng.
+Bốn module VL53L0X đặt ở mũi xe, theo thứ tự tín hiệu `XSHUT_1` đến `XSHUT_4` là chéo-trái (+45°), trước-trái (+10°), trước-phải (−10°) và chéo-phải (−45°) tạo thành mảng cánh cung đối xứng nhìn bao quát toàn bộ phía trước và hai bên sườn xe. Firmware định các góc lắp này tương ứng trong mảng tham số, bảo đảm độ phân giải phát hiện vật cản tối ưu cho thuật toán biểu quyết.
 
 Mọi VL53L0X khi cấp nguồn đều có địa chỉ I2C `0x29`, nên không thể nối bốn cảm biến lên một bus nếu không đổi địa chỉ. Giải pháp là dùng chân XSHUT của từng module, nối riêng tới PB12 đến PB15 và có điện trở kéo lên 10 kΩ. Trình tự khởi động như sau:
 
@@ -397,7 +397,7 @@ Các chân XSHUT được điều khiển kiểu cực máng hở vì đã có �
 
 === Khối cảm biến dò vạch
 
-Hai mắt TCRT5000 hàn ở hai mép mũi bo mạch, nối thẳng vào PB0 (kênh ADC1_IN8, mắt trái) và PB1 (kênh ADC1_IN9, mắt phải). So với các module dò vạch dùng mạch so sánh và biến trở, cách nối thẳng vào ADC có ba lợi ích: bớt một module và dây nối, ngưỡng được tính bằng phần mềm theo độ sáng thật của sàn thay vì vặn biến trở, và cho phép dùng ngắt Analog Watchdog của ADC làm phản xạ phanh.
+Hai mắt quang phản xạ SMD Everlight ITR1502SR40A (SENS1, SENS2) đặt ở hai mép mũi bo mạch, nối thẳng vào PB0 (kênh ADC1_IN8, mắt trái) và PB1 (kênh ADC1_IN9, mắt phải); LED phát hồng ngoại được cấp nguồn qua N-MOSFET AO3400A (Q2) điều khiển từ chân PA8 (`LINE_LED_EN`). So với các module dò vạch dùng mạch so sánh và biến trở cơ học bên ngoài, cách nối thẳng vào ADC có ba lợi ích: bớt một module và dây nối, ngưỡng được tính bằng phần mềm theo độ sáng thật của sàn thay vì vặn biến trở dễ rung lệch, và cho phép dùng ngắt Analog Watchdog của ADC làm phản xạ phanh tức thì.
 
 ADC1 được cấu hình chạy liên tục: nhóm chuyển đổi thường gồm kênh đo pin, sau mỗi lần chuyển đổi thường ADC tự chèn hai kênh dò vạch thuộc nhóm chèn. Bộ giám sát ngưỡng chỉ theo dõi nhóm chèn, nên điện áp pin không bao giờ kích hoạt nhầm ngắt. Với xung nhịp ADC 21 MHz, thời gian lấy mẫu 480 chu kỳ cho kênh pin (trở kháng nguồn cao) và 84 chu kỳ cho mỗi kênh dò vạch, một vòng quét dài
 
@@ -407,7 +407,7 @@ $ T_"quét" = ((480 + 12) + 2 times (84 + 12)) / (21 "MHz") approx 33 "µs". $
 
 == Bảng phân bổ chân GPIO
 
-Bảng 3.3 liệt kê toàn bộ chân vi điều khiển được sử dụng trong phiên bản V3, gồm 24 chân tín hiệu. Ba nguyên tắc phân bổ là: mỗi nhóm chức năng dùng trọn một ngoại vi phần cứng (bốn kênh PWM trên một timer, mỗi encoder một timer), tín hiệu tương tự nằm trên các chân có kênh ADC, và không dùng các chân phục vụ việc nạp mã.
+Bảng 3.3 liệt kê toàn bộ chân vi điều khiển được sử dụng trong phiên bản V3, gồm 25 chân tín hiệu. Ba nguyên tắc phân bổ là: mỗi nhóm chức năng dùng trọn một ngoại vi phần cứng (bốn kênh PWM trên một timer, mỗi encoder một timer), tín hiệu tương tự nằm trên các chân có kênh ADC, và không dùng các chân phục vụ việc nạp mã.
 
 #figure(
   data-table(
@@ -421,21 +421,22 @@ Bảng 3.3 liệt kê toàn bộ chân vi điều khiển được sử dụng t
     [PA5], [`MOT_EEP`], [GPIO ra], [nSLEEP của DRV8833, qua điện trở 2,2 kΩ],
     [PA6], [`ENC_L_A`], [TIM3_CH1], [Encoder trái, pha A],
     [PA7], [`ENC_L_B`], [TIM3_CH2], [Encoder trái, pha B],
+    [PA8], [`LINE_LED_EN`], [GPIO ra], [Kích hoạt N-MOSFET Q2 cấp nguồn LED phát hồng ngoại ITR1502],
     [PA9], [`UART1_TX`], [USART1_TX], [Gửi dữ liệu đo về máy tính qua HC-05],
     [PA10], [`UART1_RX`], [USART1_RX], [Nhận lệnh lái tay ở lượt 1],
     [PA15], [`BTN_START`], [GPIO vào], [Nút xuất phát, tích cực mức thấp, kéo lên 10 kΩ],
-    [PB0], [`LINE_SENS_L`], [ADC1_IN8], [Mắt dò vạch trái],
-    [PB1], [`LINE_SENS_R`], [ADC1_IN9], [Mắt dò vạch phải],
+    [PB0], [`LINE_SENS_L`], [ADC1_IN8], [Mắt dò vạch trái (ITR1502SR40A, cực phát chung)],
+    [PB1], [`LINE_SENS_R`], [ADC1_IN9], [Mắt dò vạch phải (ITR1502SR40A, cực phát chung)],
     [PB5], [`BTN_MODE`], [GPIO vào], [Nút chọn chế độ và chọn điểm đặt lại],
     [PB6], [`ENC_R_A`], [TIM4_CH1], [Encoder phải, pha A],
     [PB7], [`ENC_R_B`], [TIM4_CH2], [Encoder phải, pha B],
     [PB8], [`I2C1_SCL`], [I2C1_SCL], [Xung nhịp I2C 400 kHz],
     [PB9], [`I2C1_SDA`], [I2C1_SDA], [Dữ liệu I2C],
-    [PB10], [`LED_STATUS`], [GPIO ra], [LED báo trạng thái],
-    [PB12], [`XSHUT_1`], [GPIO ra], [ToF trước-trái, địa chỉ `0x30`],
-    [PB13], [`XSHUT_2`], [GPIO ra], [ToF trước-giữa, địa chỉ `0x31`],
-    [PB14], [`XSHUT_3`], [GPIO ra], [ToF chéo-phải, địa chỉ `0x32`],
-    [PB15], [`XSHUT_4`], [GPIO ra], [ToF phải, địa chỉ `0x33`],
+    [PB10], [`LED_STATUS`], [GPIO ra], [LED báo trạng thái (cực catot, tích cực mức thấp)],
+    [PB12], [`XSHUT_1`], [GPIO ra], [ToF chéo-trái (+45°), đổi địa chỉ thành `0x30`],
+    [PB13], [`XSHUT_2`], [GPIO ra], [ToF trước-trái (+10°), đổi địa chỉ thành `0x31`],
+    [PB14], [`XSHUT_3`], [GPIO ra], [ToF trước-phải (−10°), đổi địa chỉ thành `0x32`],
+    [PB15], [`XSHUT_4`], [GPIO ra], [ToF chéo-phải (−45°), đổi địa chỉ thành `0x33`],
     [PC13], [`MPU_INT`], [EXTI13], [Ngắt dữ liệu sẵn sàng của MPU-6050],
   ),
   caption: [Phân bổ chân GPIO của STM32F401RCT6 (phiên bản V3)],
@@ -446,7 +447,7 @@ Các chân được cố ý để nguyên:
 - PA11 và PA12 là đường dữ liệu USB của cổng USB-C trên kit, dùng để nạp firmware ở chế độ DFU.
 - PA13 và PA14 là giao diện SWD để nạp và gỡ lỗi bằng ST-Link.
 - PB2 là chân BOOT1. Vị trí điện trở kéo lên R4 trên bo được để trống, vì kéo chân này lên mức cao sẽ khiến vi điều khiển không vào được bộ nạp hệ thống khi giữ nút BOOT0.
-- PA8, PB3 và PB4 được giải phóng sau khi bỏ công tắc DIP; PC14 và PC15 được đưa ra một đầu nối dự phòng.
+- PB3 và PB4 được giải phóng sau khi bỏ công tắc DIP; PC14 và PC15 được đưa ra một đầu nối dự phòng. Chân PA8 được tái sử dụng để điều khiển bật/tắt nguồn LED phát hồng ngoại (`LINE_LED_EN`).
 
 Trên STM32F4, PA15 mặc định mang chức năng JTAG nhưng chỉ cần cấu hình lại là chân vào thông thường; giao diện SWD trên PA13 và PA14 không bị ảnh hưởng.
 

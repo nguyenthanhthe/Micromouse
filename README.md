@@ -63,7 +63,7 @@ Công thức tính điểm Lượt 2 phạt cực nặng lỗi đè vạch ($-5$
 | **Vi điều khiển chính** | **STM32F401RCT6** (WeAct Black Pill V3.1) | Lõi ARM Cortex-M4, $84\text{ MHz}$, 256KB Flash, 64KB SRAM |
 | **Mạch công suất động cơ** | TI **DRV8833** Dual H-Bridge Module | Dòng định mức 1.5A/kênh, điều khiển qua 4 kênh PWM đồng bộ pha |
 | **Động cơ & Encoder** | 2× Động cơ **N20** (tỉ số truyền 1:50) kèm Encoder từ | $1400\text{ xung/vòng}$ bánh xe; đường kính bánh $32\text{ mm}$, khoảng cách trục $72\text{ mm}$ |
-| **Cảm biến khoảng cách** | 4× **VL53L0X** Laser Time-of-Flight (ToF) | Mảng cánh cung ($+30^\circ, 0^\circ, -30^\circ, -90^\circ$), đổi địa chỉ động `0x30..0x33` |
+| **Cảm biến khoảng cách** | 4× **VL53L0X** Laser Time-of-Flight (ToF) | Mảng cánh cung đối xứng ($+45^\circ, +10^\circ, -10^\circ, -45^\circ$), đổi địa chỉ động `0x30..0x33` |
 | **Cảm biến dò vạch biên** | 2× **ITR1502SR40A** SMD quang phản xạ tại mũi xe | Đọc trực tiếp ADC1 12-bit, mạch cực phát chung (22k pull-down), ngắt AWD $\approx 33\ \mu\text{s}$, kích hoạt phát IR qua PA8 |
 | **Cảm biến quán tính** | **MPU-6050** 6-DoF IMU Module | Giao tiếp bus I2C1 chung, ngắt Data Ready qua `PC13` (EXTI13) |
 | **Truyền thông không dây** | Module Bluetooth **HC-05** | UART1 ($115200\text{ bps}$), nhận lệnh điều khiển thủ công ở Lượt 1 |
@@ -99,10 +99,10 @@ Danh sách các chân ngoại vi vi điều khiển STM32F401RCT6 thực sự k�
 | **PB8** | `I2C1_SCL` | **I2C1_SCL** (AF4) | Xung nhịp I2C chung ($400\text{ kHz}$) cho 4 ToF & IMU |
 | **PB9** | `I2C1_SDA` | **I2C1_SDA** (AF4) | Đường truyền dữ liệu I2C chung |
 | **PB10** | `LED_STATUS` | GPIO Output | Đèn LED báo trạng thái robot |
-| **PB12** | `XSHUT_1` | GPIO Output (OD) | Chân điều khiển đổi địa chỉ ToF Trước-Trái thành `0x30` |
-| **PB13** | `XSHUT_2` | GPIO Output (OD) | Chân điều khiển đổi địa chỉ ToF Trước-Giữa thành `0x31` |
-| **PB14** | `XSHUT_3` | GPIO Output (OD) | Chân điều khiển đổi địa chỉ ToF Chéo-Phải thành `0x32` |
-| **PB15** | `XSHUT_4` | GPIO Output (OD) | Chân điều khiển đổi địa chỉ ToF Phải thành `0x33` |
+| **PB12** | `XSHUT_1` | GPIO Output (OD) | Chân điều khiển đổi địa chỉ ToF Chéo-Trái (+45°) thành `0x30` |
+| **PB13** | `XSHUT_2` | GPIO Output (OD) | Chân điều khiển đổi địa chỉ ToF Trước-Trái (+10°) thành `0x31` |
+| **PB14** | `XSHUT_3` | GPIO Output (OD) | Chân điều khiển đổi địa chỉ ToF Trước-Phải (−10°) thành `0x32` |
+| **PB15** | `XSHUT_4` | GPIO Output (OD) | Chân điều khiển đổi địa chỉ ToF Chéo-Phải (−45°) thành `0x33` |
 | **PC13** | `MPU_INT` | EXTI13 Input | Nhận tín hiệu ngắt Data Ready từ IMU MPU-6050 |
 | **PC14, PC15** | `J9_PC14/15` | Header J9 | Đưa ra header cắm dự phòng (tắt LSE) |
 

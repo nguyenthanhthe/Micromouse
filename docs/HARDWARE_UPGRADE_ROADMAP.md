@@ -62,15 +62,15 @@ Khác với cuộc thi Micromouse cổ điển (mê cung tường gỗ khép kí
 
 ---
 
-### 2.4. Đánh Giá Chip: STM32G070RBT6 vs STM32F411CE
+### 2.4. Đánh Giá Chip: STM32F401RCT6 vs STM32F411CE
 
-| Thông số | STM32G070RBT6 (Hiện tại trên PCB) | STM32F411CE (Phương án nâng cấp) |
+| Thông số | STM32F401RCT6 (Hiện tại trên PCB Carrier V3) | STM32F411CE (Phương án nâng cấp tương lai) |
 | :--- | :--- | :--- |
-| **Lõi CPU** | Arm Cortex-M0+ @ 64 MHz | Arm Cortex-M4F @ 100 MHz |
-| **FPU (Phần cứng tính số thực)** | Không (Tính float bằng phần mềm) | Có (Single-precision Hardware FPU) |
-| **Flash / RAM** | 128 KB Flash / 36 KB RAM | 512 KB Flash / 128 KB RAM |
-| **Mức độ chiếm dụng hiện tại** | **12.6% Flash, 5.4% RAM**, CPU rảnh $> 70\%$ | Chưa dùng hết 5% năng lực |
-| **Khuyến nghị** | **Giữ nguyên 100% cho bo mạch đợt 1**. Hoàn toàn đủ sức chạy PID 100Hz, Odometry, Pure Pursuit, ToF và Telemetry. | Chỉ nâng cấp lên F411CE nếu trong tương lai muốn tích hợp SLAM 2D lidar hoặc camera xử lý ảnh. |
+| **Lõi CPU** | Arm Cortex-M4 @ 84 MHz | Arm Cortex-M4 @ 100 MHz |
+| **FPU (Phần cứng tính số thực)** | Có (Single-precision Hardware FPU) | Có (Single-precision Hardware FPU) |
+| **Flash / RAM** | 256 KB Flash / 64 KB RAM | 512 KB Flash / 128 KB RAM |
+| **Mức độ chiếm dụng hiện tại** | **15.5% Flash (40.6 KB), 5.5% RAM (3.6 KB)**, CPU rảnh $> 75\%$ | Dư thừa tài nguyên cho robot vi sai |
+| **Khuyến nghị** | **Giữ nguyên 100% cho bo mạch Carrier V3**. Hoàn toàn dư sức chạy PID 200Hz, Odometry, Pure Pursuit, ToF voting và Telemetry. | Chỉ nâng cấp lên F411CE nếu trong tương lai muốn tích hợp SLAM 2D lidar hoặc camera xử lý ảnh. |
 
 ---
 
@@ -78,7 +78,7 @@ Khác với cuộc thi Micromouse cổ điển (mê cung tường gỗ khép kí
 
 ```mermaid
 flowchart LR
-    subgraph Micromouse ["Micromouse STM32G070"]
+    subgraph Micromouse ["Micromouse STM32F401"]
         Sensors["4x ToF + 2x ITR1502 + MPU6050"] --> Hub["Sensor Hub"]
         Hub --> FSM["App FSM (100Hz)"]
         FSM --> HC05_TX["HC-05 TX (115200 bps)"]
