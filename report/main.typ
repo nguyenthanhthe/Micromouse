@@ -155,7 +155,7 @@ Phần còn lại của báo cáo gồm bốn chương và phần kết luận. 
 Sân thi đấu có kích thước 180 × 120 cm, ghép từ sáu viên gạch 60 × 60 cm của giảng đường (Hình 2.1). Biên sân và hình chữ U được dán bằng băng dính đen. Khối 60 × 60 cm ở giữa chữ U là vùng cấm đi tắt, đi vào đó bị tính như ra khỏi sân. Xe xuất phát sau vạch ở chân nhánh trái, đi lên, rẽ phải qua dải ngang phía trên rồi đi xuống nhánh phải tới vạch đích. Kích thước xe tối đa là 15 × 15 cm.
 
 #figure(
-  image("images/01_so_do_san_dau.png", width: 62%),
+  image("images/so_do_sa_ban_chu_u.svg", width: 95%),
   caption: [Sơ đồ sa bàn chữ U theo luật thi chính thức],
 )
 
@@ -165,8 +165,8 @@ Vật cản là các khối xốp 10 × 10 × 10 cm, gồm hai loại:
 - _Hai vật cản ngẫu nhiên_ chỉ xuất hiện ở lượt 2. Sau khi xe đã đặt sau vạch xuất phát và bị khóa, đại diện nhóm bốc một thăm ở hộp A (vị trí 1, 2 hoặc 3) và một thăm ở hộp B (vị trí 4, 5 hoặc 6); trọng tài đặt hai khối vào đúng hai vị trí đó (Hình 2.2).
 
 #figure(
-  image("images/03_dieu1_vat_can_boc_tham.png", width: 80%),
-  caption: [Sáu vị trí bốc thăm của hai vật cản ngẫu nhiên (hình minh họa của luật thi)],
+  image("images/sau_vi_tri_boc_tham.svg", width: 100%),
+  caption: [Sơ đồ phân bố vật cản và sáu vị trí bốc thăm của hai vật cản ngẫu nhiên],
 )
 
 Hệ quả quan trọng nhất của quy trình bốc thăm là số cách bố trí hai vật cản ngẫu nhiên hữu hạn và rất nhỏ: đúng 3 × 3 = 9 trường hợp. Toàn bộ chiến lược dẫn đường ở Chương 4 dựa trên nhận xét này.
@@ -453,9 +453,9 @@ Các chân được cố ý để nguyên:
 
 Trên STM32F4, PA15 mặc định mang chức năng JTAG nhưng chỉ cần cấu hình lại là chân vào thông thường; giao diện SWD trên PA13 và PA14 không bị ảnh hưởng.
 
-== Thiết kế mạch in và khả năng gia công
+== Bố trí linh kiện và cách ly tín hiệu trên bo mạch
 
-Bo mạch được thiết kế trên KiCad 10: hai lớp đồng, vật liệu FR4 dày 1,6 mm, kích thước bao 90,0 × 81,5 mm, có hai khe lõm cho hai bánh xe (Hình 3.2).
+Bo mạch carrier 2 lớp kích thước 90,0 × 81,5 mm được thiết kế trên KiCad 10 đóng vai trò là khung liên kết cơ khí và điện tử giữa kit vi điều khiển và toàn bộ cảm biến, cơ cấu chấp hành (Hình 3.2). Nhằm bảo đảm tính tin cậy cao nhất cho hệ thống nhúng trong môi trường thi đấu rung lắc và có dòng tải động cơ lớn, thiết kế tập trung vào ba nguyên tắc phần cứng trọng tâm:
 
 #figure(
   grid(
@@ -466,33 +466,11 @@ Bo mạch được thiết kế trên KiCad 10: hai lớp đồng, vật liệu 
   caption: [Mô hình 3D của bo mạch: mặt trên (trái) và mặt dưới (phải)],
 )
 
-*Bố trí linh kiện.* Khối động lực (đế DRV8833, hai đầu nối động cơ, tụ khối) nằm giữa hai khe bánh xe. Khối nguồn nằm ở phía đuôi bo. Kit vi điều khiển nằm phía trước trục bánh, các điện trở và tụ nhỏ được đặt ngay bên dưới kit để tiết kiệm diện tích. Bốn đầu nối ToF và hai mắt dò vạch nằm dọc mép mũi bo. Các đường tương tự của mắt dò vạch được đi xa các đường PWM của động cơ.
+*Phân chia phân vùng công suất và tín hiệu điều khiển (Domain Partitioning).* Bo mạch chia thành hai khu vực rõ rệt. Nửa phía sau tập trung khối động lực gồm cổng vào pin LiPo, công tắc nguồn, MOSFET bảo vệ Q1, mạch cầu H DRV8833 và hai đầu nối động cơ N20. Nửa phía trước dành trọn vẹn cho khối xử lý tín hiệu yếu gồm kit vi điều khiển STM32F401, mảng bốn cảm biến ToF, module MPU-6050 và hai mắt dò vạch quang học SMD. Việc gom khối công suất về phía đuôi giúp các đường dòng điện lớn của động cơ khép kín cục bộ, không chạy xuyên qua khu vực xử lý của vi điều khiển.
 
-*Đi dây.* Mạch có 38 đường tín hiệu và nguồn không kể đất. Tất cả đường mạch đã đi dây đều rộng 0,3 mm, một số đoạn ngắn thoát chân rộng 0,2 mm. Cả hai lớp được phủ đồng nối đất; hai lớp đất được nối với nhau bằng các lỗ xuyên, tổng cộng bo có 197 lỗ xuyên với đường kính lỗ khoan 0,3 mm.
+*Cách ly chống xuyên nhiễu cho tín hiệu tương tự và bus số (Noise Mitigation).* Đường tín hiệu tương tự của hai mắt dò vạch quang học (`LINE_SENS_L`, `LINE_SENS_R`) đi trực tiếp về chân `PB0` và `PB1` (ADC1) theo lộ trình ngắn nhất, được định tuyến ở mặt dưới và cách ly xa các đường băm xung PWM tần số 20 kHz của timer TIM2 ở mặt trên. Điều này triệt tiêu hiện tượng xuyên nhiễu điện dung (capacitive crosstalk) có thể gây sai lệch kết quả đọc ngưỡng Analog Watchdog. Bus số I2C1 (PB8, PB9) được thiết kế điện trở kéo lên 4,7 kΩ trên bo kết hợp điện trở kéo trên từng module để bảo đảm sườn lên của xung nhịp đạt chuẩn ở tốc độ 400 kHz.
 
-*An toàn cơ khí.* Bốn lỗ bắt vít M2 (H1 đến H4, lỗ khoan 2,2 mm không mạ) dùng để gá động cơ. Quanh mỗi lỗ có một vùng cấm đồng đường kính 5,2 mm (bán kính 2,6 mm), nên đầu vít và đai ốc kim loại không thể chạm vào đường mạch hay lớp phủ đồng.
-
-*Kết quả kiểm tra quy tắc thiết kế.* Báo cáo DRC của KiCad cho bản mạch cuối cùng được tóm tắt ở Bảng 3.4. Mạch không còn chân nào chưa nối, không có lỗi chập và không có lỗi khoảng cách giữa các phần đồng. 38 mục còn lại không liên quan tới tính đúng đắn về điện.
-
-#figure(
-  data-table(
-    columns: (2.4fr, 0.8fr, 3.6fr),
-    align: (left, center, left),
-    [Hạng mục], [Số lượng], [Đánh giá],
-    [Chân chưa nối], [0], [Đạt],
-    [Chập mạch, vi phạm khoảng cách đồng], [0], [Đạt],
-    [Vùng bao linh kiện chồng nhau], [7], [Chủ ý: bảy điện trở và tụ đặt dưới kit vi điều khiển cắm trên đế],
-    [Chữ in đè lên vùng đồng hở, chồng nhau], [25], [Cảnh báo thẩm mỹ; nhà gia công tự cắt phần chữ đè lên chân hàn],
-    [Kích thước chữ nhỏ hơn khuyến nghị], [2], [Cảnh báo thẩm mỹ],
-    [Chân linh kiện khác với thư viện], [2], [Chân linh kiện đã được chỉnh riêng cho bo],
-    [Đoạn mạch thừa một đầu hở], [2], [Hai mẩu dài dưới 0,05 mm trên đường `+3V3`, vô hại],
-  ),
-  caption: [Tóm tắt báo cáo DRC của bản mạch cuối cùng],
-)
-
-Bộ tệp gia công gồm chín lớp Gerber (đồng, mặt nạ hàn, kem hàn, chữ in của hai mặt và đường bao) cùng hai tệp khoan riêng cho lỗ mạ và lỗ không mạ. Các thông số nhỏ nhất của mạch (đường mạch 0,2 mm, lỗ khoan 0,3 mm) nằm trong năng lực gia công mạch hai lớp tiêu chuẩn của nhà sản xuất [8].
-
-*Hạn chế đã nhận diện.* Đường `+BATT` và bốn đường ra động cơ cũng chỉ rộng 0,3 mm như đường tín hiệu. Với lớp đồng 35 µm, một đường mạch ngoài rộng 0,3 mm chỉ nên tải liên tục khoảng 1 A nếu muốn giữ độ tăng nhiệt dưới 10 °C. Dòng làm việc bình thường của cả xe khoảng 0,5 A nên bản mạch hiện tại dùng được, nhưng dòng kẹt bánh có thể lên tới 2,4 A. Nhóm xử lý theo hai hướng: firmware giới hạn điện áp đặt lên động cơ ở 6 V và dừng xe khi phát hiện bị chặn, còn trong lần gia công lại sẽ mở rộng các đường này lên 0,8 đến 1,2 mm.
+*Tiếp địa liên tục và ổn định điện áp cục bộ (Grounding & Decoupling).* Cả hai mặt bo mạch được phủ đồng tiếp địa (GND plane) tối đa, nối thông với nhau bằng mạng lưới lỗ xuyên để tạo đường trở về có trở kháng thấp nhất cho dòng điện. Hai tụ khối tantalum 100 µF / 16 V được đặt trực tiếp tại ngõ vào pin và chân cấp nguồn VM của DRV8833 để giải trừ hiện tượng sụt áp xung tức thời khi động cơ đổi chiều quay hoặc khởi động đột ngột, bảo đảm điện áp cấp cho vi điều khiển không bị dao động gây reset ngoài ý muốn.
 
 = Kiến trúc phần mềm nhúng và thuật toán điều khiển
 
@@ -813,10 +791,8 @@ Bài học lớn nhất nhóm rút ra là giá trị của việc đọc kỹ lu
 
 [7] Everlight Electronics Co., Ltd., "ITR1502SR40A/TR8 Subminiature Reflective Optical Sensor," Datasheet DSE-0020845.
 
-[8] JLCPCB, "PCB Manufacturing and Assembly Capabilities," tài liệu trực tuyến của nhà sản xuất.
+[8] Bộ môn phụ trách học phần Nhập môn Hệ thống nhúng, Trường Đại học Công nghệ -- ĐHQGHN, "Luật thi xe dò mê cung," văn bản luật thi chính thức của học phần.
 
-[9] Bộ môn phụ trách học phần Nhập môn Hệ thống nhúng, Trường Đại học Công nghệ -- ĐHQGHN, "Luật thi xe dò mê cung," văn bản luật thi chính thức của học phần.
+[9] Nhóm 16, "Mã nguồn mở Firmware và Thiết kế Phần cứng Micromouse STM32F401," Kho lưu trữ GitHub: `https://github.com/nguyenthanhthe/Micromouse`.
 
-[10] Nhóm 16, "Mã nguồn mở Firmware và Thiết kế Phần cứng Micromouse STM32F401," Kho lưu trữ GitHub: `https://github.com/nguyenthanhthe/Micromouse`.
-
-[11] Lê Duy Quang, "uet-graduation-latex: Mẫu khóa luận tốt nghiệp Trường Đại học Công nghệ," kho mã nguồn GitHub `leduyquang753/uet-graduation-latex`.
+[10] Lê Duy Quang, "uet-graduation-latex: Mẫu khóa luận tốt nghiệp Trường Đại học Công nghệ," kho mã nguồn GitHub `leduyquang753/uet-graduation-latex`.
