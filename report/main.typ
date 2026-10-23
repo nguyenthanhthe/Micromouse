@@ -558,11 +558,140 @@ Trạng thái `RECOVERY` hiện thực quy tắc chỉnh xe của luật thi. Th
 
 === Vòng điều khiển tốc độ bánh xe
 
-Mỗi bánh xe có một vòng điều khiển riêng chạy ở 200 Hz (chu kỳ 5 ms). Ở tốc độ hành trình 28 cm/s, mỗi bánh phát khoảng 2,34 xung encoder mỗi mili giây (tương đương 2340 Hz), nếu ước lượng tốc độ ở 1 kHz thì sai số lượng tử hóa rất lớn; gom tích lũy trong 5 ms cho khoảng 12 xung và kết hợp bộ lọc thông thấp IIR bậc một ($alpha = 0,5$) để tín hiệu vận tốc mượt mà. Luật điều khiển gồm thành phần truyền thẳng và thành phần PI:
+Mỗi bánh xe có một vòng điều khiển riêng chạy ở 200 Hz (chu kỳ 5 ms). Ở tốc độ hành trình 28 cm/s, mỗi bánh phát khoảng 2,34 xung encoder mỗi mili giây (tương đương 2340 Hz), nếu ước lượng tốc độ ở 1 kHz thì sai số lượng tử hóa rất lớn; gom tích lũy trong 5 ms cho khoảng 12 xung và kết hợp bộ lọc thông thấp IIR bậc một ($alpha = 0","5$) để tín hiệu vận tốc mượt mà. Luật điều khiển gồm thành phần truyền thẳng (feed-forward) và thành phần PI:
 
-$ u = K_v v^* + K_s "sgn"(v^*) + K_p e + K_i integral e dif t, quad e = v^* - v, $
+$ V = K_v dot.op v^* + K_s dot.op "sign"(v^*) + K_p dot.op e + integral_(0)^(t) K_i dot.op e dif t, quad e = v^* - v, $
 
-trong đó $u$ là điện áp cần đặt lên động cơ, $v^*$ là tốc độ đặt và $v$ là tốc độ đo. Thành phần truyền thẳng $K_v v^*$ cung cấp phần lớn điện áp cần thiết, $K_s$ bù ma sát tĩnh, khâu PI chỉ phải sửa sai số còn lại. Độ rộng xung là $u \/ V_"pin"$ với $V_"pin"$ đo được, nên đáp ứng không đổi khi pin yếu dần. Khâu tích phân ngừng tích lũy khi ngõ ra bão hòa, và điện áp đặt lên động cơ bị giới hạn ở 6 V. Vòng điều khiển không dùng khâu vi phân vì tín hiệu tốc độ từ encoder có nhiễu lượng tử lớn. Từ thông số datasheet động cơ N20 6 V 500 rpm (dòng không tải 30 mA, dòng kẹt 300 mA cho nội trở $R = 20 Omega$, tốc độ cực đại không tải 83,8 cm/s), các hệ số khởi đầu được tính toán lý thuyết là $K_v$ = 0,0645 V·s/cm (bù sức phản điện động), $K_s$ = 0,60 V (bù ma sát tĩnh), $K_p$ = 0,045 V·s/cm và $K_i$ = 0,50 V/cm; chúng sẽ được tinh chỉnh thực nghiệm trên sàn thi đấu thật qua giao thức telemetry Bluetooth.
+trong đó $V$ là điện áp cần đặt lên động cơ, $v^*$ là tốc độ đặt và $v$ là tốc độ đo. Thành phần truyền thẳng $K_v v^*$ cung cấp phần lớn điện áp cần thiết, $K_s$ bù ma sát tĩnh, khâu PI chỉ phải sửa sai số còn lại. Độ rộng xung là $V \/ V_"pin"$ với $V_"pin"$ đo được, nên đáp ứng không đổi khi pin yếu dần. Điện áp đặt lên động cơ bị giới hạn ở 6 V, còn cách giới hạn thành phần tích phân được cải thiện so với cách kẹp cứng, như trình bày ở Mục 4.1.4. Vòng điều khiển không dùng khâu vi phân vì tín hiệu tốc độ từ encoder có nhiễu lượng tử lớn. Từ thông số datasheet động cơ N20 6 V 500 rpm (dòng không tải 30 mA, dòng kẹt 300 mA cho nội trở $R = 20 Omega$, tốc độ cực đại không tải 83,8 cm/s), các hệ số khởi đầu được tính toán lý thuyết là $K_v$ = 0,0645 V·s/cm (bù sức phản điện động), $K_s$ = 0,60 V (bù ma sát tĩnh), $K_p$ = 0,045 V·s/cm và $K_i$ = 0,50 V/cm; chúng sẽ được tinh chỉnh thực nghiệm trên sàn thi đấu thật qua giao thức telemetry Bluetooth.
+
+=== Cơ chế chống bão hòa và triệt tiêu tích phân khi đảo chiều
+
+Vòng điều khiển tốc độ của xe có một rủi ro phần cứng đặc thù: bánh xe kẹt vào tường.
+
+*Rủi ro P0-1.* Khi xe ép tường, sai số tốc độ $e = v^* - v$ giữ nguyên dấu và có độ lớn, nên khâu tích phân tiếp tục tích lũy cho tới giới hạn cứng $±6$ V của bộ khuếch đại công suất. Chỉ sau khoảng 0,4 s thành phần tích phân đã đạt $6,0$ V. Ngay sau đó lớp phản xạ an toàn yêu cầu xe lùi và đặt tốc độ đặt $v^* = -7$ cm/s, nhưng điện áp thực sự đặt lên động cơ lúc ấy là
+
+$ V = K_v dot.op (-1","05) + K_p dot.op (-0","32) + 6","0 = +4","63 "V", $
+
+tức là xe vẫn chạy *tiến* ở 63 % công suất trong 1,7 s thay vì lùi. Yêu cầu lùi của lớp an toàn bị vô hiệu hoá, xe tiếp tục ép tường, và vì thành phần tích phân vẫn giữ giá trị lớn nên những lần lùi sau đó cũng không còn tác dụng. Đây là một trong hai lỗi mức P0 đã được phát hiện khi rà soát mã nguồn.
+
+*Hai bản vá độc lập.* Bản vá thứ nhất xoá thành phần tích phân khi dấu của tốc độ đặt đổi, vì giá trị đang lưu thuộc về chiều chạy cũ và không được phép chống lại lệnh mới. Bản vá thứ nhất bổ sung cơ chế back-calculation: thay vì kẹp thành phần tích phân trong toàn bộ hạn mức điện áp của cơ cấu chấp hành, hệ thống kẹp nó trong phần đầu còn trống sau khi đã trừ thành phần truyền thẳng và khâu P:
+
+$ i_"max" = max(0, V_"lim" - abs(V_"ff" + K_p dot.op e)), quad V_"ff" = K_v dot.op v^* + K_s dot.op "sign"(v^*), $
+
+nhờ đó thành phần tích phân không bao giờ đẩy được ngõ ra vượt quá giới hạn điện áp, và khi ngõ ra đã bão hòa mà sai số vẫn cùng dấu thì hệ thống ngừng tích thêm.
+
+```c
+/* Đảo chiều: thành phần tích phân đang lưu thuộc chiều cũ, không được
+ * chống lại lệnh mới (sau khi kẹt tường, lớp an toàn yêu cầu lùi ngay). */
+if (pid->last_target != 0.0f && ((pid->last_target > 0.0f) != (target > 0.0f))) {
+    pid->integral = 0.0f;
+}
+pid->last_target = target;
+
+/* Chống bão hòa bằng back-calculation: phần tích phân chỉ được chiếm phần
+ * đầu còn trống sau feed-forward và khâu P, không phải toàn bộ hạn mức
+ * cơ cấu chấp hành. */
+float base = ff + kp * err;
+float head = limit - fabsf(base);
+float i_max = (head > 0.0f) ? head : 0.0f;
+
+float volts = base + pid->integral;
+if (volts > limit) {
+    volts = limit;
+} else if (volts < -limit) {
+    volts = -limit;
+}
+
+float i_next = pid->integral + ki * err * dt;
+if (i_next > i_max) {
+    i_next = i_max;
+} else if (i_next < -i_max) {
+    i_next = -i_max;
+}
+/* Không tích thêm khi sai số càng đẩy ngõ ra vào vùng bão hòa. */
+if (!((volts >= limit && err > 0.0f) || (volts <= -limit && err < 0.0f))) {
+    pid->integral = i_next;
+}
+```
+
+Bản vá thứ hai chặn giá trị NaN và vô hạn ngay từ đầu hàm. NaN là trường hợp nguy hiểm nhất vì mọi phép so sánh với NaN đều cho kết quả sai, nên nó lọt qua tất cả điều kiện kẹp giá trị bên dưới và cuối cùng ghi vào thanh ghi PWM một số không xác định.
+
+```c
+/* NaN/Inf không bao giờ được phép tới thanh ghi PWM: mọi phép so sánh với
+ * NaN đều sai, nên nó sẽ lọt thẳng qua các điều kiện kẹp bên dưới. */
+if (!(target == target) || !(measured == measured) || !(vbat == vbat) || !(dt == dt) ||
+    target > 1.0e6f || target < -1.0e6f || measured > 1.0e6f || measured < -1.0e6f) {
+    pid->integral = 0.0f;
+    pid->last_duty = 0.0f;
+    return 0.0f;
+}
+```
+
+Với hai bản vá này, kịch bản xe kẹt tường được xử lý đúng: thành phần tích phân bị xoá ngay khi lớp an toàn đảo chiều lệnh, và ngõ ra luôn nằm trong hạn mức điện áp thực.
+
+=== Đồng bộ hóa tham số không khóa bằng kỹ thuật đệm kép
+
+Rà soát mã nguồn phát hiện một lớp lỗi khác, không xuất hiện khi xe chạy một mình nhưng rất dễ xảy ra khi nhóm dùng kênh Bluetooth để hiệu chỉnh tham số ngay trong lúc thi: ngắt điều khiển 1 kHz đọc năm trường hệ số $K_v$, $K_s$, $K_p$, $K_i$ và hệ số giới hạn tốc độ dốc riêng lẻ, trong khi lệnh `$SET` từ UART chạy ở vòng lặp nền có thể chen vào giữa một bước điều khiển. Kết quả là một bước điều khiển dùng $K_i$ mới nhưng $K_p$ cũ, nên đáp ứng của xe không còn tái lập được giữa hai lượt chạy có cùng bộ tham số.
+
+Cách sửa là kỹ thuật đệm kép không khóa (lock-free double buffering). Firmware giữ hai bộ tham số `s_buf[2]` cùng một cờ byte nguyên tử `s_active` cho biết bộ nào đang được công bố. Người ghi, tức là vòng lặp nền, sao chép bộ đang công bố sang bộ còn lại, sửa đúng một trường trong bộ đó, rồi công bố bằng *một* lệnh ghi byte duy nhất. Trên Cortex-M4, lệnh ghi một byte là nguyên tử và không thể bị ngắt chen vào giữa chừng, nên người đọc luôn thấy đúng một trong hai bộ, không bao giờ thấy trạng thái nửa vời. Người đọc ở ngắt 1 kHz chỉ việc đọc cờ byte rồi đọc nguyên cụm tham số; vì người ghi không bao giờ chạm vào bộ đang được đọc nên không cần khoá, không cần vùng ghi hạn chế, và không có đoạn nào trong ngắt bị chặn.
+
+```c
+static params_t s_buf[2];
+static volatile uint8_t s_active;   /* 0 hoặc 1: bộ nào đang được công bố */
+
+/* Sao chép bộ đang công bố sang bộ còn lại, sửa một trường ở bộ đó rồi
+ * công bố bằng một lệnh ghi byte. ISR chỉ đọc bộ đang công bố nên không
+ * bao giờ thấy giá trị nửa vời và không phải chờ. */
+bool params_set(const char *name, float value)
+{
+    uint8_t inact = (uint8_t)(s_active ^ 1U);
+    s_buf[inact] = s_buf[s_active];
+    *((float *)((char *)&s_buf[inact] + k_defs[i].offset)) = value;
+    s_active = inact;                /* công bố */
+    return true;
+}
+
+/* Bản chụp nhất quán cho ngắt: đọc cờ một byte rồi đọc nguyên cụm. */
+void params_snapshot(params_t *out)
+{
+    uint8_t i = s_active;            /* tải byte nguyên tử */
+    *out = s_buf[i];                 /* người ghi chỉ ghi vào bộ kia */
+}
+```
+
+Chi phí của cách sửa này là một byte cờ trạng thái cộng hai bộ tham số trong RAM, và một lệnh ghi byte cho mỗi lần hiệu chỉnh. Đổi lại, ngắt 1 kHz đọc tham số theo kiểu chỉ đọc, không khoá, nên ngân sách thời gian của ngắt ở Mục 4.1.1 được giữ nguyên.
+
+=== Kỷ luật phần cứng FPU
+
+Vi điều khiển STM32F401RCT6 dùng lõi ARM Cortex-M4F, có đơn vị xử lý số thực phần cứng FPv4-SP-D16 gồm mười sáu thanh ghi đơn chính xác. Lõi này *không* có đơn vị xử lý số thực kép, nên mọi phép toán trên kiểu `double` phải được mô phỏng bằng phần mềm.
+
+*Bẫy thăng cấp ngầm (double promotion).* Trong C, hằng số thực mặc định có kiểu `double`. Khi một giá trị `double` trộn vào biểu thức có kiểu `float`, quy tắc chuyển kiểu của C nâng cả biểu thức lên `double`, tính toán xong mới ép ngược lại `float`. Trên một vi điều khiển chỉ có FPU đơn chính xác, phép tính đơn chính xác một chu kỳ bị thay bằng một lời gọi hàm mềm gọi `__aeabi_dmul`, `__aeabi_dadd`, `__aeabi_ddiv` hay `__aeabi_dsqrt`. Bảng 4.4 so sánh chi phí của hai lớp lệnh.
+
+#figure(
+  kind: table,
+  block(breakable: false)[
+    #data-table(
+      columns: (1.5fr, 1.9fr, 2.2fr, 1.5fr),
+      align: left,
+      [Phép tính], [Lệnh phần cứng], [Hàm mềm khi bị thăng cấp], [Chu kỳ tương đương],
+      [Nhân], [`VMUL.F32`], [`__aeabi_dmul`], [1 so với khoảng 85],
+      [Cộng và trừ], [`VADD.F32`, `VSUB.F32`], [`__aeabi_dadd`, `__aeabi_dsub`], [1 so với khoảng 85],
+      [Chia], [`VDIV.F32`], [`__aeabi_ddiv`], [1 so với khoảng 140],
+      [Căn bậc hai], [`VSQRT.F32`], [`__aeabi_dsqrt`], [1 so với khoảng 140],
+    )
+  ],
+  caption: [Chi phí tính toán khi có và không có thăng cấp ngầm lên kiểu số thực kép],
+)
+
+Quy mô của sự chênh lệch này không nhỏ so với ngân sách thời gian của ngắt điều khiển. Ngân sách 350 µs ở tần số 84 MHz tương đương khoảng 29 400 chu kỳ clock, nên chỉ một trăm phép nhân bị thăng cấp cũng tiêu khoảng 8 500 chu kỳ, tức là gần 30 % ngân sách; vài trăm phép là vượt ngân sách hoàn toàn. Một biểu thức tưởng chừng đơn giản như `sqrtf` cũng đủ để phá ngân sách nếu một hằng số trong biểu thức bị khai báo kiểu `double`, vì khi đó cả biểu thức trở thành kép và lời gọi căn bậc hai cũng trở thành lời gọi phần mềm.
+
+Vì vậy toàn bộ mã nguồn tuân thủ bốn quy tắc: mọi hằng số thực đều mang hậu tố `f`; chỉ dùng các hàm toán học đơn chính xác `sqrtf`, `fabsf`, `sinf`, `cosf`, `atan2f`, `lroundf`; mọi phép chia đều kiểm tra mẫu số trước; và bản dựng bắt buộc dùng ba cờ biên dịch sau:
+
+```make
+-mfpu=fpv4-sp-d16 -mfloat-abi=hard -Wdouble-promotion
+```
+
+Cờ `-mfpu=fpv4-sp-d16` khai báo cho trình biên dịch biết đích có FPU đơn chính xác, `-mfloat-abi=hard` bắt buộc truyền tham số và trả kết quả số thực trong thanh ghi FPU thay vì qua thanh ghi tổng quát, còn `-Wdouble-promotion` biến mọi lần thăng cấp ngầm thành cảnh báo biên dịch. Bản dựng kiểm chứng của nhóm dùng thêm `-Wall -Wextra -Wshadow -Werror`, nên một lần thăng cấp ngầm còn sót lại sẽ làm hỏng bản dựng chứ không lọt qua âm thầm. Kết quả kiểm chứng được nêu ở Mục 5.3.
 
 == Thuật toán dẫn đường và né vật cản
 
@@ -702,7 +831,7 @@ Bảng 5.2 đối chiếu kết quả với các mục tiêu nêu ở Chương 1
     [Mục tiêu], [Kết quả tại thời điểm báo cáo], [Mức độ],
     [Bo mạch 2 lớp trong giới hạn 15 × 15 cm, sẵn sàng gia công], [90,0 × 81,5 mm; không còn chân chưa nối, không lỗi khoảng cách đồng; đã xuất Gerber. Đường nguồn pin và động cơ còn hẹp], [Đạt, có lưu ý],
     [Hệ cảm biến ba tầng], [Bốn ToF, hai mắt dò vạch qua ADC nội, IMU và encoder đều có trên bo và có driver], [Đạt về thiết kế],
-    [Firmware có máy trạng thái cho hai lượt thi], [Sáu trạng thái, gồm lái tay và đặt lại xe; biên dịch không cảnh báo; 40,6 KB Flash, 3,6 KB RAM], [Đạt, chưa chạy trên chip],
+    [Firmware có máy trạng thái cho hai lượt thi], [Sáu trạng thái, gồm lái tay và đặt lại xe; biên dịch không cảnh báo; 40,6 KB Flash, 3,6 KB RAM; đã rà soát an toàn thời gian thực và vá mười lỗi phần mềm], [Đạt, chưa chạy trên chip],
     [Bám quỹ đạo ở 25 đến 30 cm/s, vượt đủ 10 vật cản, không chạm vạch], [Mô phỏng: 9/9 kịch bản về đích, lệch ngang tối đa 1,5 cm, cách vật cản tối thiểu 9,4 cm], [Đạt trong mô phỏng],
     [Kiểm chứng thuật toán trước khi có phần cứng], [Mô phỏng dùng chính mã nguồn firmware; phát hiện và sửa hai lỗi thiết kế], [Đạt],
     [Chạy thử trên sa bàn thật], [Chưa thực hiện], [Chưa đạt],
@@ -714,6 +843,45 @@ Về tính thời gian thực, các con số thiết kế cho thấy còn nhiề
 
 Về điểm số, nếu robot thật lặp lại được kết quả mô phỏng thì một lượt chạy sạch trong 12 giây được 8 × 10 + 2 × 15 + 40 + 38 + 10 = 198 điểm, so với mức tối đa lý thuyết 200 điểm. Đây là cận trên. Mỗi sự cố trên thực địa sẽ trừ điểm theo Bảng 2.1; chiến lược của nhóm là chấp nhận chạy chậm hơn để tránh các sự cố đó.
 
+== Kiểm chứng an toàn thời gian thực
+
+Ngoài việc kiểm chứng thuật toán dẫn đường trên máy tính, nhóm rà soát toàn bộ mã nguồn firmware theo năm nhóm tiêu chí an toàn thời gian thực: kỷ luật FPU phần cứng, ngân sách thời gian xác định và tính an toàn của ngắt, vòng lặp có giới hạn kèm thời gian chờ phần cứng, tranh chấp truy cập trạng thái chia sẻ giữa ngắt và luồng chính, và độ bền số học kèm nguyên tắc không cấp phát động. Mỗi phát hiện được ghi nhận thành một mã lỗi, vá bằng thay đổi nhỏ nhất có thể tại đúng hàm gây lỗi, rồi kiểm chứng lại bằng ba bước: biên dịch lại với `-Werror` và `-Wdouble-promotion`, chạy bộ kiểm thử đơn vị trên máy tính, và chạy lại mô phỏng điều hướng. Bảng 5.3 tổng hợp mười phát hiện đã vá.
+
+#figure(
+  kind: table,
+  block[
+    #show table: set text(size: 10pt)
+    #data-table(
+      columns: (0.95fr, 2.3fr, 2.55fr, 2.65fr, 2.7fr),
+      align: left,
+      [Mã lỗi], [Module], [Bản chất kỹ thuật], [Kịch bản sự cố trên xe], [Kết quả sau bản vá],
+      [P0-1], [`control/motor_pid.c`], [Tích phân không được xoá khi đổi chiều, chỉ kẹp cứng ở mức ±6 V], [Xe ép tường 0,4 s nên tích phân đạt +6 V; lớp an toàn yêu cầu lùi nhưng ngõ ra vẫn là +4,63 V, xe chạy tiến 63 % công suất vào tường suốt 1,7 s], [Xoá tích phân khi dấu tốc độ đặt đổi (`last_target`), kẹp tích phân theo phần đầu còn trống bằng back-calculation],
+      [P0-2], [`control/motor_pid.c`], [Không chặn NaN và Inf; NaN lọt qua mọi điều kiện kẹp vì mọi phép so sánh với NaN đều sai], [Một phép chia ở cảm biến sinh ra NaN, giá trị ghi vào thanh ghi PWM không xác định, xe có thể chạy hết công suất], [Chặn NaN và Inf ngay đầu hàm, xoá tích phân và trả công suất bằng không],
+      [P1-1], [`control/safety_guard.c`], [Nhánh phản xạ vạch không giới hạn số lần thử], [Vạch dính ở đầu mũi: chuỗi BRAKE, BACKOFF, PIVOT lặp vô hạn, xe mất trọn lượt thi], [Thêm trạng thái `SG_LINE_GAVE_UP` sau ba lần thử và chuyển xe về trạng thái `RECOVERY`],
+      [P1-2], [`control/safety_guard.c`, `bsp/bsp_adc.c`], [Ngắt ADC watchdog chỉ bắn một lần, chỉ được nạp lại ở trạng thái `SG_CLEAR`], [Xe chạm vạch đúng lúc đang phản xạ: không có ngắt phanh trong suốt khoảng 350 ms của BRAKE, BACKOFF và PIVOT], [Nạp lại watchdog ở mọi trạng thái ngay mỗi nhịp 1 kHz],
+      [P1-3], [`control/params.c`], [Ngắt đọc năm trường hệ số riêng lẻ, lệnh `$SET` từ UART có thể chen vào giữa một bước điều khiển], [Một bước điều khiển dùng `K_i` mới với `K_p` cũ, nên đáp ứng của xe không tái lập được giữa hai lượt chạy cùng bộ tham số], [Đệm kép không khóa `s_buf[2]` với cờ byte nguyên tử `s_active`, đọc qua `params_snapshot()`],
+      [P1-4], [`app/control_task.c`], [Tốc độ được chia cho `SPEED_LOOP_DT` cố định 5 ms trong khi bộ chia lại đếm số lần gọi ISR], [Một nhịp bị trễ làm tốc độ bị báo dương 20 %, bộ điều khiển hạ công suất, xe cắt góc lệch khỏi đường], [Đo khoảng cách thời gian thật bằng `bsp_micros()` và kẹp chu kỳ trong khoảng 0,5 đến 50 ms],
+      [P1-5], [`app/app_fsm.c`], [Bộ bám quỹ đạo chạy ở vòng lặp nền 10 Hz mà không có bộ hẹn giờ an toàn], [Vòng lặp nền bị nghẽn bởi truyền I2C hoặc lệnh UART: bánh xe giữ tốc độ đặt cũ và đâm tường], [Bộ hẹn giờ an toàn 200 ms trong `step_run()`: ngắt động cơ và chuyển xe về trạng thái `RECOVERY`],
+      [P2-1], [`control/vel_profile.c`], [Vòng quét theo bước dịch chuyển không chặn điều kiện bước không dương], [Bảng quỹ đạo có `step_mm` bằng không làm vòng lặp không bao giờ kết thúc, treo ngắt 1 kHz], [Chặn bước dịch chuyển tối thiểu 0,1 cm và kiểm tra tham số đầu vào],
+      [P2-2], [`control/odometry.c`], [Hàm `wrap_pi()` quấn góc bằng vòng lặp không giới hạn bên trong ngắt 1 kHz], [Góc hướng rơi vào vùng lỗi góc, vòng lặp quấn góc không dừng, treo ngắt điều khiển], [Giới hạn bốn vòng quấn và từ chối giá trị NaN hoặc vô hạn],
+      [P2-3], [`drivers/vl53l0x.c`], [Hàm `mclks_to_us()` nhân trong kiểu 32 bit không dấu nên tràn số], [Chu kỳ đo của cảm biến bị sai, ngân sách thời gian 20 ms cho mỗi cảm biến bị ảo, lớp an toàn vật cản trở nên mù], [Phép nhân 64 bit, kẹp kết quả ở `0xFFFFFFFF` và kiểm tra tham số rỗng],
+    )
+  ],
+  caption: [Mười phát hiện kiểm thử an toàn thời gian thực và kết quả sau khi vá],
+)
+
+Ngoài mười phát hiện trên, nhóm còn vá hai lỗi mức P3 trong tầng giao tiếp: hàm định dạng số thực của giao thức telemetry trước đây có thể ghi tràn số nguyên khi nhận giá trị NaN hoặc giá trị vượt quá 20 000, nay đã chặn NaN và kẹp giá trị; vòng rút dữ liệu khỏi bộ đệm UART trong vòng lặp nền cũng được giới hạn ở 64 byte mỗi lượt để không chiếm mất thời gian của bộ bám quỹ đạo.
+
+=== Số liệu kiểm chứng
+
+Kết quả kiểm chứng cụ thể sau khi áp dụng toàn bộ bản vá như sau:
+
+- *Độ lệch tâm quỹ đạo:* lượt chạy mô phỏng trên đường chuẩn cho sai số bám quỹ đạo tối đa XTE = 1,4 cm; biên độ lớn nhất trên chín kịch bản của Bảng 5.1 là 1,5 cm. Như vậy các bản vá không làm thay đổi hành vi bám quỹ đạo mà chỉ sửa đúng lớp phản xạ an toàn và tầng điều khiển, đúng như thiết kế.
+- *Kiểm thử đơn vị:* bộ kiểm thử của tầng giao tiếp, gồm định dạng số, máy phân tích lệnh và bảng tham số, chạy 79 phép kiểm tra và đạt 79/79, không phép nào hỏng.
+- *Cảnh báo thăng cấp ngầm:* bản dựng kiểm chứng chạy với `-Wall -Wextra -Wshadow -Wdouble-promotion -Werror` hoàn tất mà không phát sinh cảnh báo nào, tức là không còn vị trí nào trong mã nguồn bị thăng cấp ngầm lên kiểu số thực kép.
+- *Cấp phát động:* kiểm tra ký hiệu trong tệp liên kết của bản dựng không thấy `malloc`, `calloc`, `realloc` hay `free`, nên toàn bộ firmware cấp phát bộ nhớ tĩnh.
+- *Ngân sách ngắt:* firmware tự đếm số nhịp vượt ngân sách 350 µs và số lần ngắt bị tràn, đồng thời đo độ dài tối đa, độ dài trung bình và số nhịp đã chạy của ngắt 1 kHz, rồi gửi các số này lên telemetry để theo dõi khi chạy thật.
+
 == Kế hoạch chế tạo, hiệu chuẩn và thử nghiệm
 
 Công việc còn lại được chia thành năm bước.
@@ -722,7 +890,7 @@ Công việc còn lại được chia thành năm bước.
 
 *Bước 2: kiểm tra từng ngoại vi.* Gửi lệnh `?` qua Bluetooth để xem dòng trạng thái: cảm biến nào được tìm thấy, số đo thô của bốn ToF và hai mắt dò vạch, điện áp pin, số lỗi I2C. Lưu ý module HC-05 phải được đặt sẵn tốc độ 115200 bps bằng lệnh AT, vì tốc độ xuất xưởng thường là 9600 bps.
 
-*Bước 3: đo và hiệu chuẩn.* Bảng 5.3 liệt kê các tham số hiện đang là giả định.
+*Bước 3: đo và hiệu chuẩn.* Bảng 5.4 liệt kê các tham số hiện đang là giả định.
 
 #figure(
   data-table(
@@ -767,7 +935,7 @@ Bài học lớn nhất nhóm rút ra là giá trị của việc đọc kỹ lu
 
 == Hướng phát triển
 
-- Hoàn thành năm bước của kế hoạch ở Mục 5.3 và bổ sung vào báo cáo số liệu đo trên robot thật.
+- Hoàn thành năm bước của kế hoạch ở Mục 5.4 và bổ sung vào báo cáo số liệu đo trên robot thật.
 - Bổ sung hiệu chỉnh vị trí theo mốc (vạch xuất phát, vật cản tĩnh) để hạn chế sai số tích lũy.
 - Đưa nhiễu cảm biến và sai số định vị vào mô phỏng, chạy lặp nhiều lần để ước lượng xác suất chạy sạch thay vì một kết quả đơn lẻ.
 - Trong lần gia công lại, mở rộng đường nguồn pin và đường ra động cơ, bổ sung điểm đo cho các tín hiệu quan trọng.
