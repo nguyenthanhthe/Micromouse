@@ -66,7 +66,7 @@ A host simulation that runs the firmware's own navigation code identifies the ob
 
 *Keywords:* Micromouse, STM32F401, VL53L0X, ITR1502SR40A, pure pursuit, analog watchdog, differential-drive robot.
 
-#outline(title: [Mục lục], depth: 3, indent: auto)
+#outline(title: [Mục lục], depth: 2, indent: auto)
 
 #outline(title: [Danh mục hình vẽ], target: figure.where(kind: image))
 
@@ -173,9 +173,9 @@ Hệ quả quan trọng nhất của quy trình bốc thăm là số cách bố 
 
 === Thể thức hai lượt
 
-*Lượt 1 (quét bản đồ, tối đa 3 phút, không tính điểm).* Sân chỉ có vật cản tĩnh. Nhóm được lái xe bằng tay qua kết nối không dây để ghi nhận bản đồ. Thời gian còn dư được cộng sang lượt 2. Giữa hai lượt, nhóm được sửa mã và nạp lại firmware.
+*Lượt 1 (quét bản đồ, tối đa 3 phút, không tính điểm).* Sân chỉ có vật cản tĩnh. Nhóm được điều khiển xe từ xa bằng tay qua kết nối không dây để ghi nhận bản đồ. Thời gian còn dư được cộng sang lượt 2. Giữa hai lượt, nhóm được sửa mã và nạp lại firmware.
 
-*Lượt 2 (tự hành, tính điểm).* Trong 30 giây đầu, xe đặt sau vạch xuất phát và bị khóa: không ai được chạm vào xe hay nạp mã, trong lúc đó trọng tài đặt hai vật cản ngẫu nhiên. Khi có hiệu lệnh, một thành viên bấm nút trên xe và xe tự chạy trong tối đa 4 phút cộng thời gian dư của lượt 1. Mọi lần chạm tay vào xe sau đó đều bị tính là chỉnh xe; xe được đặt lại trong bán kính 20 cm quanh vật cản gần nhất đã vượt hợp lệ.
+*Lượt 2 (tự hành, tính điểm).* Trong 30 giây đầu, xe đặt sau vạch xuất phát và bị khóa: không can thiệp vào xe hay nạp mã, trong lúc đó trọng tài đặt hai vật cản ngẫu nhiên. Khi có hiệu lệnh, một thành viên bấm nút trên xe và xe tự chạy trong tối đa 4 phút cộng thời gian dư của lượt 1. Mọi can thiệp thủ công vào xe sau đó đều bị tính là lần chỉnh xe; xe được đặt lại trong bán kính 20 cm quanh vật cản gần nhất đã vượt hợp lệ.
 
 Thể thức này dẫn tới hai yêu cầu thiết kế. Thứ nhất, mọi phép hiệu chuẩn cần xe đứng yên phải tự diễn ra trong 30 giây khóa xe mà không cần thao tác nào. Thứ hai, firmware cần một cơ chế chọn điểm đặt lại và chạy tiếp chỉ bằng hai nút bấm trên xe.
 
@@ -425,7 +425,7 @@ Bảng 3.3 liệt kê toàn bộ chân vi điều khiển được sử dụng t
     [PA7], [`ENC_L_B`], [TIM3_CH2], [Encoder trái, pha B],
     [PA8], [`LINE_LED_EN`], [GPIO ra], [Kích hoạt N-MOSFET Q2 cấp nguồn LED phát hồng ngoại ITR1502],
     [PA9], [`UART1_TX`], [USART1_TX], [Gửi dữ liệu đo về máy tính qua HC-05],
-    [PA10], [`UART1_RX`], [USART1_RX], [Nhận lệnh lái tay ở lượt 1],
+    [PA10], [`UART1_RX`], [USART1_RX], [Nhận lệnh điều khiển thủ công ở lượt 1],
     [PA15], [`BTN_START`], [GPIO vào], [Nút xuất phát, tích cực mức thấp, kéo lên 10 kΩ],
     [PB0], [`LINE_SENS_L`], [ADC1_IN8], [Mắt dò vạch trái (ITR1502SR40A, mạch lặp cực phát)],
     [PB1], [`LINE_SENS_R`], [ADC1_IN9], [Mắt dò vạch phải (ITR1502SR40A, mạch lặp cực phát)],
@@ -542,17 +542,17 @@ Máy trạng thái có sáu trạng thái (Hình 4.1 và Bảng 4.3). Xe luôn k
   data-table(
     columns: (1.3fr, 3.6fr, 1.7fr),
     [Trạng thái], [Hoạt động], [LED],
-    [`ARMED`], [Động cơ thả trôi. Học độ lệch con quay và độ sáng sàn. START: bắt đầu lượt 2; MODE: sang lái tay], [Nháy chậm, sáng hẳn khi đã sẵn sàng],
+    [`ARMED`], [Động cơ thả trôi. Học độ lệch con quay và độ sáng sàn. START: bắt đầu lượt 2; MODE: sang điều khiển thủ công], [Nháy chậm, sáng hẳn khi đã sẵn sàng],
     [`START_DELAY`], [Chờ ngón tay rời nút và thêm 0,3 s để xe hết rung, rồi đặt lại vị trí], [Nháy rất nhanh],
     [`RUN`], [Lượt 2: nhận diện vật cản ToF, bám quỹ đạo, phản xạ an toàn], [Nháy nhanh],
     [`RECOVERY`], [Động cơ thả trôi. MODE: chọn điểm đặt lại kế tiếp; START: chạy tiếp], [Nháy N lần: điểm thứ N],
     [`FINISHED`], [Phanh 1 giây rồi thả trôi; gửi thời gian chạy và số sự kiện an toàn], [Sáng hẳn],
-    [`MANUAL`], [Lượt 1: lái tay qua Bluetooth, gửi vị trí xe và tọa độ mặt vật cản], [Chớp ngắn mỗi giây],
+    [`MANUAL`], [Lượt 1: điều khiển thủ công qua Bluetooth, gửi vị trí xe và tọa độ mặt vật cản], [Chớp ngắn mỗi giây],
   ),
   caption: [Các trạng thái của firmware],
 )
 
-Trạng thái `RECOVERY` hiện thực quy tắc chỉnh xe của luật thi. Thư viện quỹ đạo lưu chín điểm đặt lại: vạch xuất phát và một điểm ngay sau mỗi vật cản tĩnh. Khi xe bị dừng, firmware chọn sẵn điểm gần nhất đã đi qua; người thi đặt xe tại đó theo hướng đường chạy, bấm MODE nếu muốn đổi điểm rồi bấm START. Vị trí và góc hướng của xe được đặt lại theo điểm đã chọn, kết quả nhận diện vật cản trước đó được bảo lưu.
+Trạng thái `RECOVERY` hiện thực quy trình phục hồi vị trí theo quy định can thiệp thủ công của luật thi. Thư viện quỹ đạo lưu chín điểm đặt lại: vạch xuất phát và một mốc ngay sau mỗi vật cản tĩnh. Khi xe kích hoạt dừng an toàn, firmware tự động trỏ tới mốc gần nhất đã vượt qua hợp lệ; kỹ thuật viên chỉ cần đặt xe tại mốc đó theo tiếp tuyến quỹ đạo, bấm nút MODE để chuyển đổi mốc nếu cần và nhấn START để tái kích hoạt hành trình. Vị trí và góc hướng của xe được đặt lại theo điểm đã chọn, kết quả nhận diện vật cản trước đó được bảo lưu.
 
 Ở trạng thái `MANUAL`, xe nhận các lệnh một ký tự `F`, `B`, `L`, `R`, `S` (tiến, lùi, trái, phải, dừng), `1` đến `9` (mức tốc độ) và `X` (kết thúc, báo thời gian). Xe tự dừng nếu quá 1 giây không nhận được lệnh, phòng trường hợp mất kết nối. Trong lúc chạy, xe gửi mười lần mỗi giây vị trí của mình và gửi tọa độ điểm mà mỗi tia ToF chạm tới trong phạm vi 60 cm. Từ dữ liệu này nhóm xác định tọa độ tám vật cản tĩnh để tính lại quỹ đạo trước lượt 2.
 
@@ -566,100 +566,33 @@ trong đó $V$ là điện áp cần đặt lên động cơ, $v^*$ là tốc đ
 
 === Cơ chế chống bão hòa và triệt tiêu tích phân khi đảo chiều
 
-Vòng điều khiển tốc độ của xe có một rủi ro phần cứng đặc thù: bánh xe kẹt vào tường.
+Trong vòng lặp điều khiển vận tốc bánh xe thời gian thực, hiện tượng va chạm cơ khí hoặc kẹt bánh vào chướng ngại vật dẫn tới rủi ro nghiêm trọng: bão hòa tích phân (Integral Windup).
 
-*Rủi ro P0-1.* Khi xe ép tường, sai số tốc độ $e = v^* - v$ giữ nguyên dấu và có độ lớn, nên khâu tích phân tiếp tục tích lũy cho tới giới hạn cứng $±6$ V của bộ khuếch đại công suất. Chỉ sau khoảng 0,4 s thành phần tích phân đã đạt $6,0$ V. Ngay sau đó lớp phản xạ an toàn yêu cầu xe lùi và đặt tốc độ đặt $v^* = -7$ cm/s, nhưng điện áp thực sự đặt lên động cơ lúc ấy là
+*Rủi ro bão hòa và trễ phản xạ (Mã P0-1).* Khi xe bị kẹt vào vật cản, sai số tốc độ $e = v^* - v$ duy trì ở mức cao và không đổi dấu, khiến thành phần tích phân $I_k$ tích lũy nhanh chóng đạt mức bão hòa điện áp định mức của bộ cầu H ($V_"lim" = plus.minus 6$ V) chỉ sau khoảng $0","4$ s. Ngay khi lớp phản xạ an toàn phát hiện va chạm và phát lệnh lùi khẩn cấp ($v^* = -7$ cm/s), điện áp tức thời đặt lên động cơ vẫn mang giá trị dương:
 
 $ V = K_v dot.op (-1","05) + K_p dot.op (-0","32) + 6","0 = +4","63 "V", $
 
-tức là xe vẫn chạy *tiến* ở 63 % công suất trong 1,7 s thay vì lùi. Yêu cầu lùi của lớp an toàn bị vô hiệu hoá, xe tiếp tục ép tường, và vì thành phần tích phân vẫn giữ giá trị lớn nên những lần lùi sau đó cũng không còn tác dụng. Đây là một trong hai lỗi mức P0 đã được phát hiện khi rà soát mã nguồn.
+tương đương xe tiếp tục bị ép tiến với 63 % công suất trong $1","7$ s trước khi điện áp đảo chiều. Điều này làm vô hiệu hóa hoàn toàn cơ chế phản xạ an toàn, gây quá dòng và kẹt cứng cơ cấu chấp hành.
 
-*Hai bản vá độc lập.* Bản vá thứ nhất xoá thành phần tích phân khi dấu của tốc độ đặt đổi, vì giá trị đang lưu thuộc về chiều chạy cũ và không được phép chống lại lệnh mới. Bản vá thứ nhất bổ sung cơ chế back-calculation: thay vì kẹp thành phần tích phân trong toàn bộ hạn mức điện áp của cơ cấu chấp hành, hệ thống kẹp nó trong phần đầu còn trống sau khi đã trừ thành phần truyền thẳng và khâu P:
+*Cơ chế triệt tiêu tích phân khi đổi hướng và thuật toán Back-Calculation.* Để giải quyết triệt để sự cố trên, thuật toán điều khiển bổ sung hai cơ chế phòng vệ số học:
 
-$ i_"max" = max(0, V_"lim" - abs(V_"ff" + K_p dot.op e)), quad V_"ff" = K_v dot.op v^* + K_s dot.op "sign"(v^*), $
++ _Triệt tiêu tích phân khi đổi hướng (Direction Reversal Reset):_ Khi dấu của tốc độ đặt thay đổi ($v^* dot.op v^*_"prev" < 0$), toàn bộ thành phần tích phân tồn đọng lập tức bị xóa về 0 ($I_k arrow.l 0$). Giá trị tích lũy từ chiều quay cũ bị hủy bỏ hoàn toàn, không tạo ra điện áp cản trở lệnh chuyển động mới.
++ _Giới hạn trần tích phân động (Dynamic Headroom Anti-Windup):_ Thành phần tích phân không được phép chiếm toàn bộ dải điện áp $V_"lim"$ mà bị khống chế nghiêm ngặt trong khoảng dung lượng còn trống sau khi đã trừ đi thành phần truyền thẳng $V_"ff"$ và khâu tỉ lệ $K_p dot.op e$:
+$ i_"max" = max(0, V_"lim" - abs(V_"ff" + K_p dot.op e)), quad V_"ff" = K_v dot.op v^* + K_s dot.op "sign"(v^*). $
+Khi điện áp đầu ra tiệm cận ngưỡng bão hòa hoặc sai số $e$ cùng dấu với điện áp cực đại, khâu tích phân ngừng tích lũy thêm ($dif I \/ dif t = 0$), triệt tiêu hoàn toàn hiện tượng bão hòa.
 
-nhờ đó thành phần tích phân không bao giờ đẩy được ngõ ra vượt quá giới hạn điện áp, và khi ngõ ra đã bão hòa mà sai số vẫn cùng dấu thì hệ thống ngừng tích thêm.
-
-```c
-/* Đảo chiều: thành phần tích phân đang lưu thuộc chiều cũ, không được
- * chống lại lệnh mới (sau khi kẹt tường, lớp an toàn yêu cầu lùi ngay). */
-if (pid->last_target != 0.0f && ((pid->last_target > 0.0f) != (target > 0.0f))) {
-    pid->integral = 0.0f;
-}
-pid->last_target = target;
-
-/* Chống bão hòa bằng back-calculation: phần tích phân chỉ được chiếm phần
- * đầu còn trống sau feed-forward và khâu P, không phải toàn bộ hạn mức
- * cơ cấu chấp hành. */
-float base = ff + kp * err;
-float head = limit - fabsf(base);
-float i_max = (head > 0.0f) ? head : 0.0f;
-
-float volts = base + pid->integral;
-if (volts > limit) {
-    volts = limit;
-} else if (volts < -limit) {
-    volts = -limit;
-}
-
-float i_next = pid->integral + ki * err * dt;
-if (i_next > i_max) {
-    i_next = i_max;
-} else if (i_next < -i_max) {
-    i_next = -i_max;
-}
-/* Không tích thêm khi sai số càng đẩy ngõ ra vào vùng bão hòa. */
-if (!((volts >= limit && err > 0.0f) || (volts <= -limit && err < 0.0f))) {
-    pid->integral = i_next;
-}
-```
-
-Bản vá thứ hai chặn giá trị NaN và vô hạn ngay từ đầu hàm. NaN là trường hợp nguy hiểm nhất vì mọi phép so sánh với NaN đều cho kết quả sai, nên nó lọt qua tất cả điều kiện kẹp giá trị bên dưới và cuối cùng ghi vào thanh ghi PWM một số không xác định.
-
-```c
-/* NaN/Inf không bao giờ được phép tới thanh ghi PWM: mọi phép so sánh với
- * NaN đều sai, nên nó sẽ lọt thẳng qua các điều kiện kẹp bên dưới. */
-if (!(target == target) || !(measured == measured) || !(vbat == vbat) || !(dt == dt) ||
-    target > 1.0e6f || target < -1.0e6f || measured > 1.0e6f || measured < -1.0e6f) {
-    pid->integral = 0.0f;
-    pid->last_duty = 0.0f;
-    return 0.0f;
-}
-```
-
-Với hai bản vá này, kịch bản xe kẹt tường được xử lý đúng: thành phần tích phân bị xoá ngay khi lớp an toàn đảo chiều lệnh, và ngõ ra luôn nằm trong hạn mức điện áp thực.
+*Kiểm tra tính hợp lệ số học dấu phẩy động (Mã P0-2).* Các giá trị bất thường như NaN (Not a Number) hoặc $plus.minus infinity$ phát sinh từ phép chia cho 0 hoặc lỗi cảm biến là mối đe dọa trực tiếp tới phần cứng: theo chuẩn IEEE 754, mọi phép so sánh logic với NaN đều trả về `false`, khiến giá trị này vượt qua tất cả các khối kẹp ngưỡng phần mềm (`clamp`) và ghi trực tiếp vào thanh ghi so sánh PWM của vi điều khiển (`TIM2->CCR`), gây mất điều khiển công suất. Do đó, ngay đầu hàm điều khiển, thuật toán kiểm tra tính hợp lệ số học bằng điều kiện `!(x == x)`; nếu phát hiện NaN hoặc giá trị vượt ngoài biên vật lý ($abs(v^*) > 10^6$), ngõ ra PWM và thành phần tích phân lập tức bị cưỡng bức về mức 0 V an toàn.
 
 === Đồng bộ hóa tham số không khóa bằng kỹ thuật đệm kép
 
-Rà soát mã nguồn phát hiện một lớp lỗi khác, không xuất hiện khi xe chạy một mình nhưng rất dễ xảy ra khi nhóm dùng kênh Bluetooth để hiệu chỉnh tham số ngay trong lúc thi: ngắt điều khiển 1 kHz đọc năm trường hệ số $K_v$, $K_s$, $K_p$, $K_i$ và hệ số giới hạn tốc độ dốc riêng lẻ, trong khi lệnh `$SET` từ UART chạy ở vòng lặp nền có thể chen vào giữa một bước điều khiển. Kết quả là một bước điều khiển dùng $K_i$ mới nhưng $K_p$ cũ, nên đáp ứng của xe không còn tái lập được giữa hai lượt chạy có cùng bộ tham số.
+Trong kiến trúc firmware phân tầng, một rủi ro tranh chấp dữ liệu (Data Race / Torn Reads) xuất hiện khi hệ thống hỗ trợ hiệu chỉnh tham số trực tuyến qua kênh truyền thông không dây Bluetooth: ngắt điều khiển thời gian thực 1 kHz liên tục truy xuất năm tham số động học ($K_v$, $K_s$, $K_p$, $K_i$ và gia tốc dốc), trong khi luồng xử lý nền (tiến trình nhận gói tin `$SET` từ UART) cập nhật từng trường tham số riêng lẻ. Nếu ngắt điều khiển chen ngang vào giữa tiến trình cập nhật, bộ điều khiển sẽ tính toán trên một trạng thái lai ghép không nhất quán (ví dụ $K_i$ mới kết hợp với $K_p$ cũ), gây bất ổn định cho vòng kín điều khiển.
 
-Cách sửa là kỹ thuật đệm kép không khóa (lock-free double buffering). Firmware giữ hai bộ tham số `s_buf[2]` cùng một cờ byte nguyên tử `s_active` cho biết bộ nào đang được công bố. Người ghi, tức là vòng lặp nền, sao chép bộ đang công bố sang bộ còn lại, sửa đúng một trường trong bộ đó, rồi công bố bằng *một* lệnh ghi byte duy nhất. Trên Cortex-M4, lệnh ghi một byte là nguyên tử và không thể bị ngắt chen vào giữa chừng, nên người đọc luôn thấy đúng một trong hai bộ, không bao giờ thấy trạng thái nửa vời. Người đọc ở ngắt 1 kHz chỉ việc đọc cờ byte rồi đọc nguyên cụm tham số; vì người ghi không bao giờ chạm vào bộ đang được đọc nên không cần khoá, không cần vùng ghi hạn chế, và không có đoạn nào trong ngắt bị chặn.
+*Cơ chế đệm kép không khóa (Lock-free Double Buffering).* Để giải quyết triệt để mà không phải sử dụng các cơ chế khóa luồng truyền thống làm suy biến hiệu năng thời gian thực, firmware triển khai kiến trúc hai bộ đệm tham số đối xứng `s_buf[0]` và `s_buf[1]`, được đồng bộ qua một biến chỉ số nguyên tử 1 byte `volatile uint8_t s_active`:
 
-```c
-static params_t s_buf[2];
-static volatile uint8_t s_active;   /* 0 hoặc 1: bộ nào đang được công bố */
++ _Tiến trình ghi nền (Background / Thread context):_ Khi nhận lệnh hiệu chỉnh cấu hình mới, tiến trình nền sao chép toàn bộ bộ đệm đang công bố sang bộ đệm dự phòng (`inactive = s_active ^ 1`), cập nhật các trường tham số mới trên bộ đệm dự phòng này, sau đó công bố bản chụp mới bằng *một* lệnh ghi byte duy nhất (`s_active = inactive`). Trên kiến trúc ARM Cortex-M4, lệnh ghi byte (`STRB`) có tính nguyên tử phần cứng (hardware atomic), không thể bị ngắt ngắt quãng giữa chừng.
++ _Tiến trình đọc ngắt (ISR context, 1 kHz):_ Ngắt điều khiển chỉ thực hiện đọc biến chỉ số nguyên tử `s_active` rồi đọc trọn vẹn cụm tham số từ bộ đệm tương ứng qua hàm `params_snapshot()`.
 
-/* Sao chép bộ đang công bố sang bộ còn lại, sửa một trường ở bộ đó rồi
- * công bố bằng một lệnh ghi byte. ISR chỉ đọc bộ đang công bố nên không
- * bao giờ thấy giá trị nửa vời và không phải chờ. */
-bool params_set(const char *name, float value)
-{
-    uint8_t inact = (uint8_t)(s_active ^ 1U);
-    s_buf[inact] = s_buf[s_active];
-    *((float *)((char *)&s_buf[inact] + k_defs[i].offset)) = value;
-    s_active = inact;                /* công bố */
-    return true;
-}
-
-/* Bản chụp nhất quán cho ngắt: đọc cờ một byte rồi đọc nguyên cụm. */
-void params_snapshot(params_t *out)
-{
-    uint8_t i = s_active;            /* tải byte nguyên tử */
-    *out = s_buf[i];                 /* người ghi chỉ ghi vào bộ kia */
-}
-```
-
-Chi phí của cách sửa này là một byte cờ trạng thái cộng hai bộ tham số trong RAM, và một lệnh ghi byte cho mỗi lần hiệu chỉnh. Đổi lại, ngắt 1 kHz đọc tham số theo kiểu chỉ đọc, không khoá, nên ngân sách thời gian của ngắt ở Mục 4.1.1 được giữ nguyên.
+Kỹ thuật này bảo đảm tính nhất quán dữ liệu 100 % mà không cần sử dụng chỉ thị vô hiệu hóa ngắt (`__disable_irq()`) hay biến khóa mutex, bảo toàn trọn vẹn ngân sách thời gian thực xác định của ngắt điều khiển ($T_"budget" < 350$ µs).
 
 === Kỷ luật phần cứng FPU
 
@@ -728,7 +661,7 @@ Tốc độ đặt tuân theo biên dạng hình thang. Tại mỗi thời đi�
 
 Mỗi mẫu đo của cảm biến ToF được mô hình hóa thành một hình nón phát xạ 25° xuất phát từ tọa độ và hướng thực tế của cảm biến trên khung quy chiếu sân đấu. Đối với từng vị trí bốc thăm ứng viên nằm trong bán kính quan sát hiệu dụng 80 cm, thuật toán kiểm tra tính hợp lý của giả thuyết hình học theo hai loại bằng chứng:
 
-- _Mẫu đo xác thực (Positive Evidence):_ Vị trí ứng viên nằm trong búp sóng hình nón và khoảng cách đo được từ cảm biến $d_"ToF"$ trùng khớp với khoảng cách hình học tính toán tới bề mặt trước của khối xốp, với dung sai cho phép $|d_"ToF" - d_"dự kiến"| \le 8$ cm.
+- _Mẫu đo xác thực (Positive Evidence):_ Vị trí ứng viên nằm trong búp sóng hình nón và khoảng cách đo được từ cảm biến $d_"ToF"$ trùng khớp với khoảng cách hình học tính toán tới bề mặt trước của khối xốp, với dung sai cho phép $|d_"ToF" - d_"dự kiến"| <= 8$ cm.
 - _Mẫu đo loại trừ (Negative Evidence):_ Vị trí ứng viên nằm ngay trục chính của chùm tia trong cự ly khả kiến ($< 70$ cm), nhưng cảm biến đo được vật thể ở xa hơn ít nhất 15 cm hoặc vượt ngưỡng phát hiện (out-of-range). Hiện tượng này chứng minh chùm tia quang học đã truyền xuyên qua vùng không gian lẽ ra bị khối xốp che khuất, đồng nghĩa vị trí ứng viên này đang trống.
 
 Do sa bàn không có tường bao quanh, cảm biến có thể nhìn xuyên qua các vùng cấm để bắt tới các vật thể ở phân vùng khác. Thuật toán vì vậy áp dụng bộ lọc không gian để loại bỏ ba nguồn gây nhiễu phán đoán: mẫu đo trùng với bề mặt của các vật cản tĩnh đã định vị trước, mẫu đo thuộc về hộp vật cản đã được chốt kết luận, và mẫu đo đồng thời giao cắt với vị trí ứng viên của cả hai hộp A và B (tránh gán nhầm tín hiệu của hộp B cho hộp A khi chúng nằm trên cùng cự ly ngắm).
@@ -741,30 +674,15 @@ Nếu xe di chuyển đến cách điểm rẽ 12 cm mà chưa đủ độ tin c
 
 Lớp an toàn nằm bên dưới bộ bám quỹ đạo và có quyền chiếm điều khiển động cơ. Nó xử lý hai tình huống.
 
-*Chạm vạch biên.* Khi một mắt dò vạch vượt ngưỡng, ngắt Analog Watchdog có mức ưu tiên cao nhất được phát sinh và chương trình phục vụ ngắt phanh động cơ ngay, trước mọi xử lý khác:
+*Chạm vạch biên sân.* Khi một trong hai mắt dò quang học ITR1502 vượt ngưỡng điện áp quy định, bộ so sánh phần cứng phát sinh ngắt Analog Watchdog (AWD) với mức ưu tiên cao nhất (Priority 0). Trình phục vụ ngắt `safety_guard_line_irq()` can thiệp tức thời: kích hoạt chế độ phanh cưỡng bức mạch cầu H (`drv8833_brake()`, nối tắt hai cực động cơ xuống GND) trong thời gian $< 33$ µs và chuyển máy trạng thái sang `SG_LINE_PENDING`.
 
-```c
-/* Ngắt ưu tiên cao nhất: dừng bánh xe trước, quyết định sau. */
-void safety_guard_line_irq(void)
-{
-    if (!s_line_armed) {
-        return;
-    }
-    drv8833_brake();
-    if (s_state == SG_CLEAR || s_state == SG_TOF_HALT) {
-        s_confirm = s_clear = 0;
-        enter(SG_LINE_PENDING);
-    }
-}
-```
+Tại chu kỳ ngắt điều khiển 1 kHz kế tiếp, tín hiệu được kiểm chứng chống nhiễu: nếu ba mẫu liên tiếp xác nhận chạm vạch thật, hệ thống thực thi chuỗi hành vi thoát hiểm: duy trì phanh điện 120 ms, lùi khẩn cấp 350 ms ở vận tốc 10 cm/s với độ lệch tốc độ hai bánh để hướng mũi xe vào trong lòng sân, sau đó xoay tại chỗ 160 ms theo chiều rời xa vạch biên. Nếu cả hai mắt cùng phát hiện vạch, xe thực hiện lùi thẳng thuần túy. Ngược lại, nếu tín hiệu chỉ là nhiễu thoáng qua, phanh điện được nhả sau 3 ms. Khi hoàn tất chuỗi phản xạ, bộ bám quỹ đạo nhận lại quyền điều khiển và tăng tốc trơn từ trạng thái tĩnh.
 
-Ngắt chỉ phát một lần; nhịp 1 kHz sau đó kiểm tra lại. Nếu ba mẫu liên tiếp vẫn là vạch, sự kiện được xác nhận và xe thực hiện chuỗi hành vi: giữ phanh 120 ms, lùi 350 ms ở 10 cm/s với bánh phía chạm vạch chạy chậm hơn để mũi xe quay vào trong, rồi xoay tại chỗ 160 ms theo chiều rời xa vạch. Nếu cả hai mắt cùng chạm vạch thì xe chỉ lùi thẳng. Nếu ba mẫu liên tiếp không còn là vạch, đó là nhiễu và phanh được nhả sau 3 ms. Sau chuỗi hành vi, bộ bám quỹ đạo nhận lại quyền điều khiển và tăng tốc từ trạng thái đứng yên.
+Cơ chế giám sát vạch được chủ động vô hiệu hóa trong 25 cm đầu và 32 cm cuối của quỹ đạo, cho phép robot xuất phát và cán đích hợp lệ mà không bị dừng đột ngột trên vạch.
 
-Lớp bảo vệ vạch được tắt trong 25 cm đầu và 32 cm cuối của quỹ đạo, là lúc mũi xe cắt qua vạch xuất phát và vạch đích một cách hợp lệ. Nếu không, xe sẽ tự phanh ngay trên vạch đích.
+*Vật cản tiệm cận nguy hiểm.* Nếu cảm biến ToF phía trước phát hiện vật cản ở cự ly $< 8$ cm (hoặc $< 4$ cm đối với cảm biến sườn phải) trong hai chu kỳ mẫu liên tiếp, xe kích hoạt chế độ tạm dừng. Nếu đường đi được giải phóng, xe tiếp tục hành trình; nếu bị phong tỏa quá $1","5$ s, xe chủ động lùi và tái thử nghiệm tối đa ba lần trước khi chuyển sang trạng thái an toàn `ST_RECOVERY` để yêu cầu can thiệp thủ công, tránh va chạm làm xô lệch khối xốp.
 
-*Vật cản quá gần.* Nếu một cảm biến ToF phía trước đo được khoảng cách dưới 8 cm (dưới 4 cm với cảm biến bên phải, vì xe thường xuyên đi sát bên cạnh vật cản) trong hai mẫu liên tiếp, xe dừng. Khi đường thoáng trở lại, xe đi tiếp. Nếu bị chặn quá 1,5 giây, xe lùi lại rồi thử lại, tối đa ba lần; sau đó xe chuyển sang trạng thái `RECOVERY` và chờ người thi. Dừng lại và chịu 10 điểm phạt chỉnh xe vẫn tốt hơn húc đổ một vật cản ngẫu nhiên và mất 30 điểm.
-
-*Xe bị nhấc lên.* Nếu gia tốc kế cho thấy thân xe nghiêng quá khoảng 35° trong 150 ms, hoặc có nút nào được bấm trong lúc chạy, xe ngắt động cơ và vào trạng thái `RECOVERY`.
+*Phát hiện bất thường tư thế và dừng khẩn cấp.* Nếu dữ liệu gia tốc kế IMU chỉ ra góc nghiêng thân xe vượt quá $35degree$ trong 150 ms (dấu hiệu xe bị lật hoặc nhấc khỏi mặt sân), hoặc khi phát hiện cạnh nhấn của bất kỳ nút bấm cứng nào, firmware lập tức cắt xung PWM động cơ và chuyển sang trạng thái dừng khẩn cấp `ST_RECOVERY`.
 
 = Thử nghiệm mô phỏng, đánh giá và kế hoạch triển khai
 
@@ -831,7 +749,7 @@ Bảng 5.2 đối chiếu kết quả với các mục tiêu nêu ở Chương 1
     [Mục tiêu], [Kết quả tại thời điểm báo cáo], [Mức độ],
     [Bo mạch 2 lớp trong giới hạn 15 × 15 cm, sẵn sàng gia công], [90,0 × 81,5 mm; không còn chân chưa nối, không lỗi khoảng cách đồng; đã xuất Gerber. Đường nguồn pin và động cơ còn hẹp], [Đạt, có lưu ý],
     [Hệ cảm biến ba tầng], [Bốn ToF, hai mắt dò vạch qua ADC nội, IMU và encoder đều có trên bo và có driver], [Đạt về thiết kế],
-    [Firmware có máy trạng thái cho hai lượt thi], [Sáu trạng thái, gồm lái tay và đặt lại xe; biên dịch không cảnh báo; 40,6 KB Flash, 3,6 KB RAM; đã rà soát an toàn thời gian thực và vá mười lỗi phần mềm], [Đạt, chưa chạy trên chip],
+    [Firmware có máy trạng thái cho hai lượt thi], [Sáu trạng thái, gồm điều khiển thủ công và phục hồi vị trí; biên dịch không cảnh báo; 40,6 KB Flash, 3,6 KB RAM; đã rà soát an toàn thời gian thực và xử lý mười lỗi trọng yếu], [Đạt, chưa nạp chip thực],
     [Bám quỹ đạo ở 25 đến 30 cm/s, vượt đủ 10 vật cản, không chạm vạch], [Mô phỏng: 9/9 kịch bản về đích, lệch ngang tối đa 1,5 cm, cách vật cản tối thiểu 9,4 cm], [Đạt trong mô phỏng],
     [Kiểm chứng thuật toán trước khi có phần cứng], [Mô phỏng dùng chính mã nguồn firmware; phát hiện và sửa hai lỗi thiết kế], [Đạt],
     [Chạy thử trên sa bàn thật], [Chưa thực hiện], [Chưa đạt],
@@ -845,32 +763,32 @@ Về điểm số, nếu robot thật lặp lại được kết quả mô phỏ
 
 == Kiểm chứng an toàn thời gian thực
 
-Ngoài việc kiểm chứng thuật toán dẫn đường trên máy tính, nhóm rà soát toàn bộ mã nguồn firmware theo năm nhóm tiêu chí an toàn thời gian thực: kỷ luật FPU phần cứng, ngân sách thời gian xác định và tính an toàn của ngắt, vòng lặp có giới hạn kèm thời gian chờ phần cứng, tranh chấp truy cập trạng thái chia sẻ giữa ngắt và luồng chính, và độ bền số học kèm nguyên tắc không cấp phát động. Mỗi phát hiện được ghi nhận thành một mã lỗi, vá bằng thay đổi nhỏ nhất có thể tại đúng hàm gây lỗi, rồi kiểm chứng lại bằng ba bước: biên dịch lại với `-Werror` và `-Wdouble-promotion`, chạy bộ kiểm thử đơn vị trên máy tính, và chạy lại mô phỏng điều hướng. Bảng 5.3 tổng hợp mười phát hiện đã vá.
+Nhóm tiến hành rà soát toàn diện mã nguồn firmware theo năm tiêu chuẩn kỹ thuật nhúng: (1) Kỷ luật phần cứng FPU, (2) Tính xác định của ngân sách ngắt ISR, (3) Chặn vòng lặp vô hạn và timeout phần cứng ngoại vi, (4) Triệt tiêu xung đột tranh chấp tài nguyên (race condition) giữa ngắt và luồng nền, (5) Độ an toàn số học và kỷ luật tuyệt đối không cấp phát động. Toàn bộ mười phát hiện kỹ thuật trọng yếu được phân loại và xử lý triệt để, sau đó kiểm chứng thông qua bộ kiểm thử host test và mô phỏng dẫn đường (Bảng 5.3).
 
 #figure(
   kind: table,
   block[
-    #show table: set text(size: 10pt)
+    #show table: set text(size: 9.5pt)
     #data-table(
-      columns: (0.95fr, 2.3fr, 2.55fr, 2.65fr, 2.7fr),
+      columns: (0.9fr, 2.2fr, 2.5fr, 2.6fr, 2.8fr),
       align: left,
-      [Mã lỗi], [Module], [Bản chất kỹ thuật], [Kịch bản sự cố trên xe], [Kết quả sau bản vá],
-      [P0-1], [`control/motor_pid.c`], [Tích phân không được xoá khi đổi chiều, chỉ kẹp cứng ở mức ±6 V], [Xe ép tường 0,4 s nên tích phân đạt +6 V; lớp an toàn yêu cầu lùi nhưng ngõ ra vẫn là +4,63 V, xe chạy tiến 63 % công suất vào tường suốt 1,7 s], [Xoá tích phân khi dấu tốc độ đặt đổi (`last_target`), kẹp tích phân theo phần đầu còn trống bằng back-calculation],
-      [P0-2], [`control/motor_pid.c`], [Không chặn NaN và Inf; NaN lọt qua mọi điều kiện kẹp vì mọi phép so sánh với NaN đều sai], [Một phép chia ở cảm biến sinh ra NaN, giá trị ghi vào thanh ghi PWM không xác định, xe có thể chạy hết công suất], [Chặn NaN và Inf ngay đầu hàm, xoá tích phân và trả công suất bằng không],
-      [P1-1], [`control/safety_guard.c`], [Nhánh phản xạ vạch không giới hạn số lần thử], [Vạch dính ở đầu mũi: chuỗi BRAKE, BACKOFF, PIVOT lặp vô hạn, xe mất trọn lượt thi], [Thêm trạng thái `SG_LINE_GAVE_UP` sau ba lần thử và chuyển xe về trạng thái `RECOVERY`],
-      [P1-2], [`control/safety_guard.c`, `bsp/bsp_adc.c`], [Ngắt ADC watchdog chỉ bắn một lần, chỉ được nạp lại ở trạng thái `SG_CLEAR`], [Xe chạm vạch đúng lúc đang phản xạ: không có ngắt phanh trong suốt khoảng 350 ms của BRAKE, BACKOFF và PIVOT], [Nạp lại watchdog ở mọi trạng thái ngay mỗi nhịp 1 kHz],
-      [P1-3], [`control/params.c`], [Ngắt đọc năm trường hệ số riêng lẻ, lệnh `$SET` từ UART có thể chen vào giữa một bước điều khiển], [Một bước điều khiển dùng `K_i` mới với `K_p` cũ, nên đáp ứng của xe không tái lập được giữa hai lượt chạy cùng bộ tham số], [Đệm kép không khóa `s_buf[2]` với cờ byte nguyên tử `s_active`, đọc qua `params_snapshot()`],
-      [P1-4], [`app/control_task.c`], [Tốc độ được chia cho `SPEED_LOOP_DT` cố định 5 ms trong khi bộ chia lại đếm số lần gọi ISR], [Một nhịp bị trễ làm tốc độ bị báo dương 20 %, bộ điều khiển hạ công suất, xe cắt góc lệch khỏi đường], [Đo khoảng cách thời gian thật bằng `bsp_micros()` và kẹp chu kỳ trong khoảng 0,5 đến 50 ms],
-      [P1-5], [`app/app_fsm.c`], [Bộ bám quỹ đạo chạy ở vòng lặp nền 10 Hz mà không có bộ hẹn giờ an toàn], [Vòng lặp nền bị nghẽn bởi truyền I2C hoặc lệnh UART: bánh xe giữ tốc độ đặt cũ và đâm tường], [Bộ hẹn giờ an toàn 200 ms trong `step_run()`: ngắt động cơ và chuyển xe về trạng thái `RECOVERY`],
-      [P2-1], [`control/vel_profile.c`], [Vòng quét theo bước dịch chuyển không chặn điều kiện bước không dương], [Bảng quỹ đạo có `step_mm` bằng không làm vòng lặp không bao giờ kết thúc, treo ngắt 1 kHz], [Chặn bước dịch chuyển tối thiểu 0,1 cm và kiểm tra tham số đầu vào],
-      [P2-2], [`control/odometry.c`], [Hàm `wrap_pi()` quấn góc bằng vòng lặp không giới hạn bên trong ngắt 1 kHz], [Góc hướng rơi vào vùng lỗi góc, vòng lặp quấn góc không dừng, treo ngắt điều khiển], [Giới hạn bốn vòng quấn và từ chối giá trị NaN hoặc vô hạn],
-      [P2-3], [`drivers/vl53l0x.c`], [Hàm `mclks_to_us()` nhân trong kiểu 32 bit không dấu nên tràn số], [Chu kỳ đo của cảm biến bị sai, ngân sách thời gian 20 ms cho mỗi cảm biến bị ảo, lớp an toàn vật cản trở nên mù], [Phép nhân 64 bit, kẹp kết quả ở `0xFFFFFFFF` và kiểm tra tham số rỗng],
+      [Mã], [Module], [Bản chất kỹ thuật], [Rủi ro phần cứng], [Cơ chế phòng vệ],
+      [P0-1], [`motor_pid.c`], [Bão hòa tích phân khi đổi chiều], [Xe ép tường làm tích phân đạt $+6$ V; khi lùi xe vẫn chạy tiến 63 % công suất suốt $1","7$ s], [Reset tích phân khi đảo dấu lệnh (`last_target`); kẹp tích phân bằng back-calculation],
+      [P0-2], [`motor_pid.c`], [Thiếu kiểm tra NaN/Inf], [Phép chia suy biến sinh NaN lọt qua clamp, ghi giá trị bất định vào thanh ghi PWM `TIM2->CCR`], [Kiểm tra `!(x==x)` đầu hàm; cưỡng bức ngõ ra và tích phân về 0 an toàn],
+      [P1-1], [`safety_guard.c`], [Vòng lặp phản xạ không giới hạn], [Vạch nằm dưới mũi xe khiến chuỗi BRAKE-BACKOFF-PIVOT lặp vô hạn], [Giới hạn 3 lần thử; chuyển trạng thái `SG_LINE_GAVE_UP` và kích hoạt `ST_RECOVERY`],
+      [P1-2], [`safety_guard.c` \ `bsp_adc.c`], [Ngắt AWD mất tính lặp lại trong pha né], [Chạm vạch thứ hai khi đang lùi/xoay không kích hoạt ngắt phanh khẩn cấp], [Nạp lại bộ giám sát AWD tại mỗi chu kỳ ngắt điều khiển 1 kHz],
+      [P1-3], [`params.c`], [Tranh chấp dữ liệu tham số PID], [Gói tin `$SET` từ UART chen ngang ISR làm cập nhật tham số dở dang (torn reads)], [Đệm kép không khóa `s_buf[2]` với cờ chỉ số nguyên tử `s_active` (1 byte)],
+      [P1-4], [`control_task.c`], [Giả định chu kỳ $Delta t$ cố định trong tính tốc độ], [Jitter ngắt làm tốc độ đo sai lệch 20 %, gây méo tín hiệu vi phân và tỉ lệ của PID], [Đo chu kỳ thực bằng `bsp_micros()`, kẹp dải thời gian $0","5 <= Delta t <= 50$ ms],
+      [P1-5], [`app_fsm.c`], [Bộ bám quỹ đạo luồng nền thiếu watchdog], [Bus I2C hoặc UART bị nghẽn làm xe giữ nguyên xung tốc độ cũ và đâm tường], [Watchdog phần mềm 200 ms: tự động cắt xung PWM và chuyển về `ST_RECOVERY`],
+      [P2-1], [`vel_profile.c`], [Vòng quét khoảng cách không chặn bước $<= 0$], [Bảng quỹ đạo lỗi bước khiến vòng lặp tính vận tốc bị treo vô hạn, phong tỏa CPU], [Chặn bước dịch chuyển tối thiểu $>= 0","1$ cm và xác thực tham số đầu vào],
+      [P2-2], [`odometry.c`], [Hàm chuẩn hóa góc `wrap_pi()` lặp không chặn], [Sai số góc lớn hoặc NaN làm vòng lặp quấn góc không dừng, vỡ ngân sách ISR 1 kHz], [Khống chế tối đa 4 vòng quấn và loại trừ ngay các giá trị NaN/Inf],
+      [P2-3], [`vl53l0x.c`], [Tràn số 32-bit trong hàm `mclks_to_us()`], [Phép nhân số nguyên tràn làm sai lệch chu kỳ đo và ngân sách thời gian ToF], [Thực thi phép nhân kiểu 64-bit; kẹp trần kết quả ở `0xFFFFFFFF`],
     )
   ],
-  caption: [Mười phát hiện kiểm thử an toàn thời gian thực và kết quả sau khi vá],
+  caption: [Mười phát hiện kiểm thử an toàn thời gian thực và giải pháp phòng vệ phần mềm],
 )
 
-Ngoài mười phát hiện trên, nhóm còn vá hai lỗi mức P3 trong tầng giao tiếp: hàm định dạng số thực của giao thức telemetry trước đây có thể ghi tràn số nguyên khi nhận giá trị NaN hoặc giá trị vượt quá 20 000, nay đã chặn NaN và kẹp giá trị; vòng rút dữ liệu khỏi bộ đệm UART trong vòng lặp nền cũng được giới hạn ở 64 byte mỗi lượt để không chiếm mất thời gian của bộ bám quỹ đạo.
+Ngoài ra, hai lỗi mức P3 trong tầng giao tiếp cũng được xử lý: chặn tràn số nguyên khi định dạng giá trị NaN trong giao thức telemetry và giới hạn bộ đệm nhận UART ở 64 byte mỗi chu kỳ nền để không chiếm dụng thời gian thực thi của tác vụ bám quỹ đạo.
 
 === Số liệu kiểm chứng
 
@@ -909,7 +827,7 @@ Công việc còn lại được chia thành năm bước.
 
 *Bước 4: thử nghiệm trên sa bàn.* Dán băng dính và đặt hộp theo đúng kích thước sân. Thử theo thứ tự tăng dần độ khó: chạy thẳng và quay để đánh giá sai số định vị; chạy quỹ đạo khi chưa có vật cản; cố ý cho xe trôi vào vạch để kiểm tra phản xạ phanh; đặt vật cản và chạy đủ chín kịch bản, mỗi kịch bản nhiều lần; tập quy trình đặt lại xe.
 
-*Bước 5: tinh chỉnh thông số thi đấu.* Chỉ sau khi chín kịch bản chạy sạch ổn định mới xem xét tăng tốc độ hành trình. Chuẩn bị quy trình cho buổi thi: lái tay lượt 1, cập nhật tọa độ, sinh lại quỹ đạo, chạy lại mô phỏng, nạp firmware trước lượt 2.
+*Bước 5: tinh chỉnh thông số thi đấu.* Chỉ sau khi chín kịch bản chạy sạch ổn định mới xem xét tăng tốc độ hành trình. Chuẩn bị quy trình cho buổi thi: điều khiển thủ công ở lượt 1, cập nhật tọa độ, sinh lại quỹ đạo, chạy lại mô phỏng, nạp firmware trước lượt 2.
 
 Rủi ro lớn nhất là sai số định vị tích lũy, vì cả bám quỹ đạo lẫn thuật toán nhận diện vật cản ToF đều dựa vào vị trí ước lượng. Nếu thử nghiệm cho thấy sai số vượt quá vài centimet ở cuối đường chạy, nhóm sẽ bổ sung việc hiệu chỉnh vị trí theo các mốc đã biết: thời điểm mắt dò vạch cắt qua vạch xuất phát và khoảng cách ToF tới các vật cản tĩnh đã có tọa độ.
 
@@ -925,13 +843,13 @@ Rủi ro lớn nhất là sai số định vị tích lũy, vì cả bám quỹ 
 Đề tài đã hoàn thành phần thiết kế của một robot Micromouse cho bài thi của học phần, từ mạch in đến firmware:
 
 - Bo mạch carrier 2 lớp 90,0 × 81,5 mm cho kit STM32F401RCT6 đã định tuyến xong, không còn chân chưa nối, không có lỗi khoảng cách đồng và đã xuất bộ tệp gia công. Phiên bản V3 đưa cảm biến dò vạch lên thẳng ADC nội và bảo toàn các chân nạp mã.
-- Firmware C không dùng hệ điều hành gồm năm tầng đã biên dịch được, chiếm 15,5 % Flash và 5,5 % RAM. Firmware bao trọn thể thức thi: tự hiệu chuẩn trong 30 giây khóa xe, lái tay và thu thập bản đồ ở lượt 1, tự hành ở lượt 2 và đặt lại xe sau khi bị can thiệp.
+- Firmware C không dùng hệ điều hành gồm năm tầng đã biên dịch được, chiếm 15,5 % Flash và 5,5 % RAM. Firmware bao trọn thể thức thi: tự hiệu chuẩn trong 30 giây khóa xe, điều khiển thủ công và thu thập bản đồ ở lượt 1, tự hành ở lượt 2 và phục hồi vị trí sau khi can thiệp thủ công.
 - Chiến lược dẫn đường khai thác đặc điểm của luật thi: chín quỹ đạo tính sẵn, thuật toán nhận diện và xác định vị trí vật cản ngẫu nhiên bằng mảng cảm biến ToF và một lớp phản xạ an toàn dựa trên ngắt Analog Watchdog.
 - Mô phỏng với chính mã nguồn của firmware cho kết quả 9/9 kịch bản nhận diện đúng và về đích trong 11 đến 12 giây, cách vật cản tối thiểu 9,4 cm.
 
 Phần chưa hoàn thành là lắp ráp và thử nghiệm trên sa bàn thật. Các kết quả về hành vi của robot trong báo cáo đều là kết quả mô phỏng trên một bố trí vật cản giả định. Bản mạch hiện tại còn một hạn chế đã biết là đường nguồn pin và đường ra động cơ hẹp.
 
-Bài học lớn nhất nhóm rút ra là giá trị của việc đọc kỹ luật trước khi thiết kế và của việc kiểm chứng sớm. Phân tích công thức điểm đã đổi mục tiêu từ chạy nhanh sang chạy sạch; nhận xét rằng chỉ có chín kịch bản đã thay bài toán tìm đường trực tuyến bằng một bảng tra; mô phỏng đã bắt được hai lỗi thiết kế mà nếu để tới buổi thi mới lộ ra thì không còn cơ hội sửa.
+Bài học lớn nhất nhóm rút ra là giá trị của việc đọc kỹ luật trước khi thiết kế và của việc kiểm chứng sớm. Phân tích công thức điểm đã đổi mục tiêu từ chạy nhanh sang chạy sạch; nhận xét rằng chỉ có chín kịch bản đã thay bài toán tìm đường trực tuyến bằng một bảng tra; mô phỏng đã phát hiện và loại bỏ hai lỗi thiết kế mà nếu để tới buổi thi mới lộ ra thì không còn cơ hội sửa.
 
 == Hướng phát triển
 

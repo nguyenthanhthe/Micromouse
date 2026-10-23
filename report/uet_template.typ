@@ -15,7 +15,7 @@
 #let uet-blue = rgb("#002855")
 #let body-font = "Times New Roman"
 
-// Bảng số liệu dùng chung: chữ 12pt, hàng tiêu đề in đậm nền xám nhạt.
+// Bảng số liệu dùng chung: chữ 10.5pt, hàng tiêu đề in đậm nền xám nhạt.
 #let data-table(columns: (), align: left, ..cells) = {
   let n = columns.len()
   let c = cells.pos()
@@ -23,7 +23,7 @@
     columns: columns,
     align: align,
     stroke: 0.5pt + black,
-    inset: (x: 5pt, y: 5pt),
+    inset: (x: 5pt, y: 4pt),
     fill: (_, row) => if row == 0 { luma(225) },
     table.header(..c.slice(0, n)),   // hàng tiêu đề lặp lại khi bảng sang trang
     ..c.slice(n),
@@ -115,17 +115,17 @@
   set document(title: title, author: authors.map(a => a.name))
 
   // ---- Chữ và đoạn văn -------------------------------------------------------
-  set text(font: body-font, size: 14pt, fill: rgb("#000000"), weight: "regular", lang: "vi")
-  set par(justify: true, leading: 0.95em, spacing: 1.15em, first-line-indent: (amount: 1cm, all: true))
+  set text(font: body-font, size: 13pt, fill: rgb("#000000"), weight: "regular", lang: "vi")
+  set par(justify: true, leading: 0.75em, spacing: 1.05em, first-line-indent: (amount: 1cm, all: true))
   set list(indent: 1cm, body-indent: 0.4em)
   set enum(indent: 1cm, body-indent: 0.4em)
-  show raw: set text(font: ("Consolas", "DejaVu Sans Mono"), size: 11pt)
+  show raw: set text(font: ("Consolas", "DejaVu Sans Mono"), size: 10pt)
   show raw.where(block: true): it => block(
     width: 100%,
     stroke: 0.5pt + black,
-    inset: 8pt,
+    inset: 7pt,
     breakable: true,
-  )[#set par(justify: false, leading: 0.55em, first-line-indent: 0pt); #set text(size: 10pt); #it]
+  )[#set par(justify: false, leading: 0.5em, first-line-indent: 0pt); #set text(size: 9.5pt); #it]
 
   // ---- Tiêu đề các cấp -------------------------------------------------------
   set heading(numbering: none)
@@ -136,20 +136,20 @@
     counter(figure.where(kind: image)).update(0)
     counter(figure.where(kind: table)).update(0)
     counter(math.equation).update(0)
-    v(0.6cm)
+    v(0.4cm)
     align(center)[
-      #set par(first-line-indent: 0pt, justify: false, leading: 0.8em)
-      #text(size: 17pt, weight: "bold")[
+      #set par(first-line-indent: 0pt, justify: false, leading: 0.75em)
+      #text(size: 16pt, weight: "bold")[
         #if it.numbering != none [#upper(counter(heading).display(it.numbering)) \ ]
         #upper(it.body)
       ]
     ]
-    v(0.6cm)
+    v(0.4cm)
   }
-  show heading.where(level: 2): set text(size: 15pt)
-  show heading.where(level: 2): set block(above: 1.5em, below: 1em)
-  show heading.where(level: 3): set text(size: 14pt)
-  show heading.where(level: 3): set block(above: 1.3em, below: 0.9em)
+  show heading.where(level: 2): set text(size: 14pt)
+  show heading.where(level: 2): set block(above: 1.3em, below: 0.8em)
+  show heading.where(level: 3): set text(size: 13pt)
+  show heading.where(level: 3): set block(above: 1.1em, below: 0.7em)
 
   // ---- Hình, bảng, công thức --------------------------------------------------
   set figure(numbering: n => numbering("1.1", chapter-number(), n))
@@ -158,13 +158,13 @@
   show figure.where(kind: table): set figure(supplement: [Bảng])
   show figure.where(kind: table): set figure.caption(position: top)
   show figure.where(kind: table): set block(breakable: true)
-  show figure.caption: it => text(size: 12pt, style: "italic")[#it]
-  show figure: set block(above: 1.3em, below: 1.3em)
-  show table: set text(size: 12pt)
-  show table: set par(justify: false, leading: 0.6em, first-line-indent: 0pt)
+  show figure.caption: it => text(size: 11pt, style: "italic")[#it]
+  show figure: set block(above: 1.1em, below: 1.1em)
+  show table: set text(size: 10.5pt)
+  show table: set par(justify: false, leading: 0.55em, first-line-indent: 0pt)
   show table.cell.where(y: 0): strong
   set math.equation(numbering: n => numbering("(1.1)", chapter-number(), n))
-  show math.equation.where(block: true): set block(above: 1.1em, below: 1.1em)
+  show math.equation.where(block: true): set block(above: 1.0em, below: 1.0em)
 
   // ---- Mục lục ----------------------------------------------------------------
   show outline.entry.where(level: 1): set text(weight: "bold")
