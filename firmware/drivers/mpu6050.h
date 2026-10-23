@@ -21,5 +21,6 @@ void  mpu6050_bias_restart(void);
 void  mpu6050_bias_feed(void);              /* uses the last sample read */
 bool  mpu6050_bias_ready(void);             /* at least 2 s of quiet data */
 float mpu6050_bias_dps(void);
+uint16_t mpu6050_bias_samples(void);        /* samples fed since the last restart */
 
 #endif

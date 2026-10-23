@@ -23,6 +23,16 @@ void itr1502_calibration_reset(void);
 void itr1502_calibration_feed(void);
 bool itr1502_calibration_commit(void);
 
+/* Contrast capture for the on-site calibration: while the car is slid over
+ * the white floor and over the black tape, the darkest and the brightest
+ * reading of each sensor are recorded. commit() turns that span into the
+ * threshold and applies it to the ADC watchdog.
+ * Returns false when the capture saw too little contrast - the sensor is
+ * too high, too low or the car never crossed the tape. */
+void itr1502_capture_reset(void);
+void itr1502_capture_feed(void);
+bool itr1502_capture_commit(void);
+
 /* Arm/disarm the ADC watchdog interrupt on the tape threshold. */
 void itr1502_irq_arm(bool on);
 

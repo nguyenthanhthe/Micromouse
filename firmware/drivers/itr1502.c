@@ -80,3 +80,78 @@ bool itr1502_calibration_commit(void)
 }
 
 void itr1502_irq_arm(bool on) { bsp_adc_watchdog_irq(on); }
+
+/* ---- contrast capture (on-site calibration) ------------------------------ */
+#define CAP_MIN_SAMPLES   50U
+#define CAP_MIN_CONTRAST  300U   /* ADC counts a single sensor must span */
+#define CAP_MIN_WINDOW    100U   /* usable room between tape and floor */
+
+static uint16_t s_cap_min[2], s_cap_max[2];
+static uint32_t s_cap_count;
+
+void itr1502_capture_reset(void)
+{
+    s_cap_min[0] = s_cap_min[1] = 0xFFFFU;
+    s_cap_max[0] = s_cap_max[1] = 0U;
+    s_cap_count = 0;
+}
+
+void itr1502_capture_feed(void)
+{
+    uint16_t l = bsp_adc_line_left();
+    uint16_t r = bsp_adc_line_right();
+
+    if (l < s_cap_min[0]) {
+        s_cap_min[0] = l;
+    }
+    if (l > s_cap_max[0]) {
+        s_cap_max[0] = l;
+    }
+    if (r < s_cap_min[1]) {
+        s_cap_min[1] = r;
+    }
+    if (r > s_cap_max[1]) {
+        s_cap_max[1] = r;
+    }
+    s_cap_count++;
+}
+
+bool itr1502_capture_commit(void)
+{
+    uint32_t span_l, span_r;
+
+    if (s_cap_count < CAP_MIN_SAMPLES) {
+        return false;
+    }
+    /* Both sensors have to have seen the tape and the floor. */
+    span_l = (uint32_t)s_cap_max[0] - (uint32_t)s_cap_min[0];
+    span_r = (uint32_t)s_cap_max[1] - (uint32_t)s_cap_min[1];
+    if (span_l < CAP_MIN_CONTRAST || span_r < CAP_MIN_CONTRAST) {
+        return false;
+    }
+#if LINE_TAPE_IS_LOW
+    /* White floor reads high, black tape reads low. The threshold has to sit
+     * above the highest tape reading (so the tape always reads "tape") and
+     * below the lowest floor reading (so the floor never does). Take the
+     * conservative end of both spans and put the threshold 40% up the gap,
+     * the same margin the floor calibration uses against tile grout. */
+    uint32_t tape = s_cap_min[0] > s_cap_min[1] ? s_cap_min[0] : s_cap_min[1];
+    uint32_t floor = s_cap_max[0] < s_cap_max[1] ? s_cap_max[0] : s_cap_max[1];
+
+    if (floor <= tape + CAP_MIN_WINDOW) {
+        return false;
+    }
+    s_threshold = (uint16_t)(tape + (floor - tape) * 2U / 5U);
+#else
+    /* Mirrored polarity: black tape reads high, the floor reads low. */
+    uint32_t tape = s_cap_max[0] < s_cap_max[1] ? s_cap_max[0] : s_cap_max[1];
+    uint32_t floor = s_cap_min[0] > s_cap_min[1] ? s_cap_min[0] : s_cap_min[1];
+
+    if (tape <= floor + CAP_MIN_WINDOW) {
+        return false;
+    }
+    s_threshold = (uint16_t)(floor + (tape - floor) * 3U / 5U);
+#endif
+    apply_window();
+    return true;
+}

@@ -24,12 +24,29 @@
 #define STEP_DT 0.01f
 #define STATS_WINDOW_MS 1000U
 
+/* On-site calibration, no computer needed: the car measures its own gyro
+ * bias and its own line threshold while the operator holds it. */
+#define CALIB_GYRO_MS        2000U   /* stand still */
+#define CALIB_GYRO_SAMPLES   500U    /* gyro samples that must arrive */
+#define CALIB_GYRO_GRACE_MS  2000U   /* extra time when the IMU is slow */
+#define CALIB_LINE_MS        2000U   /* slide over white and over black */
+#define CALIB_DONE_MS        1000U   /* solid LED before going back to ARMED */
+
+/* Below this the pack is nearly empty: the LED switches to the error
+ * strobe so the operator notices it before the run. */
+#define VBAT_ERROR_V         6.8f
+
 #define UL(x) ((unsigned long)(x))
 
-typedef enum { ST_ARMED, ST_START_DELAY, ST_RUN, ST_RECOVERY, ST_FINISHED, ST_MANUAL } state_t;
+typedef enum { ST_ARMED, ST_START_DELAY, ST_RUN, ST_RECOVERY, ST_FINISHED, ST_MANUAL, ST_CALIBRATE } state_t;
+
+/* Sub-states of the on-site calibration. */
+typedef enum { CAL_WAIT_RELEASE, CAL_GYRO, CAL_LINE, CAL_DONE } calib_t;
 
 static state_t s_state;
 static uint32_t s_state_ms;          /* time spent in the current state */
+static calib_t s_calib;
+static uint32_t s_calib_ms;
 
 /* Run 2 */
 static pure_pursuit_t s_pp = { &g_golden_path, 0.0f };
@@ -37,7 +54,8 @@ static float s_v_cmd;
 static uint32_t s_run_t0_ms, s_release_ms;
 static pose_t s_start_pose;
 static bool s_resume;
-static uint8_t s_ckpt;
+static uint8_t s_ckpt;               /* part line the recovery resumes from */
+static uint8_t s_ckpt_sel;           /* part line the next run starts from */
 static bool s_wait_release;
 
 /* Run 1 */
@@ -71,10 +89,11 @@ static void enter_armed(void)
     safety_guard_reset();
     sensor_hub_set_stationary(true);
     itr1502_calibration_reset();
-    ui_clear_presses();
+    ui_clear_events();
+    ui_led_pattern(LED_PATTERN_SOLID);
     s_tlm_s_cm = s_tlm_xte_cm = 0.0f;
     set_state(ST_ARMED);
-    hc05_printf("# ARMED: calibrating, press START to run, MODE for manual mapping\n");
+    hc05_printf("# ARMED: START = run, MODE tap = start line, MODE hold = calibrate\n");
 }
 
 static void enter_manual(void)
@@ -89,13 +108,33 @@ static void enter_manual(void)
     control_task_set_mode(CONTROL_VELOCITY);
     s_manual_t0_ms = s_manual_cmd_ms = bsp_millis();
     s_manual_moving = false;
-    ui_led_blink(100, 900);
-    ui_clear_presses();
+    ui_led_pattern(LED_PATTERN_HEARTBEAT);
+    ui_clear_events();
     set_state(ST_MANUAL);
     hc05_printf("# MANUAL: W/A/S/D drive, Space stop, 1-9 speed, X finish, M return\n");
 }
 
-static void begin_run(bool resume)
+/* On-site calibration: the car learns its gyro bias and the line threshold
+ * by itself. The operator only has to hold the car still and then slide it
+ * over the white floor and over the tape. */
+static void enter_calibrate(void)
+{
+    control_task_set_mode(CONTROL_COAST);
+    control_task_set_twist(0.0f, 0.0f);
+    safety_guard_arm(false, false);
+    safety_guard_reset();
+    sensor_hub_set_stationary(true);
+    mpu6050_bias_restart();          /* a fresh estimate, not the one from ARMED */
+    itr1502_capture_reset();
+    s_calib = CAL_WAIT_RELEASE;
+    s_calib_ms = 0;
+    ui_clear_events();
+    ui_led_pattern(LED_PATTERN_STROBE);
+    set_state(ST_CALIBRATE);
+    hc05_printf("# CALIBRATE: release the buttons, stand still (gyro), then slide over white and black (line)\n");
+}
+
+static void begin_run(bool resume, uint8_t ckpt)
 {
     const path_t *path = &g_golden_path;
 
@@ -114,14 +153,14 @@ static void begin_run(bool resume)
         s_start_pose.th = START_HEADING_RAD;
         s_pp.s = 0.0f;
     } else {
-        float s = 0.1f * (float)path->ckpt_s_mm[s_ckpt];
+        float s = 0.1f * (float)path->ckpt_s_mm[ckpt];
         path_point_at(path, s, &s_start_pose.x, &s_start_pose.y);
         s_start_pose.th = path_heading_at(path, s);
         s_pp.s = s;
-        hc05_printf("# RESUME from part line %u\n", s_ckpt);
+        hc05_printf("# RESUME from part line %u\n", ckpt);
     }
     s_release_ms = 0;
-    ui_led_blink(50, 50);
+    ui_led_pattern(LED_PATTERN_SOLID);   /* the 300 ms start delay */
     set_state(ST_START_DELAY);
 }
 
@@ -129,8 +168,16 @@ static void enter_recovery(const char *why)
 {
     const path_t *path = s_pp.path;
 
-    control_task_set_mode(CONTROL_COAST);
+    /* Emergency stop: kill the drive and short the windings. The brake is
+     * applied with the interrupts masked, so the speed loop cannot slip a
+     * drive pulse in behind it. */
+    uint32_t pm = bsp_irq_save();
+
     control_task_set_twist(0.0f, 0.0f);
+    control_task_set_mode(CONTROL_BRAKE);
+    drv8833_brake();
+    bsp_irq_restore(pm);
+
     safety_guard_arm(false, false);
     sensor_hub_set_stationary(true);
 
@@ -142,7 +189,7 @@ static void enter_recovery(const char *why)
         }
     }
     s_wait_release = true;
-    ui_led_count((uint8_t)(s_ckpt + 1U));
+    ui_led_pattern(LED_PATTERN_FAST_STROBE);   /* the error strobe */
     set_state(ST_RECOVERY);
     hc05_printf("# RECOVERY (%s): put the car just past part line %u, MODE = next line, START = resume\n", why, s_ckpt);
 }
@@ -151,15 +198,100 @@ static void enter_recovery(const char *why)
 static void step_armed(void)
 {
     itr1502_calibration_feed();
-    if (sensor_hub_gyro_ready()) {
-        ui_led_solid(true);
-    } else {
-        ui_led_blink(500, 500);
+
+    /* MODE held for 1.5 s: calibrate the car on the spot. */
+    if (ui_long_press(BTN_MODE)) {
+        enter_calibrate();
+        return;
     }
-    if (ui_pressed(BTN_START)) {
-        begin_run(false);
-    } else if (ui_pressed(BTN_MODE)) {
+#if LINK_BENCH_MODE
+    /* Bench only: START held opens the Run-1 mapping. In competition mode
+     * this is compiled out, so a long press can never change the state by
+     * accident. */
+    if (ui_long_press(BTN_START)) {
         enter_manual();
+        return;
+    }
+#endif
+    /* MODE tapped: pick the part line the next run starts from. The LED
+     * counts it out, so the operator does not need the screen. */
+    if (ui_click(BTN_MODE)) {
+        s_ckpt_sel = (uint8_t)((s_ckpt_sel + 1U) % g_path_num_checkpoints);
+        ui_led_count_once((uint8_t)(s_ckpt_sel + 1U));
+        hc05_printf("# start part line %u of %u (place the car there)\n", s_ckpt_sel, g_path_num_checkpoints);
+        return;
+    }
+    if (ui_click(BTN_START)) {
+        begin_run(s_ckpt_sel != 0U, s_ckpt_sel);
+        return;
+    }
+
+    /* Solid when the car is ready to run, slow blink while it still learns
+     * the gyro bias. */
+    if (sensor_hub_gyro_ready()) {
+        ui_led_pattern(LED_PATTERN_SOLID);
+    } else {
+        ui_led_blink(500U, 500U);
+    }
+}
+
+static void step_calibrate(void)
+{
+    s_calib_ms += STEP_MS;
+
+    switch (s_calib) {
+    case CAL_WAIT_RELEASE:
+        /* Wait for the buttons: the long press that got us here must not
+         * leak into the next phase. */
+        if (!ui_is_down(BTN_START) && !ui_is_down(BTN_MODE)) {
+            mpu6050_bias_restart();
+            itr1502_capture_reset();
+            s_calib = CAL_GYRO;
+            s_calib_ms = 0;
+        }
+        break;
+
+    case CAL_GYRO:
+        /* The car must stand still: the bias estimator eats the samples
+         * while the hub is in the stationary state. */
+        if (s_calib_ms >= CALIB_GYRO_MS) {
+            uint16_t n = mpu6050_bias_samples();
+
+            if (n >= CALIB_GYRO_SAMPLES || !sensor_hub_imu_ok() ||
+                s_calib_ms >= CALIB_GYRO_MS + CALIB_GYRO_GRACE_MS) {
+                hc05_printf("# gyro bias %d mdps (%u samples, %s)\n",
+                            (int)lroundf(mpu6050_bias_dps() * 1000.0f), (unsigned)n,
+                            sensor_hub_gyro_ready() ? "ready" : "NOT READY");
+                /* The car is about to be moved by hand: stop the bias
+                 * estimator, or the sweep would learn the yaw rate of the
+                 * hand instead of the offset of the gyro. */
+                sensor_hub_set_stationary(false);
+                s_calib = CAL_LINE;
+                s_calib_ms = 0;
+            }
+        }
+        break;
+
+    case CAL_LINE:
+        /* Slide the car over the white floor and over the black tape: the
+         * darkest and the brightest reading fix the threshold. */
+        itr1502_capture_feed();
+        if (s_calib_ms >= CALIB_LINE_MS) {
+            bool ok = itr1502_capture_commit();
+
+            hc05_printf("# line threshold %u (%s)\n", itr1502_threshold(),
+                        ok ? "calibrated" : "FAILED - slide the whole car over white AND black");
+            s_calib = CAL_DONE;
+            s_calib_ms = 0;
+        }
+        break;
+
+    case CAL_DONE:
+        ui_led_pattern(LED_PATTERN_SOLID);
+        if (s_calib_ms >= CALIB_DONE_MS) {
+            enter_armed();
+        }
+        break;
     }
 }
 
@@ -167,7 +299,12 @@ static void step_start_delay(void)
 {
     /* Wait for the finger to leave the button, then a short settle time. */
     s_release_ms = ui_is_down(BTN_START) ? 0U : s_release_ms + STEP_MS;
+    if (ui_press_edge(BTN_MODE)) {
+        enter_armed();          /* MODE cancels the start */
+        return;
+    }
     if (s_release_ms < START_DELAY_MS) {
+        ui_led_pattern(LED_PATTERN_SOLID);
         return;
     }
     odom_reset(&s_start_pose);
@@ -179,8 +316,8 @@ static void step_start_delay(void)
     if (!s_resume) {
         s_run_t0_ms = bsp_millis();
     }
-    ui_led_blink(100, 100);
-    ui_clear_presses();
+    ui_led_pattern(LED_PATTERN_HEARTBEAT);
+    ui_clear_events();
     set_state(ST_RUN);
 }
 
@@ -201,8 +338,10 @@ static void step_run(void)
     pure_pursuit_out_t out;
     pose_t pose;
 
-    if (ui_pressed(BTN_START) || ui_pressed(BTN_MODE)) {
-        enter_recovery("button");
+    /* Any button is an emergency stop: brake hard on the press itself, not
+     * when the finger comes back up. */
+    if (ui_press_edge(BTN_START) || ui_press_edge(BTN_MODE)) {
+        enter_recovery("user abort");
         return;
     }
     if (sensor_hub_picked_up()) {
@@ -233,7 +372,7 @@ static void step_run(void)
         uint32_t t = bsp_millis() - s_run_t0_ms;
         control_task_set_mode(CONTROL_BRAKE);
         safety_guard_arm(false, false);
-        ui_led_solid(true);
+        ui_led_pattern(LED_PATTERN_SOLID);
         set_state(ST_FINISHED);
         hc05_printf("# FINISH t=%lu.%lus line_events=%u tof_events=%u\n", UL(t / 1000U),
                     UL(t % 1000U / 100U), safety_guard_line_events(), safety_guard_tof_events());
@@ -281,17 +420,17 @@ static void step_recovery(void)
     if (s_wait_release) {
         if (!ui_is_down(BTN_START) && !ui_is_down(BTN_MODE)) {
             s_wait_release = false;
-            ui_clear_presses();
+            ui_clear_events();
         }
         return;
     }
-    if (ui_pressed(BTN_MODE)) {
+    if (ui_click(BTN_MODE)) {
         s_ckpt = (uint8_t)((s_ckpt + 1U) % g_path_num_checkpoints);
-        ui_led_count((uint8_t)(s_ckpt + 1U));
+        ui_led_count_once((uint8_t)(s_ckpt + 1U));   /* the error strobe resumes after */
         hc05_printf("# part line %u\n", s_ckpt);
     }
-    if (ui_pressed(BTN_START)) {
-        begin_run(true);
+    if (ui_click(BTN_START)) {
+        begin_run(true, s_ckpt);
     }
 }
 
@@ -300,7 +439,7 @@ static void step_finished(void)
     if (s_state_ms >= 1000U) {
         control_task_set_mode(CONTROL_COAST);
     }
-    if (ui_pressed(BTN_MODE)) {
+    if (ui_click(BTN_MODE)) {
         enter_armed();
     }
 }
@@ -309,7 +448,7 @@ static void step_manual(void)
 {
     uint32_t now = bsp_millis();
 
-    if (ui_pressed(BTN_MODE)) {
+    if (ui_click(BTN_MODE)) {
         enter_armed();
         return;
     }
@@ -585,7 +724,7 @@ static void cmd_run(const link_cmd_t *c)
         link_send("NAK,RUN,STATE");
         return;
     }
-    begin_run(false);
+    begin_run(false, 0U);
     link_send("ACK,RUN");
 }
 
@@ -652,6 +791,19 @@ static void service_link(uint32_t now)
     }
 }
 
+/* The error strobe: a pack that is nearly empty, or a car that stopped for
+ * any reason, has to be visible without looking at the screen. The
+ * calibration keeps its own 5 Hz strobe, so the alarm waits there. */
+static void update_alarm(void)
+{
+    bool alarm = s_state == ST_RECOVERY;
+
+    if (s_state != ST_CALIBRATE && sensor_hub_vbat() < VBAT_ERROR_V) {
+        alarm = true;
+    }
+    ui_led_alarm(alarm);
+}
+
 /* ------------------------------------------------------------------------ */
 void app_init(void)
 {
@@ -661,7 +813,7 @@ void app_init(void)
     itr1502_init();
     hc05_init();
     safety_guard_init();
-    ui_led_solid(true);
+    ui_led_pattern(LED_PATTERN_SOLID);
     bsp_led_set(true);
     hc05_printf("\n# Mircomouse firmware (" __DATE__ " " __TIME__ ")\n");
     if (LINK_BENCH_MODE) {
@@ -731,7 +883,9 @@ void app_loop(void)
     case ST_RECOVERY:    step_recovery(); break;
     case ST_FINISHED:    step_finished(); break;
     case ST_MANUAL:      step_manual(); break;
+    case ST_CALIBRATE:   step_calibrate(); break;
     }
+    update_alarm();
 
     if (s_state != ST_RUN && s_state != ST_MANUAL && now - s_slow_ms >= 1000U) {
         s_slow_ms = now;

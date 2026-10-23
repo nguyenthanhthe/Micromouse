@@ -25,6 +25,7 @@
 static volatile int16_t s_last_raw_z;
 static volatile float s_bias_raw;             /* running mean of accepted windows */
 static uint16_t s_windows;
+static uint32_t s_bias_samples;               /* samples fed to the estimator */
 static int32_t s_win_sum;
 static int16_t s_win_min, s_win_max;
 static uint16_t s_win_n;
@@ -82,11 +83,13 @@ static void window_restart(void)
 void mpu6050_bias_restart(void)
 {
     s_windows = 0;
+    s_bias_samples = 0;
     window_restart();
 }
 
 void mpu6050_bias_feed(void)
 {
+    s_bias_samples++;
     s_win_sum += s_last_raw_z;
     if (s_last_raw_z < s_win_min) {
         s_win_min = s_last_raw_z;
@@ -111,3 +114,4 @@ void mpu6050_bias_feed(void)
 
 bool mpu6050_bias_ready(void) { return s_windows >= BIAS_READY_WINDOWS; }
 float mpu6050_bias_dps(void) { return s_bias_raw / GYRO_LSB_PER_DPS; }
+uint16_t mpu6050_bias_samples(void) { return (uint16_t)(s_bias_samples > 0xFFFFU ? 0xFFFFU : s_bias_samples); }
