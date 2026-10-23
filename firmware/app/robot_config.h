@@ -99,6 +99,7 @@
 #define GUARD_PIVOT_CMS          6.0f      /* wheel speed while pivoting inward */
 #define GUARD_TOF_BLOCK_MS       1500U     /* blocked this long -> back off and retry */
 #define GUARD_TOF_MAX_RETRIES    3         /* then wait for the team (recovery) */
+#define GUARD_LINE_MAX_RETRIES   3U        /* tape episodes before handing back to the operator */
 #define PICKUP_TILT_G            0.57f     /* ~35 deg; 0 disables pickup detection */
 #define PICKUP_TILT_MS           150U
 

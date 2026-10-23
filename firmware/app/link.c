@@ -206,6 +206,14 @@ bool link_parse_float(const char *s, float *out)
 
 int link_format_float(char *buf, size_t size, float v)
 {
+    if (!(v == v)) {
+        return fmt_snprintf(buf, size, "0.00000");
+    }
+    if (v > 20000.0f) {
+        v = 20000.0f;
+    } else if (v < -20000.0f) {
+        v = -20000.0f;
+    }
     bool neg = v < 0.0f;
     long q = lroundf((neg ? -v : v) * 100000.0f);
 

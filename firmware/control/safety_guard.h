@@ -38,6 +38,7 @@ bool     safety_guard_active(void);
 uint16_t safety_guard_line_events(void);
 uint16_t safety_guard_tof_events(void);
 bool     safety_guard_tof_gave_up(void);       /* blocked after all retries */
+bool     safety_guard_line_gave_up(void);      /* tape retries exceeded */
 uint8_t  safety_guard_state(void);             /* internal state, for telemetry only */
 
 #endif

@@ -186,6 +186,17 @@ static void step_start_delay(void)
 
 static void step_run(void)
 {
+    /* Dead-man: if the path tracker stops refreshing, stop the wheels. */
+    static uint32_t s_last_tracker_ms;
+    if (s_last_tracker_ms != 0 && bsp_millis() - s_last_tracker_ms > 200U) {
+        control_task_set_twist(0.0f, 0.0f);
+        control_task_set_mode(CONTROL_BRAKE);
+        enter_recovery("tracker stalled");
+        s_last_tracker_ms = 0;
+        return;
+    }
+    s_last_tracker_ms = bsp_millis();
+
     const params_t *p = params();
     pure_pursuit_out_t out;
     pose_t pose;
@@ -198,7 +209,7 @@ static void step_run(void)
         enter_recovery("picked up");
         return;
     }
-    if (safety_guard_tof_gave_up()) {
+    if (safety_guard_tof_gave_up() || safety_guard_line_gave_up()) {
         enter_recovery("blocked");
         return;
     }
@@ -249,11 +260,17 @@ static void step_run(void)
         /* Pointing well away from the path (e.g. after a resume): turn in place. */
         v = s_v_cmd = 0.0f;
         w = out.heading_err > 0.0f ? PIVOT_OMEGA_RADS : -PIVOT_OMEGA_RADS;
+    } else if (!(out.curvature == out.curvature) || fabsf(out.curvature) < 1e-4f) {
+        /* Non-finite or degenerate curvature: drive straight instead of
+         * dividing by it. */
+        w = 0.0f;
     } else {
         w = v * out.curvature;
         if (fabsf(w) > p->omega_max_rads) {
             w = w > 0.0f ? p->omega_max_rads : -p->omega_max_rads;
-            v = s_v_cmd = w / out.curvature;
+            /* Do not overwrite the ramp integrator: the velocity profile owns
+             * s_v_cmd. Scale the commanded speed instead. */
+            v = w / out.curvature;
         }
     }
     control_task_set_twist(v, w);
@@ -614,10 +631,13 @@ static void on_link_command(const link_cmd_t *c)
 
 static void service_link(uint32_t now)
 {
+    (void)now;
     link_cmd_t cmd;
+    int budget = 64;                 /* bounded: the tracker must keep running */
 
-    for (int c = hc05_read(); c >= 0; c = hc05_read()) {
-        link_rx_t r = link_rx_byte((uint8_t)c, now, &cmd);
+    for (int c = hc05_read(); c >= 0 && budget > 0; c = hc05_read()) {
+        budget--;
+        link_rx_t r = link_rx_byte((uint8_t)c, bsp_millis(), &cmd);
         if (r == LINK_RX_LINE) {
             on_link_command(&cmd);
         } else if (r == LINK_RX_BUSY) {

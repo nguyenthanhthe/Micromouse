@@ -11,6 +11,7 @@ typedef enum {
     SG_LINE_BRAKE,
     SG_LINE_BACKOFF,
     SG_LINE_PIVOT,
+    SG_LINE_GAVE_UP,
     SG_TOF_HALT,
     SG_TOF_BACKOFF,
     SG_TOF_GAVE_UP,
@@ -27,6 +28,7 @@ static volatile bool s_tof_blocked;
 static uint16_t s_timer_ms;
 static uint8_t s_confirm, s_clear;
 static bool s_hit_left, s_hit_right;
+static uint8_t s_line_retries;
 static uint8_t s_tof_streak, s_tof_retries;
 static volatile uint16_t s_line_events, s_tof_events;
 
@@ -53,6 +55,7 @@ void safety_guard_reset(void)
     s_line_latch = false;
     s_timer_ms = 0;
     s_confirm = s_clear = 0;
+    s_line_retries = 0;
     s_tof_blocked = false;
     s_tof_streak = s_tof_retries = 0;
     s_line_events = s_tof_events = 0;
@@ -87,6 +90,13 @@ void safety_guard_line_irq(void)
 
 void safety_guard_tick_1khz(bool left_on_tape, bool right_on_tape)
 {
+    /* The watchdog is one-shot: the ADC handler clears AWDIE. Re-arm it in
+     * every state, otherwise the tape reflex stays blind for the whole
+     * BRAKE + BACKOFF + PIVOT episode (~350 ms). */
+    if (s_line_armed) {
+        itr1502_irq_arm(true);
+    }
+
     bool tape = left_on_tape || right_on_tape;
 
     if (s_line_latch) {
@@ -106,9 +116,6 @@ void safety_guard_tick_1khz(bool left_on_tape, bool right_on_tape)
             s_confirm = s_clear = 0;
             enter(SG_LINE_PENDING);
         } else {
-            if (s_line_armed) {
-                itr1502_irq_arm(true);      /* the watchdog interrupt is one-shot */
-            }
             if (s_tof_armed && s_tof_blocked) {
                 s_tof_events++;
                 enter(SG_TOF_HALT);
@@ -151,7 +158,15 @@ void safety_guard_tick_1khz(bool left_on_tape, bool right_on_tape)
 
     case SG_LINE_PIVOT:
         if (++s_timer_ms >= GUARD_PIVOT_MS) {
-            enter(SG_CLEAR);
+            /* The guard must not loop forever on the same tape: count the
+             * retries and hand the car back to the operator. */
+            if (s_line_retries >= GUARD_LINE_MAX_RETRIES) {
+                s_line_retries++;
+                enter(SG_LINE_GAVE_UP);
+            } else {
+                s_line_retries++;
+                enter(SG_CLEAR);
+            }
         }
         break;
 
@@ -174,6 +189,7 @@ void safety_guard_tick_1khz(bool left_on_tape, bool right_on_tape)
         }
         break;
 
+    case SG_LINE_GAVE_UP:
     case SG_TOF_GAVE_UP:
     default:
         break;
@@ -248,4 +264,5 @@ bool safety_guard_active(void) { return s_state != SG_CLEAR; }
 uint16_t safety_guard_line_events(void) { return s_line_events; }
 uint16_t safety_guard_tof_events(void) { return s_tof_events; }
 bool safety_guard_tof_gave_up(void) { return s_state == SG_TOF_GAVE_UP; }
+bool safety_guard_line_gave_up(void) { return s_state == SG_LINE_GAVE_UP; }
 uint8_t safety_guard_state(void) { return (uint8_t)s_state; }

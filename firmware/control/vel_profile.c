@@ -8,7 +8,13 @@
 
 float vel_profile_limit(const path_t *path, float s_cm, float v_cruise, float decel)
 {
+    if (path == NULL || path->step_mm == 0U) {
+        return v_cruise;
+    }
     float step = (float)path->step_mm * 0.1f;
+    if (step < 0.1f) {
+        step = 0.1f;
+    }
     float length = path_length_cm(path);
     float v = v_cruise;
 

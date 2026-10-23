@@ -32,10 +32,9 @@ static const param_def_t k_defs[] = {
 
 #define N_PARAMS ((uint8_t)(sizeof k_defs / sizeof k_defs[0]))
 
-static params_t s_params;
+static params_t s_buf[2];
+static volatile uint8_t s_active;   /* 0 or 1: which buffer is published */
 static bool s_loaded;
-
-static float *field(uint8_t i) { return (float *)((char *)&s_params + k_defs[i].offset); }
 
 static bool streq_ci(const char *a, const char *b)
 {
@@ -59,21 +58,37 @@ static int find(const char *name)
     return -1;
 }
 
-void params_reset(void)
-{
-    for (uint8_t i = 0; i < N_PARAMS; i++) {
-        *field(i) = k_defs[i].def;
-    }
-    s_loaded = true;
-}
-
-/* Lazy defaults: readers in the ISR may run before app_init() calls reset. */
 const params_t *params(void)
 {
     if (!s_loaded) {
         params_reset();
     }
-    return &s_params;
+    return &s_buf[s_active];
+}
+
+/* Copy the live set into the shadow buffer, change one field there, then
+ * publish with a single byte store. The ISR only ever reads the published
+ * buffer, so it never sees a half-written value and never blocks. */
+void params_snapshot(params_t *out)
+{
+    if (!s_loaded) {
+        params_reset();
+    }
+    uint8_t i = s_active;            /* atomic byte load */
+    *out = s_buf[i];                 /* the writer only touches the other buffer */
+}
+
+void params_reset(void)
+{
+    uint8_t inact = (uint8_t)(s_active ^ 1U);
+    for (uint8_t i = 0; i < N_PARAMS; i++) {
+        *((float *)((char *)&s_buf[inact] + k_defs[i].offset)) = k_defs[i].def;
+    }
+    s_active = inact;
+    /* Also populate the other buffer so both match initially */
+    uint8_t other = (uint8_t)(inact ^ 1U);
+    s_buf[other] = s_buf[inact];
+    s_loaded = true;
 }
 
 bool params_set(const char *name, float value)
@@ -85,19 +100,21 @@ bool params_set(const char *name, float value)
     if (i < 0 || !(value >= k_defs[i].lo && value <= k_defs[i].hi)) {
         return false;
     }
-    *field((uint8_t)i) = value;
+    uint8_t inact = (uint8_t)(s_active ^ 1U);
+    s_buf[inact] = s_buf[s_active];
+    *((float *)((char *)&s_buf[inact] + k_defs[i].offset)) = value;
+    s_active = inact;                /* publish */
     return true;
 }
 
-bool params_get(const char *name, float *value)
+bool params_get(const char *name, float *out)
 {
     int i = find(name);
-
     if (i < 0) {
         return false;
     }
     (void)params();
-    *value = *field((uint8_t)i);
+    *out = *(float *)((char *)&s_buf[s_active] + k_defs[i].offset);
     return true;
 }
 
@@ -118,5 +135,5 @@ const char *params_name(uint8_t index) { return index < N_PARAMS ? k_defs[index]
 float params_value(uint8_t index)
 {
     (void)params();
-    return index < N_PARAMS ? *field(index) : 0.0f;
+    return index < N_PARAMS ? *(float *)((char *)&s_buf[s_active] + k_defs[index].offset) : 0.0f;
 }

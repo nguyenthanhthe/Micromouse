@@ -5,6 +5,7 @@
 #include "vl53l0x.h"
 
 #include "bsp.h"
+#include "robot_config.h"
 
 #define SYSRANGE_START                              0x00U
 #define SYSTEM_SEQUENCE_CONFIG                      0x01U
@@ -55,12 +56,25 @@ static uint16_t rd16(const vl53l0x_t *d, uint8_t reg)
 }
 
 /* ---- timing helpers ------------------------------------------------------ */
-static uint32_t macro_period_ns(uint8_t vcsel_pclks) { return ((2304UL * vcsel_pclks * 1655UL) + 500UL) / 1000UL; }
+static uint32_t macro_period_ns(uint8_t vcsel_pclks)
+{
+    if (vcsel_pclks == 0U) {
+        return 1U;
+    }
+    /* 2304 * pclks * 1655 can exceed 32 bits for a corrupted register value. */
+    uint64_t ns = (uint64_t)2304U * (uint64_t)vcsel_pclks * 1655U;
+    ns = (ns + 500U) / 1000U;
+    return (ns > 0xFFFFFFFFULL) ? 0xFFFFFFFFU : (uint32_t)ns;
+}
 
 static uint32_t mclks_to_us(uint16_t mclks, uint8_t vcsel_pclks)
 {
     uint32_t mp = macro_period_ns(vcsel_pclks);
-    return ((uint32_t)mclks * mp + mp / 2U) / 1000U;
+    if (mp == 0U) {
+        return 0U;
+    }
+    uint64_t us = ((uint64_t)mclks * (uint64_t)mp + mp / 2U) / 1000U;
+    return (us > 0xFFFFFFFFULL) ? 0xFFFFFFFFU : (uint32_t)us;
 }
 
 static uint32_t us_to_mclks(uint32_t us, uint8_t vcsel_pclks)
@@ -359,7 +373,7 @@ bool vl53l0x_poll(vl53l0x_t *dev, uint16_t *range_mm)
     uint16_t mm = (uint16_t)((b[10] << 8) | b[11]);
 
     /* STATUS_GOOD is 11. Low signal rate (< 0.1 Mcps) indicates weak reflection/noise */
-    if (range_status != 11U || signal < 13U || mm == 0U || mm >= 8000U) {
+    if (range_status != 11U || signal < 13U || mm == 0U || mm >= TOF_MAX_VALID_MM) {
         *range_mm = VL53L0X_OUT_OF_RANGE;
     } else {
         *range_mm = mm;

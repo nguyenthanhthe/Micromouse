@@ -20,6 +20,7 @@ static motor_pid_t s_pid_l, s_pid_r;
 static int32_t s_acc_l, s_acc_r;
 static uint8_t s_div;
 static bool s_pid_running;
+static uint32_t s_last_speed_us;
 
 /* Loop-budget accounting, written by the tick ISR only. */
 static uint32_t s_budget_cyc;
@@ -33,6 +34,7 @@ void control_task_init(void)
     motor_pid_reset(&s_pid_l);
     motor_pid_reset(&s_pid_r);
     s_budget_cyc = LOOP_BUDGET_US * bsp_cycles_per_us();
+    s_last_speed_us = bsp_micros();
     bsp_control_tick_start();
 }
 
@@ -48,7 +50,7 @@ void control_task_set_twist(float v_cms, float omega_rads)
     bsp_irq_restore(pm);
 }
 
-void control_task_set_vbat(float volts) { s_vbat = volts; }
+void control_task_set_vbat(float volts) { s_vbat = volts < 3.0f ? 3.0f : volts; }
 
 /* Both wheels from the same tick: the ISR updates them as a pair. */
 void control_task_get_wheel_speeds(float *left_cms, float *right_cms)
@@ -113,8 +115,19 @@ static void control_tick(void)
     }
     s_div = 0;
 
-    float vl = (float)s_acc_l * CM_PER_COUNT / SPEED_LOOP_DT;
-    float vr = (float)s_acc_r * CM_PER_COUNT / SPEED_LOOP_DT;
+    /* Measure the real interval: the ISR can skip ticks, and dividing the
+     * accumulated counts by a fixed 5 ms over-reports the speed. */
+    uint32_t now_us = bsp_micros();
+    float dt = (float)(now_us - s_last_speed_us) * 1e-6f;
+    s_last_speed_us = now_us;
+    if (dt < 0.0005f) {
+        dt = SPEED_LOOP_DT;
+    } else if (dt > 0.050f) {
+        dt = 0.050f;
+    }
+
+    float vl = (float)s_acc_l * CM_PER_COUNT / dt;
+    float vr = (float)s_acc_r * CM_PER_COUNT / dt;
     s_acc_l = s_acc_r = 0;
     s_speed_l += SPEED_LPF * (vl - s_speed_l);
     s_speed_r += SPEED_LPF * (vr - s_speed_r);
@@ -139,8 +152,8 @@ static void control_tick(void)
     }
     s_pid_running = true;
     float vbat = s_vbat;
-    float duty_l = motor_pid_step(&s_pid_l, tl, s_speed_l, vbat, SPEED_LOOP_DT);
-    float duty_r = motor_pid_step(&s_pid_r, tr, s_speed_r, vbat, SPEED_LOOP_DT);
+    float duty_l = motor_pid_step(&s_pid_l, tl, s_speed_l, vbat, dt);
+    float duty_r = motor_pid_step(&s_pid_r, tr, s_speed_r, vbat, dt);
 
     /* The ADC tape ISR can brake at any instant: decide and write the PWM
      * with it masked, so a brake can never be overwritten by stale duty. */

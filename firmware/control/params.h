@@ -23,6 +23,7 @@ typedef struct {
 } params_t;
 
 const params_t *params(void);
+void params_snapshot(params_t *out);   /* consistent copy, safe to call from the ISR */
 void params_reset(void);                            /* back to robot_config.h */
 bool params_set(const char *name, float value);     /* false: unknown name or out of range */
 bool params_get(const char *name, float *value);    /* false: unknown name */

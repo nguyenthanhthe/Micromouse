@@ -3,8 +3,9 @@
 #define MOTOR_PID_H
 
 typedef struct {
-    float integral;   /* volts */
-    float last_duty;  /* for slew-rate limiting (voltage surge protection) */
+    float integral;    /* volts */
+    float last_duty;   /* for slew-rate limiting (voltage surge protection) */
+    float last_target; /* sign of the last active target: reversal detection */
 } motor_pid_t;
 
 void  motor_pid_reset(motor_pid_t *pid);

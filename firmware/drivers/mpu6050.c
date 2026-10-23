@@ -22,8 +22,8 @@
 #define BIAS_MAX_SPREAD   131        /* raw LSB: 2 dps peak-to-peak inside a window */
 #define BIAS_READY_WINDOWS 4
 
-static int16_t s_last_raw_z;
-static float s_bias_raw;             /* running mean of accepted windows */
+static volatile int16_t s_last_raw_z;
+static volatile float s_bias_raw;             /* running mean of accepted windows */
 static uint16_t s_windows;
 static int32_t s_win_sum;
 static int16_t s_win_min, s_win_max;

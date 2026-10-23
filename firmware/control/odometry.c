@@ -13,11 +13,21 @@ static volatile float s_gyro_w;       /* rad/s, latest measured yaw rate */
 
 float wrap_pi(float a)
 {
-    while (a > 3.14159265f) {
-        a -= 6.2831853f;
+    /* Bounded by construction (Rule 4): the loop can never hang the 1 kHz ISR. */
+    if (!(a == a)) {
+        return 0.0f;                 /* NaN in, zero out: never propagate */
     }
-    while (a < -3.14159265f) {
-        a += 6.2831853f;
+    for (uint8_t i = 0; i < 4U; i++) {
+        if (a > 3.14159265f) {
+            a -= 6.2831853f;
+        } else if (a < -3.14159265f) {
+            a += 6.2831853f;
+        } else {
+            break;
+        }
+    }
+    if (a > 3.14159265f || a < -3.14159265f) {
+        return 0.0f;                 /* still out of range (Inf): refuse it */
     }
     return a;
 }
