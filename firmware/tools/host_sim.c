@@ -162,8 +162,13 @@ static void run_corridor(bool realign_on)
            realign_on ? "ON " : "OFF", (double)max_xte, (double)truth.x, (double)out.s);
 }
 
+int run_test_matrix(void);
+
 int main(int argc, char **argv)
 {
+    if (argc >= 2 && strcmp(argv[1], "matrix") == 0) {
+        return run_test_matrix();
+    }
     if (argc >= 2 && strcmp(argv[1], "wall") == 0) {
         printf("corridor: straight run, walls 16.8 cm apart, odometry drifts 0.25 cm/s\n");
         run_corridor(false);
