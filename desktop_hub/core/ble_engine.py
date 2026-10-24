@@ -15,6 +15,7 @@ import config
 from core import framing
 from core.arbitrator import Arbitrator
 from core.link_policy import Backoff, Command, DropTailSlot, RateLimiter
+from core.telemetry_logger import FlightCSVRecorder
 
 log = logging.getLogger("micromouse.ble")
 
@@ -31,7 +32,7 @@ class BleEngine:
     """Sở hữu kết nối BLE duy nhất của tiến trình; một thực thể cho toàn bộ ứng dụng."""
 
     def __init__(self, arbitrator: Arbitrator | None = None,
-                 ipc_server=None) -> None:
+                 ipc_server=None, mock: bool = False) -> None:
         self.arb = arbitrator or Arbitrator(speed_limit=config.DEFAULT_SPEED_LIMIT,
                                             steer_expo=config.DEFAULT_STEER_EXPO,
                                             agent_max_duration=config.AGENT_MAX_DURATION_S)
@@ -39,6 +40,11 @@ class BleEngine:
         self.slot = DropTailSlot()
         self.rate = RateLimiter(config.DOWNLINK_HZ)
         self.backoff = Backoff(config.BACKOFF_BASE_S, config.BACKOFF_FACTOR, config.BACKOFF_MAX_S)
+
+        self.mock = mock                      # --mock/--sim: xe ảo trong sa bàn sim/
+        self.sim = None                       # ArenaSim khi mock; None khi BLE thật
+        self.logger = FlightCSVRecorder()     # hộp đen CSV
+        self.last_cmd = (0, 0, 0, 0)          # (cmd, speed_l, speed_r, flags) vừa gửi
 
         self.state = "init"                   # init | scanning | connecting | connected
         self.rssi: int | None = None
@@ -58,17 +64,31 @@ class BleEngine:
         self._client = None
         self._char = None
         self._disconnect_evt: asyncio.Event | None = None
+        self.mock_robot = None
+        if mock:
+            from core.arena_sim import ArenaSim
+            from core.mock_robot import MockRobot
+
+            self.sim = ArenaSim()
+            self.mock_robot = MockRobot(self._ingest_telemetry, sim=self.sim)
 
     # ---- vòng đời ---------------------------------------------------------
     def start(self) -> None:
+        if self.mock_robot is not None:
+            self.mock_robot.start()
         self._thread = threading.Thread(target=self._run, name="ble-engine", daemon=True)
         self._thread.start()
 
     def stop(self) -> None:
         self._stop.set()
+        if self.mock_robot is not None:
+            self.mock_robot.stop()
         loop, wake = self._loop, self._wake
         if loop is not None and wake is not None:
-            loop.call_soon_threadsafe(wake.set)
+            try:
+                loop.call_soon_threadsafe(wake.set)
+            except RuntimeError:
+                pass                     # loop đã đóng: các task đã tự thoát theo _stop
         if self._thread is not None:
             self._thread.join(timeout=3.0)
 
@@ -115,13 +135,23 @@ class BleEngine:
     def send_set_speed(self, percent: int) -> None:
         self.submit(Command(framing.CMD_SET_SPEED, max(10, min(100, int(percent))), 0, 0))
 
+    # ---- hộp đen CSV -------------------------------------------------------
+    def record_start(self) -> dict:
+        path = self.logger.start()
+        return {"recording": True, "file": str(path), **{k: v for k, v in self.logger.status().items()
+                                                         if k != "recording"}}
+
+    def record_stop(self) -> dict:
+        self.logger.stop()
+        return self.logger.status()
+
     def status_dict(self) -> dict:
         t = self.telemetry
         now = time.monotonic()
         return {
             "ble": {
                 "state": self.state,
-                "address": config.BLE_MAC,
+                "address": config.BLE_MAC if not self.mock else "MOCK",
                 "service": f"0x{config.SERVICE_UUID.upper()}",
                 "rssi": self.rssi,
                 "downlink_hz": config.DOWNLINK_HZ,
@@ -133,9 +163,12 @@ class BleEngine:
                 "rx_frames": self.parser.frames,
                 "rx_crc_errors": self.parser.crc_errors,
                 "telemetry_age_ms": None if self.last_rx is None else round((now - self.last_rx) * 1000),
+                "mock": self.mock,
             },
             "telemetry": t.as_dict() if t is not None else None,
             "arbitrator": self.arb.status(),
+            "recorder": self.logger.status(),
+            "arena": self.sim.snapshot() if self.sim is not None else None,
             "hub_time": time.strftime("%Y-%m-%dT%H:%M:%S"),
         }
 
@@ -169,8 +202,14 @@ class BleEngine:
     def _on_notify(self, _sender, data: bytearray) -> None:
         frames = self.parser.feed(bytes(data))
         if frames:
-            self.telemetry = frames[-1]
-            self.last_rx = time.monotonic()
+            self._ingest_telemetry(frames[-1])
+
+    def _ingest_telemetry(self, t: framing.Telemetry) -> None:
+        """Đường dẫn telemetry chung cho BLE thật và robot ảo (thread-safe đủ dùng)."""
+        self.telemetry = t
+        self.last_rx = time.monotonic()
+        _cmd, sl, sr, fl = self.last_cmd
+        self.logger.write(t, sl, sr, fl, t.state)
 
     async def _connect_once(self):
         from bleak import BleakClient, BleakScanner
@@ -207,6 +246,13 @@ class BleEngine:
         return client, char
 
     async def _manager(self) -> None:
+        if self.mock:
+            self.state = "connected"
+            self.rssi = -50
+            self.connected_since = time.monotonic()
+            while not self._stop.is_set():
+                await self._sleep(1.0)
+            return
         while not self._stop.is_set():
             try:
                 client, char = await self._connect_once()
@@ -273,12 +319,19 @@ class BleEngine:
                 await self._send(cmd)
 
     async def _send(self, cmd: Command) -> None:
+        frame = framing.build_command(cmd.cmd, cmd.speed_l, cmd.speed_r, cmd.flags, self.seq)
+        self.seq = (self.seq + 1) & 0xFF
+        self.last_cmd = (cmd.cmd, cmd.speed_l, cmd.speed_r, cmd.flags)
+
+        if self.mock:
+            self.tx += 1
+            self.mock_robot.feed(frame)     # robot ảo nhận đúng khung nhị phân này
+            return
+
         client, char = self._client, self._char
         if client is None or char is None or not client.is_connected:
             self.tx_dropped += 1
             return
-        frame = framing.build_command(cmd.cmd, cmd.speed_l, cmd.speed_r, cmd.flags, self.seq)
-        self.seq = (self.seq + 1) & 0xFF
         try:
             await asyncio.wait_for(
                 client.write_gatt_char(char, frame, response=False), timeout=0.15)

@@ -41,6 +41,7 @@ __pycache__/
 venv/
 .pytest_cache/
 .ipynb_checkpoints/
+desktop_hub/logs/*.csv
 
 # ===== ZCode / AI workspace =====
 .zcode/

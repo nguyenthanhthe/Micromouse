@@ -17,9 +17,10 @@ N_POINTS = 600       # ~30 s ở 20 Hz
 
 class TelemetryPlot(pg.GraphicsLayoutWidget):
     def __init__(self, parent=None) -> None:
-        super().__init__(parent, background="#0a0e17")
+        super().__init__(parent)
+        self.setBackground("#0a0e17")
         self.setAntialiasing(True)
-        pg.setConfigOptions(downsample=True, clipToView=True)
+        pg.setConfigOptions(antialias=True)
 
         self._pitch = deque(maxlen=N_POINTS)
         self._roll = deque(maxlen=N_POINTS)
@@ -36,7 +37,7 @@ class TelemetryPlot(pg.GraphicsLayoutWidget):
         p2 = self.addPlot(row=1, col=0, title="Encoder (xung / 50 ms)  •  VBAT")
         p2.showGrid(x=True, y=True, alpha=0.15)
         self.bars = pg.BarGraphItem(x=[0, 1], height=[0, 0], width=0.55,
-                                    brush=[pg.mkBrush(NEON_G), pg.mkBrush(NEON_Y)])
+                                    brushes=[NEON_G, NEON_Y])
         p2.addItem(self.bars)
         p2.getAxis("bottom").setTicks([[(0, "ENC L"), (1, "ENC R")]])
         p2.setRange(yRange=[-127, 127], padding=0.05)

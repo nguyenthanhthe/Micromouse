@@ -91,8 +91,28 @@ async def dispatch(engine, req: dict) -> dict:
         arb.release()
         return _ok({"estop": False})
 
+    if op == "record":
+        action = str(req.get("action", "start")).lower()
+        if action == "start":
+            return _ok(engine.record_start())
+        if action == "stop":
+            return _ok(engine.record_stop())
+        return _err("action phải là 'start' hoặc 'stop'")
+
+    if op == "arena":
+        sim = getattr(engine, "sim", None)
+        if sim is None:
+            return _err("hub không chạy ở chế độ --mock/--sim nên không có sa bàn")
+        action = str(req.get("action", "get")).lower()
+        if action == "get":
+            return _ok(sim.snapshot())
+        if action == "reset":
+            sim.reset()
+            return _ok({"reset": True, **sim.snapshot()})
+        return _err("action phải là 'get' | 'reset'")
+
     return _err(f"lệnh không biết: {op!r} "
-                "(status|telemetry|drive|tune|set_speed|calib|estop|release)")
+                "(status|telemetry|drive|tune|set_speed|calib|estop|release|record|arena)")
 
 
 async def serve(engine) -> None:

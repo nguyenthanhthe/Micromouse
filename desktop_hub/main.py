@@ -2,6 +2,7 @@
 
   python main.py              # GUI cockpit + BLE + IPC server
   python main.py --headless   # chỉ BLE + IPC (không GUI) — cho server / AI Agent
+  python main.py --mock       # robot ảo thay BLE thật (không cần phần cứng)
 """
 from __future__ import annotations
 
@@ -13,6 +14,8 @@ import time
 def main() -> None:
     ap = argparse.ArgumentParser(description="Micromouse Agentic Control Hub")
     ap.add_argument("--headless", action="store_true", help="không mở GUI, chỉ BLE + IPC")
+    ap.add_argument("--mock", "--sim", dest="mock", action="store_true",
+                    help="xe ảo chạy trong sa bàn chữ U của sim/ (không cần BLE/xe thật)")
     ap.add_argument("--mac", help="địa chỉ BLE override (mặc định lấy từ config.py)")
     ap.add_argument("--ipc-port", type=int, help="cổng IPC override")
     ap.add_argument("--verbose", action="store_true")
@@ -30,17 +33,19 @@ def main() -> None:
     from core.ble_engine import BleEngine
     from core.ipc import serve as ipc_serve
 
-    engine = BleEngine(ipc_server=ipc_serve)
+    engine = BleEngine(ipc_server=ipc_serve, mock=args.mock)
     engine.start()
 
     if args.headless:
-        print(f"[hub] headless — BLE {config.BLE_MAC}, IPC {config.IPC_HOST}:{config.IPC_PORT}")
+        mode = "MOCK ROBOT" if args.mock else config.BLE_MAC
+        print(f"[hub] headless — {mode}, IPC {config.IPC_HOST}:{config.IPC_PORT}")
         try:
             while True:
                 time.sleep(1.0)
                 s = engine.status_dict()["ble"]
-                print(f"\r[hub] {s['state']:<10} tx={s['tx_frames']} rx={s['rx_frames']} "
-                      f"nối-lại={s['reconnects']}    ", end="", flush=True)
+                arena = f" score={engine.sim.snapshot()['score']['score']:.0f}" if engine.sim else ""
+                print(f"\r[hub] {s['state']:<10} tx={s['tx_frames']} rx={s['rx_frames']}"
+                      f"{arena}    ", end="", flush=True)
         except KeyboardInterrupt:
             pass
         finally:
@@ -54,7 +59,7 @@ def main() -> None:
 
     app = QApplication([])
     win = MainWindow(engine)
-    win.resize(1280, 760)
+    win.resize(1440, 920)
     win.show()
     app.exec()
 

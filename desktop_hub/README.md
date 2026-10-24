@@ -17,8 +17,36 @@ pip install PyQt6 bleak pyqtgraph pygame-ce   # bleak thường đã có
 
 python main.py             # GUI + BLE + IPC server (127.0.0.1:7742)
 python main.py --headless  # chỉ BLE + IPC, cho server/agent
+python main.py --mock      # = --sim: xe ảo chạy trong sa bàn chữ U của sim/
 python main.py --mac D9:B1:C3:D6:3F:DA --ipc-port 7742   # override
 ```
+
+## Chế độ không phần cứng (mock/sim + keyboard)
+
+- `--mock` (alias `--sim`): xe ảo chạy trong **sa bàn chữ U 180×120 cm thật** lấy
+  thẳng từ `sim/arena.py` + `sim/layouts/official_2026-10-12.json`: 17 khối tĩnh
+  10×10 chặn đường (SAT), vùng "CẤM ĐI TẮT" chặn cứng, bánh cán ra ngoài băng
+  dính đen → `sim.rules.Scorer` trừ điểm, ToF đọc bằng `sim.sensors` đúng gá
+  cảm biến PCB. Telemetry 20 Hz như xe thật.
+- Không có tay cầm → tự chuyển sang **bàn phím + joystick ảo**: `W/S` hoặc `↑/↓` = ga
+  ±50 %, `A/D` hoặc `←/→` = lái, `Space` = E-Stop, `R` = nhả phanh. Joystick ảo kéo
+  chuột (thả tự về 0) + thanh trượt "Trần ga ảo" nằm ở cột phải GUI.
+- Agent vẫn lái song song: `python cli/micromouse_cli.py drive --speed 40 --duration 2`.
+
+## Sa bàn chữ U + trọng tài (`ui/widgets/arena_view.py`)
+
+Widget vẽ trực tiếp hình học từ `sim.arena`: 5 tấm sàn 60×60, vùng cấm, băng dính
+đen mép lan, vạch xuất phát/đích, 24 vạch chia phần tím, 17 khối tĩnh (cam) + khối
+ngẫu nhiên (hồng), xe (thân/bánh/mũi hướng) theo toạ độ cm thật + vệt đường đi.
+Bảng điểm đúng `sim.rules`: +10 khối tĩnh, +15 khối ngẫu nhiên, +40 về đích,
+thưởng tốc độ, +10 chạy sạch, −5 cán vạch, −5 đổ khối, −10 chỉnh xe. Nút
+**Reset Run** đưa xe về vạch xuất phát. CLI/IPC: `arena --get`, `arena --reset`.
+
+## Hộp đen CSV (`core/telemetry_logger.py`)
+
+`record --start` tạo `logs/flight_YYYYMMDD_HHMMSS.csv`, ghi 20 Hz đủ 13 cột
+`timestamp, pitch, roll, enc_l, enc_r, tof1..3, vbat, speed_l, speed_r, flags,
+fsm_state`. GUI: nút [🔴 Record] ↔ [⏹ Stop Recording] kèm số gói + thời gian.
 
 ## CLI cho Agent
 
@@ -26,6 +54,8 @@ python main.py --mac D9:B1:C3:D6:3F:DA --ipc-port 7742   # override
 python cli/micromouse_cli.py status --json            # kết nối, pin, RSSI, thống kê khung
 python cli/micromouse_cli.py telemetry --snapshot     # MPU tilt + ToF + encoder
 python cli/micromouse_cli.py drive --speed 50 --duration 1.5   # tối đa 5 s, hết giờ tự phanh
+python cli/micromouse_cli.py arena --get | --reset    # điểm trọng tài + toạ độ xe (mock/sim)
+python cli/micromouse_cli.py record --start | --stop  # hộp đen CSV
 python cli/micromouse_cli.py tune --kp 0.045 --ki 0.5 --kd 0.0
 python cli/micromouse_cli.py set-speed --percent 70
 python cli/micromouse_cli.py estop | release | calib
@@ -67,8 +97,10 @@ mọi byte không phải sync vẫn đi vào parser ASCII như trước.
 ## Test
 
 ```bash
-cd desktop_hub && python -m pytest tests -q      # 22 test: CRC, framing,
-                                                 # stress 50 lần bấm, IPC, failsafe
+cd desktop_hub && python -m pytest tests -q      # 44 test: CRC, framing, stress 50 lần
+                                                 # bấm, IPC, failsafe, ArenaSim (sa bàn U,
+                                                 # trọng tài), mock robot, CSV recorder
 ```
 
-Phím tắt GUI: `Space` = E-Stop · nút `B` tay cầm = E-Stop (chốt) · `A` = nhả.
+Phím tắt GUI: `Space` = E-Stop · `R` = nhả phanh · nút `B` tay cầm = E-Stop (chốt) ·
+nút `A` = nhả.

@@ -1,7 +1,7 @@
 """Bảng tinh chỉnh: trần tốc độ, độ nhạy lái, PID + nút E-Stop / Hiệu chuẩn IMU."""
 from __future__ import annotations
 
-from PyQt6.QtCore import pyqtSignal
+from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (QDoubleSpinBox, QFormLayout, QGroupBox, QHBoxLayout,
                              QPushButton, QSlider, QVBoxLayout, QWidget)
 
@@ -12,7 +12,7 @@ from core.framing import KD_SCALE, KI_SCALE, KP_SCALE
 def _slider_row(lo: float, hi: float, step: float, value: float) -> tuple[QWidget, QDoubleSpinBox]:
     """Một hàng: thanh trượt + hộp số đồng bộ hai chiều."""
     box = QSlider()
-    box.setOrientation(0x01)  # Qt.Orientation.Horizontal
+    box.setOrientation(Qt.Orientation.Horizontal)
     n_steps = int(round((hi - lo) / step))
     box.setRange(0, n_steps)
     box.setValue(int(round((value - lo) / step)))

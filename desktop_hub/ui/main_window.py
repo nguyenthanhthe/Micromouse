@@ -1,16 +1,20 @@
 """Cửa sổ chính: HUD tay cầm + đồ thị telemetry + bảng tinh chỉnh, phong cách Dark Cyberpunk."""
 from __future__ import annotations
 
+from pathlib import Path
+
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QKeySequence, QShortcut
 from PyQt6.QtWidgets import (QFrame, QGridLayout, QHBoxLayout, QLabel, QMainWindow,
-                             QProgressBar, QVBoxLayout, QWidget)
+                             QProgressBar, QPushButton, QVBoxLayout, QWidget)
 
 import config
 from core.ble_engine import BleEngine
-from core.xbox_engine import XboxEngine
+from core.xbox_engine import BTN_NAMES, XboxState, XboxEngine
+from ui.widgets.arena_view import arena_panel
 from ui.widgets.telemetry_plot import TelemetryPlot
 from ui.widgets.tuning_panel import TuningPanel
+from ui.widgets.virtual_controls import KeyboardDriver, VirtualJoystick, throttle_slider
 from ui.widgets.xbox_hud import XboxHud
 
 QSS = """
@@ -45,7 +49,9 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.engine = engine
         self.xbox = XboxEngine(config.XBOX_DEADZONE)
-        self.setWindowTitle("MICROMOUSE AGENTIC CONTROL HUB")
+        self.kbd = KeyboardDriver()
+        self.setWindowTitle("MICROMOUSE AGENTIC CONTROL HUB" +
+                            ("  [SIM SA BÀN CHỮ U]" if engine.mock else ""))
         self.setStyleSheet(QSS)
 
         root = QWidget()
@@ -81,19 +87,40 @@ class MainWindow(QMainWindow):
         left.addWidget(self.lbl_link_stats)
         left.addWidget(self.lbl_arb)
 
-        self.estop_banner = QLabel("⚠ E-STOP ĐANG KÉO PHANH — nhấn A hoặc nút Nhả phanh")
+        # ---- bộ ghi hộp đen CSV ----
+        self.btn_record = QPushButton("🔴 Record")
+        self.btn_record.setObjectName("btnRecord")
+        self.btn_record.clicked.connect(self._toggle_record)
+        self.lbl_rec = QLabel("recorder: idle")
+        self.lbl_rec.setStyleSheet("color:#7f9cc0;")
+        left.addWidget(self.btn_record)
+        left.addWidget(self.lbl_rec)
+
+        self.estop_banner = QLabel("⚠ E-STOP ĐANG KÉO PHANH — nhấn R hoặc nút Nhả phanh")
         self.estop_banner.setObjectName("estopBanner")
         self.estop_banner.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.estop_banner.hide()
         left.addWidget(self.estop_banner)
 
-        # ---- cột giữa + phải ----
+        # ---- cột giữa: sa bàn chữ U + đồ thị ----
+        center = QVBoxLayout()
+        arena_box, self.arena_view = arena_panel(engine.sim)
+        center.addWidget(arena_box)
         self.plot = TelemetryPlot()
+        center.addWidget(self._frame(self.plot), 2)
+
+        # ---- cột phải: tinh chỉnh + điều khiển ảo ----
+        right = QVBoxLayout()
         self.tuning = TuningPanel()
+        right.addWidget(self.tuning)
+        self.joy = VirtualJoystick()
+        right.addWidget(self.joy)
+        self.throttle_row, self.throttle_sl = throttle_slider()
+        right.addWidget(self.throttle_row)
 
         grid.addLayout(left, 0, 0)
-        grid.addWidget(self._frame(self.plot), 0, 1)
-        grid.addWidget(self._frame(self.tuning), 0, 2)
+        grid.addLayout(center, 0, 1)
+        grid.addLayout(right, 0, 2)
         grid.setColumnStretch(0, 0)
         grid.setColumnStretch(1, 1)
         grid.setColumnStretch(2, 0)
@@ -126,10 +153,41 @@ class MainWindow(QMainWindow):
         return f
 
     # ---- chu kỳ ------------------------------------------------------------
+    def keyPressEvent(self, e) -> None:
+        if not self.kbd.press(e.key()):
+            if e.key() == Qt.Key.Key_R:            # nhả phanh E-Stop
+                self.engine.arb.release()
+            else:
+                super().keyPressEvent(e)
+
+    def keyReleaseEvent(self, e) -> None:
+        if not self.kbd.release(e.key()):
+            super().keyReleaseEvent(e)
+
+    def _virtual_state(self) -> XboxState:
+        """Trạng thái tổng hợp bàn phím + joystick ảo khi chưa có tay cầm."""
+        ly_k, rx_k, k_act = self.kbd.state()
+        j_steer, j_thr = self.joy.value()          # throttle dương = tiến
+        scale = self.throttle_sl.value() / 100.0
+        ly = max(-1.0, min(1.0, ly_k - j_thr)) * scale
+        rx = max(-1.0, min(1.0, rx_k + j_steer))
+        return XboxState(connected=True, name="Bàn phím / Joystick ảo",
+                         ly=ly, rx=rx,
+                         buttons={n: False for n in BTN_NAMES},
+                         active=k_act or abs(j_thr) > 0.05 or abs(j_steer) > 0.05)
+
     def _poll_input(self) -> None:
         st = self.xbox.poll()
+        if not st.connected:
+            st = self._virtual_state()
         self.engine.arb.set_xbox(st)
         self.hud.set_state(st)
+
+    def _toggle_record(self) -> None:
+        if self.engine.logger.status()["recording"]:
+            self.engine.record_stop()
+        else:
+            self.engine.record_start()
 
     def _on_tuning(self, speed_limit: int, steer_expo: float) -> None:
         self.engine.arb.set_tuning(speed_limit=speed_limit, steer_expo=steer_expo)
@@ -163,6 +221,16 @@ class MainWindow(QMainWindow):
             f"· nối lại {ble['reconnects']} lần")
         self.lbl_arb.setText(f"nguồn lệnh: {arb['source']}  ·  trần {arb['speed_limit']}%")
         self.estop_banner.setVisible(arb["estop"])
+        rec = s["recorder"]
+        if rec["recording"]:
+            self.btn_record.setText("⏹ Stop Recording")
+            self.lbl_rec.setText(f"🔴 {Path(rec['file']).name} · "
+                                 f"{rec['rows']} gói · {rec['elapsed_s']}s")
+        else:
+            self.btn_record.setText("🔴 Record")
+            self.lbl_rec.setText("recorder: idle"
+                                 + (f" (đã ghi {rec['rows']} gói)" if rec["rows"] else ""))
+        self.arena_view.refresh()
         self.plot.redraw()
 
     def closeEvent(self, e) -> None:

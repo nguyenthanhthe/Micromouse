@@ -70,10 +70,10 @@ class XboxEngine:
         self.state = XboxState()
         self._ctl_obj = None      # pygame.controller.Controller
         self._joy = None          # pygame.joystick.Joystick (fallback)
+        pygame.init()             # cần video subsystem cho event.pump; không mở cửa sổ
         if HAS_CONTROLLER_API:
             _ctl.init()
         pygame.joystick.init()
-        pygame.event.pump()
 
     # ---- gắn / tháo tay cầm --------------------------------------------
     def _attach(self) -> bool:
@@ -102,7 +102,10 @@ class XboxEngine:
 
     # ---- đọc một lần, gọi ~60 Hz ----------------------------------------
     def poll(self) -> XboxState:
-        pygame.event.pump()
+        try:
+            pygame.event.pump()
+        except pygame.error:                  # headless/SDL chưa sẵn sàng: bỏ qua
+            pass
         if not self._attach():
             if self.state.connected:
                 self._detach()

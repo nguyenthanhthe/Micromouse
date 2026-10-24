@@ -135,6 +135,15 @@ def main() -> int:
     sub.add_parser("release", help="nhả E-Stop")
     sub.add_parser("calib", help="hiệu chuẩn IMU (xe phải đang ARMED)")
 
+    p = sub.add_parser("record", help="bộ ghi hộp đen CSV (20 Hz)")
+    g = p.add_mutually_exclusive_group()
+    g.add_argument("--start", action="store_true", help="bắt đầu ghi logs/flight_*.csv")
+    g.add_argument("--stop", action="store_true", help="dừng ghi")
+
+    p = sub.add_parser("arena", help="sa bàn chữ U (mock/sim): điểm + toạ độ xe")
+    p.add_argument("--get", action="store_true", help="đọc điểm trọng tài + vị trí xe")
+    p.add_argument("--reset", action="store_true", help="đưa xe về vạch xuất phát, xoá điểm")
+
     p = sub.add_parser("flash", help="nạp firmware qua ST-Link (openocd/st-flash)")
     p.add_argument("--firmware", type=Path, required=True)
 
@@ -162,6 +171,10 @@ def main() -> int:
         params = {"kp": args.kp, "ki": args.ki, "kd": args.kd}
     elif op == "set_speed":
         params = {"percent": args.percent}
+    elif op == "record":
+        params = {"action": "stop" if args.stop else "start"}
+    elif op == "arena":
+        params = {"action": "reset" if args.reset else "get"}
     return _emit(call_hub(op, **params), not sys.stdout.isatty())
 
 
