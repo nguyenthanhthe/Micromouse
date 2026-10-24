@@ -25,5 +25,6 @@ uint32_t sensor_hub_tof_samples(void);       /* fresh ToF samples since boot, al
 const uint16_t *sensor_hub_tof_ranges(void); /* TOF_COUNT entries, 0xFFFF = none */
 float    sensor_hub_vbat(void);
 bool     sensor_hub_picked_up(void);         /* tilted past PICKUP_TILT_G */
+bool     sensor_hub_tilt_deg(float *pitch_deg, float *roll_deg);   /* false: IMU missing/stale */
 
 #endif

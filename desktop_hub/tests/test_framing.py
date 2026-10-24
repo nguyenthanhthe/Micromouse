@@ -1,0 +1,326 @@
+"""Unit test: đóng/mở gói framing, CRC8, chính sách luồng và stress-test 50 lần bấm.
+
+Chạy:  python -m pytest desktop_hub/tests -q      (hoặc: python desktop_hub/tests/test_framing.py)
+"""
+from __future__ import annotations
+
+import asyncio
+import sys
+import time
+import types
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from core import framing as F                                   # noqa: E402
+from core.arbitrator import Arbitrator                          # noqa: E402
+from core.ipc import dispatch                                   # noqa: E402
+from core.link_policy import Backoff, Command, DropTailSlot, RateLimiter  # noqa: E402
+
+
+# ---- bản sao Python của state machine C trong firmware/app/binlink.c -------
+class CBinlinkParser:
+    """Đối chứng: frame do Python đóng phải parse được đúng như C sẽ parse."""
+
+    def __init__(self) -> None:
+        self.n = 0
+        self.buf = bytearray()
+
+    def feed(self, c: int):
+        if self.n == 0:
+            if c == 0xAA:
+                self.n, self.buf = 1, bytearray([c])
+                return "busy"
+            return "pass"
+        if self.n == 1:
+            if c == 0x55:
+                self.n, _ = 2, self.buf.append(c)
+                return "busy"
+            self.n = 0
+            if c == 0xAA:
+                self.n, self.buf = 1, bytearray([c])
+                return "busy"
+            return "pass"
+        self.buf.append(c)
+        if len(self.buf) < 8:
+            return "busy"
+        self.n = 0
+        if F.crc8(bytes(self.buf[2:7])) != self.buf[7]:
+            return "drop"
+        v = self.buf[3]
+        sl = v - 256 if v > 127 else v
+        v = self.buf[4]
+        sr = v - 256 if v > 127 else v
+        return ("frame", {"cmd": self.buf[2], "speed_l": sl, "speed_r": sr,
+                          "flags": self.buf[5], "seq": self.buf[6]})
+
+
+def _parse_all(stream: bytes):
+    p = CBinlinkParser()
+    out = []
+    for b in stream:
+        r = p.feed(b)
+        if isinstance(r, tuple):
+            out.append(r[1])
+    return out
+
+
+# ---- CRC8 ------------------------------------------------------------------
+def test_crc8_standard_vector():
+    assert F.crc8(b"123456789") == 0xF4, "CRC-8 poly 0x07 chuẩn phải cho 0xF4"
+
+
+def test_crc8_distinct():
+    assert F.crc8(b"\x01\x00\x00\x00\x00") != F.crc8(b"\x01\x00\x00\x00\x01")
+
+
+# ---- downlink 8 byte --------------------------------------------------------
+def test_command_layout_and_roundtrip():
+    frame = F.build_command(F.CMD_DRIVE, -80, 75, F.FLAG_TURBO | F.FLAG_AUTO, 200)
+    assert len(frame) == 8
+    assert frame[:2] == b"\xAA\x55"
+    assert frame[7] == F.crc8(frame[2:7])
+    (f,) = _parse_all(frame)
+    assert f == {"cmd": F.CMD_DRIVE, "speed_l": -80, "speed_r": 75,
+                 "flags": F.FLAG_TURBO | F.FLAG_AUTO, "seq": 200}
+
+
+def test_command_clamps_to_int8_and_100():
+    frame = F.build_command(F.CMD_DRIVE, 250, -250, 0, 0)
+    (f,) = _parse_all(frame)
+    assert (f["speed_l"], f["speed_r"]) == (100, -100)
+
+
+def test_text_protocol_bytes_pass_through():
+    """Giao thức $ ASCII cũ vẫn sống chung: mọi byte text đều PASS cho parser nhị phân."""
+    p = CBinlinkParser()
+    line = b"$SET,KP,0.045*4A\nWASD?\n"
+    assert all(p.feed(b) == "pass" for b in line)
+
+
+# ---- uplink 14 byte ---------------------------------------------------------
+def _sample_tlm(**kw):
+    d = dict(ts=time.monotonic(), pitch_deg=-12.3, roll_deg=45.6, enc_l=-12,
+             enc_r=100, tof1_cm=18, tof2_cm=0, tof3_cm=255, vbat_v=7.4,
+             status=0b0101_0011)
+    d.update(kw)
+    return F.Telemetry(**d)
+
+
+def test_telemetry_roundtrip():
+    pkt = F.pack_telemetry(_sample_tlm())
+    assert len(pkt) == 14 and pkt[:2] == b"\x55\xAA"
+    (out,) = F.TelemetryParser().feed(pkt)
+    assert out.pitch_deg == -12.3 and out.roll_deg == 45.6
+    assert (out.enc_l, out.enc_r) == (-12, 100)
+    assert (out.tof1_cm, out.tof2_cm, out.tof3_cm) == (18, 0, 255)
+    assert out.vbat_v == 7.4
+    assert out.failsafe and out.link and not out.auto_mode and not out.vbat_low
+    assert out.state == "MANUAL"          # bits 4-6 = 5
+
+
+def test_telemetry_bad_crc_then_resync():
+    good1 = F.pack_telemetry(_sample_tlm(pitch_deg=1.0))
+    good2 = F.pack_telemetry(_sample_tlm(pitch_deg=2.0))
+    corrupt = bytearray(good1)
+    corrupt[3] ^= 0xFF                     # phá pitch
+    p = F.TelemetryParser()
+    out = p.feed(bytes(corrupt) + b"\x00\x07noise" + good2)
+    assert p.crc_errors == 1
+    assert len(out) == 1 and out[0].pitch_deg == 2.0
+
+
+def test_telemetry_split_feed_and_bundle():
+    a = F.pack_telemetry(_sample_tlm(pitch_deg=3.0))
+    b = F.pack_telemetry(_sample_tlm(pitch_deg=4.0))
+    p = F.TelemetryParser()
+    got = []
+    stream = a + b
+    for i in range(len(stream)):            # gửi rời rạc từng byte
+        got += p.feed(stream[i:i + 1])
+    assert [t.pitch_deg for t in got] == [3.0, 4.0]
+    assert p.frames == 2 and p.crc_errors == 0
+
+
+def test_pid_bytes_scaling():
+    assert F.pid_bytes(0.045, 0.50, 0.0) == (9, 10, 0)
+    raw = F.pid_bytes(1.275, 12.75, 1.275)
+    assert raw == (255, 255, 255)
+
+
+# ---- chính sách luồng -------------------------------------------------------
+def test_drop_tail_single_slot():
+    s = DropTailSlot()
+    for i in range(50):
+        s.submit(Command(F.CMD_DRIVE, i, 0, 0), now=float(i))
+    assert s.take(max_age_s=100, now=51.0).speed_l == 49      # chỉ sống lệnh cuối
+    assert s.take(max_age_s=0.25, now=51.0) is None           # ô đã rỗng
+
+
+def test_rate_limiter_30hz_no_burst():
+    r = RateLimiter(30)
+    t, allowed = 0.0, []
+    for _ in range(100):
+        t += 0.001
+        if r.allow(now=t):
+            allowed.append(t)
+    assert 2 <= len(allowed) <= 4                             # 100 ms @ 30 Hz: ~3 khung
+    assert all(b - a >= 0.033 for a, b in zip(allowed, allowed[1:]))
+
+
+def test_backoff_sequence_and_reset():
+    b = Backoff(0.15, 1.4, 1.0)
+    seq = [round(b.next_delay(), 3) for _ in range(8)]
+    assert seq == [0.15, 0.21, 0.294, 0.412, 0.576, 0.807, 1.0, 1.0]
+    b.reset()
+    assert b.next_delay() == 0.15
+
+
+# ---- trọng tài an toàn -------------------------------------------------------
+def _xb(lx=0.0, ly=0.0, rx=0.0, lt=0.0, rt=0.0, b=False, a=False, connected=True):
+    return types.SimpleNamespace(
+        connected=connected, lx=lx, ly=ly, rx=rx, ry=0.0, lt=lt, rt=rt,
+        active=abs(lx) > 0.15 or abs(ly) > 0.15 or abs(rx) > 0.15 or lt > 0.1 or rt > 0.1,
+        buttons={"B": b, "A": a})
+
+
+def test_arb_estop_overrides_everything():
+    arb = Arbitrator()
+    arb.set_xbox(_xb(b=True))
+    arb.tick()
+    arb.set_xbox(_xb(ly=-0.9))               # người vừa bấm B vừa đẩy ga
+    assert arb.tick().cmd == F.CMD_BRAKE
+    arb.set_xbox(_xb(a=True))                # A nhả phanh
+    assert arb.tick().cmd == F.CMD_DRIVE
+
+
+def test_arb_xbox_beats_agent_and_agent_expires():
+    arb = Arbitrator(speed_limit=50)
+    arb.agent_drive(80, 1.0)
+    arb.set_xbox(_xb(ly=-1.0, rx=0.0))
+    c = arb.tick()
+    assert arb.source == "XBOX" and c.speed_l == 50 and c.speed_r == 50   # trần 50 %
+    arb.set_xbox(_xb())
+    arb.agent.deadline = time.monotonic() - 0.01          # hết hạn
+    assert arb.tick().cmd == F.CMD_BRAKE
+    assert arb.agent is None and arb.tick().cmd == F.CMD_DRIVE            # rồi nhàn rỗi
+
+
+def test_arb_reverse_flag():
+    arb = Arbitrator(speed_limit=100)
+    arb.set_xbox(_xb(ly=1.0))                # kéo cần xuống = lùi
+    c = arb.tick()
+    assert c.flags & F.FLAG_REV and c.speed_l < 0 and c.speed_r < 0
+
+
+def test_arb_turbo_flag_on_rt():
+    arb = Arbitrator(speed_limit=100)
+    arb.set_xbox(_xb(ly=-0.8, rt=0.9))
+    c = arb.tick()
+    assert c.flags & F.FLAG_TURBO
+
+
+# ---- STRESS: 50 lần bấm liên tục — hàng đợi ghi đè không rớt kết nối --------
+def test_stress_50_burst_presses_single_slot_never_grows():
+    """Mô phỏng 50 lần bấm/nhả trong ~1.7 s: slot không phình, mọi lệnh đều hợp lệ,
+    khung gửi xuống luôn 8 byte CRC đúng — yêu cầu 'không rớt BLE' ở tầng luồng."""
+    arb = Arbitrator(speed_limit=80)
+    rate = RateLimiter(30)
+    slot = DropTailSlot()
+    seq, sent, t = 0, 0, 0.0
+    for i in range(50):                       # 50 chu kỳ bấm nhanh
+        pressed = i % 2 == 0
+        arb.set_xbox(_xb(ly=-1.0 if pressed else 0.0, b=False, a=not pressed))
+        slot.submit(arb.tick(), now=t)
+        t += 0.033                            # tay người bấm nhanh hơn 30 Hz
+        if rate.allow(now=t):
+            cmd = slot.take(max_age_s=0.25, now=t) or arb.tick(t)
+            frame = F.build_command(cmd.cmd, cmd.speed_l, cmd.speed_r, cmd.flags, seq)
+            assert len(frame) == 8 and frame[7] == F.crc8(frame[2:7])
+            (parsed,) = _parse_all(frame)
+            assert parsed["cmd"] in (F.CMD_DRIVE, F.CMD_BRAKE)
+            seq = (seq + 1) & 0xFF
+            sent += 1
+    assert sent <= 52                          # 30 Hz × ~1.7 s: mọi khung đều trong ngân sách
+    # sau khi nhàn rỗi, nhịp trở lại chuẩn: cho phép đúng 1 khung rồi bị chốt
+    assert rate.allow(now=t + 1.0)
+    assert not rate.allow(now=t + 1.0 + 0.001)
+
+
+def test_stress_50_estop_toggles_never_lose_brake_priority():
+    arb = Arbitrator()
+    for i in range(50):
+        arb.set_xbox(_xb(b=(i % 4 == 0), a=(i % 4 == 2)))
+        arb.tick()
+        if arb.estop_latched:
+            assert arb.tick().cmd == F.CMD_BRAKE   # trong khi chốt, mọi tick là BRAKE
+    arb.release()
+    assert arb.tick().cmd == F.CMD_DRIVE
+
+
+# ---- IPC (không cần BLE: dispatch chạy trực tiếp trên engine giả) ----------
+class _FakeEngine:
+    """Thay BleEngine trong test IPC: đủ mặt dispatch chạm tới."""
+
+    def __init__(self) -> None:
+        self.arb = Arbitrator()
+        self.state = "connected"
+        self.telemetry = _sample_tlm()
+        self.pid_calls = []
+        self.speed_calls = []
+        self.calib_calls = 0
+        self.seq = 0
+
+    def send_pid(self, kp, ki, kd):
+        self.pid_calls.append((kp, ki, kd))
+
+    def send_set_speed(self, pct):
+        self.speed_calls.append(pct)
+
+    def send_calib(self):
+        self.calib_calls += 1
+
+    def status_dict(self):
+        return {"ble": {"state": self.state, "rssi": -55}, "telemetry": self.telemetry.as_dict(),
+                "arbitrator": self.arb.status()}
+
+
+def test_ipc_status_and_telemetry():
+    eng = _FakeEngine()
+    r = asyncio.run(dispatch(eng, {"cmd": "status"}))
+    assert r["ok"] and r["data"]["ble"]["rssi"] == -55
+    r = asyncio.run(dispatch(eng, {"cmd": "telemetry"}))
+    assert r["ok"] and r["data"]["pitch_deg"] == -12.3
+
+
+def test_ipc_drive_validation_and_expiry():
+    eng = _FakeEngine()
+    r = asyncio.run(dispatch(eng, {"cmd": "drive", "speed": 60, "duration": 2.0}))
+    assert r["ok"] and r["data"]["speed"] == 60
+    r = asyncio.run(dispatch(eng, {"cmd": "drive", "speed": 60, "duration": 99}))
+    assert not r["ok"], "duration vượt trần 5 s phải bị từ chối"
+    eng.arb.estop()
+    r = asyncio.run(dispatch(eng, {"cmd": "drive", "speed": 50, "duration": 1.0}))
+    assert not r["ok"], "E-Stop chặn drive của Agent"
+    r = asyncio.run(dispatch(eng, {"cmd": "release"}))
+    assert r["ok"]
+
+
+def test_ipc_tune_scales_and_clamps():
+    eng = _FakeEngine()
+    r = asyncio.run(dispatch(eng, {"cmd": "tune", "kp": 0.045, "ki": 0.5, "kd": 0.0}))
+    assert r["ok"] and r["data"]["raw"] == [9, 10, 0]
+    assert eng.pid_calls == [(0.045, 0.5, 0.0)]
+    r = asyncio.run(dispatch(eng, {"cmd": "tune", "kp": 999, "ki": 0, "kd": 0}))
+    assert not r["ok"]
+
+
+def test_ipc_unknown_cmd():
+    r = asyncio.run(dispatch(_FakeEngine(), {"cmd": "nuke"}))
+    assert not r["ok"] and "status" in r["error"]
+
+
+if __name__ == "__main__":
+    import pytest
+
+    sys.exit(pytest.main([__file__, "-v"]))

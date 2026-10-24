@@ -1,0 +1,292 @@
+"""Luồng BLE nền: worker Bleak + tự kết nối lại (exponential backoff) + rate-limiter 30 Hz.
+
+Chạy asyncio trong thread riêng; GUI và CLI chỉ chạm vào các phương thức thread-safe
+(submit/snapshot) — việc mất kết nối hay quét lại không bao giờ đơ giao diện.
+Bleak được import bên trong _manager() để module import được cả trên máy chưa cài.
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+import threading
+import time
+
+import config
+from core import framing
+from core.arbitrator import Arbitrator
+from core.link_policy import Backoff, Command, DropTailSlot, RateLimiter
+
+log = logging.getLogger("micromouse.ble")
+
+
+def _full_uuid(short: str) -> str:
+    """'ffe1' -> '0000ffe1-0000-1000-8000-00805f9b34fb'."""
+    u = short.lower().replace("-", "")
+    if len(u) == 4:
+        return f"0000{u}-0000-1000-8000-00805f9b34fb"
+    return u
+
+
+class BleEngine:
+    """Sở hữu kết nối BLE duy nhất của tiến trình; một thực thể cho toàn bộ ứng dụng."""
+
+    def __init__(self, arbitrator: Arbitrator | None = None,
+                 ipc_server=None) -> None:
+        self.arb = arbitrator or Arbitrator(speed_limit=config.DEFAULT_SPEED_LIMIT,
+                                            steer_expo=config.DEFAULT_STEER_EXPO,
+                                            agent_max_duration=config.AGENT_MAX_DURATION_S)
+        self.ipc_server = ipc_server          # core.ipc.serve, tiêm vào để tránh phụ thuộc vòng
+        self.slot = DropTailSlot()
+        self.rate = RateLimiter(config.DOWNLINK_HZ)
+        self.backoff = Backoff(config.BACKOFF_BASE_S, config.BACKOFF_FACTOR, config.BACKOFF_MAX_S)
+
+        self.state = "init"                   # init | scanning | connecting | connected
+        self.rssi: int | None = None
+        self.seq = 0
+        self.tx = 0
+        self.tx_dropped = 0
+        self.reconnects = 0
+        self.connected_since: float | None = None
+        self.last_rx: float | None = None
+        self.telemetry: framing.Telemetry | None = None
+        self.parser = framing.TelemetryParser()
+
+        self._thread: threading.Thread | None = None
+        self._loop: asyncio.AbstractEventLoop | None = None
+        self._stop = threading.Event()
+        self._wake: asyncio.Event | None = None
+        self._client = None
+        self._char = None
+        self._disconnect_evt: asyncio.Event | None = None
+
+    # ---- vòng đời ---------------------------------------------------------
+    def start(self) -> None:
+        self._thread = threading.Thread(target=self._run, name="ble-engine", daemon=True)
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+        loop, wake = self._loop, self._wake
+        if loop is not None and wake is not None:
+            loop.call_soon_threadsafe(wake.set)
+        if self._thread is not None:
+            self._thread.join(timeout=3.0)
+
+    def _run(self) -> None:
+        asyncio.run(self._amain())
+
+    async def _amain(self) -> None:
+        self._loop = asyncio.get_running_loop()
+        self._wake = asyncio.Event()
+        tasks = [asyncio.create_task(self._manager()), asyncio.create_task(self._ticker())]
+        if self.ipc_server is not None:
+            tasks.append(asyncio.create_task(self.ipc_server(self)))
+        try:
+            await asyncio.gather(*tasks)
+        finally:
+            if self._client is not None:
+                try:
+                    await self._client.disconnect()
+                except Exception:
+                    pass
+
+    # ---- API thread-safe (GUI / kiểm thử) ----------------------------------
+    def submit(self, cmd: Command) -> None:
+        """Xếp lệnh vào ô ghi đè; luồng 30 Hz sẽ mang nó xuống trong ≤ 33 ms."""
+        loop = self._loop
+        if loop is None:
+            return
+
+        def _put() -> None:
+            self.slot.submit(cmd)
+
+        if threading.current_thread() is self._thread:
+            _put()
+        else:
+            loop.call_soon_threadsafe(_put)
+
+    def send_pid(self, kp: float, ki: float, kd: float) -> None:
+        b = framing.pid_bytes(kp, ki, kd)
+        self.submit(Command(framing.CMD_SET_PID, b[0], b[1], b[2]))
+
+    def send_calib(self) -> None:
+        self.submit(Command(framing.CMD_CALIB_IMU))
+
+    def send_set_speed(self, percent: int) -> None:
+        self.submit(Command(framing.CMD_SET_SPEED, max(10, min(100, int(percent))), 0, 0))
+
+    def status_dict(self) -> dict:
+        t = self.telemetry
+        now = time.monotonic()
+        return {
+            "ble": {
+                "state": self.state,
+                "address": config.BLE_MAC,
+                "service": f"0x{config.SERVICE_UUID.upper()}",
+                "rssi": self.rssi,
+                "downlink_hz": config.DOWNLINK_HZ,
+                "connected_for_s": None if self.connected_since is None else round(now - self.connected_since, 1),
+                "reconnects": self.reconnects,
+                "seq": self.seq,
+                "tx_frames": self.tx,
+                "tx_dropped": self.tx_dropped,
+                "rx_frames": self.parser.frames,
+                "rx_crc_errors": self.parser.crc_errors,
+                "telemetry_age_ms": None if self.last_rx is None else round((now - self.last_rx) * 1000),
+            },
+            "telemetry": t.as_dict() if t is not None else None,
+            "arbitrator": self.arb.status(),
+            "hub_time": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        }
+
+    # ---- nhiệm vụ nền ------------------------------------------------------
+    async def _sleep(self, seconds: float) -> None:
+        wake = self._wake
+        try:
+            await asyncio.wait_for(wake.wait(), timeout=seconds)
+            wake.clear()
+        except asyncio.TimeoutError:
+            pass
+
+    async def _find_char(self, client):
+        services = await client.get_services()
+        for short in (config.CHAR_UUID, *config.CHAR_FALLBACKS):
+            ch = services.get_characteristic(_full_uuid(short))
+            if ch is not None and ("write" in ch.properties or "write-without-response" in ch.properties):
+                return ch
+        for svc in services:
+            for ch in svc.characteristics:
+                if "write" in ch.properties or "write-without-response" in ch.properties:
+                    return ch              # HM-10 clone lạ: characteristic ghi đầu tiên
+        return None
+
+    def _on_disconnect(self, _client) -> None:
+        log.info("BLE ngắt kết nối")
+        self.state = "scanning"
+        if self._disconnect_evt is not None:
+            self._disconnect_evt.set()
+
+    def _on_notify(self, _sender, data: bytearray) -> None:
+        frames = self.parser.feed(bytes(data))
+        if frames:
+            self.telemetry = frames[-1]
+            self.last_rx = time.monotonic()
+
+    async def _connect_once(self):
+        from bleak import BleakClient, BleakScanner
+
+        async def try_connect(device) -> object | None:
+            client = BleakClient(device, disconnected_callback=self._on_disconnect,
+                                 timeout=config.BLE_CONNECT_TIMEOUT)
+            await client.connect()
+            return client
+
+        self.state = "connecting"
+        client = None
+        try:
+            client = await try_connect(config.BLE_MAC)
+        except Exception as e:
+            log.debug("connect theo địa chỉ thất bại: %s", e)
+        if client is None:
+            # Windows cache địa chỉ đôi khi lỗi: quét tìm MAC hoặc tên module
+            dev = await BleakScanner.find_device_by_address(config.BLE_MAC, timeout=3.0)
+            if dev is None:
+                devs = await BleakScanner.discover(timeout=3.0)
+                dev = next((d for d in devs
+                            if any(h.lower() in (d.name or "").lower()
+                                   for h in config.BLE_NAME_HINTS)), None)
+            if dev is not None:
+                client = await try_connect(dev)
+        if client is None:
+            raise ConnectionError(f"không tìm thấy {config.BLE_MAC}")
+
+        char = await self._find_char(client)
+        if char is None:
+            await client.disconnect()
+            raise ConnectionError("module BLE không expose characteristic ghi được")
+        return client, char
+
+    async def _manager(self) -> None:
+        while not self._stop.is_set():
+            try:
+                client, char = await self._connect_once()
+            except Exception as e:
+                log.warning("kết nối thất bại: %s — thử lại sau %.2fs", e, self.backoff._delay)
+                self.state = "scanning"
+                await self._sleep(self.backoff.next_delay())
+                continue
+
+            self._client, self._char = client, char
+            self._disconnect_evt = asyncio.Event()
+            self.state = "connected"
+            self.connected_since = time.monotonic()
+            self.reconnects += 1
+            self.backoff.reset()
+            log.info("đã kết nối %s (char %s)", config.BLE_MAC, char.uuid)
+            try:
+                await client.start_notify(char, self._on_notify)
+            except Exception as e:
+                log.warning("start_notify thất bại: %s", e)
+
+            # Vòng giữ kết nối: RSSI 2 s/lần + phát hiện link chết (nửa mở trên Windows)
+            while not self._stop.is_set() and not self._disconnect_evt.is_set():
+                await self._sleep(2.0)
+                if self._stop.is_set() or self._disconnect_evt.is_set():
+                    break
+                try:
+                    self.rssi = await client.read_rssi()
+                except Exception:
+                    break                      # stack BLE đã bỏ cuộc -> vòng ngoài nối lại
+                if (self.last_rx is not None
+                        and time.monotonic() - self.last_rx > config.UPLINK_TIMEOUT_MS / 1000 + 2.0
+                        and time.monotonic() - self.connected_since > 6.0):
+                    log.warning("telemetry im lặng quá lâu — nối lại chủ động")
+                    break
+
+            self.connected_since = None
+            try:
+                await client.disconnect()
+            except Exception:
+                pass
+            self._client = None
+            self.state = "scanning"
+            if not self._stop.is_set():
+                await self._sleep(self.backoff.next_delay())
+
+    async def _ticker(self) -> None:
+        """30 Hz: ưu tiên lệnh submit ngoài (PID/calib/E-Stop CLI), còn lại lấy từ trọng tài."""
+        period = 1.0 / config.DOWNLINK_HZ
+        loop = asyncio.get_running_loop()
+        next_t = loop.time()
+        while not self._stop.is_set():
+            next_t += period
+            now = loop.time()
+            if now < next_t:
+                await self._sleep(next_t - now)
+            else:
+                next_t = now                  # bỏ qua tick bị chậm, không dồnburst
+
+            cmd = self.slot.take(max_age_s=0.25, now=time.monotonic())
+            if cmd is None:
+                cmd = self.arb.tick()
+            if self.rate.allow(time.monotonic()):
+                await self._send(cmd)
+
+    async def _send(self, cmd: Command) -> None:
+        client, char = self._client, self._char
+        if client is None or char is None or not client.is_connected:
+            self.tx_dropped += 1
+            return
+        frame = framing.build_command(cmd.cmd, cmd.speed_l, cmd.speed_r, cmd.flags, self.seq)
+        self.seq = (self.seq + 1) & 0xFF
+        try:
+            await asyncio.wait_for(
+                client.write_gatt_char(char, frame, response=False), timeout=0.15)
+            self.tx += 1
+        except Exception as e:
+            self.tx_dropped += 1
+            log.debug("ghi GATT thất bại: %s", e)
+            try:
+                await client.disconnect()     # đánh thức vòng manager nối lại
+            except Exception:
+                pass

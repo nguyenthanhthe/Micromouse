@@ -32,6 +32,7 @@ static tof_sample_fn s_tof_cb;
 static bool s_imu_ok, s_stationary = true;
 static volatile bool s_imu_int;
 static volatile float s_gyro_z;               /* latest yaw rate, for $TEST,IMU */
+static float s_accel_g[3];                    /* latest sample, for tilt/pitch/roll */
 static uint32_t s_imu_last_us;
 static uint32_t s_tilt_since_ms;
 static bool s_tilted, s_picked_up;
@@ -100,6 +101,9 @@ static void imu_service(void)
     }
     odom_use_gyro(true);
     s_gyro_z = m.gyro_z_rads;
+    s_accel_g[0] = m.accel_g[0];
+    s_accel_g[1] = m.accel_g[1];
+    s_accel_g[2] = m.accel_g[2];
     float dt = (float)(now - s_imu_last_us) * 1e-6f;
     s_imu_last_us = now;
 
@@ -191,3 +195,19 @@ uint32_t sensor_hub_tof_samples(void) { return s_tof_samples; }
 const uint16_t *sensor_hub_tof_ranges(void) { return s_range; }
 float sensor_hub_vbat(void) { return s_vbat; }
 bool sensor_hub_picked_up(void) { return s_picked_up; }
+
+/* Tilt from the gravity vector: x forward, y left, z up (robot frame).
+ * Stale > 100 ms or a missing IMU reports false and keeps the last angles. */
+bool sensor_hub_tilt_deg(float *pitch_deg, float *roll_deg)
+{
+    if (!s_imu_ok || bsp_micros() - s_imu_last_us > IMU_STALE_US) {
+        return false;
+    }
+    float az = s_accel_g[2];
+    if (fabsf(az) < 0.05f) {
+        az = (az >= 0.0f) ? 0.05f : -0.05f;    /* atan2 domain guard, 87+ deg tilt */
+    }
+    *pitch_deg = atan2f(s_accel_g[0], fabsf(az)) * 57.29578f;
+    *roll_deg = atan2f(s_accel_g[1], fabsf(az)) * 57.29578f;
+    return true;
+}

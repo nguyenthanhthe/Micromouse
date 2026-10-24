@@ -3,6 +3,7 @@
 #include <math.h>
 
 #include "bsp.h"
+#include "binlink.h"
 #include "control_task.h"
 #include "drv8833.h"
 #include "golden_path.h"
@@ -74,6 +75,7 @@ static uint32_t s_tlm_period_ms = LINK_TLM_DEFAULT_HZ ? 1000U / LINK_TLM_DEFAULT
 static uint32_t s_tlm_ms;
 static float s_tlm_s_cm, s_tlm_xte_cm;     /* last tracker output, 0 outside a run */
 static uint32_t s_win_ms, s_win_busy_us, s_win_tof;
+static uint8_t s_binlink_speed_pct = 100U; /* remote limit applied to hub DRIVE frames */
 
 static uint32_t s_last_ms, s_last_step_ms, s_slow_ms;
 
@@ -874,14 +876,82 @@ static void on_link_command(const link_cmd_t *c)
     link_send("NAK,%s,UNKNOWN", c->argv[0]);
 }
 
+/* ---- binary hub protocol (desktop_hub over the BLE module) ----------------
+ * The hub sends DRIVE/BRAKE/SET_SPEED/CALIB_IMU/SET_PID frames and expects the
+ * 14-byte telemetry back; binlink.c owns framing, CRC8 and the 500 ms
+ * dead-man. Drive frames behave like the ASCII W/A/S/D keys: manual drive
+ * only, behind the safety guard. */
+static void hub_drive(int8_t sl, int8_t sr, uint8_t flags)
+{
+    if (s_state == ST_RUN || s_state == ST_START_DELAY || s_state == ST_RECOVERY ||
+        s_state == ST_CALIBRATE) {
+        return;                      /* the tracker owns the wheels */
+    }
+    if (s_state != ST_MANUAL) {
+        enter_manual();
+    }
+    float max_v = (flags & BINLINK_FLAG_TURBO) ? BINLINK_TURBO_CMS : BINLINK_DRIVE_MAX_CMS;
+    float pct = (float)s_binlink_speed_pct / 100.0f;
+    float vl = (float)sl / 100.0f * max_v * pct;
+    float vr = (float)sr / 100.0f * max_v * pct;
+    float v = (vl + vr) * 0.5f;
+    float w = (vr - vl) / WHEEL_TRACK_CM;
+
+    control_task_set_mode(CONTROL_VELOCITY);   /* a failsafe BRAKE may have parked us */
+    control_task_set_twist(v, w);
+    s_manual_cmd_ms = bsp_millis();
+    s_manual_moving = (v != 0.0f || w != 0.0f);
+}
+
+static void hub_brake(void)
+{
+    if (s_state == ST_RUN || s_state == ST_START_DELAY) {
+        enter_recovery("remote brake");
+    } else if (s_state == ST_MANUAL) {
+        control_task_set_twist(0.0f, 0.0f);
+        control_task_set_mode(CONTROL_BRAKE);   /* windings shorted: the spec brake */
+        s_manual_moving = false;
+    }
+}
+
+static void hub_set_speed(uint8_t percent)
+{
+    if (percent >= 10U && percent <= 100U) {
+        s_binlink_speed_pct = percent;
+    }
+}
+
+static void hub_calib(void)
+{
+    if (s_state == ST_ARMED) {
+        enter_calibrate();
+    }
+}
+
+static void hub_set_pid(uint8_t kp_raw, uint8_t ki_raw, uint8_t kd_raw)
+{
+    params_set("KP", (float)kp_raw * BINLINK_PID_KP_SCALE);
+    params_set("KI", (float)ki_raw * BINLINK_PID_KI_SCALE);
+    params_set("KD", (float)kd_raw * BINLINK_PID_KD_SCALE);
+}
+
+static const binlink_hooks_t s_binlink_hooks = {
+    hub_drive, hub_brake, hub_set_speed, hub_calib, hub_set_pid,
+};
+
 static void service_link(uint32_t now)
 {
-    (void)now;
     link_cmd_t cmd;
     int budget = 64;                 /* bounded: the tracker must keep running */
 
     for (int c = hc05_read(); c >= 0 && budget > 0; c = hc05_read()) {
         budget--;
+        if (binlink_rx_byte((uint8_t)c, now)) {
+            continue;                /* sync / frame byte of the binary protocol */
+        }
+        if (binlink_active(now)) {
+            continue;                /* binary session owns the line: no ASCII mixing */
+        }
         link_rx_t r = link_rx_byte((uint8_t)c, bsp_millis(), &cmd);
         if (r == LINK_RX_LINE) {
             on_link_command(&cmd);
@@ -929,6 +999,8 @@ void app_init(void)
     sensor_hub_init();
     sensor_hub_on_tof_sample(on_tof_sample);
     control_task_init();
+    binlink_init();
+    binlink_set_hooks(&s_binlink_hooks);
     drv8833_enable(true);
     print_status();
     if (!bsp_clock_is_hse()) {
@@ -970,6 +1042,7 @@ void app_loop(void)
     }
 
     service_link(now);
+    binlink_service(now, (uint8_t)s_state);   /* failsafe + 20 Hz binary telemetry */
 
     if (s_tlm_period_ms != 0U && now - s_tlm_ms >= s_tlm_period_ms) {
         s_tlm_ms = now;

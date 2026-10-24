@@ -14,7 +14,7 @@
 #include <stdint.h>
 
 typedef struct {
-    float pid_kv, pid_ks, pid_kp, pid_ki;   /* wheel speed loop */
+    float pid_kv, pid_ks, pid_kp, pid_ki, pid_kd;   /* wheel speed loop */
     float slew_duty;                        /* max duty change per speed-loop step */
     float cruise_cms, accel_cms2, decel_cms2;
     float la_min_cm, la_max_cm, la_kv_s;    /* adaptive pure-pursuit lookahead */

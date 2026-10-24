@@ -31,6 +31,7 @@
 #define PID_KS_V                 0.60f     /* TUNE: static friction, volts */
 #define PID_KP_V_PER_CMS         0.045f    /* TUNE: scaled with KV, same loop gain as before */
 #define PID_KI_V_PER_CM          0.50f     /* TUNE */
+#define PID_KD_V_S2_PER_CM       0.0f      /* TUNE: derivative on measurement (damping) */
 #define PID_MAX_VOLTS            6.0f      /* motor rating; the 2S pack reaches 8.4 V */
 #define MOTOR_SLEW_RATE_DUTY_MAX 0.20f     /* Argon: max duty change per 5ms loop to prevent inductive spikes */
 #define VBAT_NOMINAL_V           7.4f
@@ -136,10 +137,20 @@
  * Rule 8.2 allows Bluetooth for map scanning and telemetry only. Bench mode
  * additionally accepts $SET/$DEF/$CAL/$RUN; whatever the mode, nothing but
  * $STOP/$PING/$GET/$TLM/$STAT is accepted while the car is running.
- * Set LINK_BENCH_MODE to 0 for competition. */
+ * Set LINK_BENCH_MODE to 0 for competition.
+ * Binary hub protocol (app/binlink.c, desktop_hub/): drive frames @30 Hz,
+ * telemetry @50 Hz, and a 500 ms dead-man that brakes the car when the
+ * laptop goes silent. DRIVE is allowed like the ASCII W/A/S/D keys: manual
+ * drive only, the safety guard still owns ToF/tilt overrides. */
 #define LINK_BENCH_MODE          1
 #define LINK_TLM_DEFAULT_HZ      50U       /* $T rate; 100 Hz uses ~85% of the 115200 link */
 #define LINK_TLM_MAX_HZ          100U
+
+/* ---- Binary hub protocol (binlink.c) ------------------------------------ */
+#define BINLINK_FAILSAFE_MS      500U      /* no valid frame -> hook_brake() */
+#define BINLINK_DRIVE_MAX_CMS    40.0f     /* 100% wheel command at 200 Hz loop input */
+#define BINLINK_TURBO_CMS        60.0f     /* 100% with the turbo flag set */
+#define BINLINK_TURN_MAX_RADS    3.0f      /* full differential steering */
 
 /* ---- Start procedure ---------------------------------------------------
  * The run starts at pose (0, 0, START_HEADING_RAD): the origin is the car

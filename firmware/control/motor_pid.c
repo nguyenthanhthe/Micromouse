@@ -10,6 +10,7 @@ void motor_pid_reset(motor_pid_t *pid)
     pid->integral = 0.0f;
     pid->last_duty = 0.0f;
     pid->last_target = 0.0f;
+    pid->last_measured = 0.0f;
 }
 
 float motor_pid_step(motor_pid_t *pid, float target, float measured, float vbat, float dt)
@@ -20,6 +21,7 @@ float motor_pid_step(motor_pid_t *pid, float target, float measured, float vbat,
         target > 1.0e6f || target < -1.0e6f || measured > 1.0e6f || measured < -1.0e6f) {
         pid->integral = 0.0f;
         pid->last_duty = 0.0f;
+        pid->last_measured = 0.0f;
         return 0.0f;
     }
 
@@ -28,6 +30,7 @@ float motor_pid_step(motor_pid_t *pid, float target, float measured, float vbat,
         pid->integral = 0.0f;
         pid->last_duty = 0.0f;
         pid->last_target = 0.0f;
+        pid->last_measured = measured;
         return 0.0f;
     }
 
@@ -42,7 +45,8 @@ float motor_pid_step(motor_pid_t *pid, float target, float measured, float vbat,
      * a $SET landing mid-step cannot mix a new KI with an old KP. */
     params_t ps;
     params_snapshot(&ps);
-    float kv = ps.pid_kv, ks = ps.pid_ks, kp = ps.pid_kp, ki = ps.pid_ki, slew = ps.slew_duty;
+    float kv = ps.pid_kv, ks = ps.pid_ks, kp = ps.pid_kp, ki = ps.pid_ki, kd = ps.pid_kd,
+          slew = ps.slew_duty;
 
     float err = target - measured;
     float ff = kv * target;
@@ -53,6 +57,11 @@ float motor_pid_step(motor_pid_t *pid, float target, float measured, float vbat,
         ff -= ks;
     }
 
+    /* Derivative on measurement (not on error): damping against wheel-speed
+     * jitter; a target step cannot kick the output through the D-term. */
+    float d = kd * (measured - pid->last_measured) / dt;
+    pid->last_measured = measured;
+
     /* Clamp the battery first, so the limit and the duty divisor agree. */
     if (vbat < 3.0f) {
         vbat = 3.0f;
@@ -60,8 +69,8 @@ float motor_pid_step(motor_pid_t *pid, float target, float measured, float vbat,
     float limit = vbat < PID_MAX_VOLTS ? vbat : PID_MAX_VOLTS;
 
     /* Back-calculation anti-windup: bound the integral by the headroom that is
-     * left after feed-forward and P, not by the raw actuator limit. */
-    float base = ff + kp * err;
+     * left after feed-forward, P and D, not by the raw actuator limit. */
+    float base = ff + kp * err + d;
     float head = limit - fabsf(base);
     float i_max = (head > 0.0f) ? head : 0.0f;
 

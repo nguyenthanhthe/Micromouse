@@ -1,0 +1,40 @@
+"""Cấu hình trung tâm của Micromouse Control Hub (sửa ở đây, không sửa code)."""
+
+# ---- BLE: module AT-09/HM-10 cắm ở header J10 (USART1, 115200) ----
+BLE_MAC = "D9:B1:C3:D6:3F:DA"          # địa chỉ của module trên xe
+BLE_NAME_HINTS = ("AT-09", "HMSoft", "MLT-BT05", "JDY-31", "BLE")  # khi quét theo tên
+SERVICE_UUID = "ffe0"                  # 0xFFE0 chuẩn HM-10 (chuỗi ngắn, Bleak tự chuẩn hoá)
+CHAR_UUID = "ffe1"                     # 0xFFE1: write + notify
+# Các cặp UUID thay thế của firmware clone AT-09 (thử lần lượt khi connect)
+CHAR_FALLBACKS = ("ffe1", "fff1", "ae01", "ae10", "2af1")
+BLE_CONNECT_TIMEOUT = 4.0
+
+# ---- Tốc độ luồng ----
+DOWNLINK_HZ = 30                       # 33.3 ms / khung lệnh 8 byte
+UPLINK_TIMEOUT_MS = 400                # quá lâu không có telemetry -> coi là mất liên kết
+HEARTBEAT_IDLE = True                  # vẫn gửi DRIVE 0,0 khi nhàn rỗi (nuôi failsafe 500 ms)
+
+# ---- Tự kết nối lại: Exponential Backoff (giây) ----
+BACKOFF_BASE_S = 0.15
+BACKOFF_FACTOR = 1.4
+BACKOFF_MAX_S = 1.0                    # giây -> phục hồi sau rút nguồn < 1.5 s
+
+# ---- Failsafe (đối xứng với BINLINK_FAILSAFE_MS trong firmware) ----
+FAILSAFE_MS = 500
+
+# ---- Local Socket Server cho CLI / AI Agent ----
+IPC_HOST = "127.0.0.1"
+IPC_PORT = 7742
+IPC_TIMEOUT_S = 5.0
+
+# ---- Giới hạn an toàn cho lệnh drive của Agent ----
+AGENT_MAX_DURATION_S = 5.0             # mỗi lệnh drive tối đa 5 s, hết giờ tự phanh
+
+# ---- Tay cầm ----
+XBOX_DEADZONE = 0.15                   # 15 % vùng chết tròn trên cần analog
+XBOX_TRIGGER_DZ = 0.03
+XBOX_POLL_HZ = 60
+
+# ---- Mặc định bảng tinh chỉnh ----
+DEFAULT_SPEED_LIMIT = 70               # % (0..100)
+DEFAULT_STEER_EXPO = 1.8               # mũ độ nhạy lái (1 = tuyến tính)

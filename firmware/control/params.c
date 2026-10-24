@@ -18,6 +18,7 @@ static const param_def_t k_defs[] = {
     P("KS",        pid_ks,           PID_KS_V,                 0.0f,  3.0f),
     P("KP",        pid_kp,           PID_KP_V_PER_CMS,         0.0f,  1.0f),
     P("KI",        pid_ki,           PID_KI_V_PER_CM,          0.0f,  10.0f),
+    P("KD",        pid_kd,           PID_KD_V_S2_PER_CM,       0.0f,  1.275f),
     P("SLEW",      slew_duty,        MOTOR_SLEW_RATE_DUTY_MAX, 0.01f, 2.0f),
     P("CRUISE",    cruise_cms,       CRUISE_SPEED_CMS,         0.0f,  80.0f),
     P("ACCEL",     accel_cms2,       ACCEL_CMS2,               1.0f,  500.0f),

@@ -1,0 +1,188 @@
+#include "binlink.h"
+
+#include <math.h>
+
+#include "control_task.h"
+#include "hc05.h"
+#include "robot_config.h"
+#include "sensor_hub.h"
+
+#define BINLINK_TLM_PERIOD_MS   50U       /* 20 Hz uplink */
+#define BINLINK_SESSION_MS      1000U     /* keep the session while frames keep coming */
+#define BINLINK_VBAT_LOW_V      VBAT_LOW_V
+
+static const binlink_hooks_t *s_hooks;
+static uint8_t s_buf[BINLINK_FRAME_LEN];
+static uint8_t s_idx;
+static uint32_t s_last_frame_ms;
+static bool s_failsafe;
+static int32_t s_enc_last_l, s_enc_last_r;
+static uint32_t s_tlm_last_ms;
+
+uint8_t binlink_crc8(const uint8_t *data, uint32_t len)
+{
+    uint8_t crc = 0;
+
+    for (uint32_t i = 0; i < len; i++) {
+        crc ^= data[i];
+        for (uint8_t k = 0; k < 8U; k++) {
+            if (crc & 0x80U) {
+                crc = (uint8_t)(((crc << 1) ^ 0x07U) & 0xFFU);
+            } else {
+                crc = (uint8_t)((crc << 1) & 0xFFU);
+            }
+        }
+    }
+    return crc;
+}
+
+void binlink_init(void)
+{
+    binlink_reset();
+}
+
+void binlink_reset(void)
+{
+    s_idx = 0;
+    s_last_frame_ms = 0;
+    s_failsafe = false;
+    control_task_get_enc_totals(&s_enc_last_l, &s_enc_last_r);
+}
+
+void binlink_set_hooks(const binlink_hooks_t *hooks) { s_hooks = hooks; }
+
+bool binlink_active(uint32_t now_ms)
+{
+    return s_last_frame_ms != 0U && now_ms - s_last_frame_ms <= BINLINK_SESSION_MS;
+}
+
+bool binlink_failsafe(void) { return s_failsafe; }
+
+static void handle_frame(uint32_t now_ms)
+{
+    const uint8_t cmd = s_buf[2];
+    const int8_t sl = (int8_t)s_buf[3];
+    const int8_t sr = (int8_t)s_buf[4];
+    const uint8_t flags = s_buf[5];
+
+    s_last_frame_ms = now_ms;
+    if (s_failsafe) {
+        s_failsafe = false;           /* a valid frame revives the link */
+    }
+    if (s_hooks == NULL) {
+        return;
+    }
+    switch (cmd) {
+    case BINLINK_CMD_DRIVE:     s_hooks->drive(sl, sr, flags); break;
+    case BINLINK_CMD_BRAKE:     s_hooks->brake(); break;
+    case BINLINK_CMD_SET_SPEED: s_hooks->set_speed((uint8_t)sl); break;
+    case BINLINK_CMD_CALIB_IMU: s_hooks->calib(); break;
+    case BINLINK_CMD_SET_PID:   s_hooks->set_pid((uint8_t)sl, (uint8_t)sr, flags); break;
+    default:
+        break;                        /* unknown CMD: frame counted, ignored */
+    }
+}
+
+bool binlink_rx_byte(uint8_t c, uint32_t now_ms)
+{
+    if (s_idx == 0U) {
+        if (c != BINLINK_SYNC0) {
+            return false;             /* plain ASCII / manual-drive byte */
+        }
+        s_buf[0] = c;
+        s_idx = 1U;
+        return true;
+    }
+    if (s_idx == 1U) {
+        if (c == BINLINK_SYNC1) {
+            s_buf[1] = c;
+            s_idx = 2U;
+            return true;
+        }
+        s_idx = (c == BINLINK_SYNC0) ? 1U : 0U;   /* AA AA ... or noise */
+        if (s_idx == 1U) {
+            s_buf[0] = c;
+        }
+        return true;
+    }
+    s_buf[s_idx++] = c;
+    if (s_idx < BINLINK_FRAME_LEN) {
+        return true;
+    }
+    s_idx = 0;
+    if (binlink_crc8(&s_buf[2], 5U) != s_buf[7]) {
+        return true;                  /* corrupt frame: consumed and dropped */
+    }
+    handle_frame(now_ms);
+    return true;
+}
+
+static void push_tlm(uint32_t now_ms, uint8_t fsm_state)
+{
+    const uint16_t *tof = sensor_hub_tof_ranges();
+    float pitch_deg = 0.0f, roll_deg = 0.0f;
+    int32_t enc_l, enc_r;
+    uint8_t frame[BINLINK_TLM_LEN];
+    int16_t ph = 0, rl = 0;
+    int8_t el = 0, er = 0;
+    uint8_t status = BINLINK_ST_LINK;
+    float vbat;
+
+    sensor_hub_tilt_deg(&pitch_deg, &roll_deg);
+    ph = (int16_t)lroundf(pitch_deg * 10.0f);
+    rl = (int16_t)lroundf(roll_deg * 10.0f);
+
+    control_task_get_enc_totals(&enc_l, &enc_r);
+    el = (int8_t)(ENC_LEFT_SIGN * (enc_l - s_enc_last_l));
+    er = (int8_t)(ENC_RIGHT_SIGN * (enc_r - s_enc_last_r));
+    s_enc_last_l = enc_l;
+    s_enc_last_r = enc_r;
+
+    vbat = sensor_hub_vbat();
+    if (vbat < BINLINK_VBAT_LOW_V) {
+        status |= BINLINK_ST_VBAT_LOW;
+    }
+    if (s_failsafe) {
+        status |= BINLINK_ST_FAILSAFE;
+    }
+    if (fsm_state == 2U) {            /* ST_RUN */
+        status |= BINLINK_ST_AUTO;
+    }
+    status |= (uint8_t)((fsm_state & 0x07U) << 4);
+
+    frame[0] = 0x55U;
+    frame[1] = 0xAAU;
+    frame[2] = (uint8_t)(ph >> 8);
+    frame[3] = (uint8_t)(ph & 0xFFU);
+    frame[4] = (uint8_t)(rl >> 8);
+    frame[5] = (uint8_t)(rl & 0xFFU);
+    frame[6] = (uint8_t)el;
+    frame[7] = (uint8_t)er;
+    /* ToF cm: 0xFFFF (no target) and everything >= 254 mm collapses to 0xFF. */
+    frame[8] = tof[0] >= 254U ? 0xFFU : (uint8_t)(tof[0] / 10U);
+    frame[9] = tof[1] >= 254U ? 0xFFU : (uint8_t)(tof[1] / 10U);
+    frame[10] = tof[2] >= 254U ? 0xFFU : (uint8_t)(tof[2] / 10U);
+    frame[11] = (uint8_t)(uint8_t)lroundf(vbat * 10.0f);
+    frame[12] = status;
+    frame[13] = binlink_crc8(&frame[2], 11U);
+    (void)now_ms;
+    hc05_write((const char *)frame, BINLINK_TLM_LEN);
+}
+
+void binlink_service(uint32_t now_ms, uint8_t fsm_state)
+{
+    /* Failsafe: the laptop went silent while we were driving -> brake now. */
+    if (!s_failsafe && s_last_frame_ms != 0U &&
+        now_ms - s_last_frame_ms > BINLINK_FAILSAFE_MS) {
+        s_failsafe = true;
+        if (s_hooks != NULL) {
+            s_hooks->brake();
+        }
+    }
+
+    if (s_last_frame_ms != 0U && now_ms - s_last_frame_ms <= BINLINK_SESSION_MS &&
+        now_ms - s_tlm_last_ms >= BINLINK_TLM_PERIOD_MS) {
+        s_tlm_last_ms = now_ms;
+        push_tlm(now_ms, fsm_state);
+    }
+}

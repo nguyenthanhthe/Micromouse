@@ -4,9 +4,9 @@
 [![EDA](https://img.shields.io/badge/EDA-KiCad%2010.0-blue?style=flat-square&logo=kicad)](https://www.kicad.org/)
 [![DRC](https://img.shields.io/badge/KiCad%20DRC-0%20Unconnected%20%7C%200%20Clearance%20Errors-brightgreen?style=flat-square)]()
 [![DFM](https://img.shields.io/badge/DFM-JLCPCB%202--Layer%20Pass-green?style=flat-square)]()
-[![Firmware](https://img.shields.io/badge/Firmware-Bare--Metal%20C%20%7C%2040.6KB%20Flash%20%7C%203.6KB%20RAM-orange?style=flat-square)]()
-[![Simulation](https://img.shields.io/badge/Simulation-9%2F9%20Scenarios%20Passed%20(100%25)-success?style=flat-square)]()
-[![Academic Report](https://img.shields.io/badge/Report-43%20Pages%20PDF%20%7C%20Typst%20(UET%20Standard)-red?style=flat-square)](report/Bao_Cao_Nhung_Micromouse.pdf)
+[![Firmware](https://img.shields.io/badge/Firmware-Bare--Metal%20C%20%7C%2040.4KB%20Flash%20%7C%206.4KB%20RAM-orange?style=flat-square)]()
+[![Simulation](https://img.shields.io/badge/Verification-12%2F12%20Test%20Matrix%20Passed%20(100%25)-success?style=flat-square)]()
+[![Academic Report](https://img.shields.io/badge/Report-41%20Pages%20PDF%20%7C%20Typst%20(UET%20Standard)-red?style=flat-square)](report/Bao_Cao_Nhung_Micromouse.pdf)
 
 > **Dự án Bài tập lớn Môn học: Nhập môn Hệ thống nhúng (Lớp học phần: `2627I_ELT3240_1`)**  
 > **Trường Đại học Công nghệ — Đại học Quốc gia Hà Nội (VNU-UET)**  
@@ -40,18 +40,16 @@ Robot hoạt động trong sa bàn chữ U kích thước $180 \times 120\text{ 
 ![Sơ đồ sa bàn thi đấu](report/images/01_so_do_san_dau.png)
 *Hình 2.1: Sơ đồ sa bàn thi đấu chữ U và các vùng vật cản theo quy định chính thức.*
 
-*   **8 vật cản tĩnh:** Các khối xốp $10 \times 10 \times 10\text{ cm}$ cố định vị trí suốt buổi thi.
-*   **2 vật cản ngẫu nhiên (Lượt 2):** Bốc thăm ngẫu nhiên 1 khối tại khu vực A (ô 1, 2, 3) và 1 khối tại khu vực B (ô 4, 5, 6), tạo thành đúng $3 \times 3 = 9$ kịch bản tổ hợp.
+*   **17 vật cản tĩnh:** Các khối xốp $10 \times 10 \times 10\text{ cm}$ cố định theo sơ đồ chính thức; tọa độ được nạp sẵn vào bộ theo dõi đường chạy.
+*   **1 vật cản ngẫu nhiên (Lượt 2):** Bốc thăm 1 trong 4 vị trí đánh dấu sẵn trên nhánh phải (ô góc phải và ô đích) — robot phải tự phát hiện bằng mảng ToF và phản ứng tại chỗ.
 
-### 2.2. Chiến lược 9 Quỹ đạo và Tối ưu hóa điểm số
+### 2.2. Chiến lược đường chạy vàng và Tối ưu hóa điểm số
 Công thức tính điểm Lượt 2 phạt cực nặng lỗi đè vạch ($-5$ điểm phạt + mất trắng $10$ điểm thưởng chạy sạch $= -15$ điểm) và lỗi xô vật cản ngẫu nhiên ($-5$ điểm phạt + mất $10$ điểm chạy sạch + mất $15$ điểm của hộp $= -30$ điểm). Do đó, chiến lược tối thượng là: **"Chạy sạch & Né vật cản" $\gg$ "Tốc độ"**.
 
-![9 Quỹ đạo né vật cản](report/images/quy_dao_9_kich_ban.png)
-*Hình 2.2: Bản đồ 9 quỹ đạo trơn tru được tính toán sẵn từ thuật toán Dijkstra và trung bình trượt trên lưới chiếm chỗ.*
-
-- Robot di chuyển theo đường cơ sở an toàn với tốc độ hành trình $28\text{ cm/s}$.
-- Khi tiếp cận các giao lộ quyết định, mảng 4 cảm biến laser ToF quét liên tục và biểu quyết đa số (Voting Matrix) để xác định chính xác ô có vật cản.
-- Robot chuyển mượt mà sang 1 trong 9 quỹ đạo tính sẵn, đảm bảo khoảng cách an toàn từ tâm robot đến mép hộp luôn đạt $\ge 9.4\text{ cm}$.
+*   Robot chạy theo **đường chạy vàng (golden path)** duy nhất dài $270\text{ cm}$ (~$10\text{ s}$), tính toán offline trên simulator để né trọn 17 vật tĩnh, với tốc độ hành trình $28\text{ cm/s}$.
+*   Bộ theo dõi **Pure Pursuit thích ứng**: lookahead co giãn theo tốc độ (gọn ở khúc cua, dài ở đường thẳng), curvature bị chặn bởi giới hạn gia tốc ngang $3.5\text{ m/s}^2$ nên các vòng cung luôn trơn tru, không cut-corner.
+*   Khi chạy thẳng, cặp ToF chéo $\pm 45^\circ$ **re-localize odometry** về tâm hành lang theo thời gian thực, triệt tiêu trượt encoder tích lũy; sai số chéo làn (XTE) được bù liên tục.
+*   Khi gặp vật ngẫu nhiên không có trong bản đồ, mảng ToF phát hiện return "lạ" và **guard dừng an toàn trước vật**: khoảng cách mũi xe thực đo $8.6\text{ cm}$ — không xô khối, giữ trọn điểm chạy sạch.
 
 ---
 
@@ -110,32 +108,34 @@ Danh sách các chân ngoại vi vi điều khiển STM32F401RCT6 thực sự k�
 
 ## 5. KIẾN TRÚC PHẦN MỀM NHÚNG (BARE-METAL C)
 
-Toàn bộ mã nguồn firmware nằm tại thư mục [`firmware/`](firmware/) được thiết kế phân tầng rõ ràng, biên dịch không dùng RTOS để tối ưu tài nguyên ($40.6\text{ KB}$ Flash, $3.6\text{ KB}$ RAM):
+Toàn bộ mã nguồn firmware nằm tại thư mục [`firmware/`](firmware/) được thiết kế phân tầng rõ ràng, biên dịch không dùng RTOS để tối ưu tài nguyên ($40.4\text{ KB}$ Flash, $6.4\text{ KB}$ RAM):
 
 ```
 firmware/
-├── app/               ← Vòng lặp chính, máy trạng thái FSM (main.c, robot_config.h)
-├── bsp/               ← Tầng trừu tượng phần cứng (PWM, ADC, Encoder, I2C, UART)
-├── control/           ← Điều khiển vận tốc PI 200Hz, Pure Pursuit, lưới an toàn
-├── drivers/           ← Trình điều khiển linh kiện (DRV8833, VL53L0X, TCRT5000, MPU6050, HC-05)
-├── navigation/        ← Bộ thư viện 9 quỹ đạo, thuật toán biểu quyết ToF
-└── tools/             ← Bộ mô phỏng trên máy tính (host_sim.c)
+├── app/               ← Vòng lặp chính, máy trạng thái FSM (app_fsm.c, robot_config.h)
+├── bsp/               ← Tầng trừu tượng phần cứng (PWM, ADC, Encoder, I2C, UART, IWDG)
+├── control/           ← PI vận tốc 200Hz, Pure Pursuit, profile tốc độ, guard an toàn, odometry
+├── drivers/           ← Trình điều khiển linh kiện (DRV8833, VL53L0X, ITR1502, MPU6050, HC-05)
+├── navigation/        ← Đường chạy vàng (golden path), suy rộng ToF, re-localization tường
+└── tools/             ← Bộ kiểm thử trên máy tính (host_sim.c, test_matrix.c)
 ```
 
 ### Các tính năng nhúng nổi bật:
-1. **Máy trạng thái 6 pha:** `ARMED` (tự cân chỉnh cảm biến trong 30s) $\rightarrow$ `START_DELAY` $\rightarrow$ `RUN` $\rightarrow$ `RECOVERY` $\rightarrow$ `FINISHED` / `MANUAL`.
+1. **Máy trạng thái 7 pha:** `ARMED` $\rightarrow$ `START_DELAY` $\rightarrow$ `RUN` $\rightarrow$ `RECOVERY` $\rightarrow$ `FINISHED`, kèm `MANUAL` (điều khiển Lượt 1 qua Bluetooth) và `CALIBRATE` (hiệu chuẩn ngưỡng sàn ngay trên bo); nút bấm chống dội hai cạnh hỗ trợ đa cử chỉ (nhấn đơn / đếm số lần / giữ).
 2. **Bộ điều khiển vòng kín:** Vòng lặp PI vận tốc $200\text{ Hz}$ bù điện áp phi tuyến và ma sát tĩnh của động cơ N20.
-3. **Phản xạ phanh Analog Watchdog:** Ngắt phần cứng ADC ngắt cầu H trong $\approx 33\ \mu\text{s}$ khi chớm chạm vạch băng dính đen, sau đó kích hoạt chuỗi hành vi lùi xe và quay vào lòng đường chạy.
-4. **Kiểm chứng mô phỏng độc lập (`host_sim.c`):** Chạy thử trực tiếp thuật toán trên máy tính với 9/9 kịch bản bố trí vật cản ngẫu nhiên; $100\%$ cán đích thành công trong thời gian $11 - 12\text{ giây}$.
+3. **Re-localization thời gian thực:** cặp ToF chéo $\pm45^\circ$ đo khoảng lệch tới 2 tường hành lang, nudge odometry về tâm làn với hằng số thời gian $\approx 0.7\text{ s}$ — XTE về đích chỉ còn $\approx 1.4\text{ cm}$.
+4. **Ngưỡng halt hình học cho mảng ToF:** cảm biến chéo sườn chỉ phanh khi vật cạn $< 28\text{ mm}$ (tránh halt nhầm ở đặt lệch/trôi gyro), cảm biến nhìn thẳng giữ $40\text{ mm}$ chống đâm đầu; return "lạ" không có trong bản đồ dừng sớm từ $110\text{ mm}$.
+5. **Phản xạ phanh Analog Watchdog:** Ngắt phần cứng ADC ngắt cầu H trong $\approx 33\ \mu\text{s}$ khi chớm chạm vạch băng dính đen, sau đó kích hoạt chuỗi hành vi lùi xe và quay vào lòng đường chạy.
+6. **IWDG watchdog độc lập ($\approx 200\text{ ms}$):** khởi động sau khi toàn bộ cảm biến boot thành công, auto-reset nếu vòng lặp chính treo — xe không bao giờ chạy mù.
+7. **Kiểm chứng mô phỏng tự động (`test_matrix.c`):** ma trận 12 kịch bản 3 chiều — 4 lỗi phần cứng (trượt bánh, lệch motor, trôi gyro, rớt ToF), 5 lỗi bản đồ (4 toạ độ bốc thăm + sân dán lệch $\pm 2\text{ cm}$), 3 điều kiện ban đầu (đặt lệch, failover encoder) — **12/12 PASSED**, chạy bằng `build/host_sim matrix`.
 
 ---
 
 ## 6. BÁO CÁO HỌC THUẬT UET (TYPST)
 
-Báo cáo chính thức của đề tài gồm **43 trang** được soạn thảo bằng **Typst** theo quy chuẩn nghiêm ngặt của Trường ĐH Công nghệ – ĐHQGHN:
+Báo cáo chính thức của đề tài gồm **41 trang** được soạn thảo bằng **Typst** theo quy chuẩn nghiêm ngặt của Trường ĐH Công nghệ – ĐHQGHN:
 *   File báo cáo PDF hoàn chỉnh: [**`report/Bao_Cao_Nhung_Micromouse.pdf`**](report/Bao_Cao_Nhung_Micromouse.pdf)
 *   Mã nguồn báo cáo: [`report/main.typ`](report/main.typ) và template [`report/uet_template.typ`](report/uet_template.typ)
-*   Quy trình biên soạn: [`docs/QUY_TRINH_BAO_CAO_TYPST.md`](docs/QUY_TRINH_BAO_CAO_TYPST.md)
 
 ### Lệnh biên dịch báo cáo ra PDF:
 ```powershell
@@ -171,17 +171,17 @@ $KICAD = "C:\Program Files\KiCad\10.0\bin\kicad-cli.exe"
 Mircomouse/
 ├── README.md                           ← Tài liệu tổng quan dự án (file này)
 ├── report/                             ← Thư mục báo cáo học thuật Typst
-│   ├── Bao_Cao_Nhung_Micromouse.pdf    ← File PDF báo cáo 43 trang hoàn chỉnh
+│   ├── Bao_Cao_Nhung_Micromouse.pdf    ← File PDF báo cáo 41 trang hoàn chỉnh
 │   ├── main.typ                        ← Mã nguồn văn bản báo cáo
 │   ├── uet_template.typ                ← Template phom dáng chuẩn UET
 │   └── images/                         ← Hình ảnh phục vụ in ấn báo cáo
 ├── firmware/                           ← Mã nguồn C nhúng (bare-metal)
-│   ├── app/                            ← Logic ứng dụng và cấu hình hệ thống
-│   ├── bsp/                            ← Trình khởi tạo ngoại vi STM32F4
-│   ├── control/                        ← Thuật toán điều khiển PID & Pure Pursuit
+│   ├── app/                            ← Logic ứng dụng, FSM và cấu hình hệ thống
+│   ├── bsp/                            ← Trình khởi tạo ngoại vi STM32F4 (kèm IWDG)
+│   ├── control/                        ← Thuật toán điều khiển PI, Pure Pursuit & safety guard
 │   ├── drivers/                        ← Driver linh kiện (VL53L0X, DRV8833, MPU6050...)
-│   ├── navigation/                     ← 9 quỹ đạo và bộ biểu quyết ToF
-│   └── tools/host_sim.c                ← Bộ kiểm thử mô phỏng máy tính
+│   ├── navigation/                     ← Đường chạy vàng, suy rộng ToF, re-localization tường
+│   └── tools/                          ← Kiểm thử máy tính: host_sim.c, test_matrix.c
 ├── hardware/                           ← Thiết kế phần cứng trên KiCad 10
 │   ├── Mircomouse.kicad_pcb            ← Bản vẽ mạch in PCB 2 lớp
 │   ├── Mircomouse.kicad_pro            ← File dự án KiCad
@@ -195,12 +195,11 @@ Mircomouse/
 │   ├── Mircomouse_JLCPCB_gerber.zip    ← File nén nộp thẳng cho JLCPCB
 │   └── drc_final.rpt                   ← Báo cáo kiểm định DRC mạch in
 └── docs/                               ← Tài liệu kỹ thuật dự án
-    ├── QUY_TRINH_BAO_CAO_TYPST.md      ← Hướng dẫn biên soạn báo cáo bằng Typst
+    ├── FIELD_BRINGUP_AND_TUNING_GUIDE.md ← Hướng dẫn bring-up phần cứng & tuning PID tại sân
+    ├── TELEMETRY_PROTOCOL.md           ← Giao thức lệnh $-command qua Bluetooth (ground station)
     ├── GPIO_MAP.md                     ← Sơ đồ chân chi tiết V3.0
     ├── LUAT_THI_NHUNG_CHINH_THUC.md    ← Thể thức luật thi đấu chính thức
-    ├── PCB_ROUTING_PLAN_V3.md          ← Kế hoạch định tuyến bo mạch
-    ├── POWER.md                        ← Tính toán thiết kế khối nguồn
-    ├── BOM.md                          ← Bảng bóc tách linh kiện thực tế
+    ├── Mircomouse_Schematic.pdf        ← Sơ đồ nguyên lý xuất từ KiCad 10
     ├── img_pcb_top.png                 ← Ảnh render 3D mặt trước (1920x1080)
     └── img_pcb_bottom.png              ← Ảnh render 3D mặt sau (1920x1080)
 ```
