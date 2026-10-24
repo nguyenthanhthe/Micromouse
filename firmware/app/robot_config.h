@@ -96,6 +96,23 @@
 #define TOF_HALT_SAMPLES         2
 #define TOF_FLANK_CLEARANCE_CM   8.5f      /* Argon: keep clearance until axle (6.5cm behind) clears obstacle */
 
+/* ---- Wall re-localization (diagonal ToF pair, XSHUT_1 + XSHUT_4) --------
+ * While the car runs straight between two walls, the +-45 deg diagonal
+ * sensors measure the clearance to each side. The odometry pose is nudged
+ * toward the corridor centre at TOF_REALIGN_GAIN per second: integral
+ * action on the measured offset, so the steady-state tracking error decays
+ * to the mount tolerance instead of persisting. The window is the
+ * PERPENDICULAR clearance (beam x sin 45 deg): in a 16.8 cm cell the
+ * centred car reads 45/54 mm and one side leaves the window beyond ~2 cm
+ * off centre, which switches the correction off (pure pursuit owns the
+ * big corrections). MEASURE the mount y values - the centre offset is
+ * compensated with (TOF_MOUNT_Y_CM[0] + TOF_MOUNT_Y_CM[3]) / 2. */
+#define TOF_REALIGN_GAIN         1.5f      /* 1/s: pose-bias time constant ~0.7 s */
+#define TOF_REALIGN_OMEGA_MAX    0.4f      /* rad/s: pause the nudge while turning */
+#define TOF_REALIGN_MAX_STEP_CM  0.1f      /* single-call nudge cap */
+#define TOF_WALL_MIN_MM          25        /* perpendicular clearance window */
+#define TOF_WALL_MAX_MM          65
+
 /* ---- Safety guard ------------------------------------------------------ */
 #define GUARD_BRAKE_MS           80U       /* Argon: firm stop within 80ms */
 #define GUARD_BACKOFF_MS         150U      /* Argon: controlled short backoff ~2cm instead of blind 350ms */

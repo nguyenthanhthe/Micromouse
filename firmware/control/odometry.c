@@ -99,3 +99,14 @@ void odom_get(pose_t *out)
     *out = s_pose;
     __enable_irq();
 }
+
+/* Wall re-localization: shift the pose estimate by d_lat_cm along the car's
+ * left axis (+ = left). Persistent: every later odom_get() sees it. */
+void odom_shift_lat(float d_lat_cm)
+{
+    __disable_irq();
+    float c = cosf(s_pose.th), s = sinf(s_pose.th);
+    s_pose.x -= d_lat_cm * s;
+    s_pose.y += d_lat_cm * c;
+    __enable_irq();
+}

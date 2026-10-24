@@ -19,6 +19,7 @@
 #include "tof_ray.h"
 #include "ui.h"
 #include "vel_profile.h"
+#include "vl53l0x.h"
 
 #define STEP_MS 10U
 #define STEP_DT 0.01f
@@ -62,6 +63,11 @@ static bool s_wait_release;
 static uint8_t s_manual_gear = 5;    /* 1..9, speed = MAN_V * gear / 5 */
 static uint32_t s_manual_t0_ms, s_manual_cmd_ms;
 static bool s_manual_moving;
+
+/* Bench motor test ($TEST,MOTOR): raw PWM with a 1500 ms dead-man. */
+static bool s_test_mot_on;
+static uint32_t s_test_mot_t0_ms;
+static int32_t s_enc_last_l, s_enc_last_r;   /* totals at the previous $TEST,ENC */
 
 /* Link */
 static uint32_t s_tlm_period_ms = LINK_TLM_DEFAULT_HZ ? 1000U / LINK_TLM_DEFAULT_HZ : 0U;
@@ -354,6 +360,30 @@ static void step_run(void)
     }
 
     odom_get(&pose);
+
+    /* Wall re-localization: when both diagonal ToF beams see the side walls
+     * of the corridor, nudge the odometry pose toward the centre. The nudge
+     * must persist, so it goes back into the odometry state. */
+    tof_ray_t ray;
+    float w_l = 0.0f, w_r = 0.0f;
+    control_task_get_wheel_speeds(&w_l, &w_r);
+    ray.omega_rads = (w_r - w_l) / WHEEL_TRACK_CM;
+    const uint16_t *rng = sensor_hub_tof_ranges();
+    ray.d_left_mm = rng[TOF_DIAG_LEFT];
+    ray.d_right_mm = rng[TOF_DIAG_RIGHT];
+    /* a return the static map explains is a cube, not a corridor wall */
+    if (tof_ray_hits_static(&pose, TOF_DIAG_LEFT, ray.d_left_mm)) {
+        ray.d_left_mm = VL53L0X_OUT_OF_RANGE;
+    }
+    if (tof_ray_hits_static(&pose, TOF_DIAG_RIGHT, ray.d_right_mm)) {
+        ray.d_right_mm = VL53L0X_OUT_OF_RANGE;
+    }
+    pose_t pose_before = pose;
+    if (tof_wall_realign_step(&ray, &pose, STEP_DT)) {
+        odom_shift_lat(-(pose.x - pose_before.x) * sinf(pose.th) +
+                       (pose.y - pose_before.y) * cosf(pose.th));
+    }
+
     /* Argon: Adaptive lookahead scales with speed: tight in curves (7.5cm) to prevent corner-cutting,
      * longer at speed (up to 12cm) for straight stability. */
     float cur_v = fabsf(s_v_cmd);
@@ -681,6 +711,81 @@ static void cmd_stat(const link_cmd_t *c)
     link_send("ACK,STAT");
 }
 
+/* ---- $TEST hardware bring-up harness (ST_ARMED, or any idle state in bench
+ * mode). Every sub-command is read-only except $TEST,MOTOR, which drives raw
+ * open-loop PWM and is killed by the 1500 ms dead-man in motor_test_tick(). */
+static void cmd_test(const link_cmd_t *c)
+{
+    if (s_state != ST_ARMED && !LINK_BENCH_MODE) {
+        link_send("NAK,TEST,STATE");
+        return;
+    }
+    if (c->argc >= 4U && link_streq(c->argv[1], "MOTOR")) {
+        bool left = link_streq(c->argv[2], "L");
+        float pct;
+
+        if ((!left && !link_streq(c->argv[2], "R")) || !link_parse_float(c->argv[3], &pct) ||
+            pct > 100.0f || pct < -100.0f) {
+            link_send("NAK,TEST,MOTOR");
+            return;
+        }
+        float duty = 0.01f * pct;
+        if (left) {
+            control_task_test_motor(duty, 0.0f);
+        } else {
+            control_task_test_motor(0.0f, duty);
+        }
+        s_test_mot_t0_ms = bsp_millis();
+        s_test_mot_on = true;
+        link_send("ACK,TEST,MOTOR,1500MS");
+        return;
+    }
+    if (c->argc >= 2U && link_streq(c->argv[1], "ENC")) {
+        int32_t tl = 0, tr = 0;
+
+        control_task_get_enc_totals(&tl, &tr);
+        link_send("ENC,%ld,%ld,%ld,%ld", (long)(tl - s_enc_last_l), (long)(tr - s_enc_last_r),
+                  (long)tl, (long)tr);
+        s_enc_last_l = tl;
+        s_enc_last_r = tr;
+        return;
+    }
+    if (c->argc >= 2U && link_streq(c->argv[1], "TOF")) {
+        const uint16_t *d = sensor_hub_tof_ranges();
+
+        link_send("TOF,%u,%u,%u,%u", d[0], d[1], d[2], d[3]);   /* L45, L10, R10, R45 */
+        return;
+    }
+    if (c->argc >= 2U && link_streq(c->argv[1], "LINE")) {
+        bool white = !itr1502_on_tape(LINE_LEFT) && !itr1502_on_tape(LINE_RIGHT);
+
+        link_send("LINE,%u,%u,%d", itr1502_raw(LINE_LEFT), itr1502_raw(LINE_RIGHT), white ? 1 : 0);
+        return;
+    }
+    if (c->argc >= 2U && link_streq(c->argv[1], "IMU")) {
+        pose_t pose;
+        char gyro[16], yaw[16];
+
+        odom_get(&pose);
+        link_format_float(gyro, sizeof gyro, sensor_hub_gyro_z());
+        link_format_float(yaw, sizeof yaw, pose.th * 57.29578f);
+        link_send("IMU,%s,%s", gyro, yaw);
+        return;
+    }
+    link_send("NAK,TEST,ARG");
+}
+
+/* Dead-man for the bench motor test: the wheels stop 1500 ms after the last
+ * $TEST,MOTOR even if the Bluetooth link dies mid-test. */
+static void motor_test_tick(void)
+{
+    if (s_test_mot_on && bsp_millis() - s_test_mot_t0_ms >= 1500U) {
+        s_test_mot_on = false;
+        control_task_set_mode(CONTROL_COAST);
+        hc05_printf("# motor test: dead-man stop\n");
+    }
+}
+
 static void cmd_man(const link_cmd_t *c)
 {
     (void)c;
@@ -734,6 +839,7 @@ static const command_t k_commands[] = {
     { "GET",  CMD_ANY_STATE, cmd_get },
     { "TLM",  CMD_ANY_STATE, cmd_tlm },
     { "STAT", CMD_ANY_STATE, cmd_stat },
+    { "TEST", 0U, cmd_test },
     { "MAN",  0U, cmd_man },
     { "ARM",  0U, cmd_arm },
     { "SET",  CMD_BENCH, cmd_set },
@@ -848,6 +954,7 @@ void app_init(void)
 void app_loop(void)
 {
     bsp_iwdg_feed();
+    motor_test_tick();
     sensor_hub_poll();
 
     uint32_t now = bsp_millis();

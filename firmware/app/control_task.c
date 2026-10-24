@@ -22,6 +22,14 @@ static uint8_t s_div;
 static bool s_pid_running;
 static uint32_t s_last_speed_us;
 
+/* Bench motor test: raw open-loop duty, overriding the mode until
+ * control_task_set_mode() is called again (the $TEST dead-man does that). */
+static volatile bool s_raw;
+static volatile float s_raw_l, s_raw_r;
+
+/* Encoder totals since boot, for the $TEST,ENC polarity check. */
+static volatile int32_t s_enc_total_l, s_enc_total_r;
+
 /* Loop-budget accounting, written by the tick ISR only. */
 static uint32_t s_budget_cyc;
 static volatile uint32_t s_win_sum, s_win_n, s_win_max;
@@ -38,7 +46,31 @@ void control_task_init(void)
     bsp_control_tick_start();
 }
 
-void control_task_set_mode(control_mode_t mode) { s_mode = mode; }
+void control_task_set_mode(control_mode_t mode)
+{
+    uint32_t pm = bsp_irq_save();
+    s_raw = false;               /* leaving whatever ran before ends the raw test */
+    s_mode = mode;
+    bsp_irq_restore(pm);
+}
+
+void control_task_test_motor(float duty_l, float duty_r)
+{
+    uint32_t pm = bsp_irq_save();
+    s_raw_l = duty_l;
+    s_raw_r = duty_r;
+    s_raw = true;
+    s_mode = CONTROL_VELOCITY;   /* anything but coast/brake; raw overrides below */
+    bsp_irq_restore(pm);
+}
+
+void control_task_get_enc_totals(int32_t *left, int32_t *right)
+{
+    uint32_t pm = bsp_irq_save();
+    *left = s_enc_total_l;
+    *right = s_enc_total_r;
+    bsp_irq_restore(pm);
+}
 
 void control_task_set_twist(float v_cms, float omega_rads)
 {
@@ -102,12 +134,25 @@ static void control_tick(void)
     odom_update_wheels((float)dl * CM_PER_COUNT, (float)dr * CM_PER_COUNT);
     s_acc_l += dl;
     s_acc_r += dr;
+    s_enc_total_l += dl;
+    s_enc_total_r += dr;
 
     safety_guard_tick_1khz(itr1502_on_tape(LINE_LEFT), itr1502_on_tape(LINE_RIGHT));
 
     control_mode_t mode = s_mode;
     if (mode == CONTROL_VELOCITY && safety_guard_brake_pending()) {
         drv8833_brake();                 /* hold the reflex brake between speed-loop runs */
+    }
+
+    /* Bench motor test: raw duty at the full 1 kHz rate, reflex brake still
+     * wins. The speed loop stays off, so no PID state is disturbed. */
+    if (s_raw) {
+        if (safety_guard_brake_pending()) {
+            drv8833_brake();
+        } else {
+            drv8833_set(s_raw_l, s_raw_r);
+        }
+        return;
     }
 
     if (++s_div < SPEED_LOOP_DIV) {

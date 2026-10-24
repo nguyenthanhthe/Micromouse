@@ -31,6 +31,7 @@ static tof_sample_fn s_tof_cb;
 
 static bool s_imu_ok, s_stationary = true;
 static volatile bool s_imu_int;
+static volatile float s_gyro_z;               /* latest yaw rate, for $TEST,IMU */
 static uint32_t s_imu_last_us;
 static uint32_t s_tilt_since_ms;
 static bool s_tilted, s_picked_up;
@@ -98,6 +99,7 @@ static void imu_service(void)
         return;
     }
     odom_use_gyro(true);
+    s_gyro_z = m.gyro_z_rads;
     float dt = (float)(now - s_imu_last_us) * 1e-6f;
     s_imu_last_us = now;
 
@@ -183,6 +185,7 @@ void sensor_hub_poll(void)
 
 bool sensor_hub_imu_ok(void) { return s_imu_ok; }
 bool sensor_hub_gyro_ready(void) { return !s_imu_ok || mpu6050_bias_ready(); }
+float sensor_hub_gyro_z(void) { return s_gyro_z; }
 uint8_t sensor_hub_tof_present_mask(void) { return s_tof_mask; }
 uint32_t sensor_hub_tof_samples(void) { return s_tof_samples; }
 const uint16_t *sensor_hub_tof_ranges(void) { return s_range; }

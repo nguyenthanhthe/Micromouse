@@ -19,6 +19,7 @@ void sensor_hub_set_stationary(bool stationary);
 
 bool     sensor_hub_imu_ok(void);
 bool     sensor_hub_gyro_ready(void);
+float    sensor_hub_gyro_z(void);            /* latest yaw rate, rad/s (0 when stale) */
 uint8_t  sensor_hub_tof_present_mask(void);
 uint32_t sensor_hub_tof_samples(void);       /* fresh ToF samples since boot, all sensors */
 const uint16_t *sensor_hub_tof_ranges(void); /* TOF_COUNT entries, 0xFFFF = none */

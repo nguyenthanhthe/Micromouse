@@ -6,11 +6,33 @@
 #include <stdint.h>
 
 #include "odometry.h"
+#include "vl53l0x.h"
+
+/* The two diagonal sensors: the only ones whose beams cross the side walls
+ * while the car drives straight (the +-10 deg fronts look along the wall). */
+#define TOF_DIAG_LEFT  0U    /* XSHUT_1, mounted +45 deg */
+#define TOF_DIAG_RIGHT 3U    /* XSHUT_4, mounted -45 deg */
+
+/* Inputs of one wall re-localization step. */
+typedef struct {
+    uint16_t d_left_mm;      /* diagonal left beam, VL53L0X_OUT_OF_RANGE when open */
+    uint16_t d_right_mm;     /* diagonal right beam */
+    float omega_rads;        /* current yaw rate of the car */
+} tof_ray_t;
 
 /* True when one of the static cubes of the map accounts for this return. */
 bool tof_ray_hits_static(const pose_t *pose, uint8_t sensor, uint16_t range_mm);
 
 /* Position (cm, same frame as the pose) of the surface a ToF sample hit - used for Run-1 mapping. */
 void tof_ray_hit(const pose_t *pose, uint8_t sensor, uint16_t range_mm, float *x_cm, float *y_cm);
+
+/* Wall re-localization: when both diagonal beams see the side walls inside
+ * the perpendicular clearance window (TOF_WALL_MIN_MM..MAX_MM) and the car
+ * is not turning (|omega| <= TOF_REALIGN_OMEGA_MAX), nudge pose_inout
+ * toward the corridor centre along the car's left axis by
+ * TOF_REALIGN_GAIN * offset * dt. Returns true when a nudge was applied.
+ * Call every tracker step with the freshest diagonal ranges; feed ranges a
+ * static cube explains as VL53L0X_OUT_OF_RANGE (a cube is not a wall). */
+bool tof_wall_realign_step(const tof_ray_t *ray, pose_t *pose_inout, float dt);
 
 #endif

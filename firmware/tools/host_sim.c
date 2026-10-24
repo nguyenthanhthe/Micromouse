@@ -22,6 +22,7 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "golden_path.h"
 #include "pure_pursuit.h"
@@ -74,8 +75,102 @@ static float wrap(float a)
 
 float wrap_pi(float a) { return wrap(a); }
 
+/* ---- corridor scenario (argv[1] == "wall") --------------------------------
+ * Straight run along a cell centre between two walls one cell (16.8 cm)
+ * apart, with the odometry drifting sideways at 0.25 cm/s - what a 0.5 deg
+ * heading bias or a wheel-diameter mismatch does to dead reckoning. Reports
+ * the true cross-track error with wall re-localization off and on: without
+ * it the drift integrates into the tracking error, with it the ToF nudge
+ * cancels the drift down to gain/mount tolerance. */
+
+static void corridor_beam(float px, float py, float th, uint8_t sensor, float wall_x, uint16_t *d_mm)
+{
+    (void)py;                      /* the simulated walls span the whole leg */
+    float c = cosf(th), s = sinf(th);
+    float bx = px + c * k_mx[sensor] - s * k_my[sensor];
+    float a = th + k_ma[sensor];
+    float dx = cosf(a);
+
+    *d_mm = VL53L0X_OUT_OF_RANGE;
+    if (fabsf(dx) < 1e-6f) {
+        return;
+    }
+    float t = (wall_x - bx) / dx;
+    if (t <= 0.0f || t > TOF_RANGE_CM) {
+        return;
+    }
+    *d_mm = (uint16_t)(t * 10.0f);
+}
+
+static void run_corridor(bool realign_on)
+{
+    /* 150 x 2 cm samples of one straight leg: arc length = index * step */
+    static path_pt_t c_pts[151];
+    static uint8_t c_vmax[151];
+    static const uint16_t c_ckpt[1] = { 0U };
+    for (int i = 0; i < 151; i++) {
+        c_pts[i].x_mm = 0;
+        c_pts[i].y_mm = (int16_t)(20 * i);
+        c_vmax[i] = 255U;
+    }
+    const path_t path = { c_pts, c_vmax, c_ckpt, 151U, 20U };
+    const float wall_x = 8.4f;     /* walls one 16.8 cm cell apart */
+    const float drift = 0.25f;     /* cm/s lateral odometry drift */
+
+    pure_pursuit_t pp = { &path, 0.0f };
+    pure_pursuit_out_t out = { 0 };
+    pose_t truth = { 0.0f, 0.0f, START_HEADING_RAD };
+    pose_t pose = truth;
+    float v_cmd = 0.0f, v = 0.0f, w = 0.0f, max_xte = 0.0f;
+    int step;
+
+    for (step = 0; step < 2000; step++) {
+        tof_ray_t ray;
+
+        corridor_beam(truth.x, truth.y, truth.th, TOF_DIAG_LEFT, -wall_x, &ray.d_left_mm);
+        corridor_beam(truth.x, truth.y, truth.th, TOF_DIAG_RIGHT, wall_x, &ray.d_right_mm);
+        ray.omega_rads = w;
+
+        if (realign_on) {
+            (void)tof_wall_realign_step(&ray, &pose, DT);
+        }
+
+        float cur_v = fabsf(v_cmd);
+        float lookahead = LOOKAHEAD_MIN_CM + LOOKAHEAD_KV_S * cur_v;
+        if (lookahead > LOOKAHEAD_MAX_CM) lookahead = LOOKAHEAD_MAX_CM;
+        if (lookahead < LOOKAHEAD_MIN_CM) lookahead = LOOKAHEAD_MIN_CM;
+        pure_pursuit_update(&pp, &pose, lookahead, v_cmd, &out);
+        if (out.done) break;
+
+        float v_target = vel_profile_limit(pp.path, out.s, CRUISE_SPEED_CMS, DECEL_CMS2, A_LAT_MAX_CMS2);
+        v_cmd = vel_profile_ramp(v_cmd, v_target, ACCEL_CMS2, DECEL_CMS2, DT);
+        float wc = v_cmd * out.curvature;
+        if (fabsf(wc) > OMEGA_MAX_RADS) wc = wc > 0.0f ? OMEGA_MAX_RADS : -OMEGA_MAX_RADS;
+        v += (v_cmd - v) * (DT / 0.05f);
+        w += (wc - w) * (DT / 0.05f);
+        truth.x += v * cosf(truth.th) * DT;
+        truth.y += v * sinf(truth.th) * DT;
+        truth.th = wrap(truth.th + w * DT);
+        /* odometry dead-reckons the same motion plus the lateral encoder
+         * bias (a slide along the car's left axis) */
+        pose.x += (v * cosf(pose.th) - drift * sinf(pose.th)) * DT;
+        pose.y += (v * sinf(pose.th) + drift * cosf(pose.th)) * DT;
+        pose.th = wrap(pose.th + w * DT);
+        if (fabsf(truth.x) > max_xte) max_xte = fabsf(truth.x);
+    }
+    printf("  realign %s: max XTE %.2f cm, end XTE %+.2f cm, end s %.0f cm\n",
+           realign_on ? "ON " : "OFF", (double)max_xte, (double)truth.x, (double)out.s);
+}
+
 int main(int argc, char **argv)
 {
+    if (argc >= 2 && strcmp(argv[1], "wall") == 0) {
+        printf("corridor: straight run, walls 16.8 cm apart, odometry drifts 0.25 cm/s\n");
+        run_corridor(false);
+        run_corridor(true);
+        return 0;
+    }
+
     cube_t cubes[MAX_CUBES];
     int n = 0;
     const float ox = 0.1f * g_path_origin_arena.x_mm, oy = 0.1f * g_path_origin_arena.y_mm;
@@ -99,10 +194,14 @@ int main(int argc, char **argv)
     pose_t pose = { 0.0f, 0.0f, START_HEADING_RAD };      /* origin = the car at START */
     float v_cmd = 0.0f, v = 0.0f, w = 0.0f, max_xte = 0.0f, min_clear = 1e9f, t = 0.0f;
     float min_range[TOF_COUNT];
+    uint16_t last_mm[TOF_COUNT];
     unsigned streak = 0, false_unknown = 0;
     bool halted = false;
 
-    for (int k = 0; k < TOF_COUNT; k++) min_range[k] = TOF_RANGE_CM;
+    for (int k = 0; k < TOF_COUNT; k++) {
+        min_range[k] = TOF_RANGE_CM;
+        last_mm[k] = 0xFFFFU;
+    }
 
     for (int step = 0; step < 12000 && !halted; step++, t += DT) {
         /* sensors: the nearest surface inside each cone */
@@ -122,6 +221,7 @@ int main(int argc, char **argv)
             if (best < min_range[k]) min_range[k] = best;
             /* on_tof_sample() + safety_guard_tof_update(): TOF_HALT_SAMPLES close readings in a row */
             uint16_t mm = best < TOF_RANGE_CM ? (uint16_t)(best * 10.0f) : 0xFFFFU;
+            last_mm[k] = mm;
             bool unknown = mm < TOF_UNKNOWN_HALT_MM && !tof_ray_hits_static(&pose, (uint8_t)k, mm);
             if (unknown && n == n_static) false_unknown++;
             if (mm < k_halt_mm[k] || unknown) {
@@ -130,6 +230,17 @@ int main(int argc, char **argv)
                 streak = 0;
             }
         }
+
+        /* wall re-localization, exactly as step_run() wires it: only ranges
+         * no static cube explains reach it (a cube is not a corridor wall),
+         * so on the static map this stays inactive */
+        tof_ray_t ray;
+        ray.omega_rads = w;
+        ray.d_left_mm = last_mm[TOF_DIAG_LEFT];
+        ray.d_right_mm = last_mm[TOF_DIAG_RIGHT];
+        if (tof_ray_hits_static(&pose, TOF_DIAG_LEFT, ray.d_left_mm)) ray.d_left_mm = VL53L0X_OUT_OF_RANGE;
+        if (tof_ray_hits_static(&pose, TOF_DIAG_RIGHT, ray.d_right_mm)) ray.d_right_mm = VL53L0X_OUT_OF_RANGE;
+        (void)tof_wall_realign_step(&ray, &pose, DT);
 
         float cur_v = fabsf(v_cmd);
         float lookahead = LOOKAHEAD_MIN_CM + LOOKAHEAD_KV_S * cur_v;

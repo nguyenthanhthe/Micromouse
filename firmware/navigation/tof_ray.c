@@ -51,3 +51,48 @@ void tof_ray_hit(const pose_t *pose, uint8_t sensor, uint16_t range_mm, float *x
     *x_cm = pose->x + c * k_mount_x[sensor] - s * k_mount_y[sensor] + r * cosf(a);
     *y_cm = pose->y + s * k_mount_x[sensor] + c * k_mount_y[sensor] + r * sinf(a);
 }
+
+/* ---- wall re-localization ------------------------------------------------ */
+#define TOF_SIN_45 0.70710678f
+
+bool tof_wall_realign_step(const tof_ray_t *ray, pose_t *pose_inout, float dt)
+{
+    if (ray == NULL || pose_inout == NULL || !(dt > 0.0f) || dt > 0.1f) {
+        return false;
+    }
+    if (!(ray->omega_rads == ray->omega_rads) || fabsf(ray->omega_rads) > TOF_REALIGN_OMEGA_MAX) {
+        return false;                    /* turning: the beams sweep, geometry invalid */
+    }
+    if (ray->d_left_mm == VL53L0X_OUT_OF_RANGE || ray->d_right_mm == VL53L0X_OUT_OF_RANGE) {
+        return false;                    /* one side open: no corridor */
+    }
+
+    /* Slant beam distance -> perpendicular wall clearance. */
+    float p_l = (float)ray->d_left_mm * TOF_SIN_45;
+    float p_r = (float)ray->d_right_mm * TOF_SIN_45;
+    if (p_l < (float)TOF_WALL_MIN_MM || p_l > (float)TOF_WALL_MAX_MM ||
+        p_r < (float)TOF_WALL_MIN_MM || p_r > (float)TOF_WALL_MAX_MM) {
+        return false;                    /* outside the corridor window */
+    }
+
+    /* Lateral offset from the corridor centre, + = car left of centre.
+     * With both beams at 45 deg to walls parallel to the travel direction,
+     * (d_right - d_left)/2 is the slant half-difference; the mounts are not
+     * symmetric (left +38.6 mm, right -30.0 mm off the axle), so a centred
+     * car does not read zero and the span is compensated here. */
+    float e_y = 0.05f * ((float)ray->d_right_mm - (float)ray->d_left_mm);   /* cm */
+    float offset = TOF_SIN_45 * e_y - 0.5f * (k_mount_y[TOF_DIAG_LEFT] + k_mount_y[TOF_DIAG_RIGHT]);
+
+    float d_lat = TOF_REALIGN_GAIN * offset * dt;
+    if (d_lat > TOF_REALIGN_MAX_STEP_CM) {
+        d_lat = TOF_REALIGN_MAX_STEP_CM;
+    } else if (d_lat < -TOF_REALIGN_MAX_STEP_CM) {
+        d_lat = -TOF_REALIGN_MAX_STEP_CM;
+    }
+
+    /* Nudge along the car's left axis, never the world axes. */
+    float c = cosf(pose_inout->th), s = sinf(pose_inout->th);
+    pose_inout->x -= d_lat * s;
+    pose_inout->y += d_lat * c;
+    return true;
+}

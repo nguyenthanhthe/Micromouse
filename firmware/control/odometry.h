@@ -18,6 +18,7 @@ void odom_update_wheels(float d_left_cm, float d_right_cm);   /* 1 kHz ISR */
 void odom_add_gyro(float d_theta_rad);                        /* main loop */
 void odom_set_gyro_rate(float gyro_z_rads);                   /* feed latest yaw rate for slip check */
 void odom_get(pose_t *out);
+void odom_shift_lat(float d_lat_cm);   /* wall re-localization: nudge along the car's left axis */
 
 float wrap_pi(float a);
 

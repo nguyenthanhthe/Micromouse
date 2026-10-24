@@ -25,8 +25,10 @@ void control_task_init(void);
 void control_task_set_mode(control_mode_t mode);
 void control_task_set_twist(float v_cms, float omega_rads);
 void control_task_set_vbat(float volts);
+void control_task_test_motor(float duty_l, float duty_r);   /* bench: raw open-loop PWM */
 void control_task_get_wheel_speeds(float *left_cms, float *right_cms);   /* measured */
 void control_task_get_targets(float *left_cms, float *right_cms);        /* commanded */
+void control_task_get_enc_totals(int32_t *left, int32_t *right);         /* counts since boot */
 void control_task_stats(control_stats_t *out, bool reset_window);
 
 #endif
