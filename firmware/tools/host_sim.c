@@ -9,10 +9,12 @@
  * on the map.
  *
  *   cd firmware
- *   gcc -O2 -Iapp -Icontrol -Inavigation tools/host_sim.c navigation/golden_path.c
- *       navigation/golden_path_data.c navigation/tof_ray.c control/pure_pursuit.c control/vel_profile.c
+ *   gcc -O2 -Iapp -Icontrol -Inavigation -Idrivers tools/host_sim.c tools/test_matrix.c
+ *       navigation/golden_path.c navigation/golden_path_data.c navigation/tof_ray.c
+ *       control/pure_pursuit.c control/vel_profile.c control/params.c
  *       -lm -o build/host_sim
  *   build/host_sim                       # static map only
+ *   build/host_sim matrix                # 12-case hardware/map/software test matrix
  *   build/host_sim 0 0 135 65            # plus an unannounced cube at arena (135, 65) cm
  *   build/host_sim 0.5 1.5               # car put down 0.5 cm to the right and 1.5 deg off
  *

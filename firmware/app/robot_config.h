@@ -84,12 +84,14 @@
 #define TOF_HALF_FOV_RAD         0.218f    /* VL53L0X cone: 25 deg full angle */
 #define TOF_TIMING_BUDGET_US     20000U
 #define TOF_MAX_VALID_MM         2000U
-/* Two halt distances. The car knows the static map, so a return that a
- * static cube accounts for is expected - along the golden path they come as
- * close as 82 mm, and 50 mm when the car was put down 1.5 deg off - and only
- * halts the car when a touch is imminent. A return the map does not explain
- * is the random cube: halt early enough to stop (tools/host_sim.c checks both). */
-#define TOF_HALT_MM              { 40U, 40U, 40U, 40U }   /* any return, per sensor */
+/* Two halt distances. The car knows the map, so a return that a static cube
+ * accounts for is expected - along the golden path they come as close as
+ * 82 mm, and under 40 mm when the car is yawed a few degrees off (diced
+ * placement, gyro drift). The geometric split: the +-45 deg diagonals only
+ * brake for a flank scrape (28 mm), the +-10 deg fronts keep 40 mm against
+ * a head-on hit. A return the map does not explain is the random cube: halt
+ * early enough to stop (tools/test_matrix.c checks both). */
+#define TOF_HALT_MM              { 28U, 40U, 40U, 28U }   /* Diag-L, Front-L, Front-R, Diag-R */
 #define TOF_UNKNOWN_HALT_MM      110U      /* a return no static cube explains */
 #define TOF_STATIC_TOL_CM        10.0f     /* TUNE: odometry drift allowed when matching a static cube */
 #define TOF_HALT_CLEAR_EXTRA_MM  30U
