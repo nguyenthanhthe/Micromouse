@@ -51,6 +51,11 @@
 #define LOOKAHEAD_KV_S           0.18f     /* adaptive scaling: Ld = clamp(MIN + KV * v, MIN, MAX) */
 #define PIVOT_HEADING_ERR_RAD    1.05f     /* beyond this, turn in place first */
 #define PIVOT_OMEGA_RADS         2.0f
+/* Lateral (centripetal) acceleration limit for cornering: a_lat = v^2 / R
+ * <= 3.5 m/s^2 -> a full R = 8.0 cm fillet tops out at 52.9 cm/s. Above the
+ * cruise speed it is inert; it binds automatically when CRUISE is raised. */
+#define A_LAT_MAX_CMS2           350.0f    /* 3.5 m/s^2 */
+#define PP_XTE_GAIN              0.6f      /* cross-track pull-in fraction (0 = plain pure pursuit) */
 
 /* ---- Line sensors (ITR1502SR40A on ADC1 IN8/IN9) ---------------------
  * Everlight ITR1502SR40A/TR8 SMD reflective photointerrupters (SENS1, SENS2).

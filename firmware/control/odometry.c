@@ -40,7 +40,13 @@ void odom_reset(const pose_t *pose)
     __enable_irq();
 }
 
-void odom_use_gyro(bool on) { s_use_gyro = on; }
+void odom_use_gyro(bool on)
+{
+    s_use_gyro = on;
+    if (!on) {
+        s_gyro_w = 0.0f;
+    }
+}
 
 void odom_update_wheels(float d_left_cm, float d_right_cm)
 {

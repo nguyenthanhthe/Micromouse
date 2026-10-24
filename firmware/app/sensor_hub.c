@@ -17,6 +17,7 @@
 #define TOF_PERIOD_US      TOF_TIMING_BUDGET_US
 #define TOF_EARLY_US       2000U
 #define IMU_FALLBACK_US    4000U    /* poll anyway if MPU_INT never fires */
+#define IMU_STALE_US       100000U  /* 100 ms without a gyro sample -> encoders only */
 #define IMU_MAX_DT_S       0.02f
 #define VBAT_PERIOD_MS     20U
 
@@ -91,8 +92,12 @@ static void imu_service(void)
     }
     s_imu_int = false;
     if (!mpu6050_read(&m)) {
+        if (now - s_imu_last_us > IMU_STALE_US) {
+            odom_use_gyro(false);
+        }
         return;
     }
+    odom_use_gyro(true);
     float dt = (float)(now - s_imu_last_us) * 1e-6f;
     s_imu_last_us = now;
 

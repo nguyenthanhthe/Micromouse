@@ -36,7 +36,14 @@ extern const uint8_t   g_path_num_checkpoints;
 float path_length_cm(const path_t *path);
 void  path_point_at(const path_t *path, float s_cm, float *x_cm, float *y_cm);
 float path_heading_at(const path_t *path, float s_cm);
-float path_vmax_at(const path_t *path, float s_cm);
+
+/* Signed discrete curvature at sample i (1/cm, + = left): circumcircle of
+ * pts[i-1..i+1]. 0 where the table is straight or degenerate. */
+float path_curv_at(const path_t *path, uint16_t i);
+
+/* Speed cap at arc length s: the table limit and, when a_lat_cms2 > 0, the
+ * lateral limit sqrt(a_lat / |curvature|) from the local geometry. */
+float path_vmax_at(const path_t *path, float s_cm, float a_lat_cms2);
 
 /* Arc length of the point on the path closest to (x, y), searched between
  * s_from and s_to. dist_cm (optional) receives the distance to it. */

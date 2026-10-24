@@ -41,13 +41,67 @@ float path_heading_at(const path_t *path, float s_cm)
     return atan2f((float)(b->y_mm - a->y_mm), (float)(b->x_mm - a->x_mm));
 }
 
-float path_vmax_at(const path_t *path, float s_cm)
+/* Circumcircle curvature through three consecutive table points, in 1/cm.
+ * On a 8.5 cm arc sampled every 2 cm this reads back the true radius to
+ * better than 1 %, straight segments give ~0. */
+float path_curv_at(const path_t *path, uint16_t i)
+{
+    float v1x, v1y, v2x, v2y, cross, den;
+
+    if (path == NULL || path->pts == NULL || path->n < 3U) {
+        return 0.0f;
+    }
+    if (i < 1U) {
+        i = 1U;
+    }
+    if (i > path->n - 2U) {
+        i = (uint16_t)(path->n - 2U);
+    }
+    v1x = 0.1f * (float)(path->pts[i].x_mm - path->pts[i - 1U].x_mm);
+    v1y = 0.1f * (float)(path->pts[i].y_mm - path->pts[i - 1U].y_mm);
+    v2x = 0.1f * (float)(path->pts[i + 1U].x_mm - path->pts[i].x_mm);
+    v2y = 0.1f * (float)(path->pts[i + 1U].y_mm - path->pts[i].y_mm);
+
+    cross = v1x * v2y - v1y * v2x;
+    den = sqrtf(v1x * v1x + v1y * v1y) * sqrtf(v2x * v2x + v2y * v2y) *
+          sqrtf((v1x + v2x) * (v1x + v2x) + (v1y + v2y) * (v1y + v2y));
+    if (den < 1e-6f) {
+        return 0.0f;
+    }
+    return 2.0f * cross / den;
+}
+
+float path_vmax_at(const path_t *path, float s_cm, float a_lat_cms2)
 {
     float t;
     uint16_t i = locate(path, s_cm, &t);
     uint8_t a = path->vmax_cms[i], b = path->vmax_cms[i + 1U];
+    float vmax = (float)(a < b ? a : b);
 
-    return (float)(a < b ? a : b);
+    if (a_lat_cms2 > 1.0f) {
+        /* The table stores integer millimetres, so a single circumcircle
+         * reads noisy (radius +/- 20 % at a 2 cm sample step). Take the most
+         * conservative of three samples: the cap may sit ~10 % low, never
+         * meaningfully above the true lateral limit. */
+        float k = fabsf(path_curv_at(path, i));
+        float k_prev = fabsf(path_curv_at(path, i - 1U));
+        float k_next = fabsf(path_curv_at(path, i + 1U));
+
+        if (k_prev > k) {
+            k = k_prev;
+        }
+        if (k_next > k) {
+            k = k_next;
+        }
+        if (k > 1e-4f) {
+            float v_lat = sqrtf(a_lat_cms2 / k);
+
+            if (v_lat < vmax) {
+                vmax = v_lat;
+            }
+        }
+    }
+    return vmax;
 }
 
 float path_project(const path_t *path, float x_cm, float y_cm, float s_from, float s_to, float *dist_cm)

@@ -38,8 +38,8 @@ ENTRY(Reset_Handler)
 /* Highest address of the user mode stack */
 _estack = ORIGIN(RAM) + LENGTH(RAM); /* end of "RAM" Ram type memory */
 
-_Min_Heap_Size = 0x200; /* required amount of heap */
-_Min_Stack_Size = 0x400; /* required amount of stack */
+_Min_Heap_Size = 0x0; /* _sbrk always returns ENOMEM — heap disabled */
+_Min_Stack_Size = 0x1000; /* 4 KB: MSP shared across main loop + all ISRs */
 
 /* Memories definition */
 MEMORY

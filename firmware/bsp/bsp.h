@@ -16,6 +16,8 @@ bool     bsp_clock_is_hse(void);      /* false: running on the HSI fallback */
 uint32_t bsp_millis(void);
 uint32_t bsp_micros(void);            /* free-running, wraps after ~71 min */
 void     bsp_delay_ms(uint32_t ms);
+void     bsp_iwdg_start(void);        /* Independent Watchdog ~200ms */
+void     bsp_iwdg_feed(void);
 
 /* DWT cycle counter (84 MHz core clock): for loop-budget measurement. */
 static inline uint32_t bsp_cycles(void) { return DWT->CYCCNT; }

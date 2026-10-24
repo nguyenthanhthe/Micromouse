@@ -3,7 +3,7 @@
 #include "bsp.h"
 #include "robot_config.h"
 
-static uint16_t s_threshold = LINE_DEFAULT_THRESHOLD;
+static volatile uint16_t s_threshold = LINE_DEFAULT_THRESHOLD;
 static uint32_t s_sum[2], s_count;
 
 static void apply_window(void)

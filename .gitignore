@@ -46,6 +46,8 @@ venv/
 .zcodeignore
 .history/
 .codegraph/
+.mimosa/
+**/.mimosa/
 
 # ===== Thư mục làm việc cục bộ (không publish) =====
 # Bản gerber đã publish nằm ở gerber/ — hardware/fab/ chỉ là thư mục xuất tạm

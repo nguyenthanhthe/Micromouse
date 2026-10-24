@@ -151,6 +151,20 @@ void bsp_control_tick_start(void)
     TIM10->CR1 = TIM_CR1_CEN;
 }
 
+void bsp_iwdg_start(void)
+{
+    IWDG->KR = 0xCCCCU;          /* Start IWDG counter */
+    IWDG->KR = 0x5555U;          /* Unlock write access to PR and RLR */
+    IWDG->PR = IWDG_PR_PR_2;     /* Prescaler /64 -> 32 kHz / 64 = 500 Hz (2 ms nominal) */
+    IWDG->RLR = 100U - 1U;       /* 100 * 2 ms = ~200 ms timeout */
+    IWDG->KR = 0xAAAAU;          /* Reload */
+}
+
+void bsp_iwdg_feed(void)
+{
+    IWDG->KR = 0xAAAAU;          /* Reload counter */
+}
+
 /* Called at the end of the tick: the update flag set again means the
  * callback ran for a full period and the next tick is already late. */
 bool bsp_control_tick_overrun(void) { return (TIM10->SR & TIM_SR_UIF) != 0U; }

@@ -26,6 +26,8 @@ static const param_def_t k_defs[] = {
     P("LA_MAX",    la_max_cm,        LOOKAHEAD_MAX_CM,         2.0f,  30.0f),
     P("LA_KV",     la_kv_s,          LOOKAHEAD_KV_S,           0.0f,  2.0f),
     P("OMEGA_MAX", omega_max_rads,   OMEGA_MAX_RADS,           0.1f,  10.0f),
+    P("ALAT",      a_lat_cms2,       A_LAT_MAX_CMS2,           50.0f, 1000.0f),
+    P("XTEK",      xte_k,            PP_XTE_GAIN,              0.0f,  1.5f),
     P("MAN_V",     manual_speed_cms, MANUAL_SPEED_CMS,         0.0f,  80.0f),
     P("MAN_W",     manual_turn_rads, MANUAL_TURN_RADS,         0.0f,  10.0f),
 };

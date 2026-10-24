@@ -363,7 +363,7 @@ static void step_run(void)
     } else if (lookahead < p->la_min_cm) {
         lookahead = p->la_min_cm;
     }
-    pure_pursuit_update(&s_pp, &pose, lookahead, &out);
+    pure_pursuit_update(&s_pp, &pose, lookahead, s_v_cmd, &out);
     const path_t *path = s_pp.path;
     s_tlm_s_cm = out.s;
     s_tlm_xte_cm = out.cross_track;
@@ -391,7 +391,7 @@ static void step_run(void)
         return;
     }
 
-    float v_target = vel_profile_limit(path, out.s, p->cruise_cms, p->decel_cms2);
+    float v_target = vel_profile_limit(path, out.s, p->cruise_cms, p->decel_cms2, p->a_lat_cms2);
     s_v_cmd = vel_profile_ramp(s_v_cmd, v_target, p->accel_cms2, p->decel_cms2, STEP_DT);
 
     float v = s_v_cmd, w;
@@ -842,10 +842,12 @@ void app_init(void)
     } else {
         enter_armed();
     }
+    bsp_iwdg_start();            /* Start IWDG after all sensors/ToF boot successfully */
 }
 
 void app_loop(void)
 {
+    bsp_iwdg_feed();
     sensor_hub_poll();
 
     uint32_t now = bsp_millis();

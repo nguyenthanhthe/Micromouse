@@ -6,10 +6,14 @@
 
 #define HORIZON_CM 45.0f
 
-float vel_profile_limit(const path_t *path, float s_cm, float v_cruise, float decel)
+float vel_profile_limit(const path_t *path, float s_cm, float v_cruise, float decel,
+                        float a_lat_cms2)
 {
     if (path == NULL || path->step_mm == 0U) {
         return v_cruise;
+    }
+    if (!(a_lat_cms2 > 0.0f)) {
+        a_lat_cms2 = 0.0f;                   /* NaN in, term off */
     }
     float step = (float)path->step_mm * 0.1f;
     if (step < 0.1f) {
@@ -19,7 +23,7 @@ float vel_profile_limit(const path_t *path, float s_cm, float v_cruise, float de
     float v = v_cruise;
 
     for (float d = 0.0f; d <= HORIZON_CM && s_cm + d <= length; d += step) {
-        float v_pt = path_vmax_at(path, s_cm + d);
+        float v_pt = path_vmax_at(path, s_cm + d, a_lat_cms2);
         float reach = sqrtf(v_pt * v_pt + 2.0f * decel * d);
         if (reach < v) {
             v = reach;

@@ -19,6 +19,8 @@ typedef struct {
     float cruise_cms, accel_cms2, decel_cms2;
     float la_min_cm, la_max_cm, la_kv_s;    /* adaptive pure-pursuit lookahead */
     float omega_max_rads;
+    float a_lat_cms2;                       /* lateral accel limit: v_corner = sqrt(a_lat * R) */
+    float xte_k;                            /* cross-track pull-in gain, 0 = plain pure pursuit */
     float manual_speed_cms, manual_turn_rads;
 } params_t;
 

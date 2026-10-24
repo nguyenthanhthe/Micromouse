@@ -135,7 +135,7 @@ int main(int argc, char **argv)
         float lookahead = LOOKAHEAD_MIN_CM + LOOKAHEAD_KV_S * cur_v;
         if (lookahead > LOOKAHEAD_MAX_CM) lookahead = LOOKAHEAD_MAX_CM;
         if (lookahead < LOOKAHEAD_MIN_CM) lookahead = LOOKAHEAD_MIN_CM;
-        pure_pursuit_update(&pp, &pose, lookahead, &out);
+        pure_pursuit_update(&pp, &pose, lookahead, v_cmd, &out);
         if (out.cross_track > max_xte) max_xte = out.cross_track;
         for (int i = 0; i < n; i++) {
             float d = dist_cube(pose.x, pose.y, cubes[i]);
@@ -143,7 +143,7 @@ int main(int argc, char **argv)
         }
         if (out.done) break;
 
-        float v_target = vel_profile_limit(pp.path, out.s, CRUISE_SPEED_CMS, DECEL_CMS2);
+        float v_target = vel_profile_limit(pp.path, out.s, CRUISE_SPEED_CMS, DECEL_CMS2, A_LAT_MAX_CMS2);
         v_cmd = vel_profile_ramp(v_cmd, v_target, ACCEL_CMS2, DECEL_CMS2, DT);
         float vc = v_cmd, wc;
         if (fabsf(out.heading_err) > PIVOT_HEADING_ERR_RAD) {
