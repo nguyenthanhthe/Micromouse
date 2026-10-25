@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Micromouse STM32F401 - Cẩm Nang Hàn Lắp Ráp PCB (Club UET x VNU)</title>
+<style>
+  :root {
+    --bg-color: #0f172a;
+    --card-bg: #1e293b;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-gold: #fbbf24;
+    --accent-green: #4ade80;
+    --accent-red: #f87171;
+    --border: #334155;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-main);
+    line-height: 1.6;
+    padding: 20px;
+  }
+  .container { max-width: 1200px; margin: 0 auto; }
+  header {
+    text-align: center;
+    padding: 24px 16px;
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 24px;
+  }
+  h1 { font-size: 1.8rem; color: var(--accent); margin-bottom: 8px; }
+  .subtitle { color: var(--text-muted); font-size: 0.95rem; }
+  .badge-club {
+    display: inline-block;
+    background: #0284c7;
+    color: white;
+    font-size: 0.75rem;
+    font-weight: bold;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-top: 8px;
+  }
+  .card {
+    background-color: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  .card h2 {
+    font-size: 1.3rem;
+    color: var(--accent-gold);
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .alert-warning {
+    background: rgba(251, 191, 36, 0.1);
+    border-left: 4px solid var(--accent-gold);
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-bottom: 16px;
+    color: #fef08a;
+    font-size: 0.9rem;
+  }
+  .alert-danger {
+    background: rgba(248, 113, 113, 0.1);
+    border-left: 4px solid var(--accent-red);
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-bottom: 16px;
+    color: #fca5a5;
+    font-size: 0.9rem;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    font-size: 0.88rem;
+  }
+  th, td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    background-color: #0f172a;
+    color: var(--accent);
+    font-weight: 600;
+    position: sticky;
+    top: 0;
+  }
+  tr:hover { background-color: #334155; }
+  .ref-tag {
+    display: inline-block;
+    background: #334155;
+    color: var(--accent);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 0.85rem;
+    margin: 2px;
+    font-weight: bold;
+  }
+  .qty-badge {
+    background: #0284c7;
+    color: white;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    font-weight: bold;
+  }
+  .side-bottom {
+    color: #f472b6;
+    font-weight: bold;
+  }
+  .search-box {
+    width: 100%;
+    padding: 10px 14px;
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: white;
+    font-size: 0.95rem;
+    margin-bottom: 14px;
+  }
+  .search-box:focus { outline: 2px solid var(--accent); }
+  .step-list {
+    counter-reset: step-counter;
+    list-style-type: none;
+    padding-left: 0;
+  }
+  .step-list li {
+    counter-increment: step-counter;
+    position: relative;
+    padding-left: 45px;
+    margin-bottom: 14px;
+  }
+  .step-list li::before {
+    content: counter(step-counter);
+    position: absolute;
+    left: 0;
+    top: 2px;
+    background: #0284c7;
+    color: white;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    text-align: center;
+    line-height: 28px;
+    font-weight: bold;
+    font-size: 0.85rem;
+  }
+  .step-title { font-weight: bold; color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🐭 Cẩm Nang Hàn Lắp Ráp Micromouse STM32F401</h1>
+    <div class="subtitle">Bản đối chiếu Footprint Silkscreen, BOM và Thứ Tự Lắp Ráp Chuẩn</div>
+    <span class="badge-club">Gia công & Hàn lắp: CLB UET x VNU • Đơn giá: 300đ / LK (54 LK = 16.200đ)</span>
+  </header>
+
+  <div class="card">
+    <h2>⚠️ 3 Lưu Ý Cực Kỳ Quan Trọng Khi Hàn (Chống Cháy Mạch)</h2>
+    <div class="alert-danger">
+      <strong>1. TỤ TANTALUM C3 & C5 (100uF 16V / 25V size 7343):</strong><br>
+      • Trên thân tụ Tantalum SMD, <strong>VẠCH KẺ LÀ CỰC DƯƠNG (+)</strong> (ngược lại hoàn toàn với tụ nhôm cắm thường có vạch âm)!<br>
+      • Chân 1 (vạch kẻ) hàn vào pad nối <code>+BATT</code>. Chân 2 hàn vào <code>GND</code>. Hàn ngược sẽ nổ/chập nguồn ngay lập tức!
+    </div>
+    <div class="alert-warning">
+      <strong>2. CẢM BIẾN DÒ LINE SENS1 & SENS2 (ITR1502):</strong><br>
+      • Đây là 2 linh kiện DUY NHẤT nằm ở <strong>MẶT DƯỚI (Bottom side - B.SilkS)</strong> của PCB để nhìn xuống mặt sàn!<br>
+      • Tuyệt đối không hàn nhầm lên mặt trên.
+    </div>
+    <div class="alert-warning">
+      <strong>3. TRANSISTOR SOT-23 Q1 (AO3401A) & Q2 (AO3400A):</strong><br>
+      • <strong>Q1 (AO3401A - P-MOSFET):</strong> Nằm gần switch nguồn SW1, điều khiển cấp nguồn tổng.<br>
+      • <strong>Q2 (AO3400A - N-MOSFET):</strong> Nằm gần cảm biến line, điều khiển bật/tắt phát hồng ngoại dò line.<br>
+      • Đừng hàn nhầm vị trí 2 con này vì cùng chung chân SOT-23 nhưng khác loại P-channel vs N-channel!
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🛠️ Thứ Tự Hàn Khuyến Nghị (Từ Thấp Đến Cao)</h2>
+    <ol class="step-list">
+      <li>
+        <span class="step-title">Hàn Trở & Tụ Dán 0603 mặt trên (F.Cu):</span>
+        Hàn toàn bộ 21 điện trở (R1..R21) và 8 tụ 100nF (C2, C4, C9, C10, C11, C15, C17, C18). Kích thước 0603 nhỏ nhất nên hàn đầu tiên khi mặt board còn phẳng thoáng.
+      </li>
+      <li>
+        <span class="step-title">Hàn Tụ 0805, LED 0805 & Transistor SOT-23:</span>
+        Hàn 3 tụ 10uF (C1, C6, C16), 2 LED (LED1 Xanh lá, LED2 Trắng - chú ý vạch catot), và 2 transistor Q1 (AO3401A), Q2 (AO3400A).
+      </li>
+      <li>
+        <span class="step-title">Hàn 2 Tụ Tantalum C3, C5 (7343):</span>
+        Hàn C3 và C5 mặt trên. Chú ý hướng vạch cực dương (+) đúng theo silkscreen footprint.
+      </li>
+      <li>
+        <span class="step-title">Lật mặt dưới (Bottom) hàn 2 Cảm biến dò Line:</span>
+        Hàn SENS1 và SENS2 (ITR1502) vào đúng chiều mặt dưới.
+      </li>
+      <li>
+        <span class="step-title">Hàn Nút Bấm SMD & Công Tắc:</span>
+        Hàn SW1 (gạt nguồn SS12D00), SW3 (BTN_MODE), SW4 (BTN_START).
+      </li>
+      <li>
+        <span class="step-title">Hàn Các Socket & Header Cắm (Through-Hole):</span>
+        Hàn socket cái cho U1 (Black Pill STM32F401), U2 (MPU6050), J2 (DRV8833); header cho J3..J6 (ToF), J10 (Bluetooth), J11 (Pin LiPo), J12 (Buck 5V 3A).
+      </li>
+      <li>
+        <span class="step-title">Hàn Dây Động Cơ N20 vào J7 & J8:</span>
+        Hàn 6 dây động cơ N20 (M+, 3V3, Enc B, Enc A, GND, M-) trực tiếp vào các lỗ xuyên của J7 (Trái) và J8 (Phải).
+      </li>
+      <li>
+        <span class="step-title">Kiểm Tra Nguồn (Smoke Test) Trước Khi Cắm IC:</span>
+        Cấp pin 7.4V, bật SW1, dùng đồng hồ VOM đo: chân 5V của U1 có đúng 5.0V không; chân 3V3 có đúng 3.3V không. Không thấy khói và điện áp chuẩn thì mới cắm STM32 Black Pill và DRV8833 vào socket!
+      </li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>📋 Bảng Gom Linh Kiện Theo Giá Trị (Hàn Theo Mẻ Cực Nhanh)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Loại Linh Kiện</th>
+          <th>Thông Số / Giá Trị</th>
+          <th style="width: 80px;">Số Lượng</th>
+          <th>Danh Sách Vị Trí (Ref) Trên PCB</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Resistor (0603)</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">100k</td>
+          <td><span class="qty-badge">2</span></td>
+          <td><span class="ref-tag">R1</span><span class="ref-tag">R20</span></td>
+        </tr>
+        <tr>
+          <td><strong>Resistor (0603)</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">33k</td>
+          <td><span class="qty-badge">1</span></td>
+          <td><span class="ref-tag">R2</span></td>
+        </tr>
+        <tr>
+          <td><strong>Resistor (0603)</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">2.2k</td>
+          <td><span class="qty-badge">1</span></td>
+          <td><span class="ref-tag">R3</span></td>
+        </tr>
+        <tr>
+          <td><strong>Resistor (0603)</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">4.7k</td>
+          <td><span class="qty-badge">2</span></td>
+          <td><span class="ref-tag">R5</span><span class="ref-tag">R6</span></td>
+        </tr>
+        <tr>
+          <td><strong>Resistor (0603)</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">470R</td>
+          <td><span class="qty-badge">1</span></td>
+          <td><span class="ref-tag">R7</span></td>
+        </tr>
+        <tr>
+          <td><strong>Resistor (0603)</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">10k</td>
+          <td><span class="qty-badge">7</span></td>
+          <td><span class="ref-tag">R8</span><span class="ref-tag">R9</span><span class="ref-tag">R13</span><span class="ref-tag">R14</span><span class="ref-tag">R15</span><span class="ref-tag">R16</span><span class="ref-tag">R21</span></td>
+        </tr>
+        <tr>
+          <td><strong>Resistor (0603)</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">100R</td>
+          <td><span class="qty-badge">3</span></td>
+          <td><span class="ref-tag">R10</span><span class="ref-tag">R12</span><span class="ref-tag">R19</span></td>
+        </tr>
+        <tr>
+          <td><strong>Resistor (0603)</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">22k</td>
+          <td><span class="qty-badge">2</span></td>
+          <td><span class="ref-tag">R11</span><span class="ref-tag">R18</span></td>
+        </tr>
+        <tr>
+          <td><strong>Resistor (0603)</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">220R</td>
+          <td><span class="qty-badge">1</span></td>
+          <td><span class="ref-tag">R17</span></td>
+        </tr>
+        <tr>
+          <td><strong>Capacitor (0805)</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">10uF</td>
+          <td><span class="qty-badge">3</span></td>
+          <td><span class="ref-tag">C1</span><span class="ref-tag">C6</span><span class="ref-tag">C16</span></td>
+        </tr>
+        <tr>
+          <td><strong>Capacitor (0603)</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">100nF</td>
+          <td><span class="qty-badge">8</span></td>
+          <td><span class="ref-tag">C2</span><span class="ref-tag">C4</span><span class="ref-tag">C9</span><span class="ref-tag">C10</span><span class="ref-tag">C11</span><span class="ref-tag">C15</span><span class="ref-tag">C17</span><span class="ref-tag">C18</span></td>
+        </tr>
+        <tr>
+          <td><strong>Capacitor (Tantalum 7343)</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">100uF 16V (+)</td>
+          <td><span class="qty-badge">2</span></td>
+          <td><span class="ref-tag">C3</span><span class="ref-tag">C5</span></td>
+        </tr>
+        <tr>
+          <td><strong>LED (0805)</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">Green (PWR)</td>
+          <td><span class="qty-badge">1</span></td>
+          <td><span class="ref-tag">LED1</span></td>
+        </tr>
+        <tr>
+          <td><strong>LED (0805)</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">White (STAT)</td>
+          <td><span class="qty-badge">1</span></td>
+          <td><span class="ref-tag">LED2</span></td>
+        </tr>
+        <tr>
+          <td><strong>Transistor (SOT-23)</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">AO3401A (PMOS)</td>
+          <td><span class="qty-badge">1</span></td>
+          <td><span class="ref-tag">Q1</span></td>
+        </tr>
+        <tr>
+          <td><strong>Transistor (SOT-23)</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">AO3400A (NMOS)</td>
+          <td><span class="qty-badge">1</span></td>
+          <td><span class="ref-tag">Q2</span></td>
+        </tr>
+        <tr>
+          <td><strong>Switch / Button</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">SS12D00 (PWR)</td>
+          <td><span class="qty-badge">1</span></td>
+          <td><span class="ref-tag">SW1</span></td>
+        </tr>
+        <tr>
+          <td><strong>Switch / Button</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">BTN_MODE</td>
+          <td><span class="qty-badge">1</span></td>
+          <td><span class="ref-tag">SW3</span></td>
+        </tr>
+        <tr>
+          <td><strong>Switch / Button</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">BTN_START</td>
+          <td><span class="qty-badge">1</span></td>
+          <td><span class="ref-tag">SW4</span></td>
+        </tr>
+        <tr>
+          <td><strong>Sensor (Bottom)</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">ITR1502 Left</td>
+          <td><span class="qty-badge">1</span></td>
+          <td><span class="ref-tag">SENS1</span></td>
+        </tr>
+        <tr>
+          <td><strong>Sensor (Bottom)</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">ITR1502 Right</td>
+          <td><span class="qty-badge">1</span></td>
+          <td><span class="ref-tag">SENS2</span></td>
+        </tr>
+        <tr>
+          <td><strong>Connector / Module</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">DRV8833</td>
+          <td><span class="qty-badge">1</span></td>
+          <td><span class="ref-tag">J2</span></td>
+        </tr>
+        <tr>
+          <td><strong>Connector / Module</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">ToF L-Diag</td>
+          <td><span class="qty-badge">1</span></td>
+          <td><span class="ref-tag">J3</span></td>
+        </tr>
+        <tr>
+          <td><strong>Connector / Module</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">ToF L-Front</td>
+          <td><span class="qty-badge">1</span></td>
+          <td><span class="ref-tag">J4</span></td>
+        </tr>
+        <tr>
+          <td><strong>Connector / Module</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">ToF R-Front</td>
+          <td><span class="qty-badge">1</span></td>
+          <td><span class="ref-tag">J5</span></td>
+        </tr>
+        <tr>
+          <td><strong>Connector / Module</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">ToF R-Diag</td>
+          <td><span class="qty-badge">1</span></td>
+          <td><span class="ref-tag">J6</span></td>
+        </tr>
+        <tr>
+          <td><strong>Connector / Module</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">N20 Left</td>
+          <td><span class="qty-badge">1</span></td>
+          <td><span class="ref-tag">J7</span></td>
+        </tr>
+        <tr>
+          <td><strong>Connector / Module</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">N20 Right</td>
+          <td><span class="qty-badge">1</span></td>
+          <td><span class="ref-tag">J8</span></td>
+        </tr>
+        <tr>
+          <td><strong>Connector / Module</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">HC-05 BT</td>
+          <td><span class="qty-badge">1</span></td>
+          <td><span class="ref-tag">J10</span></td>
+        </tr>
+        <tr>
+          <td><strong>Connector / Module</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">LiPo 7.4V (+/-)</td>
+          <td><span class="qty-badge">1</span></td>
+          <td><span class="ref-tag">J11</span></td>
+        </tr>
+        <tr>
+          <td><strong>Connector / Module</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">Buck 5V 3A</td>
+          <td><span class="qty-badge">1</span></td>
+          <td><span class="ref-tag">J12</span></td>
+        </tr>
+        <tr>
+          <td><strong>IC / Module Socket</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">STM32F401</td>
+          <td><span class="qty-badge">1</span></td>
+          <td><span class="ref-tag">U1</span></td>
+        </tr>
+        <tr>
+          <td><strong>IC / Module Socket</strong></td>
+          <td style="color: var(--accent); font-weight: bold;">MPU-6050</td>
+          <td><span class="qty-badge">1</span></td>
+          <td><span class="ref-tag">U2</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>🔍 Tra Cứu Toàn Bộ 54 Vị Trí Linh Kiện (Interactive Search)</h2>
+    <input type="text" id="searchInput" class="search-box" placeholder="Gõ để tìm kiếm vị trí (ví dụ: R1, 100k, 10uF, LED, Q1, Bottom, Top...)" onkeyup="filterTable()">
+    <table id="compTable">
+      <thead>
+        <tr>
+          <th>Ref</th>
+          <th>Giá Trị (Value)</th>
+          <th>Phân Loại</th>
+          <th>Mặt</th>
+          <th>Tọa Độ PCB (X, Y)</th>
+          <th>Ghi Chú & Lưu Ý Lắp Ráp</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="ref-tag">R1</span></td>
+          <td style="color: var(--accent); font-weight: bold;">100k</td>
+          <td>Resistor (0603)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(154.25, 102.24)</td>
+          <td>SMD 0603 1%</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">R2</span></td>
+          <td style="color: var(--accent); font-weight: bold;">33k</td>
+          <td>Resistor (0603)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(152.58, 102.27)</td>
+          <td>SMD 0603 1%</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">R3</span></td>
+          <td style="color: var(--accent); font-weight: bold;">2.2k</td>
+          <td>Resistor (0603)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(113.25, 94.07)</td>
+          <td>SMD 0603 1%</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">R5</span></td>
+          <td style="color: var(--accent); font-weight: bold;">4.7k</td>
+          <td>Resistor (0603)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(171.26, 98.73)</td>
+          <td>SMD 0603 1%</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">R6</span></td>
+          <td style="color: var(--accent); font-weight: bold;">4.7k</td>
+          <td>Resistor (0603)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(171.29, 100.39)</td>
+          <td>SMD 0603 1%</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">R7</span></td>
+          <td style="color: var(--accent); font-weight: bold;">470R</td>
+          <td>Resistor (0603)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(152.57, 82.62)</td>
+          <td>SMD 0603 1%</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">R8</span></td>
+          <td style="color: var(--accent); font-weight: bold;">10k</td>
+          <td>Resistor (0603)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(153.3, 108.92)</td>
+          <td>SMD 0603 1%</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">R9</span></td>
+          <td style="color: var(--accent); font-weight: bold;">10k</td>
+          <td>Resistor (0603)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(153.66, 94.94)</td>
+          <td>SMD 0603 1%</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">R10</span></td>
+          <td style="color: var(--accent); font-weight: bold;">100R</td>
+          <td>Resistor (0603)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(182.09, 70.89)</td>
+          <td>SMD 0603 1%</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">R11</span></td>
+          <td style="color: var(--accent); font-weight: bold;">22k</td>
+          <td>Resistor (0603)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(183.26, 69.6)</td>
+          <td>SMD 0603 1%</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">R12</span></td>
+          <td style="color: var(--accent); font-weight: bold;">100R</td>
+          <td>Resistor (0603)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(183.22, 128.72)</td>
+          <td>SMD 0603 1%</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">R13</span></td>
+          <td style="color: var(--accent); font-weight: bold;">10k</td>
+          <td>Resistor (0603)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(180.38, 94.3)</td>
+          <td>SMD 0603 1%</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">R14</span></td>
+          <td style="color: var(--accent); font-weight: bold;">10k</td>
+          <td>Resistor (0603)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(180.37, 95.9)</td>
+          <td>SMD 0603 1%</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">R15</span></td>
+          <td style="color: var(--accent); font-weight: bold;">10k</td>
+          <td>Resistor (0603)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(180.4, 99.15)</td>
+          <td>SMD 0603 1%</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">R16</span></td>
+          <td style="color: var(--accent); font-weight: bold;">10k</td>
+          <td>Resistor (0603)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(180.43, 103.89)</td>
+          <td>SMD 0603 1%</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">R17</span></td>
+          <td style="color: var(--accent); font-weight: bold;">220R</td>
+          <td>Resistor (0603)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(154.17, 82.61)</td>
+          <td>SMD 0603 1%</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">R18</span></td>
+          <td style="color: var(--accent); font-weight: bold;">22k</td>
+          <td>Resistor (0603)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(181.98, 127.54)</td>
+          <td>SMD 0603 1%</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">R19</span></td>
+          <td style="color: var(--accent); font-weight: bold;">100R</td>
+          <td>Resistor (0603)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(170.32, 72.38)</td>
+          <td>SMD 0603 1%</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">R20</span></td>
+          <td style="color: var(--accent); font-weight: bold;">100k</td>
+          <td>Resistor (0603)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(172.23, 72.46)</td>
+          <td>SMD 0603 1%</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">R21</span></td>
+          <td style="color: var(--accent); font-weight: bold;">10k</td>
+          <td>Resistor (0603)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(107.99, 128.92)</td>
+          <td>SMD 0603 1%</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">C1</span></td>
+          <td style="color: var(--accent); font-weight: bold;">10uF</td>
+          <td>Capacitor (0805)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(154.39, 114.64)</td>
+          <td>SMD 0805 10uF 16V/25V</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">C2</span></td>
+          <td style="color: var(--accent); font-weight: bold;">100nF</td>
+          <td>Capacitor (0603)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(152.39, 114.59)</td>
+          <td>SMD 0603 100nF (0.1uF) 50V</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">C3</span></td>
+          <td style="color: var(--accent); font-weight: bold;">100uF 16V (+)</td>
+          <td>Capacitor (Tantalum 7343)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(104.48, 120.76)</td>
+          <td>CỰC DƯƠNG (+) CÓ VẠCH KẺ! 16V hoặc 25V 100uF</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">C4</span></td>
+          <td style="color: var(--accent); font-weight: bold;">100nF</td>
+          <td>Capacitor (0603)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(153.28, 78.49)</td>
+          <td>SMD 0603 100nF (0.1uF) 50V</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">C5</span></td>
+          <td style="color: var(--accent); font-weight: bold;">100uF 16V (+)</td>
+          <td>Capacitor (Tantalum 7343)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(109.9, 120.62)</td>
+          <td>CỰC DƯƠNG (+) CÓ VẠCH KẺ! 16V hoặc 25V 100uF</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">C6</span></td>
+          <td style="color: var(--accent); font-weight: bold;">10uF</td>
+          <td>Capacitor (0805)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(111.49, 100.88)</td>
+          <td>SMD 0805 10uF 16V/25V</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">C9</span></td>
+          <td style="color: var(--accent); font-weight: bold;">100nF</td>
+          <td>Capacitor (0603)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(180.44, 102.32)</td>
+          <td>SMD 0603 100nF (0.1uF) 50V</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">C10</span></td>
+          <td style="color: var(--accent); font-weight: bold;">100nF</td>
+          <td>Capacitor (0603)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(180.43, 100.71)</td>
+          <td>SMD 0603 100nF (0.1uF) 50V</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">C11</span></td>
+          <td style="color: var(--accent); font-weight: bold;">100nF</td>
+          <td>Capacitor (0603)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(180.39, 97.51)</td>
+          <td>SMD 0603 100nF (0.1uF) 50V</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">C15</span></td>
+          <td style="color: var(--accent); font-weight: bold;">100nF</td>
+          <td>Capacitor (0603)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(113.82, 100.92)</td>
+          <td>SMD 0603 100nF (0.1uF) 50V</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">C16</span></td>
+          <td style="color: var(--accent); font-weight: bold;">10uF</td>
+          <td>Capacitor (0805)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(153.32, 119.64)</td>
+          <td>SMD 0805 10uF 16V/25V</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">C17</span></td>
+          <td style="color: var(--accent); font-weight: bold;">100nF</td>
+          <td>Capacitor (0603)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(180.38, 92.73)</td>
+          <td>SMD 0603 100nF (0.1uF) 50V</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">C18</span></td>
+          <td style="color: var(--accent); font-weight: bold;">100nF</td>
+          <td>Capacitor (0603)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(171.27, 97.08)</td>
+          <td>SMD 0603 100nF (0.1uF) 50V</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">LED1</span></td>
+          <td style="color: var(--accent); font-weight: bold;">Green (PWR)</td>
+          <td>LED (0805)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(166.52, 82.24)</td>
+          <td>LED Xanh lá (Nguồn 3V3). Vạch catot hướng GND.</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">LED2</span></td>
+          <td style="color: var(--accent); font-weight: bold;">White (STAT)</td>
+          <td>LED (0805)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(166.51, 80.15)</td>
+          <td>LED Trắng (Trạng thái MCU). Vạch catot hướng MCU.</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">Q1</span></td>
+          <td style="color: var(--accent); font-weight: bold;">AO3401A (PMOS)</td>
+          <td>Transistor (SOT-23)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(104.64, 128.9)</td>
+          <td>AO3401A (P-MOSFET đóng cắt nguồn tổng VBAT)</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">Q2</span></td>
+          <td style="color: var(--accent); font-weight: bold;">AO3400A (NMOS)</td>
+          <td>Transistor (SOT-23)</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(170.94, 67.81)</td>
+          <td>AO3400A (N-MOSFET bật LED dò line)</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">SW1</span></td>
+          <td style="color: var(--accent); font-weight: bold;">SS12D00 (PWR)</td>
+          <td>Switch / Button</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(106.47, 135.42)</td>
+          <td>Gạt nguồn 3 chân SS12D00 / SS12F44</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">SW3</span></td>
+          <td style="color: var(--accent); font-weight: bold;">BTN_MODE</td>
+          <td>Switch / Button</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(158.1, 68.17)</td>
+          <td>Nút bấm SMD 2 chân</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">SW4</span></td>
+          <td style="color: var(--accent); font-weight: bold;">BTN_START</td>
+          <td>Switch / Button</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(158.1, 61.56)</td>
+          <td>Nút bấm SMD 2 chân</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">SENS1</span></td>
+          <td style="color: var(--accent); font-weight: bold;">ITR1502 Left</td>
+          <td>Sensor (Bottom)</td>
+          <td class="side-bottom">Bottom</td>
+          <td style="font-family: monospace;">(179.5, 66.5)</td>
+          <td>HÀN MẶT DƯỚI (Bottom)! Cảm biến hồng ngoại ITR1502</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">SENS2</span></td>
+          <td style="color: var(--accent); font-weight: bold;">ITR1502 Right</td>
+          <td>Sensor (Bottom)</td>
+          <td class="side-bottom">Bottom</td>
+          <td style="font-family: monospace;">(179.5, 131.88)</td>
+          <td>HÀN MẶT DƯỚI (Bottom)! Cảm biến hồng ngoại ITR1502</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">J2</span></td>
+          <td style="color: var(--accent); font-weight: bold;">DRV8833</td>
+          <td>Connector / Module</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(105.6, 91.98)</td>
+          <td>2 hàng socket cái 1x06 P2.54mm (Module DRV8833)</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">J3</span></td>
+          <td style="color: var(--accent); font-weight: bold;">ToF L-Diag</td>
+          <td>Connector / Module</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(180.32, 60.58)</td>
+          <td>Header đực hoặc cái 1x06 P2.54mm (Cảm biến VL53L0X)</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">J4</span></td>
+          <td style="color: var(--accent); font-weight: bold;">ToF L-Front</td>
+          <td>Connector / Module</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(186.37, 79.43)</td>
+          <td>Header đực hoặc cái 1x06 P2.54mm (Cảm biến VL53L0X)</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">J5</span></td>
+          <td style="color: var(--accent); font-weight: bold;">ToF R-Front</td>
+          <td>Connector / Module</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(188.6, 105.74)</td>
+          <td>Header đực hoặc cái 1x06 P2.54mm (Cảm biến VL53L0X)</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">J6</span></td>
+          <td style="color: var(--accent); font-weight: bold;">ToF R-Diag</td>
+          <td>Connector / Module</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(189.23, 129.17)</td>
+          <td>Header đực hoặc cái 1x06 P2.54mm (Cảm biến VL53L0X)</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">J7</span></td>
+          <td style="color: var(--accent); font-weight: bold;">N20 Left</td>
+          <td>Connector / Module</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(110.65, 110.1)</td>
+          <td>Hàn trực tiếp 6 dây động cơ N20 hoặc Header 1x06 P2.0mm</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">J8</span></td>
+          <td style="color: var(--accent); font-weight: bold;">N20 Right</td>
+          <td>Connector / Module</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(110.14, 81.71)</td>
+          <td>Hàn trực tiếp 6 dây động cơ N20 hoặc Header 1x06 P2.0mm</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">J10</span></td>
+          <td style="color: var(--accent); font-weight: bold;">HC-05 BT</td>
+          <td>Connector / Module</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(106.4, 61.58)</td>
+          <td>Header cái 1x06 P2.54mm (Module Bluetooth HC-05)</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">J11</span></td>
+          <td style="color: var(--accent); font-weight: bold;">LiPo 7.4V (+/-)</td>
+          <td>Connector / Module</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(104.87, 111.11)</td>
+          <td>Header 1x02 cắm pin LiPo 2S 7.4V (chú ý cực +/-)</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">J12</span></td>
+          <td style="color: var(--accent); font-weight: bold;">Buck 5V 3A</td>
+          <td>Connector / Module</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(161.24, 131.22)</td>
+          <td>Hàn module Buck 5V 3A (IN+, GND, OUT+, GND)</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">U1</span></td>
+          <td style="color: var(--accent); font-weight: bold;">STM32F401</td>
+          <td>IC / Module Socket</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(160.4, 122.78)</td>
+          <td>2 hàng socket cái 1x20 P2.54mm (Black Pill F401)</td>
+        </tr>
+        <tr>
+          <td><span class="ref-tag">U2</span></td>
+          <td style="color: var(--accent); font-weight: bold;">MPU-6050</td>
+          <td>IC / Module Socket</td>
+          <td class="">Top</td>
+          <td style="font-family: monospace;">(165.81, 89.8)</td>
+          <td>Hàng socket cái 1x08 P2.54mm (MPU-6050)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+function filterTable() {
+  const input = document.getElementById("searchInput");
+  const filter = input.value.toUpperCase();
+  const table = document.getElementById("compTable");
+  const tr = table.getElementsByTagName("tr");
+  for (let i = 1; i < tr.length; i++) {
+    const rowText = tr[i].textContent || tr[i].innerText;
+    if (rowText.toUpperCase().indexOf(filter) > -1) {
+      tr[i].style.display = "";
+    } else {
+      tr[i].style.display = "none";
+    }
+  }
+}
+</script>
+</body>
+</html>

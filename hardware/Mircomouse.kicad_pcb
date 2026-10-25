@@ -105,12 +105,12 @@
 		)
 		(property "Value" "100nF"
 			(at 4.039999 0.01 0)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "b06dc5aa-c0e4-4c58-a75e-08654d49e2a7")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -268,12 +268,12 @@
 		)
 		(property "Value" "BTN_MODE"
 			(at 0 2.8 0)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "7b83ae26-9ca4-40cb-9b1e-a85d97d413c4")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -541,12 +541,12 @@
 		)
 		(property "Value" "2.2k"
 			(at -0.15 1.37 180)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "7ced01e4-b184-4fcf-a9c5-c997add8700b")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -680,7 +680,6 @@
 		(property "Reference" "U1"
 			(at 7.62 -2.35 180)
 			(layer "F.SilkS")
-			(hide yes)
 			(uuid "1f127d5f-0aa8-43b5-ac76-f58715f3b9fe")
 			(effects
 				(font
@@ -689,14 +688,14 @@
 				)
 			)
 		)
-		(property "Value" "STM32F401RCT6_Kit"
+		(property "Value" "STM32F401"
 			(at 7.62 50.61 180)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "4d1d8f26-3f6d-4cb9-bbb8-3e98e795076a")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -1703,12 +1702,12 @@
 		)
 		(property "Value" "10k"
 			(at -0.060001 -2.74 90)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "f053741a-cdc1-4e8b-911e-f5cdf9eb106a")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -1848,12 +1847,12 @@
 		)
 		(property "Value" "4.7k"
 			(at -3.455 -0.08 0)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "1c871bd8-c448-4733-a93e-fdff24c1edd0")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -1987,7 +1986,6 @@
 		(property "Reference" "J12"
 			(at 0 -6.35 0)
 			(layer "F.SilkS")
-			(hide yes)
 			(uuid "75dea1ed-d592-4fd1-844a-094551486c00")
 			(effects
 				(font
@@ -1996,14 +1994,14 @@
 				)
 			)
 		)
-		(property "Value" "Buck 5V 3A Type-C"
+		(property "Value" "Buck 5V 3A"
 			(at 0.1008 6.9836 0)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "80b50ab6-16fa-4d32-b337-af863c9672c2")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -2218,12 +2216,12 @@
 		)
 		(property "Value" "100k"
 			(at -0.35 1.63 90)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "36d0dae8-716e-4d78-a6ac-90421c9d2fa9")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -2361,12 +2359,12 @@
 		)
 		(property "Value" "33k"
 			(at 0.05 1.28 270)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "95c8edce-feb2-4a88-91e2-412f1a83bbea")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -2508,15 +2506,14 @@
 				)
 			)
 		)
-		(property "Value" "100uF 16V Polymer"
+		(property "Value" "100uF 16V (+)"
 			(at 0 2.545 90)
-			(layer "F.Fab")
-			(hide yes)
+			(layer "F.SilkS")
 			(uuid "febb3613-d04f-4350-a64f-f4e9af76fe1b")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -2706,12 +2703,12 @@
 		)
 		(property "Value" "4.7k"
 			(at 0.275 1.51 0)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "eb8f0d78-fbfa-4f47-9bae-ab90a90805fe")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -2855,12 +2852,12 @@
 		)
 		(property "Value" "10uF"
 			(at 3.459999 -0.04 90)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "5d28f8f5-fc51-463e-9bce-5ffe270f7e0b")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -3534,7 +3531,6 @@
 		(property "Reference" "J8"
 			(at 5 -2.9 0)
 			(layer "F.SilkS")
-			(hide yes)
 			(uuid "faa20fdc-69b9-4e3b-9034-f3864e5f841b")
 			(effects
 				(font
@@ -3543,14 +3539,14 @@
 				)
 			)
 		)
-		(property "Value" "N20_Right"
-			(at 4.21 -3.29 0)
-			(layer "F.Fab")
+		(property "Value" "N20 Right"
+			(at 5 4 0)
+			(layer "F.SilkS")
 			(uuid "a81494fe-30e2-4d1b-b83c-edf08d3e3f45")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -4197,12 +4193,12 @@
 		)
 		(property "Value" "22k"
 			(at -3.563818 1.484924 45)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "e33f1047-bbc8-4454-82d0-1cd5d3786d48")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -4347,15 +4343,14 @@
 				)
 			)
 		)
-		(property "Value" "SS12D00 / SS12F44"
+		(property "Value" "SS12D00 (PWR)"
 			(at 0 2.9 0)
-			(layer "F.Fab")
-			(hide yes)
+			(layer "F.SilkS")
 			(uuid "cac4501f-52cc-4f16-8ebe-e875138d5ff0")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -4522,12 +4517,12 @@
 		)
 		(property "Value" "10k"
 			(at 3.04 0.01 0)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "74c70257-c7e6-4208-9f07-560959257800")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -4673,12 +4668,12 @@
 		)
 		(property "Value" "100nF"
 			(at 3.845 0.02 0)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "dbf4c67e-0d0e-4cc1-8746-7fef7d3fa3a3")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -4835,12 +4830,12 @@
 		)
 		(property "Value" "470R"
 			(at -6.11 0.19 90)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "0c0a64ce-b634-43dd-947e-512783a0b44d")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -4987,12 +4982,12 @@
 		)
 		(property "Value" "BTN_START"
 			(at 0 2.8 0)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "617ad72d-4a2c-481b-9b3f-34d907d23f29")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -5260,12 +5255,12 @@
 		)
 		(property "Value" "100nF"
 			(at -2.585 1.06 270)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "24f5af1d-aa1a-4372-a2ed-6191df58c402")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -5410,7 +5405,6 @@
 		(property "Reference" "J6"
 			(at 0 -2.35 135)
 			(layer "F.SilkS")
-			(hide yes)
 			(uuid "da4d96b5-7fdc-40e0-9b63-06d1a6911b6c")
 			(effects
 				(font
@@ -5419,15 +5413,14 @@
 				)
 			)
 		)
-		(property "Value" "VL53L0X_DiagRight"
+		(property "Value" "ToF R-Diag"
 			(at -0.000001 15.050001 135)
-			(layer "F.Fab")
-			(hide yes)
+			(layer "F.SilkS")
 			(uuid "9b009d5a-e0ee-48f9-b762-f12e4edd9947")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -5681,7 +5674,6 @@
 		(property "Reference" "J7"
 			(at 5 -2.9 0)
 			(layer "F.SilkS")
-			(hide yes)
 			(uuid "cfaed703-e0e8-4b1b-bf43-e4b95e17bc27")
 			(effects
 				(font
@@ -5690,15 +5682,14 @@
 				)
 			)
 		)
-		(property "Value" "N20_Left"
+		(property "Value" "N20 Left"
 			(at 5 4 0)
-			(layer "F.Fab")
-			(hide yes)
+			(layer "F.SilkS")
 			(uuid "91b995aa-237f-4487-8d08-f7a1996dd088")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -6335,7 +6326,6 @@
 		(property "Reference" "J5"
 			(at 0.000001 -2.35 170)
 			(layer "F.SilkS")
-			(hide yes)
 			(uuid "0b678455-e6ca-4d6b-8c8e-a595bdcc3b07")
 			(effects
 				(font
@@ -6344,15 +6334,14 @@
 				)
 			)
 		)
-		(property "Value" "VL53L0X_FrontRight"
+		(property "Value" "ToF R-Front"
 			(at 0 15.049999 170)
-			(layer "F.Fab")
-			(hide yes)
+			(layer "F.SilkS")
 			(uuid "5e935f4e-321c-4e24-9c9a-73e86c71606f")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -6615,12 +6604,12 @@
 		)
 		(property "Value" "100nF"
 			(at 0.2 1.2 270)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "73eba81a-89d1-4aba-9586-48195578fd03")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -6775,12 +6764,12 @@
 		)
 		(property "Value" "10uF"
 			(at 3.299999 -0.53 0)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "4a2e13a4-369c-4452-80bf-82c45aea5093")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -6937,12 +6926,12 @@
 		)
 		(property "Value" "100k"
 			(at -0.07 -1.335 90)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "02ad81e5-7820-4d9b-9c07-61040a430a17")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -7088,12 +7077,12 @@
 		)
 		(property "Value" "100nF"
 			(at 3.17 1.14 90)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "fccfc595-aa0e-4be5-bea1-e7a297b62f5b")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -7248,12 +7237,12 @@
 		)
 		(property "Value" "10k"
 			(at 2.975 0.04 0)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "4241beee-dbc7-48fb-abce-a04ffb860c15")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -7492,14 +7481,14 @@
 				)
 			)
 		)
-		(property "Value" "White"
+		(property "Value" "White (STAT)"
 			(at -8.0075 -0.07 180)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "4cf51665-453e-4348-993a-e39132bbeefd")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -7654,12 +7643,12 @@
 		)
 		(property "Value" "100R"
 			(at 0.035355 1.491995 135)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "cf310a15-013c-40c9-8669-726f00c3cdf4")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -7797,15 +7786,14 @@
 				)
 			)
 		)
-		(property "Value" "MPU6050_Module"
+		(property "Value" "MPU-6050"
 			(at 0 20.13 0)
-			(layer "F.Fab")
-			(hide yes)
+			(layer "F.SilkS")
 			(uuid "ee38fa25-3844-48e5-94f8-f5a48f4e6ffa")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -8094,12 +8082,12 @@
 		)
 		(property "Value" "100nF"
 			(at 3.765 0.07 0)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "7dd26f8f-9362-478f-8536-fdb96aac6f98")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -8256,12 +8244,12 @@
 		)
 		(property "Value" "10k"
 			(at 3.2 -0.02 0)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "16e5611d-3db5-4275-9fd6-6d34a6e47d51")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -8407,12 +8395,12 @@
 		)
 		(property "Value" "10k"
 			(at 2.97 -0.02 0)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "85308d88-d1f2-4e82-80b1-6260c6fe75cf")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -8558,12 +8546,12 @@
 		)
 		(property "Value" "10k"
 			(at 0 1.625 180)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "6089a6c4-554b-4ffd-953e-3d4c4f855730")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -8800,14 +8788,14 @@
 				)
 			)
 		)
-		(property "Value" "HC05_Bluetooth"
+		(property "Value" "HC-05 BT"
 			(at 7.37 12.34 0)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "b7a8dc12-5f46-4029-ba06-9e45f5212490")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -9063,12 +9051,12 @@
 		)
 		(property "Value" "22k"
 			(at -0.259314 1.45664 135)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "85f229a3-d9a2-4a44-a216-ed5889116528")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -9214,12 +9202,12 @@
 		)
 		(property "Value" "100R"
 			(at -0.54 -1.71 90)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "235d4f43-71f4-44c2-b13f-0ca28cf75bcc")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -9498,12 +9486,12 @@
 		)
 		(property "Value" "10k"
 			(at -0.04 1.34 90)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "3729ac5e-570c-4bed-951b-c3d12630cb1d")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -9646,14 +9634,14 @@
 				)
 			)
 		)
-		(property "Value" "AO3401A"
+		(property "Value" "AO3401A (PMOS)"
 			(at 0 2.4 180)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "13aba329-01eb-40fe-ab9a-d021bea6be58")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -10082,12 +10070,12 @@
 		)
 		(property "Value" "10uF"
 			(at 0.04 -1.61 270)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "303ea6a9-6aa6-40cf-895d-990c68284219")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -10242,12 +10230,12 @@
 		)
 		(property "Value" "100R"
 			(at -3.80899 -1.428356 45)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "635898f8-6431-4d40-afd8-e6aa9b3bcfb1")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -10377,7 +10365,6 @@
 		(property "Reference" "J3"
 			(at 0 -2.35 45)
 			(layer "F.SilkS")
-			(hide yes)
 			(uuid "b8f4c5ad-40db-4b53-8cce-940a0f3a3e0b")
 			(effects
 				(font
@@ -10386,15 +10373,14 @@
 				)
 			)
 		)
-		(property "Value" "VL53L0X_DiagLeft"
+		(property "Value" "ToF L-Diag"
 			(at 0.000001 15.050001 45)
-			(layer "F.Fab")
-			(hide yes)
+			(layer "F.SilkS")
 			(uuid "679e26bf-7ea2-425e-b40c-250b30ee49f1")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -10647,7 +10633,6 @@
 		(property "Reference" "J4"
 			(at 0 -2.350001 10)
 			(layer "F.SilkS")
-			(hide yes)
 			(uuid "b94dc306-7b36-49f9-a73a-21f3d38fcd8d")
 			(effects
 				(font
@@ -10656,15 +10641,14 @@
 				)
 			)
 		)
-		(property "Value" "VL53L0X_FrontLeft"
+		(property "Value" "ToF L-Front"
 			(at 0 15.049999 10)
-			(layer "F.Fab")
-			(hide yes)
+			(layer "F.SilkS")
 			(uuid "d377d979-2f50-4f99-bb69-860c45733ade")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -10927,12 +10911,12 @@
 		)
 		(property "Value" "100nF"
 			(at 0.37 -1.54 0)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "dafeddf0-40c0-4199-9e71-4972b04f83d0")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -11087,12 +11071,12 @@
 		)
 		(property "Value" "100nF"
 			(at 4.13 0.13 0)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "e4787b43-0ab8-48a0-af77-72d79e730e9a")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -11239,7 +11223,6 @@
 		(property "Reference" "J11"
 			(at 0 -2.35 0)
 			(layer "F.SilkS")
-			(hide yes)
 			(uuid "bbe0e505-a5e6-4696-bbee-bc6ee762d819")
 			(effects
 				(font
@@ -11248,15 +11231,14 @@
 				)
 			)
 		)
-		(property "Value" "LiPo_Conn_2P"
+		(property "Value" "LiPo 7.4V (+/-)"
 			(at 0 4.89 0)
-			(layer "F.Fab")
-			(hide yes)
+			(layer "F.SilkS")
 			(uuid "01382461-c07f-4957-bc21-19cff2dd57bf")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -11454,15 +11436,14 @@
 				)
 			)
 		)
-		(property "Value" "100uF 16V Polymer"
+		(property "Value" "100uF 16V (+)"
 			(at 0 2.545 90)
-			(layer "F.Fab")
-			(hide yes)
+			(layer "F.SilkS")
 			(uuid "b4075835-30fe-4a65-a1ec-8faf6942c421")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -11648,14 +11629,14 @@
 				)
 			)
 		)
-		(property "Value" "Green"
+		(property "Value" "Green (PWR)"
 			(at -7.9275 0 180)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "846b4e87-4fac-4fb7-ae33-231367f0081f")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -11810,12 +11791,12 @@
 		)
 		(property "Value" "220R"
 			(at 6.015 -0.19 90)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "c53203c0-41ac-4be9-aaf0-40e222a2e8db")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -11960,14 +11941,14 @@
 				)
 			)
 		)
-		(property "Value" "AO3400A"
+		(property "Value" "AO3400A (NMOS)"
 			(at 0.2375 -3.7 0)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "05e8aadc-c1f8-43c3-856c-b8d4276c6834")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -12386,7 +12367,6 @@
 		(property "Reference" "J2"
 			(at 7.62 -2.35 0)
 			(layer "F.SilkS")
-			(hide yes)
 			(uuid "dd48ff02-c57c-4c24-b247-ae180d0ccd08")
 			(effects
 				(font
@@ -12395,15 +12375,14 @@
 				)
 			)
 		)
-		(property "Value" "DRV8833_Module"
+		(property "Value" "DRV8833"
 			(at 7.7675 6.35 0)
-			(layer "F.Fab")
-			(hide yes)
+			(layer "F.SilkS")
 			(uuid "1ac02db6-fc79-499f-aca8-dfa145667b20")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -12791,14 +12770,14 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "ITR1502SR40A"
+		(property "Value" "ITR1502 Left"
 			(at 0 -2.8 135)
-			(layer "B.Fab")
+			(layer "B.SilkS")
 			(uuid "396b30df-9380-4ed0-997b-c7f49892db04")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 				(justify mirror)
 			)
@@ -12995,14 +12974,14 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "ITR1502SR40A"
+		(property "Value" "ITR1502 Right"
 			(at 0 -2.8 225)
-			(layer "B.Fab")
+			(layer "B.SilkS")
 			(uuid "e676d5f2-bd69-4cf5-ab92-5c73dc97a303")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.75 0.75)
+					(thickness 0.12)
 				)
 				(justify mirror)
 			)
