@@ -35,13 +35,13 @@ class XboxState:
     hat: tuple = (0, 0)
     ts: float = 0.0
 
-    def stick_active(self, dz: float) -> bool:
+    def stick_active(self, dz: float = 0.04) -> bool:
         return max(abs(self.lx), abs(self.ly), abs(self.rx), abs(self.ry)) > dz
 
     @property
     def active(self) -> bool:
         """Có bất kỳ input điều khiển nào (ngoài E-Stop) đang được chạm."""
-        return (self.stick_active(0.15) or self.lt > 0.1 or self.rt > 0.1
+        return (self.stick_active(0.04) or self.lt > 0.1 or self.rt > 0.1
                 or any(self.buttons.get(k, False) for k in ("LS", "RS", "LB", "RB")))
 
 

@@ -1,4 +1,4 @@
-"""Local STM32 MCP server for the Mircomouse firmware (STM32F401RCT6).
+"""Local STM32 MCP server for the Mircomouse firmware (STM32F411CEU6).
 
 A thin stdio MCP wrapper around tools that are already installed on this
 machine. It downloads nothing and talks to no network service:

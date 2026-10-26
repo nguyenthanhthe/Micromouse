@@ -14,7 +14,7 @@ void bsp_pwm_init(void)
     HAL_GPIO_Init(GPIOA, &g);
 
     TIM2->PSC = 0;
-    TIM2->ARR = BSP_PWM_MAX - 1U;    /* 84 MHz / 4200 = 20 kHz */
+    TIM2->ARR = BSP_PWM_MAX - 1U;    /* 100 MHz / 5000 = 20 kHz */
     /* PWM mode 1 with preload on all four channels. */
     TIM2->CCMR1 = (6U << TIM_CCMR1_OC1M_Pos) | TIM_CCMR1_OC1PE | (6U << TIM_CCMR1_OC2M_Pos) | TIM_CCMR1_OC2PE;
     TIM2->CCMR2 = (6U << TIM_CCMR2_OC3M_Pos) | TIM_CCMR2_OC3PE | (6U << TIM_CCMR2_OC4M_Pos) | TIM_CCMR2_OC4PE;

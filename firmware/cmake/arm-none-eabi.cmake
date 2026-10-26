@@ -1,4 +1,4 @@
-# Toolchain file for arm-none-eabi-gcc (Cortex-M4F, STM32F401).
+# Toolchain file for arm-none-eabi-gcc (Cortex-M4F, STM32F411).
 # ARM_TOOLCHAIN_BIN may point at the directory holding arm-none-eabi-gcc;
 # when it is empty the compiler is looked up on PATH.
 set(CMAKE_SYSTEM_NAME Generic)

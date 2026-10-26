@@ -9,7 +9,7 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_EXTENSIONS ON)
 
 set(VENDOR ${CMAKE_CURRENT_LIST_DIR}/vendor)
-set(MCU_DEFS STM32F401xC USE_HAL_DRIVER HSE_VALUE=25000000U)
+set(MCU_DEFS STM32F411xE USE_HAL_DRIVER HSE_VALUE=25000000U)
 set(MCU_INCLUDES
     ${CMAKE_CURRENT_LIST_DIR}/bsp
     ${VENDOR}/CMSIS/Include
@@ -21,7 +21,7 @@ file(GLOB HAL_SOURCES ${VENDOR}/STM32F4xx_HAL_Driver/Src/*.c)
 add_library(vendor OBJECT
     ${HAL_SOURCES}
     ${VENDOR}/CMSIS/Device/ST/STM32F4xx/Source/system_stm32f4xx.c
-    ${VENDOR}/CMSIS/Device/ST/STM32F4xx/Source/startup_stm32f401xc.s)
+    ${VENDOR}/CMSIS/Device/ST/STM32F4xx/Source/startup_stm32f411xe.s)
 target_compile_definitions(vendor PUBLIC ${MCU_DEFS})
 target_include_directories(vendor PUBLIC ${MCU_INCLUDES})
 target_compile_options(vendor PRIVATE -w)
@@ -45,7 +45,7 @@ target_include_directories(${PROJECT_NAME}.elf PRIVATE
 target_compile_options(${PROJECT_NAME}.elf PRIVATE
     -Wall -Wextra -Wshadow -Wdouble-promotion -Wno-unused-parameter -Werror)
 target_link_options(${PROJECT_NAME}.elf PRIVATE
-    -T${CMAKE_CURRENT_LIST_DIR}/STM32F401RCTx_FLASH.ld
+    -T${CMAKE_CURRENT_LIST_DIR}/STM32F411CEUx_FLASH.ld
     -Wl,-Map=${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}.map,--cref
     -Wl,--print-memory-usage)
 target_link_libraries(${PROJECT_NAME}.elf PRIVATE m)

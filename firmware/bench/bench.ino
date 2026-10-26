@@ -4,7 +4,7 @@
  * raw readings: nothing here uses the *_SIGN macros, the PID or the guards.
  * What it prints is what goes into the MEASURE lines of app/robot_config.h.
  *
- * Tools > Board: "Generic STM32F4 series", Board part number "Generic F401RCTx"
+ * Tools > Board: "Generic STM32F4 series", Board part number "Generic F411CEUx" (hoặc "BlackPill F411CE")
  *         USB support: "CDC (generic 'Serial' supersede U(S)ART)"
  *         Upload method: "STM32CubeProgrammer (DFU)" - hold BOOT0, tap NRST.
  * Console: the USB-C port and the HC-05 (115200) both work, at the same time.

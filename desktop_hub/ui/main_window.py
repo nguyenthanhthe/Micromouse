@@ -171,10 +171,10 @@ class MainWindow(QMainWindow):
         scale = self.throttle_sl.value() / 100.0
         ly = max(-1.0, min(1.0, ly_k - j_thr)) * scale
         rx = max(-1.0, min(1.0, rx_k + j_steer))
+        # active là property của XboxState, stick_active tự phát hiện ly/rx
         return XboxState(connected=True, name="Bàn phím / Joystick ảo",
                          ly=ly, rx=rx,
-                         buttons={n: False for n in BTN_NAMES},
-                         active=k_act or abs(j_thr) > 0.05 or abs(j_steer) > 0.05)
+                         buttons={n: False for n in BTN_NAMES})
 
     def _poll_input(self) -> None:
         st = self.xbox.poll()

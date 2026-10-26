@@ -1,4 +1,4 @@
-# Mircomouse firmware (STM32F401RCT6, Black Pill V3.1)
+# Mircomouse firmware (STM32F411CEU6, Black Pill V3.1)
 
 Bare-metal C on the ST HAL/CMSIS in `vendor/`. Pin map: [`docs/GPIO_MAP.md`](../docs/GPIO_MAP.md).
 Rules: [`docs/Luat thi Nhung.pdf`](../docs/Luat%20thi%20Nhung.pdf) (12/10/2026).
@@ -7,7 +7,7 @@ Rules: [`docs/Luat thi Nhung.pdf`](../docs/Luat%20thi%20Nhung.pdf) (12/10/2026).
 
 | Folder | Contents |
 |---|---|
-| `bsp/` | clock (84 MHz HSE, HSI fallback), GPIO, TIM2 PWM, TIM3/TIM4 encoders, ADC1, I2C1, USART1, 1 kHz tick |
+| `bsp/` | clock (100 MHz HSE, HSI fallback), GPIO, TIM2 PWM, TIM3/TIM4 encoders, ADC1, I2C1, USART1, 1 kHz tick |
 | `drivers/` | `drv8833`, `vl53l0x`, `mpu6050`, `itr1502`, `hc05` |
 | `control/` | `odometry`, `motor_pid`, `vel_profile`, `pure_pursuit`, `safety_guard` |
 | `navigation/` | `golden_path` (+ generated `_data.c`), `tof_ray` |
@@ -103,7 +103,7 @@ encoder direction are swapped together – which is what the `*_SIGN` macros are
 no `*_SIGN`, PID or guard in the way. **Wheels off the ground.**
 
 Board manager URL `https://raw.githubusercontent.com/stm32duino/BoardManagerFiles/master/STM32/package_stm_index.json`
-→ install *STM32 MCU based boards*. Tools: *Generic STM32F4 series* / *Generic F401RCTx*, USB support
+→ install *STM32 MCU based boards*. Tools: *Generic STM32F4 series* / *Generic F411CEUx* (hoặc *BlackPill F411CE*), USB support
 *CDC (generic 'Serial' supersede U(S)ART)*, upload method *STM32CubeProgrammer (DFU)* (needs
 STM32CubeProgrammer installed; hold BOOT0, tap NRST). The console is on USB-C and on the HC-05, 115200.
 

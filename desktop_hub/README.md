@@ -1,6 +1,6 @@
 # Micromouse Agentic Control Hub & CLI-Anything Harness
 
-Cổng giao tiếp duy nhất giữa Laptop và xe Micromouse (STM32F401RCT6 + module
+Cổng giao tiếp duy nhất giữa Laptop và xe Micromouse (STM32F411CEU6 + module
 BLE HM-10/AT-09 trên header J10, USART1 115200). Cung cấp hai giao diện song
 song trên **một** kết nối BLE:
 

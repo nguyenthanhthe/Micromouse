@@ -1,7 +1,7 @@
-# SƠ ĐỒ CHÂN GPIO — STM32F401RCT6 (Kit lkcg.vn, Black Pill V3.1, 2×20 @ 2.54 mm)
+# SƠ ĐỒ CHÂN GPIO — STM32F411CEU6 (WeAct Black Pill V3.1, 2×20 @ 2.54 mm)
 
 > **Phiên bản:** V3.0 (Cập nhật tối ưu toàn diện — 08/10/2026)  
-> **Nguồn kit:** STM32F401RCT6 Type-C Development Board (lkcg.vn / WeAct Studio Black Pill V3.1)  
+> **Nguồn kit:** STM32F411CEU6 Type-C Development Board (WeAct Studio Black Pill V3.1)  
 > **Socket carrier:** 2 hàng × 20 chân, pitch 2.54 mm, hai hàng cách nhau 15.24 mm (600 mil).  
 > **Điểm mới bản V3:**  
 > 1. Tích hợp 2 cảm biến dò vạch hồng ngoại trực tiếp vào chân ADC nội **PB0** (ADC1_IN8) và **PB1** (ADC1_IN9) — tốc độ quét 2.4 MSPS, không cần IC ngoài.  
@@ -22,7 +22,7 @@
 | **PA2** | PWM Motor Phải chiều 1 | `MOT_IN3` | **TIM2_CH3** (AF1) |
 | **PA3** | PWM Motor Phải chiều 2 | `MOT_IN4` | **TIM2_CH4** (AF1) |
 | **PA5** | Kích hoạt driver (nSLEEP) | `MOT_EEP` | GPIO Output | Nối tiếp qua **R3 $2.2\text{ k}\Omega$** để bảo vệ MCU khỏi pull-up $47\text{ k}\Omega$ lên nguồn pin trên module DRV8833. |
-| **PB2** | Chân BOOT1 phần cứng | `NC` | **BOOT1** | ⚠️ **CỰC KỲ QUAN TRỌNG:** PB2 là chân BOOT1 của STM32F401. **BẮT BUỘC KHÔNG HÀN R4 (DNP)**, để hở chân này để khi ấn giữ BOOT0 nạp code, chip vào đúng System Bootloader (DFU). IC DRV8833 đã có mạch tự ngắt bảo vệ quá dòng/quá nhiệt bằng phần cứng. |
+| **PB2** | Chân BOOT1 phần cứng | `NC` | **BOOT1** | ⚠️ **CỰC KỲ QUAN TRỌNG:** PB2 là chân BOOT1 của STM32F411. **BẮT BUỘC KHÔNG HÀN R4 (DNP)**, để hở chân này để khi ấn giữ BOOT0 nạp code, chip vào đúng System Bootloader (DFU). IC DRV8833 đã có mạch tự ngắt bảo vệ quá dòng/quá nhiệt bằng phần cứng. |
 
 ### 1.2 Encoder 2 Động cơ N20 (Tự giải mã phần cứng x4)
 
@@ -118,7 +118,7 @@
 
 1. **Khởi tạo PB3, PB4 và PA15 làm GPIO:**
    - **Tuyệt đối KHÔNG gọi macro `__HAL_AFIO_REMAP_SWJ_NOJTAG()`** (macro này chỉ tồn tại trên dòng STM32F1 do có ngoại vi AFIO).
-   - Trên **STM32F401 không có ngoại vi AFIO**. Chỉ cần dùng hàm chuẩn `HAL_GPIO_Init()`:
+   - Trên **STM32F411 không có ngoại vi AFIO**. Chỉ cần dùng hàm chuẩn `HAL_GPIO_Init()`:
      ```c
      GPIO_InitTypeDef GPIO_InitStruct = {0};
      GPIO_InitStruct.Pin = GPIO_PIN_15; // BTN_START

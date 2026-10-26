@@ -3,7 +3,7 @@
 
 static bool s_hse_ok;
 
-/* 84 MHz from the 25 MHz HSE; falls back to the 16 MHz HSI if the crystal
+/* 100 MHz from the 25 MHz HSE; falls back to the 16 MHz HSI if the crystal
  * does not start, so the robot still runs (with a less accurate UART baud). */
 static void clock_init(void)
 {
@@ -11,16 +11,16 @@ static void clock_init(void)
     RCC_ClkInitTypeDef clk = {0};
 
     __HAL_RCC_PWR_CLK_ENABLE();
-    __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE2);
+    __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE1);
 
     osc.OscillatorType = RCC_OSCILLATORTYPE_HSE;
     osc.HSEState = RCC_HSE_ON;
     osc.PLL.PLLState = RCC_PLL_ON;
     osc.PLL.PLLSource = RCC_PLLSOURCE_HSE;
     osc.PLL.PLLM = 25;
-    osc.PLL.PLLN = 336;
+    osc.PLL.PLLN = 400;
     osc.PLL.PLLP = RCC_PLLP_DIV4;
-    osc.PLL.PLLQ = 7;
+    osc.PLL.PLLQ = 8;
     s_hse_ok = (HAL_RCC_OscConfig(&osc) == HAL_OK);
     if (!s_hse_ok) {
         osc.OscillatorType = RCC_OSCILLATORTYPE_HSI;
@@ -29,15 +29,18 @@ static void clock_init(void)
         osc.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
         osc.PLL.PLLSource = RCC_PLLSOURCE_HSI;
         osc.PLL.PLLM = 16;
+        osc.PLL.PLLN = 400;
+        osc.PLL.PLLP = RCC_PLLP_DIV4;
+        osc.PLL.PLLQ = 8;
         (void)HAL_RCC_OscConfig(&osc);
     }
 
     clk.ClockType = RCC_CLOCKTYPE_SYSCLK | RCC_CLOCKTYPE_HCLK | RCC_CLOCKTYPE_PCLK1 | RCC_CLOCKTYPE_PCLK2;
     clk.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
     clk.AHBCLKDivider = RCC_SYSCLK_DIV1;
-    clk.APB1CLKDivider = RCC_HCLK_DIV2;   /* 42 MHz, timers 84 MHz */
-    clk.APB2CLKDivider = RCC_HCLK_DIV1;   /* 84 MHz */
-    (void)HAL_RCC_ClockConfig(&clk, FLASH_LATENCY_2);
+    clk.APB1CLKDivider = RCC_HCLK_DIV2;   /* 50 MHz, timers 100 MHz */
+    clk.APB2CLKDivider = RCC_HCLK_DIV1;   /* 100 MHz */
+    (void)HAL_RCC_ClockConfig(&clk, FLASH_LATENCY_3);
 }
 
 static void gpio_init(void)

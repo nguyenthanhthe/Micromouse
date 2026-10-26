@@ -10,7 +10,7 @@
 		(rev "v2")
 		(company "UET Micromouse Team")
 		(comment 1 "Hierarchical Schematic: Power, MCU, Motors, Sensors, UI")
-		(comment 2 "Target MCU: STM32F401RCT6 Type-C Kit (Black Pill)")
+		(comment 2 "Target MCU: STM32F411CEU6 Type-C Kit (Black Pill V3.1)")
 	)
 	(lib_symbols)
 	(sheet

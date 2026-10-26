@@ -2,7 +2,7 @@
   (version 20240108)
   (generator "konnect")
   (layer "F.Cu")
-  (descr "Socket 2x20 P2.54mm for STM32F401RCT6 kit (Black Pill V3.1). Row A (odd pins) at x=0, row B (even pins) at x=15.24 (user-measured 15.24mm row spacing). Silkscreen pinout follows F401RCT6, not Blue Pill F103.")
+  (descr "Socket 2x20 P2.54mm for STM32F411CEU6 kit (Black Pill V3.1). Row A (odd pins) at x=0, row B (even pins) at x=15.24 (user-measured 15.24mm row spacing). Silkscreen pinout follows F411CEU6, not Blue Pill F103.")
   (attr through_hole)
   (pad "1" thru_hole rect (at 0 0) (size 1.7 1.7) (layers "*.Cu" "*.Mask") (drill 1) )
   (pad "2" thru_hole circle (at 15.24 0) (size 1.7 1.7) (layers "*.Cu" "*.Mask") (drill 1) )

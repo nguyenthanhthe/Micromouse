@@ -1,4 +1,4 @@
-/* Board support for the Mircomouse carrier (STM32F401RCT6 Black Pill V3.1).
+/* Board support for the Mircomouse carrier (STM32F411CEU6 Black Pill V3.1).
  * Pin map: docs/GPIO_MAP.md.
  */
 #ifndef BSP_H
@@ -19,7 +19,7 @@ void     bsp_delay_ms(uint32_t ms);
 void     bsp_iwdg_start(void);        /* Independent Watchdog ~200ms */
 void     bsp_iwdg_feed(void);
 
-/* DWT cycle counter (84 MHz core clock): for loop-budget measurement. */
+/* DWT cycle counter (100 MHz core clock): for loop-budget measurement. */
 static inline uint32_t bsp_cycles(void) { return DWT->CYCCNT; }
 static inline uint32_t bsp_cycles_per_us(void) { return SystemCoreClock / 1000000U; }
 
@@ -43,7 +43,7 @@ void bsp_xshut_write(uint8_t index, bool high);   /* index 0..3 = XSHUT_1..4 */
 void bsp_mpu_int_callback(void);      /* weak; MPU_INT rising edge (ISR context) */
 
 /* ---- motor PWM: TIM2 CH1..4, 20 kHz ------------------------------------- */
-#define BSP_PWM_MAX 4200U
+#define BSP_PWM_MAX 5000U
 void bsp_pwm_init(void);
 void bsp_pwm_set(uint16_t in1, uint16_t in2, uint16_t in3, uint16_t in4);
 

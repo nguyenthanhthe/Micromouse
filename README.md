@@ -1,6 +1,6 @@
-# 🐭 Autonomous Micromouse Carrier Board & Embedded System (STM32F401RCT6)
+# 🐭 Autonomous Micromouse Carrier Board & Embedded System (STM32F411CEU6)
 
-[![Platform](https://img.shields.io/badge/Platform-STM32F401RCT6%20(Arm%20Cortex--M4%20%40%2084MHz)-002855?style=flat-square&logo=stmicroelectronics)](https://www.st.com/en/microcontrollers-microprocessors/stm32f401rc.html)
+[![Platform](https://img.shields.io/badge/Platform-STM32F411CEU6%20(Arm%20Cortex--M4%20%40%20100MHz)-002855?style=flat-square&logo=stmicroelectronics)](https://www.st.com/en/microcontrollers-microprocessors/stm32f411ce.html)
 [![EDA](https://img.shields.io/badge/EDA-KiCad%2010.0-blue?style=flat-square&logo=kicad)](https://www.kicad.org/)
 [![DRC](https://img.shields.io/badge/KiCad%20DRC-0%20Unconnected%20%7C%200%20Clearance%20Errors-brightgreen?style=flat-square)]()
 [![DFM](https://img.shields.io/badge/DFM-JLCPCB%202--Layer%20Pass-green?style=flat-square)]()
@@ -24,7 +24,7 @@ Bo mạch carrier 2 lớp kích thước $90.0 \times 81.5\text{ mm}$ được t
 
 ### Mặt trên bo mạch (Top Side - F.Cu)
 ![Mặt trên bo mạch Mircomouse](docs/img_pcb_top.png)
-*Hình 1.1: Bo mạch mặt trên tích hợp Kit STM32F401 Black Pill, Driver DRV8833, 2 động cơ N20 kèm encoder, mảng 4 cảm biến ToF, IMU MPU-6050, Bluetooth HC-05, công tắc trượt nguồn THT và 2 nút bấm cấu hình.*
+*Hình 1.1: Bo mạch mặt trên tích hợp Kit STM32F411 Black Pill, Driver DRV8833, 2 động cơ N20 kèm encoder, mảng 4 cảm biến ToF, IMU MPU-6050, Bluetooth HC-05, công tắc trượt nguồn THT và 2 nút bấm cấu hình.*
 
 ### Mặt dưới bo mạch (Bottom Side - B.Cu)
 ![Mặt dưới bo mạch Mircomouse](docs/img_pcb_bottom.png)
@@ -58,7 +58,7 @@ Công thức tính điểm Lượt 2 phạt cực nặng lỗi đè vạch ($-5$
 | Hạng mục | Thông số kỹ thuật | Ghi chú thiết kế |
 |---|---|---|
 | **Kích thước bo mạch** | $90.0 \times 81.5\text{ mm}$ (dày $1.6\text{ mm}$) | Bo mạch 2 lớp (FR4, $1\text{ oz}$ đồng) |
-| **Vi điều khiển chính** | **STM32F401RCT6** (WeAct Black Pill V3.1) | Lõi ARM Cortex-M4, $84\text{ MHz}$, 256KB Flash, 64KB SRAM |
+| **Vi điều khiển chính** | **STM32F411CEU6** (WeAct Black Pill V3.1) | Lõi ARM Cortex-M4, $100\text{ MHz}$, 512KB Flash, 128KB SRAM |
 | **Mạch công suất động cơ** | TI **DRV8833** Dual H-Bridge Module | Dòng định mức 1.5A/kênh, điều khiển qua 4 kênh PWM đồng bộ pha |
 | **Động cơ & Encoder** | 2× Động cơ **N20** (tỉ số truyền 1:50) kèm Encoder từ | $1400\text{ xung/vòng}$ bánh xe; đường kính bánh $32\text{ mm}$, khoảng cách trục $72\text{ mm}$ |
 | **Cảm biến khoảng cách** | 4× **VL53L0X** Laser Time-of-Flight (ToF) | Mảng cánh cung đối xứng ($+45^\circ, +10^\circ, -10^\circ, -45^\circ$), đổi địa chỉ động `0x30..0x33` |
@@ -73,7 +73,7 @@ Công thức tính điểm Lượt 2 phạt cực nặng lỗi đè vạch ($-5$
 
 ## 4. BẢNG PHÂN BỔ NGOẠI VI & CHÂN GPIO THÀNH PHẨM
 
-Danh sách các chân ngoại vi vi điều khiển STM32F401RCT6 thực sự kết nối và sử dụng trên bo mạch:
+Danh sách các chân ngoại vi vi điều khiển STM32F411CEU6 thực sự kết nối và sử dụng trên bo mạch:
 
 | Chân MCU | Tên Net | Chức năng ngoại vi | Cấu hình & Vai trò kỹ thuật |
 |:---:|---|---|---|
@@ -186,7 +186,7 @@ Mircomouse/
 │   ├── Mircomouse.kicad_pcb            ← Bản vẽ mạch in PCB 2 lớp
 │   ├── Mircomouse.kicad_pro            ← File dự án KiCad
 │   ├── 01_Power.kicad_sch              ← Nguyên lý: Khối nguồn & Pin
-│   ├── 02_MCU_Socket.kicad_sch         ← Nguyên lý: Socket STM32F401
+│   ├── 02_MCU_Socket.kicad_sch         ← Nguyên lý: Socket STM32F411
 │   ├── 03_Motor_Drive.kicad_sch        ← Nguyên lý: Cầu H & Động cơ
 │   ├── 04_Sensors_ToF.kicad_sch        ← Nguyên lý: Mảng ToF & Mắt Line
 │   ├── 05_User_Interface.kicad_sch     ← Nguyên lý: Nút bấm & Đèn LED

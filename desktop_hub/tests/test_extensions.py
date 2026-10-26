@@ -247,6 +247,18 @@ def test_keyboard_driver_maps_wasd_and_arrows():
     assert k.state() == (0.0, 0.0, False)
 
 
+def test_xbox_state_virtual_active():
+    from core.xbox_engine import BTN_NAMES, XboxState
+
+    idle = XboxState(connected=True, name="Bàn phím / Joystick ảo",
+                     ly=0.0, rx=0.0, buttons={n: False for n in BTN_NAMES})
+    assert idle.connected and not idle.active
+
+    moving = XboxState(connected=True, name="Bàn phím / Joystick ảo",
+                       ly=-0.05, rx=0.0, buttons={n: False for n in BTN_NAMES})
+    assert moving.active
+
+
 # ---- IPC record / arena -------------------------------------------------------
 class _FakeHubEngine:
     """Đủ mặt cho dispatch: giống BleEngine mock nhưng không thread."""

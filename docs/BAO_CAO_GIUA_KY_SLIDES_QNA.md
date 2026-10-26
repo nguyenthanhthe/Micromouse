@@ -5,7 +5,7 @@
 > - **Nguyễn Thanh Thế** — MSSV: `24022911`
 > - **Phạm Quốc Hưng** — MSSV: `24022877`
 > - **Nguyễn Tài Đức** — MSSV: `24021737`
-> **Nền tảng:** Robot tự hành Micromouse STM32F401RCT6 (Arm Cortex-M4 @ 84MHz)
+> **Nền tảng:** Robot tự hành Micromouse STM32F411CEU6 (Arm Cortex-M4 @ 100MHz)
 
 ---
 
@@ -29,7 +29,7 @@
 | **Slide 1** | **Trang bìa** | Tên đề tài, Nhóm 16, GVHD TS. Phạm Đức Quang, Logo VNU-UET | Thiết kế chuyên nghiệp, nêu rõ lớp học phần |
 | **Slide 2** | **Bài toán & Yêu cầu Kỹ thuật** | Sa bàn chữ U ($180 \times 120\text{ cm}$), 8 vật cản tĩnh + 2 ngẫu nhiên ($3 \times 3 = 9$ kịch bản). Khe giữa cấm đi tắt. | Chiến lược: Chạy sạch & Né vật cản $\gg$ Tốc độ (phạt đè vạch $-15$đ, đâm hộp $-30$đ). |
 | **Slide 3** | **Kiến trúc Hệ thống Tổng thể** | Sơ đồ khối 5 phần cứng: Xử lý, Động lực, Cảm biến, Nguồn, Giao tiếp. | Phân nhánh nguồn động lực/điều khiển; module hóa 100% qua header $2.54\text{ mm}$. |
-| **Slide 4** | **Sơ đồ Chân & Phân bổ Ngoại vi** | Bảng phân bổ chân MCU STM32F401: TIM2 PWM, TIM3/4 Encoder x4, ADC1 AWD, I2C1, USART1. | Tận dụng tối đa bộ giải mã encoder phần cứng, PWM đồng bộ pha và ngắt Analog Watchdog. |
+| **Slide 4** | **Sơ đồ Chân & Phân bổ Ngoại vi** | Bảng phân bổ chân MCU STM32F411: TIM2 PWM, TIM3/4 Encoder x4, ADC1 AWD, I2C1, USART1. | Tận dụng tối đa bộ giải mã encoder phần cứng, PWM đồng bộ pha và ngắt Analog Watchdog. |
 | **Slide 5** | **Thiết kế Phần cứng Bo mạch Carrier V3** | Kích thước $90 \times 81.5\text{ mm}$, 2 lớp (KiCad 10). Mạch tiếp địa GND liền khối ($>5100\text{ mm}^2$). | Vượt qua 100% DRC (0 unconnected, 0 clearance errors). Mạch bảo vệ SS34 chống ngược pin. |
 | **Slide 6** | **Khối Cảm biến & Cơ chế Nhận diện** | Mảng 4 cảm biến laser ToF VL53L0X góc $+45^\circ, +10^\circ, -10^\circ, -45^\circ$. Đổi địa chỉ động qua chân XSHUT. IMU MPU-6050. | Đo cự ly độc lập với màu sắc vật cản; thuật toán biểu quyết (Voting Matrix) xác định hộp ngẫu nhiên. |
 | **Slide 7** | **Kiến trúc Phần mềm Bare-metal C** | Mô hình phân tầng: `bsp` $\rightarrow$ `drivers` $\rightarrow$ `control` $\rightarrow$ `navigation` $\rightarrow$ `app`. | Dung lượng tối ưu ($40.6\text{ KB}$ Flash, $3.6\text{ KB}$ RAM). Máy trạng thái FSM 6 pha (`ARMED`, `RUN`, `RECOVERY`...). |
@@ -90,7 +90,7 @@
                  | (PWM 20kHz)                                 | (5V)
                  v                                             v
        +-------------------+                         +-------------------+
-       | 2x GA12-N20 Motor |                         | Kit STM32F401RCT6 |
+       | 2x GA12-N20 Motor |                         | Kit STM32F411CEU6 |
        | 1:30 (500rpm 6V)  |                         | (LDO nội 3.3V)    |
        +---------+---------+                         +---------+---------+
                  |                                             |
@@ -261,7 +261,7 @@ void sensor_hub_poll(void)
 
 | Cấu phần | Linh kiện lựa chọn | File mã nguồn | Lý do chọn (So sánh với phương án khác) |
 |---|---|---|---|
-| **Vi điều khiển trung tâm** | **STM32F401RCT6** *(Black Pill V3.1)* | [`bsp/`](file:///d:/Project/Mircomouse/firmware/bsp/) | **So với ATmega328P (Arduino Uno):** Uno là chip 8-bit, $16\text{ MHz}$, không FPU (tính số thực rất chậm), không đủ Timer 32-bit.<br>**So với ESP32:** ESP32 ngốn nguồn lớn ($>100\text{ mA}$), RTOS lõi kép gây trễ phi tất định, ít chân ngoại vi. STM32F401 có Cortex-M4 $84\text{ MHz}$, FPU phần cứng tính lượng giác Pure Pursuit tức thời, Timer phần cứng đếm xung encoder độc lập. |
+| **Vi điều khiển trung tâm** | **STM32F411CEU6** *(Black Pill V3.1)* | [`bsp/`](file:///d:/Project/Mircomouse/firmware/bsp/) | **So với ATmega328P (Arduino Uno):** Uno là chip 8-bit, $16\text{ MHz}$, không FPU (tính số thực rất chậm), không đủ Timer 32-bit.<br>**So với ESP32:** ESP32 ngốn nguồn lớn ($>100\text{ mA}$), RTOS lõi kép gây trễ phi tất định, ít chân ngoại vi. STM32F411 có Cortex-M4 $84\text{ MHz}$, FPU phần cứng tính lượng giác Pure Pursuit tức thời, Timer phần cứng đếm xung encoder độc lập. |
 | **Driver Động cơ** | **TI DRV8833** *(Dual H-Bridge MOSFET)* | [`drivers/drv8833.c`](file:///d:/Project/Mircomouse/firmware/drivers/drv8833.c) | **So với L298N:** L298N dùng BJT Darlington gây sụt áp $1.5 - 2.0\text{V}$, tỏa nhiệt lớn, kích thước cồng kềnh. DRV8833 dùng khóa MOSFET $R_{DS(on)} \approx 0.2\,\Omega$, không sụt áp, kích thước siêu nhỏ $15 \times 15\text{ mm}$, băm xung tới $50\text{ kHz}$ êm ái. |
 | **Động cơ & Encoder** | **2x GA12-N20 (1:30, 500rpm 6V) + Encoder từ** | [`bsp/bsp_encoder.c`](file:///d:/Project/Mircomouse/firmware/bsp/bsp_encoder.c) | **So với động cơ bước:** Động cơ bước rất nặng và ngốn dòng liên tục.<br>**Động cơ N20:** Nhỏ nhẹ ($9\text{ g}$), hộp số kim loại cho mô-men xoắn khỏe, đĩa từ encoder 7 PPR giải mã 4x cho độ phân giải $840\text{ xung/vòng}$ bánh xe ($83.6\text{ xung/cm}$), đảm bảo điều khiển hồi tiếp vòng kín chính xác. |
 | **Cảm biến khoảng cách** | **4x VL53L0X** *(Laser ToF 940nm)* | [`drivers/vl53l0x.c`](file:///d:/Project/Mircomouse/firmware/drivers/vl53l0x.c) | **So với siêu âm HC-SR04:** Siêu âm góc mở rộng ($30^\circ - 45^\circ$) bị dội góc tù, phản xạ sai ở cạnh hộp xốp, chu kỳ quét chậm ($20 - 50\text{ ms}$).<br>**So với Sharp IR GP2Y0A21:** Bị sai lệch cự ly do màu sắc vật thể.<br>**VL53L0X:** Đo trực tiếp thời gian bay photon độc lập với màu sắc hộp xốp, góc mở hẹp ($25^\circ$), chính xác từng mm. |

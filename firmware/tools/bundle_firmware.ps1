@@ -11,8 +11,8 @@ $files = Get-ChildItem -Path $firmwareDir -Include *.c, *.h -Recurse | Where-Obj
 } | Sort-Object FullName
 
 $sb = [System.Text.StringBuilder]::new()
-[void]$sb.AppendLine("# MICROMOUSE STM32F401 FIRMWARE FULL REPO DUMP")
-[void]$sb.AppendLine("Target MCU: STM32F401RCT6 (Cortex-M4F @ 84MHz, 256KB Flash, 64KB SRAM)")
+[void]$sb.AppendLine("# MICROMOUSE STM32F411 FIRMWARE FULL REPO DUMP")
+[void]$sb.AppendLine("Target MCU: STM32F411CEU6 (Cortex-M4F @ 100MHz, 512KB Flash, 128KB SRAM)")
 [void]$sb.AppendLine("Total Files: $($files.Count)")
 [void]$sb.AppendLine("Generated on: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')")
 [void]$sb.AppendLine("")

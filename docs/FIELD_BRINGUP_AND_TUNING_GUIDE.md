@@ -1,6 +1,6 @@
-# CẨM NANG THỰC CHIẾN NGÀY BRING-UP & TUNING PID — MICROMOUSE STM32F401RCT6
+# CẨM NANG THỰC CHIẾN NGÀY BRING-UP & TUNING PID — MICROMOUSE STM32F411CEU6
 
-> **Phạm vi:** carrier board + Blackpill V3.1 (STM32F401RCT6), DRV8833, 4× VL53L0X, MPU-6050, 2× ITR1502, HC-05, pin 2S LiPo 7,4 V.
+> **Phạm vi:** carrier board + Blackpill V3.1 (STM32F411CEU6), DRV8833, 4× VL53L0X, MPU-6050, 2× ITR1502, HC-05, pin 2S LiPo 7,4 V.
 > **Mục tiêu:** ngày cấp điện đầu tiên không cháy linh kiện, và tinh chỉnh PID đến chạy được trong ~1 giờ.
 > **Quy tắc vàng:** *Nguồn trước — tín hiệu sau. Nâng xe trước — đặt xe sau. Open-loop trước — closed-loop sau.*
 
@@ -75,7 +75,7 @@ Dùng **mặt muốt ngón tay** chạm 2–3 giây (chạm được ≥ 5 giây
 | DRV8833 | cạnh đầu nối motor | ấm nhẹ (≤ 40 °C) | nóng nhanh ở idle ⇒ kênh output ngắn với VM ⇒ **cắt nguồn, đo lại AO ↔ GND** |
 | MP2315 (buck 5V) | gần VBAT | ấm (≤ 45 °C) | quá 60 °C: kiểu loads ngắn/quá tải |
 | LM1117 (3V3) | cạnh buck | ấm (≤ 50 °C) | LDODrop lớn là bình thường, nhưng chạm không nổi ⇒ quá tải |
-| STM32F401 | Blackpill | nguội – ấm nhẹ | nóng ⇒ chân PWM ngắn ra khung |
+| STM32F411 | Blackpill | nguội – ấm nhẹ | nóng ⇒ chân PWM ngắn ra khung |
 
 ### 1.5. Tiêu chí PASS để sang Chương 2
 

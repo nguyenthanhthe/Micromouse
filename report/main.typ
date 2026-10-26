@@ -46,25 +46,25 @@ Báo cáo phân biệt rõ ba mức độ kết quả: _đã thiết kế_ (mạ
 
 Báo cáo trình bày quá trình thiết kế một robot tự hành cỡ nhỏ cho bài thi của học phần Nhập môn Hệ thống nhúng: đi hết đường chữ U trên sa bàn 180 × 120 cm, vượt 8 vật cản tĩnh và 2 vật cản bốc thăm ngẫu nhiên, không để bánh xe ra khỏi vạch băng dính đen và đưa cả thân xe qua vạch đích.
 
-Về phần cứng, nhóm thiết kế bo mạch carrier 2 lớp kích thước 90,0 × 81,5 mm trên KiCad 10 cho kit STM32F401RCT6 (Black Pill V3.1, 84 MHz). Bo mạch tích hợp mạch cầu H DRV8833, hai động cơ N20 có encoder, bốn cảm biến khoảng cách laser VL53L0X đổi địa chỉ I2C động qua chân XSHUT, hai cảm biến dò vạch quang phản xạ SMD ITR1502SR40A đọc trực tiếp bằng ADC nội, cảm biến quán tính MPU-6050 và module Bluetooth HC-05. Bản mạch đã định tuyến xong, không còn đường nối hở và không có lỗi khoảng cách đồng, đã xuất bộ tệp Gerber để gia công.
+Về phần cứng, nhóm thiết kế bo mạch carrier 2 lớp kích thước 90,0 × 81,5 mm trên KiCad 10 cho kit STM32F411CEU6 (Black Pill V3.1, 100 MHz). Bo mạch tích hợp mạch cầu H DRV8833, hai động cơ N20 có encoder, bốn cảm biến khoảng cách laser VL53L0X đổi địa chỉ I2C động qua chân XSHUT, hai cảm biến dò vạch quang phản xạ SMD ITR1502SR40A đọc trực tiếp bằng ADC nội, cảm biến quán tính MPU-6050 và module Bluetooth HC-05. Bản mạch đã định tuyến xong, không còn đường nối hở và không có lỗi khoảng cách đồng, đã xuất bộ tệp Gerber để gia công.
 
 Về phần mềm, firmware viết bằng C không dùng hệ điều hành, tổ chức thành các tầng `bsp`, `drivers`, `control`, `navigation` và `app`; chiếm 40,6 KB Flash và 3,6 KB RAM. Do hai vật cản ngẫu nhiên chỉ có 3 × 3 = 9 cách bố trí, nhóm tính sẵn 9 quỹ đạo, dùng mảng cảm biến ToF nhận diện và xác thực vị trí khối hộp có vật cản rồi bám quỹ đạo tương ứng bằng thuật toán Pure Pursuit. Ngắt Analog Watchdog của ADC phanh xe ngay khi mắt dò vạch chạm băng dính.
 
 Mô phỏng trên máy tính với chính mã nguồn dẫn đường của firmware cho kết quả 9/9 kịch bản nhận diện đúng vật cản và về đích sau khoảng 11 đến 12 giây, tâm robot cách mặt vật cản gần nhất tối thiểu 9,4 cm. Tại thời điểm viết báo cáo, robot chưa được lắp ráp và chạy thử trên sa bàn thật; các tham số cần đo và kế hoạch thử nghiệm được nêu ở Chương 5.
 
-*Từ khóa:* Micromouse, STM32F401, VL53L0X, ITR1502SR40A, Pure Pursuit, Analog Watchdog, robot vi sai.
+*Từ khóa:* Micromouse, STM32F411, VL53L0X, ITR1502SR40A, Pure Pursuit, Analog Watchdog, robot vi sai.
 
 = Abstract
 
 This report describes the design of a small autonomous robot for the final contest of the Introduction to Embedded Systems course: drive a U-shaped course on a 180 × 120 cm field, pass eight fixed obstacles and two randomly drawn ones, keep every wheel inside the black boundary tape and bring the whole body across the finish line.
 
-On the hardware side we designed a two-layer 90.0 × 81.5 mm carrier board in KiCad 10 for an STM32F401RCT6 module (Black Pill V3.1, 84 MHz). It carries a DRV8833 dual H-bridge, two N20 gear motors with quadrature encoders, four VL53L0X time-of-flight rangers re-addressed at boot through their XSHUT pins, two SMD ITR1502SR40A edge sensors read directly by the internal ADC, an MPU-6050 inertial unit and an HC-05 Bluetooth module. The board is fully routed with no unconnected nets and no copper-clearance violations, and its Gerber files have been exported.
+On the hardware side we designed a two-layer 90.0 × 81.5 mm carrier board in KiCad 10 for an STM32F411CEU6 module (Black Pill V3.1, 100 MHz). It carries a DRV8833 dual H-bridge, two N20 gear motors with quadrature encoders, four VL53L0X time-of-flight rangers re-addressed at boot through their XSHUT pins, two SMD ITR1502SR40A edge sensors read directly by the internal ADC, an MPU-6050 inertial unit and an HC-05 Bluetooth module. The board is fully routed with no unconnected nets and no copper-clearance violations, and its Gerber files have been exported.
 
 The firmware is bare-metal C organised into `bsp`, `drivers`, `control`, `navigation` and `app` layers, using 40.6 KB of Flash and 3.6 KB of RAM. Because the two random obstacles allow only 3 × 3 = 9 arrangements, nine trajectories are computed offline; the robot identifies and validates the occupied spot from its multi-ray ToF range readings and tracks the matching trajectory with a pure-pursuit controller. An ADC analog-watchdog interrupt brakes the motors as soon as an edge sensor reaches the tape.
 
 A host simulation that runs the firmware's own navigation code identifies the obstacles correctly and finishes in all nine arrangements within about 11 to 12 seconds, keeping the robot centre at least 9.4 cm from the nearest obstacle face. At the time of writing the robot has not yet been assembled or driven on the real field; the parameters still to be measured and the test plan are given in Chapter 5.
 
-*Keywords:* Micromouse, STM32F401, VL53L0X, ITR1502SR40A, pure pursuit, analog watchdog, differential-drive robot.
+*Keywords:* Micromouse, STM32F411, VL53L0X, ITR1502SR40A, pure pursuit, analog watchdog, differential-drive robot.
 
 #outline(title: [Mục lục], depth: 2, indent: auto)
 
@@ -128,7 +128,7 @@ Những yêu cầu đó tạo ra ba thách thức điển hình của một hệ
 
 *Mục tiêu kỹ thuật cụ thể.*
 
-- Thiết kế bo mạch carrier 2 lớp nằm trong giới hạn kích thước 15 × 15 cm của luật thi, cắm kit STM32F401RCT6 và các module cảm biến, sẵn sàng gia công.
+- Thiết kế bo mạch carrier 2 lớp nằm trong giới hạn kích thước 15 × 15 cm của luật thi, cắm kit STM32F411CEU6 và các module cảm biến, sẵn sàng gia công.
 - Xây dựng hệ cảm biến ba tầng: bốn cảm biến ToF laser nhận diện vật cản, hai cảm biến dò vạch tương tự canh biên sân, IMU sáu trục kết hợp encoder để định vị.
 - Viết firmware C không dùng hệ điều hành, có máy trạng thái bao trọn hai lượt thi, kể cả quy trình đặt lại xe sau khi bị can thiệp.
 - Bám quỹ đạo bằng thuật toán Pure Pursuit ở tốc độ hành trình an toàn 25 đến 30 cm/s, vượt đủ 10 vật cản mà không chạm vạch biên.
@@ -260,9 +260,9 @@ $ theta(t) = theta_0 + integral_0^t (omega_z (tau) - b) dif tau, $
 
 trong đó $b$ là độ lệch không (bias) của con quay. Nếu không trừ $b$, góc hướng trôi đều theo thời gian ngay cả khi xe đứng yên. Vì vậy firmware ước lượng $b$ trong 30 giây khóa xe: mẫu được gom thành các cửa sổ nửa giây, cửa sổ nào có biên độ dao động vượt 2 °/s (xe bị chạm) thì bị loại, và $b$ là trung bình của các cửa sổ được giữ lại. Gia tốc kế không dùng để định vị; nó chỉ dùng để phát hiện xe bị nhấc lên, khi thân xe nghiêng quá khoảng 35°.
 
-== Vi điều khiển STM32F401RCT6
+== Vi điều khiển STM32F411CEU6
 
-STM32F401RCT6 dùng lõi ARM Cortex-M4 có khối dấu phẩy động đơn chính xác, chạy tối đa 84 MHz, có 256 KB Flash và 64 KB SRAM [1]. Khối FPU cho phép viết toàn bộ phép tính lượng giác của định vị và bám quỹ đạo bằng số thực mà không ảnh hưởng tới chu kỳ điều khiển. Bảng 2.2 liệt kê các ngoại vi mà thiết kế sử dụng.
+STM32F411CEU6 dùng lõi ARM Cortex-M4 có khối dấu phẩy động đơn chính xác, chạy tối đa 100 MHz, có 512 KB Flash và 128 KB SRAM [1]. Khối FPU cho phép viết toàn bộ phép tính lượng giác của định vị và bám quỹ đạo bằng số thực mà không ảnh hưởng tới chu kỳ điều khiển. Bảng 2.2 liệt kê các ngoại vi mà thiết kế sử dụng.
 
 #figure(
   data-table(
@@ -277,7 +277,7 @@ STM32F401RCT6 dùng lõi ARM Cortex-M4 có khối dấu phẩy động đơn ch�
     [USART1], [115200 bps, ngắt thu phát], [Bluetooth HC-05],
     [EXTI13], [Sườn lên], [Tín hiệu dữ liệu sẵn sàng của MPU-6050],
   ),
-  caption: [Các ngoại vi của STM32F401RCT6 được sử dụng],
+  caption: [Các ngoại vi của STM32F411CEU6 được sử dụng],
 )
 
 = Thiết kế phần cứng và sơ đồ kết nối ngoại vi
@@ -303,7 +303,7 @@ Phần cứng được tổ chức quanh một bo mạch carrier: kit vi điều
       align: horizon,
       khoi([KHỐI NGUỒN], [Pin LiPo 2S 6,0--8,4 V], [Công tắc SW1, P-MOSFET AO3401A (Q1)], [Buck 5 V / 3 A], [LDO 3,3 V trên kit], [Phân áp đo pin #sym.arrow.r PA4]),
       grid.cell(rowspan: 2, rect(width: 100%, stroke: 1.4pt + black, inset: 9pt)[
-        #align(center)[*KHỐI XỬ LÝ TRUNG TÂM* \ *STM32F401RCT6* \ (Black Pill V3.1, 84 MHz)]
+        #align(center)[*KHỐI XỬ LÝ TRUNG TÂM* \ *STM32F411CEU6* \ (Black Pill V3.1, 100 MHz)]
         #v(2pt)
         TIM2: 4 × PWM 20 kHz \
         TIM3, TIM4: encoder ×4 \
@@ -328,7 +328,7 @@ Bảng 3.1 liệt kê các linh kiện chính theo đúng tệp mạch in hiện
     columns: (1.25fr, 3fr, 0.6fr, 3fr),
     align: (left, left, center, left),
     [Ký hiệu], [Linh kiện], [SL], [Ghi chú],
-    [U1], [Kit STM32F401RCT6 (Black Pill V3.1)], [1], [Đế cắm 2 × 20, có LDO 3,3 V và cổng USB-C],
+    [U1], [Kit STM32F411CEU6 (Black Pill V3.1)], [1], [Đế cắm 2 × 20, có LDO 3,3 V và cổng USB-C],
     [J2], [Module cầu H kép DRV8833], [1], [VM 2,7 đến 10,8 V],
     [J7, J8], [Động cơ N20 có hộp số và encoder từ], [2], [Cáp 6 dây: động cơ, 3,3 V, A, B, GND],
     [J3 đến J6], [Module VL53L0X], [4], [Cấp 3,3 V; địa chỉ `0x30` đến `0x33`],
@@ -364,7 +364,7 @@ Nhóm chọn module hạ áp bản 5 V chứ không phải 3,3 V vì cấp 3,3 V
     [Hai động cơ N20 qua DRV8833], [0,30 A], [2,4 A (khởi động, kẹt bánh)],
     [Bốn VL53L0X], [80 mA], [160 mA],
     [Hai encoder từ], [20 mA], [20 mA],
-    [Kit STM32F401], [50 mA], [80 mA],
+    [Kit STM32F411], [50 mA], [80 mA],
     [Tổng đường `+BATT`], [khoảng 0,5 A], [khoảng 2,7 A],
   ),
   caption: [Dòng tải ước tính của các khối],
@@ -378,7 +378,7 @@ Khi pin đầy, $V_"PA4"$ = 8,4 / 4,03 = 2,08 V, thấp hơn 3,3 V; dòng qua c�
 
 === Khối động lực
 
-DRV8833 là mạch cầu H kép, mỗi cầu chịu dòng hiệu dụng 1,5 A và dòng đỉnh 2 A, điện trở dẫn tổng của hai transistor trên một nhánh khoảng 0,36 Ω [2]. Bốn ngõ vào IN1 đến IN4 nối với bốn kênh của TIM2 trên PA0 đến PA3. Dùng chung một timer cho cả bốn kênh bảo đảm hai động cơ được băm xung cùng tần số và cùng pha. Tần số 20 kHz nằm ngoài dải nghe được; với xung nhịp timer 84 MHz, chu kỳ đếm là 4200 nên độ phân giải độ rộng xung tốt hơn 0,03 %.
+DRV8833 là mạch cầu H kép, mỗi cầu chịu dòng hiệu dụng 1,5 A và dòng đỉnh 2 A, điện trở dẫn tổng của hai transistor trên một nhánh khoảng 0,36 Ω [2]. Bốn ngõ vào IN1 đến IN4 nối với bốn kênh của TIM2 trên PA0 đến PA3. Dùng chung một timer cho cả bốn kênh bảo đảm hai động cơ được băm xung cùng tần số và cùng pha. Tần số 20 kHz nằm ngoài dải nghe được; với xung nhịp timer 100 MHz, chu kỳ đếm là 4200 nên độ phân giải độ rộng xung tốt hơn 0,03 %.
 
 Chân nSLEEP nối với PA5 qua điện trở 2,2 kΩ. Module DRV8833 có sẵn điện trở kéo chân này lên đường pin; điện trở nối tiếp giới hạn dòng chạy ngược vào chân vi điều khiển. Firmware giữ nSLEEP ở mức thấp cho tới khi khởi tạo xong, nên động cơ không giật khi bật nguồn.
 
@@ -441,7 +441,7 @@ Bảng 3.3 liệt kê toàn bộ chân vi điều khiển được sử dụng t
     [PB15], [`XSHUT_4`], [GPIO ra], [ToF chéo-phải (−45°), đổi địa chỉ thành `0x33`],
     [PC13], [`MPU_INT`], [EXTI13], [Ngắt dữ liệu sẵn sàng của MPU-6050],
   ),
-  caption: [Phân bổ chân GPIO của STM32F401RCT6 (phiên bản V3)],
+  caption: [Phân bổ chân GPIO của STM32F411CEU6 (phiên bản V3)],
 )
 
 Các chân được cố ý để nguyên:
@@ -466,7 +466,7 @@ Bo mạch carrier 2 lớp kích thước 90,0 × 81,5 mm được thiết kế t
   caption: [Mô hình 3D của bo mạch: mặt trên (trái) và mặt dưới (phải)],
 )
 
-*Phân chia phân vùng công suất và tín hiệu điều khiển (Domain Partitioning).* Bo mạch chia thành hai khu vực rõ rệt. Nửa phía sau tập trung khối động lực gồm cổng vào pin LiPo, công tắc nguồn, MOSFET bảo vệ Q1, mạch cầu H DRV8833 và hai đầu nối động cơ N20. Nửa phía trước dành trọn vẹn cho khối xử lý tín hiệu yếu gồm kit vi điều khiển STM32F401, mảng bốn cảm biến ToF, module MPU-6050 và hai mắt dò vạch quang học SMD. Việc gom khối công suất về phía đuôi giúp các đường dòng điện lớn của động cơ khép kín cục bộ, không chạy xuyên qua khu vực xử lý của vi điều khiển.
+*Phân chia phân vùng công suất và tín hiệu điều khiển (Domain Partitioning).* Bo mạch chia thành hai khu vực rõ rệt. Nửa phía sau tập trung khối động lực gồm cổng vào pin LiPo, công tắc nguồn, MOSFET bảo vệ Q1, mạch cầu H DRV8833 và hai đầu nối động cơ N20. Nửa phía trước dành trọn vẹn cho khối xử lý tín hiệu yếu gồm kit vi điều khiển STM32F411, mảng bốn cảm biến ToF, module MPU-6050 và hai mắt dò vạch quang học SMD. Việc gom khối công suất về phía đuôi giúp các đường dòng điện lớn của động cơ khép kín cục bộ, không chạy xuyên qua khu vực xử lý của vi điều khiển.
 
 *Cách ly chống xuyên nhiễu cho tín hiệu tương tự và bus số (Noise Mitigation).* Đường tín hiệu tương tự của hai mắt dò vạch quang học (`LINE_SENS_L`, `LINE_SENS_R`) đi trực tiếp về chân `PB0` và `PB1` (ADC1) theo lộ trình ngắn nhất, được định tuyến ở mặt dưới và cách ly xa các đường băm xung PWM tần số 20 kHz của timer TIM2 ở mặt trên. Điều này triệt tiêu hiện tượng xuyên nhiễu điện dung (capacitive crosstalk) có thể gây sai lệch kết quả đọc ngưỡng Analog Watchdog. Bus số I2C1 (PB8, PB9) được thiết kế điện trở kéo lên 4,7 kΩ trên bo kết hợp điện trở kéo trên từng module để bảo đảm sườn lên của xung nhịp đạt chuẩn ở tốc độ 400 kHz.
 
@@ -510,7 +510,7 @@ Không có hệ điều hành, tính thời gian thực được bảo đảm b�
   caption: [Phân chia công việc theo ngữ cảnh thực thi],
 )
 
-Nếu dao động thạch anh 25 MHz không khởi động được, firmware tự chuyển sang dao động nội 16 MHz và vẫn chạy ở 84 MHz, đồng thời báo cảnh báo qua Bluetooth.
+Nếu dao động thạch anh 25 MHz không khởi động được, firmware tự chuyển sang dao động nội 16 MHz và vẫn chạy ở 100 MHz, đồng thời báo cảnh báo qua Bluetooth.
 
 === Máy trạng thái thi đấu
 
@@ -596,7 +596,7 @@ Kỹ thuật này bảo đảm tính nhất quán dữ liệu 100 % mà không c
 
 === Kỷ luật phần cứng FPU
 
-Vi điều khiển STM32F401RCT6 dùng lõi ARM Cortex-M4F, có đơn vị xử lý số thực phần cứng FPv4-SP-D16 gồm mười sáu thanh ghi đơn chính xác. Lõi này *không* có đơn vị xử lý số thực kép, nên mọi phép toán trên kiểu `double` phải được mô phỏng bằng phần mềm.
+Vi điều khiển STM32F411CEU6 dùng lõi ARM Cortex-M4F, có đơn vị xử lý số thực phần cứng FPv4-SP-D16 gồm mười sáu thanh ghi đơn chính xác. Lõi này *không* có đơn vị xử lý số thực kép, nên mọi phép toán trên kiểu `double` phải được mô phỏng bằng phần mềm.
 
 *Bẫy thăng cấp ngầm (double promotion).* Trong C, hằng số thực mặc định có kiểu `double`. Khi một giá trị `double` trộn vào biểu thức có kiểu `float`, quy tắc chuyển kiểu của C nâng cả biểu thức lên `double`, tính toán xong mới ép ngược lại `float`. Trên một vi điều khiển chỉ có FPU đơn chính xác, phép tính đơn chính xác một chu kỳ bị thay bằng một lời gọi hàm mềm gọi `__aeabi_dmul`, `__aeabi_dadd`, `__aeabi_ddiv` hay `__aeabi_dsqrt`. Bảng 4.4 so sánh chi phí của hai lớp lệnh.
 
@@ -616,7 +616,7 @@ Vi điều khiển STM32F401RCT6 dùng lõi ARM Cortex-M4F, có đơn vị xử 
   caption: [Chi phí tính toán khi có và không có thăng cấp ngầm lên kiểu số thực kép],
 )
 
-Quy mô của sự chênh lệch này không nhỏ so với ngân sách thời gian của ngắt điều khiển. Ngân sách 350 µs ở tần số 84 MHz tương đương khoảng 29 400 chu kỳ clock, nên chỉ một trăm phép nhân bị thăng cấp cũng tiêu khoảng 8 500 chu kỳ, tức là gần 30 % ngân sách; vài trăm phép là vượt ngân sách hoàn toàn. Một biểu thức tưởng chừng đơn giản như `sqrtf` cũng đủ để phá ngân sách nếu một hằng số trong biểu thức bị khai báo kiểu `double`, vì khi đó cả biểu thức trở thành kép và lời gọi căn bậc hai cũng trở thành lời gọi phần mềm.
+Quy mô của sự chênh lệch này không nhỏ so với ngân sách thời gian của ngắt điều khiển. Ngân sách 350 µs ở tần số 100 MHz tương đương khoảng 29 400 chu kỳ clock, nên chỉ một trăm phép nhân bị thăng cấp cũng tiêu khoảng 8 500 chu kỳ, tức là gần 30 % ngân sách; vài trăm phép là vượt ngân sách hoàn toàn. Một biểu thức tưởng chừng đơn giản như `sqrtf` cũng đủ để phá ngân sách nếu một hằng số trong biểu thức bị khai báo kiểu `double`, vì khi đó cả biểu thức trở thành kép và lời gọi căn bậc hai cũng trở thành lời gọi phần mềm.
 
 Vì vậy toàn bộ mã nguồn tuân thủ bốn quy tắc: mọi hằng số thực đều mang hậu tố `f`; chỉ dùng các hàm toán học đơn chính xác `sqrtf`, `fabsf`, `sinf`, `cosf`, `atan2f`, `lroundf`; mọi phép chia đều kiểm tra mẫu số trước; và bản dựng bắt buộc dùng ba cờ biên dịch sau:
 
@@ -842,7 +842,7 @@ Rủi ro lớn nhất là sai số định vị tích lũy, vì cả bám quỹ 
 
 Đề tài đã hoàn thành phần thiết kế của một robot Micromouse cho bài thi của học phần, từ mạch in đến firmware:
 
-- Bo mạch carrier 2 lớp 90,0 × 81,5 mm cho kit STM32F401RCT6 đã định tuyến xong, không còn chân chưa nối, không có lỗi khoảng cách đồng và đã xuất bộ tệp gia công. Phiên bản V3 đưa cảm biến dò vạch lên thẳng ADC nội và bảo toàn các chân nạp mã.
+- Bo mạch carrier 2 lớp 90,0 × 81,5 mm cho kit STM32F411CEU6 đã định tuyến xong, không còn chân chưa nối, không có lỗi khoảng cách đồng và đã xuất bộ tệp gia công. Phiên bản V3 đưa cảm biến dò vạch lên thẳng ADC nội và bảo toàn các chân nạp mã.
 - Firmware C không dùng hệ điều hành gồm năm tầng đã biên dịch được, chiếm 15,5 % Flash và 5,5 % RAM. Firmware bao trọn thể thức thi: tự hiệu chuẩn trong 30 giây khóa xe, điều khiển thủ công và thu thập bản đồ ở lượt 1, tự hành ở lượt 2 và phục hồi vị trí sau khi can thiệp thủ công.
 - Chiến lược dẫn đường khai thác đặc điểm của luật thi: chín quỹ đạo tính sẵn, thuật toán nhận diện và xác định vị trí vật cản ngẫu nhiên bằng mảng cảm biến ToF và một lớp phản xạ an toàn dựa trên ngắt Analog Watchdog.
 - Mô phỏng với chính mã nguồn của firmware cho kết quả 9/9 kịch bản nhận diện đúng và về đích trong 11 đến 12 giây, cách vật cản tối thiểu 9,4 cm.
@@ -863,7 +863,7 @@ Bài học lớn nhất nhóm rút ra là giá trị của việc đọc kỹ lu
 
 #set par(first-line-indent: 0pt, hanging-indent: 1cm, justify: true)
 
-[1] STMicroelectronics, "STM32F401xB/C and STM32F401xD/E advanced Arm-based 32-bit MCUs," Reference Manual RM0368.
+[1] STMicroelectronics, "STM32F411xB/C and STM32F411xD/E advanced Arm-based 32-bit MCUs," Reference Manual RM0383.
 
 [2] Texas Instruments, "DRV8833 Dual H-Bridge Motor Driver," Datasheet SLVSAR1.
 
@@ -879,6 +879,6 @@ Bài học lớn nhất nhóm rút ra là giá trị của việc đọc kỹ lu
 
 [8] Bộ môn phụ trách học phần Nhập môn Hệ thống nhúng, Trường Đại học Công nghệ -- ĐHQGHN, "Luật thi xe dò mê cung," văn bản luật thi chính thức của học phần.
 
-[9] Nhóm 16, "Mã nguồn mở Firmware và Thiết kế Phần cứng Micromouse STM32F401," Kho lưu trữ GitHub: `https://github.com/nguyenthanhthe/Micromouse`.
+[9] Nhóm 16, "Mã nguồn mở Firmware và Thiết kế Phần cứng Micromouse STM32F411," Kho lưu trữ GitHub: `https://github.com/nguyenthanhthe/Micromouse`.
 
 [10] Lê Duy Quang, "uet-graduation-latex: Mẫu khóa luận tốt nghiệp Trường Đại học Công nghệ," kho mã nguồn GitHub `leduyquang753/uet-graduation-latex`.

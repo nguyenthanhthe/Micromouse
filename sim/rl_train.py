@@ -8,7 +8,7 @@ TensorBoard log land in sim/rl_out/.
 
 This is an offline experiment: it never touches the board or the firmware. A
 trained policy is only useful if it is then distilled into a small network the
-STM32F401 can run, or used to tune the classical controller. See
+STM32F411 can run, or used to tune the classical controller. See
 docs/ML_REWARD_DESIGN.md for that discussion.
 """
 

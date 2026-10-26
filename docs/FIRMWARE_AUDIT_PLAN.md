@@ -1,8 +1,8 @@
-# Kế hoạch Rà soát & Tối ưu hóa An toàn Firmware Micromouse (STM32F401, ARM Cortex-M4F)
+# Kế hoạch Rà soát & Tối ưu hóa An toàn Firmware Micromouse (STM32F411, ARM Cortex-M4F)
 
 ## 1. Mục tiêu & Phạm vi (Scope)
 - **Mục tiêu**: Rà soát tĩnh, phát hiện các điểm nghẽn thời gian thực, bẫy lặp vô tận, lỗi thăng cấp kiểu số thực kép (`double promotion`), và xung đột truy cập biến chia sẻ trong firmware bare-metal C của xe Micromouse.
-- **Phần cứng mục tiêu**: WeAct Black Pill V3.1 (STM32F401RCT6, 84 MHz, ARM Cortex-M4F, Single-Precision Hardware FPU FPv4-SP-D16, 256 KB Flash, 64 KB SRAM).
+- **Phần cứng mục tiêu**: WeAct Black Pill V3.1 (STM32F411CEU6, 100 MHz, ARM Cortex-M4F, Single-Precision Hardware FPU FPv4-SP-D16, 256 KB Flash, 64 KB SRAM).
 - **Phạm vi file rà soát**:
   1. `firmware/control/pure_pursuit.c`
   2. `firmware/control/motor_pid.c`
@@ -22,7 +22,7 @@
 - Đảm bảo cờ biên dịch `-Wdouble-promotion` không sinh ra bất kỳ cảnh báo thăng cấp kiểu ngầm định nào.
 
 ### B. Deterministic Timing Budget & ISR Safety
-- Ngân sách thời gian cho ngắt điều khiển 1 kHz (`control_tick`, TIM10): $T_{\text{exec}} \le 350\,\mu\text{s}$ (định mức an toàn tại 84 MHz là $\sim 29,400$ chu kỳ clock).
+- Ngân sách thời gian cho ngắt điều khiển 1 kHz (`control_tick`, TIM10): $T_{\text{exec}} \le 350\,\mu\text{s}$ (định mức an toàn tại 100 MHz là $\sim 29,400$ chu kỳ clock).
 - Tuyệt đối không cho phép gọi hàm chờ bus I2C, UART chậm, delay phần cứng hoặc thuật toán lặp nặng trong ngắt.
 
 ### C. Bounded Loops & Hardware Timeout
