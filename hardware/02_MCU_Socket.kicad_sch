@@ -373,7 +373,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "Mircomouse:STM32F401RCT6_Kit"
+		(symbol "Mircomouse:STM32F411CEU6_Kit"
 			(pin_names
 				(offset 1.016)
 			)
@@ -435,7 +435,7 @@
 					)
 				)
 			)
-			(symbol "STM32F401RCT6_Kit_0_1"
+			(symbol "STM32F411CEU6_Kit_0_1"
 				(rectangle
 					(start -10.16 -25.4)
 					(end 10.16 27.94)
@@ -2508,7 +2508,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Mircomouse:STM32F401RCT6_Kit")
+		(lib_id "Mircomouse:STM32F411CEU6_Kit")
 		(at 152.4 152.4 0)
 		(unit 1)
 		(exclude_from_sim no)

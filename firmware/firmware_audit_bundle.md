@@ -2299,7 +2299,7 @@ void ui_led_alarm(bool on);
 
 ## FILE: firmware/bsp\bsp.h
 ``c
-/* Board support for the Mircomouse carrier (STM32F401RCT6 Black Pill V3.1).
+/* Board support for the Mircomouse carrier (STM32F411CEU6 Black Pill V3.1).
  * Pin map: docs/GPIO_MAP.md.
  */
 #ifndef BSP_H

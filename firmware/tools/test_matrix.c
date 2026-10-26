@@ -386,7 +386,7 @@ int run_test_matrix(void)
     char why[sizeof(k_matrix) / sizeof(k_matrix[0])][96];
 
     printf("================================================================================\n");
-    printf("MICROMOUSE 3D VERIFICATION MATRIX REPORT (STM32F401 BARE-METAL C)\n");
+    printf("MICROMOUSE 3D VERIFICATION MATRIX REPORT (STM32F411 BARE-METAL C)\n");
     printf("================================================================================\n");
     printf("Test ID    Scenario Description               Status    Time(s)  MaxXTE(cm) Clear(cm)\n");
     printf("--------------------------------------------------------------------------------\n");

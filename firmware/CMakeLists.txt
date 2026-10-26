@@ -4,9 +4,18 @@ if(NOT CMAKE_TOOLCHAIN_FILE)
     set(CMAKE_TOOLCHAIN_FILE "${CMAKE_CURRENT_LIST_DIR}/cmake/arm-none-eabi.cmake")
 endif()
 
-project(mircomouse C ASM)
+project(mircomouse LANGUAGES C CXX ASM)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_EXTENSIONS ON)
+
+# Hybrid architecture: C11 for bsp/ + drivers/ (BSP stays pure C), C++17 for
+# navigation/ (a_star_grid.cpp, nav_bridge.cpp). The bridge between the two
+# is the extern "C" API in nav_bridge.h. C++ discipline: no exceptions, no
+# RTTI, no virtuals on the real-time paths, no dynamic allocation (the
+# post-build heap check covers the C++ allocator symbols as well).
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
 set(VENDOR ${CMAKE_CURRENT_LIST_DIR}/vendor)
 set(MCU_DEFS STM32F411xE USE_HAL_DRIVER HSE_VALUE=25000000U)
@@ -32,6 +41,7 @@ file(GLOB APP_SOURCES
     ${CMAKE_CURRENT_LIST_DIR}/drivers/*.c
     ${CMAKE_CURRENT_LIST_DIR}/control/*.c
     ${CMAKE_CURRENT_LIST_DIR}/navigation/*.c
+    ${CMAKE_CURRENT_LIST_DIR}/navigation/*.cpp
     ${CMAKE_CURRENT_LIST_DIR}/app/*.c)
 
 add_executable(${PROJECT_NAME}.elf ${APP_SOURCES} $<TARGET_OBJECTS:vendor>)

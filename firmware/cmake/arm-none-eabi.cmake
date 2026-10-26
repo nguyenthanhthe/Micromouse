@@ -20,6 +20,7 @@ else()
 endif()
 
 set(CMAKE_C_COMPILER   "${_prefix}gcc${_exe}")
+set(CMAKE_CXX_COMPILER "${_prefix}g++${_exe}")
 set(CMAKE_ASM_COMPILER "${_prefix}gcc${_exe}")
 set(CMAKE_OBJCOPY      "${_prefix}objcopy${_exe}" CACHE FILEPATH "objcopy")
 set(CMAKE_SIZE         "${_prefix}size${_exe}" CACHE FILEPATH "size")
@@ -27,11 +28,17 @@ set(CMAKE_NM           "${_prefix}nm${_exe}" CACHE FILEPATH "nm")
 
 set(_cpu "-mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard")
 set(CMAKE_C_FLAGS_INIT   "${_cpu} -ffunction-sections -fdata-sections -fno-common")
+# Embedded C++17 discipline: no exceptions, no RTTI, no static-init guards
+# (the navigation layer has no global constructors), no double promotion.
+set(CMAKE_CXX_FLAGS_INIT "${_cpu} -ffunction-sections -fdata-sections -fno-common "
+    "-fno-exceptions -fno-rtti -fno-use-cxa-atexit -fno-threadsafe-statics -Wdouble-promotion")
 set(CMAKE_ASM_FLAGS_INIT "${_cpu} -x assembler-with-cpp")
 set(CMAKE_EXE_LINKER_FLAGS_INIT "${_cpu} --specs=nano.specs --specs=nosys.specs -Wl,--gc-sections")
 
 set(CMAKE_C_FLAGS_RELEASE "-O2 -g" CACHE STRING "")
 set(CMAKE_C_FLAGS_DEBUG   "-Og -g3" CACHE STRING "")
+set(CMAKE_CXX_FLAGS_RELEASE "-O2 -g" CACHE STRING "")
+set(CMAKE_CXX_FLAGS_DEBUG   "-Og -g3" CACHE STRING "")
 
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
 set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)

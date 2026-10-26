@@ -3,7 +3,7 @@
   (generator "konnect")
   (generator_version "10.0")
 
-  (symbol "STM32F401RCT6_Kit"
+  (symbol "STM32F411CEU6_Kit"
     (pin_names
       (offset 1.016))
     (exclude_from_sim no)
@@ -12,11 +12,11 @@
     (in_pos_files yes)
     (duplicate_pin_numbers_are_jumpers no)
     (property "Reference" "J" (at 0 30.4800 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
-    (property "Value" "STM32F401RCT6_Kit" (at 0 -27.9400 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+    (property "Value" "STM32F411CEU6_Kit" (at 0 -27.9400 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Mircomouse:Socket_2x20_P2.54mm_Mircomouse" (at 0 0 0) (show_name no) (do_not_autoplace no) (hide yes) (effects (font (size 1.27 1.27))))
-    (property "Datasheet" "https://www.st.com/resource/en/datasheet/stm32f401rc.pdf" (at 0 0 0) (show_name no) (do_not_autoplace no) (hide yes) (effects (font (size 1.27 1.27))))
+    (property "Datasheet" "https://www.st.com/resource/en/datasheet/stm32f411ce.pdf" (at 0 0 0) (show_name no) (do_not_autoplace no) (hide yes) (effects (font (size 1.27 1.27))))
     (property "Description" "" (at 0 0 0) (show_name no) (do_not_autoplace no) (hide yes) (effects (font (size 1.27 1.27))))
-    (symbol "STM32F401RCT6_Kit_0_1"
+    (symbol "STM32F411CEU6_Kit_0_1"
       (rectangle (start -10.1600 -25.4000) (end 10.1600 27.9400)
         (stroke (width 0.254) (type default))
         (fill (type background))

@@ -10,8 +10,10 @@
 #include "hc05.h"
 #include "link.h"
 #include "mpu6050.h"
+#include "nav_bridge.h"
 #include "odometry.h"
 #include "params.h"
+#include "path_smooth.h"
 #include "pure_pursuit.h"
 #include "robot_config.h"
 #include "safety_guard.h"
@@ -60,6 +62,15 @@ static uint8_t s_ckpt;               /* part line the recovery resumes from */
 static uint8_t s_ckpt_sel;           /* part line the next run starts from */
 static bool s_wait_release;
 
+/* On-chip dynamic replan (A*, main loop only): when the ToF guard gives up
+ * on a blocked stretch, plan around whatever the sensors marked and keep
+ * running. The RAM path table lives here; the grid itself lives in
+ * nav_bridge.cpp. */
+#define NAV_MAX_REPLANS 3U
+static path_smooth_t s_replan;
+static uint8_t s_replan_count;
+static bool s_grid_ready;            /* static cubes rasterized at least once */
+
 /* Run 1 */
 static uint8_t s_manual_gear = 5;    /* 1..9, speed = MAN_V * gear / 5 */
 static uint32_t s_manual_t0_ms, s_manual_cmd_ms;
@@ -86,6 +97,71 @@ static void set_state(state_t st)
 {
     s_state = st;
     s_state_ms = 0;
+}
+
+/* Arena frame = START frame + the published origin (cm). */
+static void arena_origin_cm(float *ox_cm, float *oy_cm)
+{
+    *ox_cm = 0.1f * (float)g_path_origin_arena.x_mm;
+    *oy_cm = 0.1f * (float)g_path_origin_arena.y_mm;
+}
+
+/* Rasterize the 17 published static cubes into the A* grid. */
+static void nav_grid_build_static(void)
+{
+    float ox, oy;
+
+    arena_origin_cm(&ox, &oy);
+    nav_grid_reset();
+    for (uint8_t i = 0; i < g_static_cube_count; i++) {
+        nav_grid_block_cube_cm(0.1f * (float)g_static_cubes[i].x_mm + ox,
+                               0.1f * (float)g_static_cubes[i].y_mm + oy);
+    }
+}
+
+/* On-chip dynamic replan: the guard gave up, so plan around everything the
+ * ToF array has marked and continue the run on the new path. Main loop only
+ * (never from the 1 kHz tick); every planner bound fails the plan and the
+ * caller falls back to recovery, the behaviour it had before. */
+static bool nav_try_replan(void)
+{
+    float ox, oy, gx_cm, gy_cm;
+    pose_t pose;
+    nav_waypoints_t wp;
+    path_pt_t line[NAV_MAX_WP];
+
+    if (s_replan_count >= NAV_MAX_REPLANS) {
+        return false;
+    }
+    arena_origin_cm(&ox, &oy);
+    path_point_at(&g_golden_path, path_length_cm(&g_golden_path), &gx_cm, &gy_cm);
+    odom_get(&pose);
+    if (!nav_grid_plan_cm(pose.x + ox, pose.y + oy, gx_cm + ox, gy_cm + oy, &wp)) {
+        hc05_printf("# REPLAN: no route (%uB planner RAM)\n", nav_grid_ram_bytes());
+        return false;
+    }
+    for (uint8_t i = 0; i < wp.n; i++) {
+        line[i].x_mm = (int16_t)lroundf((wp.x_cm[i] - ox) * 10.0f);
+        line[i].y_mm = (int16_t)lroundf((wp.y_cm[i] - oy) * 10.0f);
+    }
+    if (!path_smooth_build(&s_replan, line, wp.n, 20U, 8.0f, NULL, 0)) {
+        hc05_printf("# REPLAN: smoothing failed\n");
+        return false;
+    }
+    /* Park the wheels while the new path takes over, then hand it to the
+     * tracker exactly like a fresh run. */
+    uint32_t pm = bsp_irq_save();
+    control_task_set_twist(0.0f, 0.0f);
+    control_task_set_mode(CONTROL_VELOCITY);
+    bsp_irq_restore(pm);
+    safety_guard_reset();
+    s_pp.path = &s_replan.path;
+    s_pp.s = 0.0f;
+    s_v_cmd = 0.0f;
+    s_replan_count++;
+    hc05_printf("# REPLAN %u: %u corners, %d cm to finish\n", (unsigned)s_replan_count,
+                (unsigned)wp.n, (int)path_length_cm(&s_replan.path));
+    return true;
 }
 
 /* ------------------------------------------------------------------------ */
@@ -160,12 +236,20 @@ static void begin_run(bool resume, uint8_t ckpt)
         s_start_pose.x = s_start_pose.y = 0.0f;
         s_start_pose.th = START_HEADING_RAD;
         s_pp.s = 0.0f;
+        s_replan_count = 0U;
     } else {
         float s = 0.1f * (float)path->ckpt_s_mm[ckpt];
         path_point_at(path, s, &s_start_pose.x, &s_start_pose.y);
         s_start_pose.th = path_heading_at(path, s);
         s_pp.s = s;
         hc05_printf("# RESUME from part line %u\n", ckpt);
+    }
+    /* Fresh map for a new run; a resume keeps the dynamic ToF markings from
+     * the interrupted one (they are what blocked us). Build at least once so
+     * a resume-first session still has the arena borders inflated. */
+    if (!resume || !s_grid_ready) {
+        nav_grid_build_static();
+        s_grid_ready = true;
     }
     s_release_ms = 0;
     ui_led_pattern(LED_PATTERN_SOLID);   /* the 300 ms start delay */
@@ -174,8 +258,6 @@ static void begin_run(bool resume, uint8_t ckpt)
 
 static void enter_recovery(const char *why)
 {
-    const path_t *path = s_pp.path;
-
     /* Emergency stop: kill the drive and short the windings. The brake is
      * applied with the interrupts masked, so the speed loop cannot slip a
      * drive pulse in behind it. */
@@ -189,10 +271,14 @@ static void enter_recovery(const char *why)
     safety_guard_arm(false, false);
     sensor_hub_set_stationary(true);
 
-    /* Default to the last checkpoint already behind the robot. */
+    /* Default to the last checkpoint already behind the robot. A replanned
+     * path carries no checkpoints (path_smooth_build with n_ckpt = 0), so
+     * fall back to the golden path's table - the operator puts the car back
+     * on a published part line either way. */
+    const path_t *ck = (s_pp.path == &s_replan.path) ? &g_golden_path : s_pp.path;
     s_ckpt = 0;
     for (uint8_t k = 0; k < g_path_num_checkpoints; k++) {
-        if (0.1f * (float)path->ckpt_s_mm[k] <= s_pp.s) {
+        if (0.1f * (float)ck->ckpt_s_mm[k] <= s_pp.s) {
             s_ckpt = k;
         }
     }
@@ -356,7 +442,15 @@ static void step_run(void)
         enter_recovery("picked up");
         return;
     }
-    if (safety_guard_tof_gave_up() || safety_guard_line_gave_up()) {
+    if (safety_guard_tof_gave_up()) {
+        /* Blocked after all retries: try to route around it on-chip before
+         * giving the run up to the operator. */
+        if (!nav_try_replan()) {
+            enter_recovery("blocked");
+            return;
+        }
+    }
+    if (safety_guard_line_gave_up()) {
         enter_recovery("blocked");
         return;
     }
@@ -533,11 +627,12 @@ static void print_status(void)
     const uint16_t *d = sensor_hub_tof_ranges();
 
     hc05_printf("# state=%d vbat=%dmV imu=%d gyro_ready=%d tof_mask=0x%X d=%u,%u,%u,%u line=%u,%u thr=%u i2c_err=%lu hse=%d "
-                "tlm=%lu bench=%d\n",
+                "tlm=%lu bench=%d nav=%uB\n",
                 (int)s_state, (int)lroundf(sensor_hub_vbat() * 1000.0f), sensor_hub_imu_ok(), sensor_hub_gyro_ready(),
                 sensor_hub_tof_present_mask(), d[0], d[1], d[2], d[3], itr1502_raw(LINE_LEFT), itr1502_raw(LINE_RIGHT),
                 itr1502_threshold(), UL(bsp_i2c_error_count()), bsp_clock_is_hse(),
-                UL(s_tlm_period_ms ? 1000U / s_tlm_period_ms : 0U), LINK_BENCH_MODE);
+                UL(s_tlm_period_ms ? 1000U / s_tlm_period_ms : 0U), LINK_BENCH_MODE,
+                nav_grid_ram_bytes());
 }
 
 /* ToF samples arrive here from the main loop, one sensor at a time. */
@@ -547,9 +642,19 @@ static void on_tof_sample(uint8_t sensor, uint16_t range_mm)
 
     if (s_state == ST_RUN) {
         /* The map is known, so a close return that no static cube explains
-         * is the random cube (or the car is lost): let the guard stop for it. */
+         * is the random cube (or the car is lost): let the guard stop for
+         * it, and feed the same hit into the replan grid so A* routes
+         * around it. */
         odom_get(&pose);
-        safety_guard_tof_unknown(sensor, range_mm < TOF_UNKNOWN_HALT_MM && !tof_ray_hits_static(&pose, sensor, range_mm));
+        bool unknown = range_mm < TOF_UNKNOWN_HALT_MM && !tof_ray_hits_static(&pose, sensor, range_mm);
+        safety_guard_tof_unknown(sensor, unknown);
+        if (unknown) {
+            float hx, hy, ox, oy;
+
+            tof_ray_hit(&pose, sensor, range_mm, &hx, &hy);
+            arena_origin_cm(&ox, &oy);
+            nav_grid_mark_tof_cm(hx + ox, hy + oy);
+        }
     } else if (s_state == ST_MANUAL && range_mm <= 600U) {
         float x, y;
 
