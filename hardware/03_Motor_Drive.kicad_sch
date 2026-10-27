@@ -1057,7 +1057,7 @@
 	)
 	(wire
 		(pts
-			(xy 224.79 66.04) (xy 212.09 66.04)
+			(xy 129.54 133.35) (xy 116.84 133.35)
 		)
 		(stroke
 			(width 0)
@@ -1077,7 +1077,7 @@
 	)
 	(wire
 		(pts
-			(xy 224.79 134.62) (xy 212.09 134.62)
+			(xy 87.63 125.73) (xy 74.93 125.73)
 		)
 		(stroke
 			(width 0)
@@ -1087,7 +1087,7 @@
 	)
 	(wire
 		(pts
-			(xy 224.79 142.24) (xy 212.09 142.24)
+			(xy 87.63 133.35) (xy 74.93 133.35)
 		)
 		(stroke
 			(width 0)
@@ -1097,7 +1097,7 @@
 	)
 	(wire
 		(pts
-			(xy 224.79 144.78) (xy 212.09 144.78)
+			(xy 87.63 135.89) (xy 74.93 135.89)
 		)
 		(stroke
 			(width 0)
@@ -1107,7 +1107,7 @@
 	)
 	(wire
 		(pts
-			(xy 224.79 60.96) (xy 212.09 60.96)
+			(xy 129.54 128.27) (xy 116.84 128.27)
 		)
 		(stroke
 			(width 0)
@@ -1167,7 +1167,7 @@
 	)
 	(wire
 		(pts
-			(xy 224.79 137.16) (xy 212.09 137.16)
+			(xy 87.63 128.27) (xy 74.93 128.27)
 		)
 		(stroke
 			(width 0)
@@ -1197,7 +1197,7 @@
 	)
 	(wire
 		(pts
-			(xy 224.79 139.7) (xy 212.09 139.7)
+			(xy 87.63 130.81) (xy 74.93 130.81)
 		)
 		(stroke
 			(width 0)
@@ -1217,7 +1217,7 @@
 	)
 	(wire
 		(pts
-			(xy 224.79 58.42) (xy 212.09 58.42)
+			(xy 129.54 125.73) (xy 116.84 125.73)
 		)
 		(stroke
 			(width 0)
@@ -1267,7 +1267,7 @@
 	)
 	(wire
 		(pts
-			(xy 224.79 55.88) (xy 212.09 55.88)
+			(xy 129.54 123.19) (xy 116.84 123.19)
 		)
 		(stroke
 			(width 0)
@@ -1327,7 +1327,7 @@
 	)
 	(wire
 		(pts
-			(xy 224.79 68.58) (xy 212.09 68.58)
+			(xy 129.54 135.89) (xy 116.84 135.89)
 		)
 		(stroke
 			(width 0)
@@ -1347,7 +1347,7 @@
 	)
 	(wire
 		(pts
-			(xy 224.79 63.5) (xy 212.09 63.5)
+			(xy 129.54 130.81) (xy 116.84 130.81)
 		)
 		(stroke
 			(width 0)
@@ -1367,7 +1367,7 @@
 	)
 	(wire
 		(pts
-			(xy 224.79 132.08) (xy 212.09 132.08)
+			(xy 87.63 123.19) (xy 74.93 123.19)
 		)
 		(stroke
 			(width 0)
@@ -1377,7 +1377,7 @@
 	)
 	(global_label "MOT_L_N"
 		(shape input)
-		(at 212.09 68.58 0)
+		(at 116.84 135.89 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -1385,7 +1385,7 @@
 		)
 		(uuid "0746a6c9-b630-462e-b5e6-5002da200a4d")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 212.09 68.58 0)
+			(at 116.84 135.89 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1398,7 +1398,7 @@
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 212.09 142.24 0)
+		(at 74.93 133.35 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -1406,7 +1406,7 @@
 		)
 		(uuid "07d1c5a1-c707-48c9-bf25-0f919cced40d")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 212.09 142.24 0)
+			(at 74.93 133.35 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1419,7 +1419,7 @@
 	)
 	(global_label "MOT_L_P"
 		(shape input)
-		(at 212.09 55.88 0)
+		(at 116.84 123.19 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -1427,7 +1427,7 @@
 		)
 		(uuid "095490c0-4a88-48d6-a171-31af3d274ac5")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 212.09 55.88 0)
+			(at 116.84 123.19 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1461,7 +1461,7 @@
 	)
 	(global_label "ENC_R_A"
 		(shape output)
-		(at 212.09 139.7 0)
+		(at 74.93 130.81 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -1469,7 +1469,7 @@
 		)
 		(uuid "1e5ade94-d94a-4eae-bafe-c89e6c8e05b5")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 212.09 139.7 0)
+			(at 74.93 130.81 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1503,7 +1503,7 @@
 	)
 	(global_label "+3V3"
 		(shape passive)
-		(at 212.09 134.62 0)
+		(at 74.93 125.73 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -1511,7 +1511,7 @@
 		)
 		(uuid "3b1b7303-9911-4f78-80e5-fa143a51b7f7")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 212.09 134.62 0)
+			(at 74.93 125.73 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1587,7 +1587,7 @@
 	)
 	(global_label "ENC_L_A"
 		(shape output)
-		(at 212.09 63.5 0)
+		(at 116.84 130.81 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -1595,7 +1595,7 @@
 		)
 		(uuid "59996432-399a-4ca8-aeac-6e231a8bdf9d")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 212.09 63.5 0)
+			(at 116.84 130.81 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1608,7 +1608,7 @@
 	)
 	(global_label "ENC_L_B"
 		(shape output)
-		(at 212.09 60.96 0)
+		(at 116.84 128.27 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -1616,7 +1616,7 @@
 		)
 		(uuid "5bd71b72-0fbd-4def-b99f-9cdfc9df3ac8")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 212.09 60.96 0)
+			(at 116.84 128.27 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1629,7 +1629,7 @@
 	)
 	(global_label "+3V3"
 		(shape passive)
-		(at 212.09 58.42 0)
+		(at 116.84 125.73 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -1637,7 +1637,7 @@
 		)
 		(uuid "5db7f412-e35a-4f34-8def-679e0ad5da9b")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 212.09 58.42 0)
+			(at 116.84 125.73 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1671,7 +1671,7 @@
 	)
 	(global_label "MOT_R_P"
 		(shape input)
-		(at 212.09 132.08 0)
+		(at 74.93 123.19 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -1679,7 +1679,7 @@
 		)
 		(uuid "7751f5ff-1a1d-44ac-a2c2-ec48c1c367e6")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 212.09 132.08 0)
+			(at 74.93 123.19 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1776,7 +1776,7 @@
 	)
 	(global_label "ENC_R_B"
 		(shape output)
-		(at 212.09 137.16 0)
+		(at 74.93 128.27 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -1784,7 +1784,7 @@
 		)
 		(uuid "b684e43b-cca3-48fb-ab1b-826007f5e36e")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 212.09 137.16 0)
+			(at 74.93 128.27 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1797,7 +1797,7 @@
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 212.09 66.04 0)
+		(at 116.84 133.35 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -1805,7 +1805,7 @@
 		)
 		(uuid "b6ef7c0e-c990-4d99-a26a-87a808638aad")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 212.09 66.04 0)
+			(at 116.84 133.35 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1839,7 +1839,7 @@
 	)
 	(global_label "MOT_R_N"
 		(shape input)
-		(at 212.09 144.78 0)
+		(at 74.93 135.89 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -1847,7 +1847,7 @@
 		)
 		(uuid "c4a4f792-06a3-4ae2-bb5d-24c2d4a46678")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 212.09 144.78 0)
+			(at 74.93 135.89 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1964,9 +1964,17 @@
 				)
 			)
 		)
-    (property "MPN" "T520D107M016ATE (KEMET polymer tantalum)" (at 165.1 114.3 0)
-      (effects (font (size 1.27 1.27)) (hide yes))
-    )
+		(property "MPN" "T520D107M016ATE (KEMET polymer tantalum)"
+			(at 165.1 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "011e63a9-079e-48f1-9ceb-a0bd52b7a77a")
 		)
@@ -2140,7 +2148,7 @@
 	)
 	(symbol
 		(lib_id "Mircomouse:N20_Motor_Encoder")
-		(at 241.3 63.5 0)
+		(at 146.05 130.81 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -2150,7 +2158,7 @@
 		(dnp no)
 		(uuid "702990ce-d173-5a81-afb0-491998197baf")
 		(property "Reference" "J7"
-			(at 232.664 51.054 0)
+			(at 137.414 118.364 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2160,7 +2168,7 @@
 			)
 		)
 		(property "Value" "N20_Left"
-			(at 241.3 63.246 0)
+			(at 146.05 130.556 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2170,7 +2178,7 @@
 			)
 		)
 		(property "Footprint" "Connector_JST:JST_PH_B6B-PH-K_1x06_P2.00mm_Vertical"
-			(at 241.3 63.5 0)
+			(at 146.05 130.81 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2181,7 +2189,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 241.3 63.5 0)
+			(at 146.05 130.81 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2191,7 +2199,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 241.3 63.5 0)
+			(at 146.05 130.81 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2336,7 +2344,7 @@
 	)
 	(symbol
 		(lib_id "Mircomouse:N20_Motor_Encoder")
-		(at 241.3 139.7 0)
+		(at 104.14 130.81 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -2346,7 +2354,7 @@
 		(dnp no)
 		(uuid "f6d1fb03-4d25-5848-92d0-4fe1dd97de21")
 		(property "Reference" "J8"
-			(at 232.156 128.016 0)
+			(at 94.996 119.126 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2356,7 +2364,7 @@
 			)
 		)
 		(property "Value" "N20_Right"
-			(at 242.57 138.938 0)
+			(at 105.41 130.048 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2366,7 +2374,7 @@
 			)
 		)
 		(property "Footprint" "Connector_JST:JST_PH_B6B-PH-K_1x06_P2.00mm_Vertical"
-			(at 241.3 139.7 0)
+			(at 104.14 130.81 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2377,7 +2385,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 241.3 139.7 0)
+			(at 104.14 130.81 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2387,7 +2395,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 241.3 139.7 0)
+			(at 104.14 130.81 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
