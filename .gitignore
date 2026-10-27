@@ -35,6 +35,8 @@ desktop.ini
 .idea/
 
 # ===== Python (script đo ảnh trong recon/) =====
+node_modules/
+**/node_modules/
 __pycache__/
 *.py[cod]
 .venv/

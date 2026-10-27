@@ -1,0 +1,84 @@
+digraph Micromouse_FSM_Horizontal {
+    // Cấu hình hướng ngang 16:9 cho Canva Slide
+    graph [
+        rankdir = LR,
+        splines = ortho,
+        nodesep = 0.5,
+        ranksep = 0.7,
+        bgcolor = "#ffffff",
+        fontname = "Times New Roman",
+        fontsize = 12
+    ];
+
+    node [
+        fontname = "Times New Roman",
+        fontsize = 9.5,
+        shape = box,
+        style = "rounded,filled",
+        fillcolor = "#ffffff",
+        color = "#1e293b",
+        penwidth = 1.2
+    ];
+
+    edge [
+        fontname = "Times New Roman",
+        fontsize = 8.0,
+        color = "#334155",
+        penwidth = 1.3,
+        arrowsize = 0.7
+    ];
+
+    // Cột 1: KHỞI TẠO & CÂN CHỈNH
+    subgraph cluster_init {
+        label = "GIAI ĐOẠN 1: KHỞI ĐỘNG";
+        style = "dashed";
+        color = "#94a3b8";
+        bgcolor = "#f8fafc";
+
+        PWR [label="BẬT NGUỒN PIN 7.4V\nKhởi tạo Clock 100MHz\nCấu hình GPIO & TIM2..4", fillcolor="#fee2e2", color="#dc2626"];
+        CALIB [label="CÂN CHỈNH TỰ ĐỘNG\n• Trừ trôi Gyro MPU6050\n• Đổi địa chỉ 4 ToF (0x30..33)\n• Đo ngưỡng sàn trắng/đen"];
+        PWR -> CALIB [label="Cấp nguồn"];
+    }
+
+    // Cột 2: CHỜ LỆNH (STANDBY)
+    subgraph cluster_standby {
+        label = "GIAI ĐOẠN 2: CHỜ LỆNH";
+        style = "dashed";
+        color = "#38bdf8";
+        bgcolor = "#f0f9ff";
+
+        STANDBY [label="CHẾ ĐỘ CHỜ (STANDBY)\n• LED_STATUS nhấp nháy 1 Hz\n• Quét nút bấm BTN_START\n• Chờ lệnh chạy Lượt 1 hoặc 2", fillcolor="#e0f2fe", color="#0284c7"];
+    }
+
+    // Cột 3: VẬN HÀNH THI ĐẤU
+    subgraph cluster_run {
+        label = "GIAI ĐOẠN 3: VẬN HÀNH THI ĐẤU";
+        style = "dashed";
+        color = "#4ade80";
+        bgcolor = "#f0fdf4";
+
+        RUN1 [label="LƯỢT 1: LÁI TAY QUÉT MAP\n• Nhận lệnh UART HC-05\n• Ghi nhận tọa độ vật cản\n• Dựng bản đồ lưới sa bàn"];
+        RUN2 [label="LƯỢT 2: TỰ HÀNH TỐC ĐỘ\n• Nạp quỹ đạo Golden Path\n• Pure Pursuit (Ld 7.5..12cm)\n• Bám tâm ToF ±45° (Re-align)\n• Vận tốc hành trình 28 cm/s"];
+    }
+
+    // Cột 4: PHẢN HỒI AN TOÀN & ĐÍCH
+    subgraph cluster_safety {
+        label = "GIAI ĐOẠN 4: KẾT THÚC / SỰ CỐ";
+        style = "dashed";
+        color = "#f87171";
+        bgcolor = "#fef2f2";
+
+        FAULT [label="DỪNG AN TOÀN (SAFETY)\n• Hãm phanh tức thời (80ms)\n• Lùi xe tránh va chạm (2cm)\n• Khóa động cơ, còi báo", fillcolor="#fee2e2", color="#b91c1c"];
+        GOAL [label="VỀ ĐÍCH THÀNH CÔNG\n• Nhận diện ô đích trung tâm\n• Phanh dừng đỗ hoàn tất run\n• Gửi Telemetry báo hoàn thành", fillcolor="#dcfce7", color="#15803d"];
+    }
+
+    // Liên kết giữa các giai đoạn
+    CALIB -> STANDBY [label="Hoàn tất calib"];
+    STANDBY -> RUN1 [label="Ấn BTN_START (Mode 1)"];
+    STANDBY -> RUN2 [label="Ấn BTN_START (Mode 2)"];
+
+    RUN1 -> STANDBY [label="Hết 3 phút / Dừng map"];
+    RUN2 -> GOAL [label="Vào ô đích"];
+    RUN2 -> FAULT [label="Chạm vạch / Chặn đường"];
+    FAULT -> STANDBY [label="Đặt lại xe"];
+}

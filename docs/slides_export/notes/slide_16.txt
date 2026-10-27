@@ -1,0 +1,4 @@
+"Lý do chọn I2C và UART thay vì SPI: Tiết kiệm chân và đáp ứng đủ băng thông.",
+  "Nhóm cân nhắc kỹ lưỡng giữa các chuẩn truyền thông: Chúng em dùng I2C cho toàn bộ 5 module cảm biến vì chỉ tốn đúng 2 chân PB8 và PB9, trong khi nếu dùng SPI sẽ tốn tới 8 chân (thêm 5 chân CS chọn chip). Tốc độ 400 kHz của I2C hoàn toàn đáp ứng chu kỳ lấy mẫu 50 Hz của ToF. Với Bluetooth, nhóm chọn UART 115200 bps qua PA9, PA10 vì truyền nhận độc lập bằng ngắt, độ trễ dưới 5 ms và hoàn toàn không lo nghẽn sóng Wi-Fi tại hội trường thi đấu.",
+  "Chỉ vào 2 cột so sánh I2C và UART, nhấn vào ô 'Vì sao không dùng SPI'.",
+  pitfall: "Nhấn mạnh I2C Fast-mode 400 kHz đủ băng thông cho 50 Hz ToF."

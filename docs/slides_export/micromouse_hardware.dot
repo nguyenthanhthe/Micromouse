@@ -1,0 +1,144 @@
+digraph Micromouse_Hardware_Architecture {
+    // 1. Cấu hình đồ thị tổng thể chuẩn công nghiệp
+    graph [
+        rankdir = LR,
+        splines = ortho,
+        nodesep = 0.8,
+        ranksep = 1.0,
+        bgcolor = "#ffffff",
+        fontname = "Times New Roman",
+        fontsize = 12
+    ];
+
+    node [
+        fontname = "Times New Roman",
+        fontsize = 10,
+        shape = box,
+        style = "filled",
+        fillcolor = "#ffffff",
+        color = "#1e293b",
+        penwidth = 1.2
+    ];
+
+    edge [
+        fontname = "Times New Roman",
+        fontsize = 8.5,
+        color = "#334155",
+        penwidth = 1.5,
+        arrowsize = 0.8
+    ];
+
+    // 2. KHỐI NGUỒN VÀO (POWER INGRESS)
+    subgraph cluster_power_in {
+        label = "MIỀN NGUỒN ĐẦU VÀO";
+        style = "dashed";
+        color = "#94a3b8";
+        bgcolor = "#f8fafc";
+
+        LIPO [
+            label = <<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#b91c1c">
+                <TR><TD BGCOLOR="#b91c1c"><FONT COLOR="#ffffff"><B>PIN LiPo 2S</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">Điện áp: 7.4V - 8.4V<BR/>Dung lượng: 1000 mAh (25C)<BR/>Jack cắm: JST-XH 2.54mm</TD></TR>
+            </TABLE>>,
+            shape = plain
+        ];
+
+        PMOS [
+            label = <<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#047857">
+                <TR><TD BGCOLOR="#047857"><FONT COLOR="#ffffff"><B>P-MOSFET AO3401A</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">Bảo vệ phân cực ngược<BR/>Vds = -30V | Id = -4.0A<BR/>Rds(on) = 44 mΩ<BR/>ΔV ≈ 44 mV @ 1A</TD></TR>
+            </TABLE>>,
+            shape = plain
+        ];
+
+        LIPO -> PMOS [label="Vbat_raw", color="#b91c1c", penwidth=2.5];
+    }
+
+    // 3. MIỀN CÔNG SUẤT ĐỘNG CƠ (ACTUATION DOMAIN)
+    subgraph cluster_actuation {
+        label = "MIỀN NGUỒN ĐỘNG LỰC (Vbat 7.4V)";
+        style = "dashed";
+        color = "#f43f5e";
+        bgcolor = "#fff1f2";
+
+        DRV8833 [
+            label = <<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#be123c">
+                <TR><TD BGCOLOR="#be123c"><FONT COLOR="#ffffff"><B>DRIVER DRV8833</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">Dual H-Bridge MOSFET<BR/>Rds(on) = 0.36 Ω<BR/>I_rms = 1.5 A/kênh<BR/>Tụ lọc: 100µF Low-ESR // 100nF</TD></TR>
+            </TABLE>>,
+            shape = plain
+        ];
+
+        MOTORS [
+            label = <<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#1e293b">
+                <TR><TD BGCOLOR="#1e293b"><FONT COLOR="#ffffff"><B>2x ĐỘNG CƠ N20</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">Tỷ số truyền: 1:30<BR/>Bánh xe: Ø32 mm (r=1.6cm)<BR/>Tụ dập hồ quang: 100 nF<BR/>Tốc độ: 83.8 cm/s @ 6V</TD></TR>
+            </TABLE>>,
+            shape = plain
+        ];
+
+        ENCODERS [
+            label = <<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#1e293b">
+                <TR><TD BGCOLOR="#1e293b"><FONT COLOR="#ffffff"><B>ENCODER TỪ (x4)</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">7 PPR đĩa từ (840 xung/vòng)<BR/>Độ phân giải: 0.12 mm/xung<BR/>Pha A, B kênh đôi</TD></TR>
+            </TABLE>>,
+            shape = plain
+        ];
+
+        DRV8833 -> MOTORS [label="Out1..Out4", color="#be123c", penwidth=2.0];
+        MOTORS -> ENCODERS [label="Trục quay", style="dotted"];
+    }
+
+    // 4. MIỀN SỐ VÀ VI ĐIỀU KHIỂN (LOGIC DOMAIN)
+    subgraph cluster_logic {
+        label = "MIỀN SỐ & CẢM BIẾN (Logic Rail 3.3V)";
+        style = "dashed";
+        color = "#22c55e";
+        bgcolor = "#f0fdf4";
+
+        BUCK [
+            label = <<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#047857">
+                <TR><TD BGCOLOR="#047857"><FONT COLOR="#ffffff"><B>BUCK MP1584EN</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">7.4V -> 5.0V / 3A<BR/>Tần số: 1.5 MHz (Eff 92%)<BR/>L=4.7µH + C=22µF Tantalum</TD></TR>
+            </TABLE>>,
+            shape = plain
+        ];
+
+        LDO [
+            label = <<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#0369a1">
+                <TR><TD BGCOLOR="#0369a1"><FONT COLOR="#ffffff"><B>LDO ONBOARD (3.3V)</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">RT9193 / ME6211<BR/>5.0V -> 3.3V / 500mA<BR/>Lọc gợn áp siêu phẳng</TD></TR>
+            </TABLE>>,
+            shape = plain
+        ];
+
+        MCU [
+            label = <<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#0369a1">
+                <TR><TD BGCOLOR="#0369a1"><FONT COLOR="#ffffff"><B>STM32F411CEU6 (Black Pill)</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">100 MHz Cortex-M4F (Hardware FPU)<BR/>• TIM2: 4x PWM 20kHz (PA0..PA3)<BR/>• TIM3/4: Quadrature Encoder x4<BR/>• ADC1: 2.4 MSPS Dò vạch (PB0/PB1)<BR/>• I2C1: 400 kHz Fast-Mode (PB8/PB9)<BR/>• UART1: 115200 bps Bluetooth (PA9/10)</TD></TR>
+            </TABLE>>,
+            shape = plain
+        ];
+
+        SENSORS [
+            label = <<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#166534">
+                <TR><TD BGCOLOR="#166534"><FONT COLOR="#ffffff"><B>CẢM BIẾN NGOẠI VI</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">• 4x ToF VL53L0X (FoV 25°, 0x30..0x33)<BR/>• 1x IMU MPU-6050 (Gyro Z, 0x68)<BR/>• 2x Line Sensor ITR1502 (Cách sàn 4mm)</TD></TR>
+            </TABLE>>,
+            shape = plain
+        ];
+
+        BUCK -> LDO [label="+5.0V", color="#047857", penwidth=2.0];
+        LDO -> MCU [label="+3.3V VDD", color="#0369a1", penwidth=2.0];
+        LDO -> SENSORS [label="+3.3V Sensor", color="#0369a1", penwidth=2.0];
+    }
+
+    // 5. CÁC ĐƯỜNG KẾT NỐI LIÊN MIỀN
+    PMOS -> DRV8833 [label="Vbat (7.4V)", color="#b91c1c", penwidth=2.5];
+    PMOS -> BUCK [label="Vbat (7.4V)", color="#0284c7", penwidth=2.0];
+
+    // Đường điều khiển tín hiệu logic
+    MCU -> DRV8833 [label="TIM2 PWM 20kHz & nSLEEP", color="#d97706", penwidth=1.5];
+    ENCODERS -> MCU [label="Pha A, B -> TIM3 / TIM4", color="#0284c7", penwidth=1.5];
+    SENSORS -> MCU [label="I2C1 Fast-Mode & ADC1", color="#16a34a", penwidth=1.5];
+}

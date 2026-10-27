@@ -1,0 +1,4 @@
+"Tần số 20 kHz êm ái và thuật toán bù sụt áp pin thời gian thực.",
+  "Cấu hình Timer 2 phát xung PWM ở tần số 20 kHz với clock 100 MHz (`PSC=0`, `ARR=4999`), giúp xe chuyển động mượt mà và triệt tiêu tiếng rít khó chịu của động cơ. Điểm đặc sắc là thuật toán bù sụt áp pin thời gian thực: Điện áp hiệu dụng tỷ lệ thuận với điện áp pin. Định kỳ, ADC đọc điện áp pin qua PA4; khi pin sụt từ 8.4V xuống 7.0V, bộ điều khiển tự động tăng giá trị nạp thanh ghi `CCR` theo công thức: $"CCR" = 5000 times (u(k) / V_"pin")$, đảm bảo vận tốc xe luôn ổn định không bị đuối theo thời gian.",
+  "Chỉ vào đồ thị chu kỳ xung $T = 50 mu\"s\"$ và công thức bù điện áp pin.",
+  pitfall: "Nhấn mạnh công thức bù áp pin giúp xe giữ đúng tốc độ 28 cm/s."

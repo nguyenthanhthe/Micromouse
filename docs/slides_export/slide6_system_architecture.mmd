@@ -1,0 +1,102 @@
+flowchart LR
+    %% ============================================================
+    %% SƠ ĐỒ KHỐI CHỨC NĂNG HỆ THỐNG ROBOT MICROMOUSE (SLIDE 6)
+    %% Thiết kế: Không header, không AI slop, mũi tên đúng hướng kỹ thuật
+    %% ============================================================
+
+    %% ------------------------------------------------------------
+    %% 1. KHỐI CẢM BIẾN & TÍN HIỆU ĐẦU VÀO
+    %% ------------------------------------------------------------
+    subgraph SG_IN ["1. KHỐI CẢM BIẾN & TÍN HIỆU ĐẦU VÀO"]
+        direction TB
+        ENC["<b>2x ENCODER ĐỘNG CƠ</b><br/>• Đĩa từ Hall 7 PPR x 30 = 840 xung/vòng<br/>• Pha A, B ➔ TIM3 & TIM4 (Quadrature x4)<br/>• Độ phân giải dịch chuyển: 0.12 mm/xung"]
+        LINE["<b>2x MẮT DÒ VẠCH ITR1502</b><br/>• Mép mũi xe, tiêu cự mặt sàn 4.0 mm<br/>• Khoảng mở 2 mắt: L_span = 6.54 cm<br/>• Tín hiệu quang: PB0/PB1 ➔ ADC1 (2.4 MSPS)"]
+        TOF["<b>MẢNG 4x LASER TOF VL53L0X</b><br/>• Khẩu độ quét nón FoV 25° (±45°, ±10°)<br/>• Bus I2C1 Fast-mode 400 kHz (PB8/PB9)<br/>• 4 chân XSHUT đổi địa chỉ (0x30..0x33)"]
+        IMU["<b>IMU MPU-6050 & GIAO DIỆN</b><br/>• Gyro Z đo vận tốc góc quay ωz (I2C1 0x68)<br/>• Ngắt ngoài EXTI13 (Data Ready MPU6050)<br/>• Nút START (PA15) & nút MODE (PB5)<br/>• Cầu phân áp đo pin LiPo 100k/33k (PA4)"]
+    end
+
+    %% ------------------------------------------------------------
+    %% 2. KHỐI XỬ LÝ TRUNG TÂM
+    %% ------------------------------------------------------------
+    subgraph SG_MCU ["2. KHỐI XỬ LÝ TRUNG TÂM (STM32F411CEU6)"]
+        direction TB
+        MCU_HW["<b>STM32F411CEU6 (BLACK PILL V3.1)</b><br/>• Kiến trúc: 100 MHz ARM Cortex-M4F (FPU phần cứng)<br/>• Bộ nhớ: 512 KB Flash | 128 KB SRAM<br/>• TIM2 32-bit: 4 kênh PWM 20 kHz Center-aligned (PA0..PA3)<br/>• TIM3 & TIM4: Bộ đếm phần cứng Encoder Mode TI12 (x4)<br/>• ADC1 12-bit SAR: Lấy mẫu kênh đôi 2.4 MSPS<br/>• Bus I2C1: Fast-Mode 400 kHz (Pull-up 4.7 kΩ ngoài)<br/>• USART1: Baudrate 115200 bps kết nối Bluetooth"]
+        MCU_FW["<b>KIẾN TRÚC FIRMWARE THỜI GIAN THỰC</b><br/>• Vòng lặp cơ sở 1 kHz (TIM1 ISR, T_budget &lt; 350 µs):<br/>  - Cập nhật Odometry vi sai & Ước lượng vị trí (x, y, θ)<br/>  - Tích phân con quay hồi chuyển Gyro Z (ωz)<br/>• Vòng điều khiển Vận tốc PID Bánh xe (200 Hz):<br/>  - Feed-forward: V_ff = Kv*v + Ks (Bù ma sát)<br/>• Vòng bám quỹ đạo Pure Pursuit & ToF Re-align (50 Hz):<br/>  - Lookahead thích ứng: Ld = clamp(7.5 + 0.18*v, 7.5, 12.0 cm)<br/>  - Cân tâm hành lang vách chữ U qua cặp ToF ±45°<br/>• Tầng phòng vệ Safety Guard: Phanh khẩn cấp &lt; 80 ms"]
+        MCU_HW -.-> |"RTOS Tasks / ISR"| MCU_FW
+    end
+
+    %% ------------------------------------------------------------
+    %% 3. KHỐI CHẤP HÀNH & GIAO TIẾP
+    %% ------------------------------------------------------------
+    subgraph SG_OUT ["3. KHỐI CHẤP HÀNH & GIAO TIẾP"]
+        direction TB
+        DRV["<b>DRIVER CẦU H KÉP DRV8833</b><br/>• Cấu trúc: Dual N-Channel DMOS (Rds = 360 mΩ)<br/>• Dòng định mức: 1.5 A RMS / kênh (Peak 2.0A)<br/>• Điều khiển PWM 20 kHz & nSLEEP (PA5)<br/>• Tụ lọc Low-ESR 100µF // 100nF dập Back-EMF"]
+        MOTORS["<b>2x ĐỘNG CƠ N20 & BÁNH XE</b><br/>• Hộp số kim loại 1:30 (500 RPM @ 6V)<br/>• Bánh xe cao su: Ø32 mm (r = 1.6 cm)<br/>• Tụ gốm MLCC 100 nF dập tia lửa chổi than<br/>• Tốc độ cực đại: 83.8 cm/s @ 6V"]
+        BT["<b>MODULE BLUETOOTH HC-05</b><br/>• Giao tiếp USART1 (PA9/PA10, 115200 bps)<br/>• Nhận lệnh lái tay quét bản đồ ở Lượt 1<br/>• Truyền dữ liệu đo xa Telemetry 50 Hz"]
+        LED["<b>ĐÈN BÁO TRẠNG THÁI</b><br/>• 1x LED_STATUS tại chân PB10 (Chớp 1Hz)<br/>• Báo trạng thái Standby, Run & Lỗi"]
+    end
+
+    %% ------------------------------------------------------------
+    %% 4. HỆ THỐNG NGUỒN CÁCH LY 2 MIỀN & STAR-GROUNDING
+    %% ------------------------------------------------------------
+    subgraph SG_PWR ["4. HỆ THỐNG NGUỒN CÁCH LY 2 MIỀN & STAR-GROUNDING TOPOLOGY"]
+        direction LR
+        LIPO["<b>PIN LiPo 2S (7.4V)</b><br/>• 7.4 V - 8.4 V (1000 mAh, 25C)<br/>• Xả tức thời 25 A<br/>• Cực âm nối Star-GND"]
+        PMOS["<b>P-MOSFET AO3401A</b><br/>• Chống ngược cực pin lý tưởng<br/>• Rds = 44 mΩ (Sụt áp ~44 mV)<br/>• Thay cho Schottky sụt 0.5V"]
+        BUCK["<b>BUCK MP1584EN (5V/3A)</b><br/>• f = 1.5 MHz, Hiệu suất 92%<br/>• L=4.7µH + C=22µF Tantalum<br/>• Hạ áp 7.4V ➔ 5.0 V ổn định"]
+        LDO["<b>LDO 3.3V ONBOARD</b><br/>• RT9193 / ME6211 (5V ➔ 3.3V / 500mA)<br/>• Cấp rail siêu phẳng cho MCU, ToF, IMU"]
+        GND["<b>STAR-GROUNDING</b><br/>• Power GND & Logic GND tách riêng 2 mặt PCB<br/>• Nối 1 điểm tại cực âm pin LiPo<br/>• Triệt tiêu hoàn toàn sụt áp mass reset MCU"]
+        
+        LIPO --> |"Vbat"| PMOS
+        PMOS --> |"Vbat bảo vệ"| BUCK
+        BUCK --> |"+5V0 Rail"| LDO
+        PMOS -.-> |"Mass quy tụ"| GND
+    end
+
+    %% ============================================================
+    %% CÁC ĐƯỜNG KẾT NỐI TÍN HIỆU & ĐIỀU KHIỂN (MŨI TÊN CHUẨN KỸ THUẬT)
+    %% ============================================================
+    %% Cảm biến sang MCU
+    ENC --> |"Pha A, B ➔ TIM3/4 (x4)"| MCU_HW
+    LINE --> |"Quang sàn ➔ ADC1 (2.4M)"| MCU_HW
+    TOF --> |"I2C1 400kHz & 4x XSHUT"| MCU_HW
+    IMU --> |"I2C1 0x68 & EXTI13"| MCU_HW
+
+    %% MCU sang Cơ cấu chấp hành & Giao tiếp
+    MCU_HW --> |"4x PWM 20kHz & nSLEEP"| DRV
+    DRV ==> |"OUT1..OUT4 (Dòng Động Lực)"| MOTORS
+    MCU_HW <--> |"USART1 TX/RX (115.2 kbps)"| BT
+    MCU_HW --> |"GPIO PB10"| LED
+
+    %% Nguồn phân phối liên tầng
+    PMOS ==> |"Nguồn Động Lực VM (7.4V)"| DRV
+    LDO -.-> |"+3.3V VDD sạch"| MCU_HW
+
+    %% ============================================================
+    %% ĐỊNH DẠNG STYLE
+    %% ============================================================
+    classDef encStyle fill:#f1f5f9,stroke:#334155,stroke-width:1.5px,color:#0f172a;
+    classDef lineStyle fill:#fef2f2,stroke:#b91c1c,stroke-width:1.5px,color:#0f172a;
+    classDef tofStyle fill:#fff7ed,stroke:#ea580c,stroke-width:1.5px,color:#0f172a;
+    classDef imuStyle fill:#fefce8,stroke:#ca8a04,stroke-width:1.5px,color:#0f172a;
+    classDef mcuStyle fill:#f0f9ff,stroke:#0369a1,stroke-width:1.8px,color:#0f172a;
+    classDef fwStyle fill:#f8fafc,stroke:#1e293b,stroke-width:1.8px,color:#0f172a;
+    classDef drvStyle fill:#fff1f2,stroke:#be123c,stroke-width:1.8px,color:#0f172a;
+    classDef motorStyle fill:#f8fafc,stroke:#1e293b,stroke-width:1.8px,color:#0f172a;
+    classDef btStyle fill:#f0f9ff,stroke:#0284c7,stroke-width:1.5px,color:#0f172a;
+    classDef pwrStyle fill:#f0fdf4,stroke:#047857,stroke-width:1.5px,color:#0f172a;
+    classDef gndStyle fill:#fef3c7,stroke:#d97706,stroke-width:1.5px,color:#92400e;
+
+    class ENC encStyle;
+    class LINE lineStyle;
+    class TOF tofStyle;
+    class IMU imuStyle;
+    class MCU_HW mcuStyle;
+    class MCU_FW fwStyle;
+    class DRV drvStyle;
+    class MOTORS motorStyle;
+    class BT btStyle;
+    class LED encStyle;
+    class LIPO,PMOS,BUCK pwrStyle;
+    class LDO mcuStyle;
+    class GND gndStyle;

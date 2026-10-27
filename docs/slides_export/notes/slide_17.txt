@@ -1,0 +1,4 @@
+"Mô hình toán học điều khiển vi sai phân tách vận tốc dài và tốc độ góc.",
+  "Xe chuyển động theo nguyên lý vi sai 2 bánh với vệt bánh $L = 7.2$ cm. Vận tốc đặt của bánh trái và bánh phải được tính toán theo công thức giải tích: $v_L, v_R = v plus.minus (omega times L) / 2$. Cầu H DRV8833 được điều khiển linh hoạt qua 4 chế độ: Tiến thẳng, Ôm cua vi sai, Quay tại chỗ khi đảo cực đối xứng, và đặc biệt là chế độ Phanh chủ động (Active Brake) bằng cách kích mức 1/1 hai chân van để ngắn mạch cuộn dây, dừng xe đứng bánh trong chưa đầy 80 ms.",
+  "Chỉ vào công thức vi sai và hàng 'Phanh khẩn cấp' (Active Brake).",
+  pitfall: "Nhắc chế độ hãm chủ động Slow Decay của DRV8833."

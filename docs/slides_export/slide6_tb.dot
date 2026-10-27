@@ -1,0 +1,235 @@
+digraph Micromouse_System_Architecture {
+    graph [
+        rankdir = TB,
+        splines = ortho,
+        nodesep = 0.4,
+        ranksep = 0.6,
+        bgcolor = "#ffffff",
+        fontname = "Times New Roman",
+        fontsize = 12,
+        compound = true
+    ];
+
+    node [
+        fontname = "Times New Roman",
+        fontsize = 9.5,
+        shape = plain
+    ];
+
+    edge [
+        fontname = "Times New Roman",
+        fontsize = 8.5,
+        color = "#334155",
+        penwidth = 1.3,
+        arrowsize = 0.7
+    ];
+
+    // ==========================================
+    // TẦNG TRÊN: CẢM BIẾN -> MCU -> CHẤP HÀNH
+    // ==========================================
+    subgraph cluster_input {
+        label = "1. KHỐI CẢM BIẾN & TÍN HIỆU ĐẦU VÀO";
+        style = "dashed";
+        color = "#64748b";
+        bgcolor = "#f8fafc";
+        fontcolor = "#334155";
+        fontname = "Times New Roman bold";
+        fontsize = 11;
+
+        ENC [
+            label = <<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#334155">
+                <TR><TD BGCOLOR="#334155"><FONT COLOR="#ffffff"><B>2x ENCODER ĐỘNG CƠ</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">• Đĩa từ Hall 7 PPR x 30 = 840 xung/vòng<BR/>• Pha A, B -&gt; TIM3 &amp; TIM4 (Quadrature x4)<BR/>• Độ phân giải dịch chuyển: 0.12 mm/xung</TD></TR>
+            </TABLE>>
+        ];
+
+        LINE [
+            label = <<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#b91c1c">
+                <TR><TD BGCOLOR="#b91c1c"><FONT COLOR="#ffffff"><B>2x MẮT DÒ VẠCH ITR1502</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">• Mép mũi xe, tiêu cự mặt sàn 4.0 mm<BR/>• Khoảng mở 2 mắt: L_span = 6.54 cm<BR/>• Tín hiệu quang: PB0/PB1 -&gt; ADC1 (2.4 MSPS)</TD></TR>
+            </TABLE>>
+        ];
+
+        TOF [
+            label = <<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#ea580c">
+                <TR><TD BGCOLOR="#ea580c"><FONT COLOR="#ffffff"><B>MẢNG 4x LASER TOF VL53L0X</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">• Khẩu độ quét nón FoV 25° (±45°, ±10°)<BR/>• Bus I2C1 Fast-mode 400 kHz (PB8/PB9)<BR/>• 4 chân XSHUT đổi địa chỉ (0x30..0x33)</TD></TR>
+            </TABLE>>
+        ];
+
+        IMU [
+            label = <<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#ca8a04">
+                <TR><TD BGCOLOR="#ca8a04"><FONT COLOR="#ffffff"><B>IMU MPU-6050 &amp; GIAO DIỆN</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">• Gyro Z đo vận tốc góc quay ωz (I2C1 0x68)<BR/>• Ngắt ngoài EXTI13 (Data Ready MPU6050)<BR/>• Nút START (PA15) &amp; MODE (PB5)<BR/>• Cầu phân áp đo pin LiPo 100k/33k (PA4)</TD></TR>
+            </TABLE>>
+        ];
+    }
+
+    subgraph cluster_mcu {
+        label = "2. KHỐI XỬ LÝ TRUNG TÂM (STM32F411CEU6)";
+        style = "dashed";
+        color = "#0284c7";
+        bgcolor = "#f0f9ff";
+        fontcolor = "#0369a1";
+        fontname = "Times New Roman bold";
+        fontsize = 11;
+
+        MCU_HW [
+            label = <<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#0369a1">
+                <TR><TD BGCOLOR="#0369a1"><FONT COLOR="#ffffff" POINT-SIZE="10.5"><B>STM32F411CEU6 (BLACK PILL V3.1)</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">
+                • Kiến trúc: 100 MHz ARM Cortex-M4F (FPU phần cứng)<BR/>
+                • Bộ nhớ: 512 KB Flash | 128 KB SRAM<BR/>
+                • TIM2 32-bit: 4 kênh PWM 20 kHz Center-aligned (PA0..PA3)<BR/>
+                • TIM3 &amp; TIM4: Bộ đếm phần cứng Encoder Mode TI12 (x4)<BR/>
+                • ADC1 12-bit SAR: Lấy mẫu kênh đôi siêu tốc 2.4 MSPS<BR/>
+                • Bus I2C1: Fast-Mode 400 kHz (Pull-up 4.7 kΩ ngoài)<BR/>
+                • USART1: Baudrate 115200 bps kết nối Bluetooth HC-05
+                </TD></TR>
+            </TABLE>>
+        ];
+
+        MCU_FW [
+            label = <<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#1e293b">
+                <TR><TD BGCOLOR="#1e293b"><FONT COLOR="#ffffff" POINT-SIZE="10.5"><B>KIẾN TRÚC FIRMWARE THỜI GIAN THỰC</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">
+                • Vòng lặp cơ sở 1 kHz (TIM1 ISR, T_budget &lt; 350 µs):<BR/>
+                &nbsp;&nbsp;- Cập nhật Odometry vi sai &amp; Ước lượng vị trí (x, y, θ)<BR/>
+                &nbsp;&nbsp;- Tích phân con quay hồi chuyển Gyro Z (ωz)<BR/>
+                • Vòng điều khiển Vận tốc PID Bánh xe (200 Hz):<BR/>
+                &nbsp;&nbsp;- Feed-forward: V_ff = Kv*v + Ks (Điện áp bù ma sát)<BR/>
+                • Vòng bám quỹ đạo Pure Pursuit &amp; ToF Re-align (50 Hz):<BR/>
+                &nbsp;&nbsp;- Lookahead thích ứng: Ld = clamp(7.5 + 0.18*v, 7.5, 12.0 cm)<BR/>
+                &nbsp;&nbsp;- Cân tâm hành lang vách chữ U qua cặp ToF ±45°<BR/>
+                • Tầng phòng vệ Safety Guard: Phanh khẩn cấp &lt; 80 ms
+                </TD></TR>
+            </TABLE>>
+        ];
+    }
+
+    subgraph cluster_output {
+        label = "3. KHỐI CHẤP HÀNH & GIAO TIẾP";
+        style = "dashed";
+        color = "#f43f5e";
+        bgcolor = "#fff1f2";
+        fontcolor = "#be123c";
+        fontname = "Times New Roman bold";
+        fontsize = 11;
+
+        DRV [
+            label = <<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#be123c">
+                <TR><TD BGCOLOR="#be123c"><FONT COLOR="#ffffff"><B>DRIVER CẦU H KÉP DRV8833</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">• Cấu trúc: Dual N-Channel DMOS (Rds = 360 mΩ)<BR/>• Dòng định mức: 1.5 A RMS / kênh (Peak 2.0A)<BR/>• Điều khiển PWM 20 kHz &amp; nSLEEP (PA5)<BR/>• Tụ lọc Low-ESR 100µF // 100nF dập Back-EMF</TD></TR>
+            </TABLE>>
+        ];
+
+        MOTORS [
+            label = <<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#1e293b">
+                <TR><TD BGCOLOR="#1e293b"><FONT COLOR="#ffffff"><B>2x ĐỘNG CƠ N20 &amp; BÁNH XE</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">• Hộp số kim loại 1:30 (500 RPM @ 6V)<BR/>• Bánh xe cao su: Ø32 mm (r = 1.6 cm)<BR/>• Tụ gốm MLCC 100 nF dập tia lửa chổi than<BR/>• Tốc độ cực đại: 83.8 cm/s @ 6V</TD></TR>
+            </TABLE>>
+        ];
+
+        BT [
+            label = <<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#0284c7">
+                <TR><TD BGCOLOR="#0284c7"><FONT COLOR="#ffffff"><B>MODULE BLUETOOTH HC-05</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">• Giao tiếp USART1 (PA9/PA10, 115200 bps)<BR/>• Nhận lệnh lái tay quét bản đồ ở Lượt 1<BR/>• Truyền dữ liệu đo xa Telemetry 50 Hz</TD></TR>
+            </TABLE>>
+        ];
+
+        LED [
+            label = <<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#475569">
+                <TR><TD BGCOLOR="#475569"><FONT COLOR="#ffffff"><B>ĐÈN BÁO TRẠNG THÁI</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">• 1x LED_STATUS tại chân PB10 (Chớp 1Hz)</TD></TR>
+            </TABLE>>
+        ];
+    }
+
+    // ==========================================
+    // TẦNG DƯỚI: HỆ THỐNG NGUỒN CÁCH LY 2 MIỀN
+    // ==========================================
+    subgraph cluster_power {
+        label = "4. HỆ THỐNG NGUỒN CÁCH LY 2 MIỀN & STAR-GROUNDING TOPOLOGY";
+        style = "dashed";
+        color = "#16a34a";
+        bgcolor = "#f0fdf4";
+        fontcolor = "#15803d";
+        fontname = "Times New Roman bold";
+        fontsize = 11;
+
+        LIPO [
+            label = <<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#b91c1c">
+                <TR><TD BGCOLOR="#b91c1c"><FONT COLOR="#ffffff"><B>PIN LiPo 2S (7.4V)</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">• 7.4 V - 8.4 V (1000 mAh, 25C)<BR/>• Dòng xả tức thời 25 A<BR/>• Cực âm nối trực tiếp Star-GND</TD></TR>
+            </TABLE>>
+        ];
+
+        PMOS [
+            label = <<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#047857">
+                <TR><TD BGCOLOR="#047857"><FONT COLOR="#ffffff"><B>P-MOSFET AO3401A</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">• Bảo vệ ngược cực pin lý tưởng<BR/>• Rds(on) = 44 mΩ, Sụt áp chỉ 44 mV<BR/>• Thay cho Schottky sụt áp 0.5 V</TD></TR>
+            </TABLE>>
+        ];
+
+        BUCK [
+            label = <<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#047857">
+                <TR><TD BGCOLOR="#047857"><FONT COLOR="#ffffff"><B>BUCK MP1584EN (5V/3A)</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">• Tần số đóng ngắt 1.5 MHz (Eff 92%)<BR/>• L=4.7µH + C=22µF Tantalum<BR/>• Hạ áp 7.4V -&gt; 5.0 V ổn định</TD></TR>
+            </TABLE>>
+        ];
+
+        LDO [
+            label = <<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#0369a1">
+                <TR><TD BGCOLOR="#0369a1"><FONT COLOR="#ffffff"><B>LDO 3.3V ONBOARD</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">• RT9193 / ME6211 (5V -&gt; 3.3V / 500mA)<BR/>• Cấp rail siêu phẳng cho MCU, ToF, IMU</TD></TR>
+            </TABLE>>
+        ];
+
+        STAR_GND [
+            label = <<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#d97706">
+                <TR><TD BGCOLOR="#fef3c7"><FONT COLOR="#92400e"><B>STAR-GROUNDING</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">• Power GND &amp; Logic GND tách riêng 2 mặt PCB<BR/>• Nối chung 1 điểm tại cực âm pin LiPo<BR/>• Triệt tiêu hoàn toàn sụt áp mass reset MCU</TD></TR>
+            </TABLE>>
+        ];
+    }
+
+    // ==========================================
+    // RÀNG BUỘC THỨ TỰ CỘT (RANKS)
+    // ==========================================
+    { rank = same; ENC; MCU_HW; DRV; }
+    { rank = same; LINE; MCU_FW; MOTORS; }
+    { rank = same; TOF; BT; }
+    { rank = same; IMU; LED; }
+    { rank = same; LIPO; PMOS; BUCK; LDO; STAR_GND; }
+
+    // ==========================================
+    // KẾT NỐI TÍN HIỆU CẢM BIẾN -> MCU
+    // ==========================================
+    ENC -> MCU_HW [label="TIM3/TIM4 (x4)", color="#334155", penwidth=1.5];
+    LINE -> MCU_HW [label="ADC1 (PB0/PB1)", color="#b91c1c", penwidth=1.5];
+    TOF -> MCU_HW [label="I2C1 400kHz & XSHUT", color="#ea580c", penwidth=1.5];
+    IMU -> MCU_HW [label="I2C1 0x68 & EXTI13", color="#ca8a04", penwidth=1.5];
+
+    // Liên kết nội bộ MCU
+    MCU_HW -> MCU_FW [style=dotted, color="#0369a1", penwidth=1.5, label="RTOS Tasks / ISR"];
+
+    // ==========================================
+    // KẾT NỐI ĐIỀU KHIỂN MCU -> CƠ CẤU CHẤP HÀNH
+    // ==========================================
+    MCU_HW -> DRV [label="PWM 20kHz & nSLEEP", color="#be123c", penwidth=1.8];
+    DRV -> MOTORS [label="OUT1..OUT4", color="#be123c", penwidth=2.0];
+    MCU_HW -> BT [dir=both, label="USART1 115.2k", color="#0284c7", penwidth=1.5];
+    MCU_HW -> LED [label="PB10", color="#475569", penwidth=1.5];
+
+    // ==========================================
+    // LIÊN KẾT NGUỒN CẤP
+    // ==========================================
+    LIPO -> PMOS [label="Vbat", color="#b91c1c", penwidth=2.2];
+    PMOS -> BUCK [label="Vbat qua bảo vệ", color="#047857", penwidth=1.8];
+    BUCK -> LDO [label="+5V0 Rail", color="#0369a1", penwidth=1.8];
+    PMOS -> STAR_GND [style=dashed, color="#d97706", label="GND Ref"];
+
+    // Phân phối nguồn liên tầng (dùng constraint=false để không phá vỡ rank)
+    PMOS -> DRV [constraint=false, label="Nguồn Động Lực VM (7.4V)", color="#b91c1c", penwidth=2.0];
+    LDO -> MCU_HW [constraint=false, label="+3.3V VDD MCU & Cảm biến", color="#0369a1", penwidth=2.0];
+}

@@ -7,7 +7,7 @@
 > 1. Tích hợp 2 cảm biến dò vạch hồng ngoại trực tiếp vào chân ADC nội **PB0** (ADC1_IN8) và **PB1** (ADC1_IN9) — tốc độ quét 2.4 MSPS, không cần IC ngoài.  
 > 2. Loại bỏ hoàn toàn DIP switch SW2 (thu hồi **PA8, PB3, PB4**).  
 > 3. Tinh giản LED trạng thái: Giữ 1 đèn `LED_STATUS` tại **PB10** (giải phóng PB0, PB1 cho ADC dò vạch).  
-> 4. Bảo vệ tuyệt đối chế độ nạp USB DFU: Bỏ trở R4, để hở **PB2 (BOOT1)**.
+> 4. Chân **PB2 (BOOT1)** để hở (NC) trên carrier, sử dụng trở pull-down 10 kΩ onboard trên Black Pill để đảm bảo chế độ USB DFU / SWD tiêu chuẩn.
 
 ---
 
@@ -22,7 +22,6 @@
 | **PA2** | PWM Motor Phải chiều 1 | `MOT_IN3` | **TIM2_CH3** (AF1) |
 | **PA3** | PWM Motor Phải chiều 2 | `MOT_IN4` | **TIM2_CH4** (AF1) |
 | **PA5** | Kích hoạt driver (nSLEEP) | `MOT_EEP` | GPIO Output | Nối tiếp qua **R3 $2.2\text{ k}\Omega$** để bảo vệ MCU khỏi pull-up $47\text{ k}\Omega$ lên nguồn pin trên module DRV8833. |
-| **PB2** | Chân BOOT1 phần cứng | `NC` | **BOOT1** | ⚠️ **CỰC KỲ QUAN TRỌNG:** PB2 là chân BOOT1 của STM32F411. **BẮT BUỘC KHÔNG HÀN R4 (DNP)**, để hở chân này để khi ấn giữ BOOT0 nạp code, chip vào đúng System Bootloader (DFU). IC DRV8833 đã có mạch tự ngắt bảo vệ quá dòng/quá nhiệt bằng phần cứng. |
 
 ### 1.2 Encoder 2 Động cơ N20 (Tự giải mã phần cứng x4)
 

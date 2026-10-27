@@ -1,0 +1,6 @@
+"Thuật toán bù sụt áp pin trong Timer PWM hoạt động như thế nào?",
+  "Dạ, điện áp hiệu dụng trên cuộn dây động cơ là $V_\"motor\" = \"Duty\" times V_\"pin\"$. Khi pin cạn dần từ $8.4$ V xuống $7.0$ V, nếu giữ nguyên xung PWM thì motor sẽ bị yếu đi và xe chạy chậm lại.
+   Trong hàm ngắt Timer 1 kHz, vi điều khiển cập nhật điện áp pin $V_\"pin\"$ từ ADC PA4 và tự động nhân hệ số bù vào giá trị nạp thanh ghi so sánh `TIM2_CCR`:
+   $\"CCR\" = \"ARR\" times (u(k) / V_\"pin\").$
+   Khi pin sụt áp $10%$, giá trị `CCR` tự động tăng $10%$ tương ứng. Nhờ đó, công suất kéo của xe luôn không đổi bất chấp dung lượng pin đang đầy hay vơi.",
+  ref-code: "firmware/control/control_task.c (hàm `motor_set_voltage()`)"

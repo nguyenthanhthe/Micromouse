@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "stm32": {
+      "command": "python",
+      "args": [
+        "firmware/tools/stm32_mcp_server.py"
+      ]
+    },
+    "codegraph": {
+      "command": "codegraph",
+      "args": [
+        "serve",
+        "--mcp"
+      ]
+    }
+  }
+}
