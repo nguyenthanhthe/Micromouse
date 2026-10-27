@@ -29,6 +29,13 @@ extern const path_t    g_golden_path;
 extern const path_pt_t g_path_origin_arena;     /* where (0, 0) sits on the arena: place the car here */
 extern const path_pt_t g_static_cubes[];        /* cube centres, start frame */
 extern const uint8_t   g_static_cube_count;
+/* Run-2 candidate spots (start frame) and one pre-computed bypass route per
+ * spot: a full start->goal alternative that also dodges the cube drawn onto
+ * that spot. A matching unexplained forward ToF return swaps the tracker to
+ * g_bypass_paths[k] while the car keeps rolling. */
+extern const uint8_t   g_bypass_count;
+extern const path_pt_t g_candidate_spots[];
+extern const path_t    g_bypass_paths[];
 /* Checkpoint 0 is the start; checkpoint k is the pose right after the whole
  * car has crossed part line k - where the rules put it back after a "chinh xe". */
 extern const uint8_t   g_path_num_checkpoints;

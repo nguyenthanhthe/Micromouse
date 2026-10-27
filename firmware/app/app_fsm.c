@@ -71,6 +71,24 @@ static path_smooth_t s_replan;
 static uint8_t s_replan_count;
 static bool s_grid_ready;            /* static cubes rasterized at least once */
 
+/* Run-2 early bypass: a forward return at BYPASS_MIN_MM..BYPASS_MAX_MM that
+ * no published cube explains, confirmed on BYPASS_CONFIRM_SAMPLES samples in
+ * a row and landing on a candidate spot, is the drawn random cube still far
+ * away. Swap the tracker onto its pre-computed bypass while the car keeps
+ * rolling - the 110 mm unknown-halt of the guard never fires, so nothing
+ * brakes. Runs in the main loop (sensor_hub_poll and the tracker step share
+ * the app_loop context); s_pp has no ISR reader. */
+#define BYPASS_MIN_MM          150U   /* nearer than this the guard owns it */
+#define BYPASS_MAX_MM          250U
+#define BYPASS_CONFIRM_SAMPLES 3U
+#define BYPASS_JOIN_TOL_CM     8.0f   /* max distance to project onto a bypass */
+#define BYPASS_SPOT_TOL_CM     10.0f  /* hit point to spot centre; cube half-diag is 7.1 cm */
+#define TOF_FRONT_LEFT         1U     /* +-10 deg fronts, robot_config.h mount table */
+#define TOF_FRONT_RIGHT        2U
+static uint8_t s_bypass_streak;
+static uint8_t s_bypass_k;
+static bool s_bypass_done;
+
 /* Run 1 */
 static uint8_t s_manual_gear = 5;    /* 1..9, speed = MAN_V * gear / 5 */
 static uint32_t s_manual_t0_ms, s_manual_cmd_ms;
@@ -164,6 +182,72 @@ static bool nav_try_replan(void)
     return true;
 }
 
+/* True when this return is the drawn cube the active bypass routes around:
+ * its hit point lands on the candidate spot (the spot is the cube centre, so
+ * any surface return is within half a diagonal, 7.1 cm). While engaged, the
+ * expected cube must not latch the guard's unknown-close flag - that would
+ * halt the car exactly where the bypass is doing its job. */
+static bool bypass_explains(const pose_t *pose, uint8_t sensor, uint16_t range_mm)
+{
+    float hx, hy, dx, dy;
+
+    if (!s_bypass_done) {
+        return false;
+    }
+    tof_ray_hit(pose, sensor, range_mm, &hx, &hy);
+    dx = 0.1f * (float)g_candidate_spots[s_bypass_k].x_mm - hx;
+    dy = 0.1f * (float)g_candidate_spots[s_bypass_k].y_mm - hy;
+    return dx * dx + dy * dy <= BYPASS_SPOT_TOL_CM * BYPASS_SPOT_TOL_CM;
+}
+
+/* Feed one forward ToF sample; on the third consecutive unexplained return
+ * in the 15-25 cm band that lands on a candidate spot, hand the tracker the
+ * spot's bypass route. The car never stops: s_v_cmd is untouched and pure
+ * pursuit re-projects onto the overlapping early stretch of the branch. */
+static void bypass_detect(uint8_t sensor, uint16_t range_mm, const pose_t *pose)
+{
+    bool in_band;
+
+    if (s_bypass_done || s_pp.path != &g_golden_path ||
+        (sensor != TOF_FRONT_LEFT && sensor != TOF_FRONT_RIGHT)) {
+        return;
+    }
+    in_band = range_mm >= BYPASS_MIN_MM && range_mm <= BYPASS_MAX_MM &&
+              !tof_ray_hits_static(pose, sensor, range_mm);
+    if (!in_band) {
+        s_bypass_streak = 0;
+        return;
+    }
+    if (++s_bypass_streak < BYPASS_CONFIRM_SAMPLES) {
+        return;
+    }
+    s_bypass_streak = 0;
+
+    float hx, hy, dx, dy;
+    tof_ray_hit(pose, sensor, range_mm, &hx, &hy);
+    for (uint8_t k = 0; k < g_bypass_count; k++) {
+        dx = 0.1f * (float)g_candidate_spots[k].x_mm - hx;
+        dy = 0.1f * (float)g_candidate_spots[k].y_mm - hy;
+        if (dx * dx + dy * dy > BYPASS_SPOT_TOL_CM * BYPASS_SPOT_TOL_CM) {
+            continue;
+        }
+        float dist_cm;
+        float s = path_project(&g_bypass_paths[k], pose->x, pose->y, 0.0f,
+                               path_length_cm(&g_bypass_paths[k]), &dist_cm);
+        if (dist_cm > BYPASS_JOIN_TOL_CM) {
+            return;    /* not near the branch yet: re-confirm on later samples */
+        }
+        s_pp.path = &g_bypass_paths[k];
+        s_pp.s = s;
+        s_bypass_k = k;
+        s_bypass_done = true;
+        hc05_printf("# BYPASS %u: join %d cm off the golden path, %d cm to go\n",
+                    (unsigned)k, (int)lroundf(dist_cm),
+                    (int)(path_length_cm(&g_bypass_paths[k]) - s));
+        return;
+    }
+}
+
 /* ------------------------------------------------------------------------ */
 static void enter_armed(void)
 {
@@ -224,6 +308,8 @@ static void begin_run(bool resume, uint8_t ckpt)
 
     s_resume = resume;
     s_pp.path = path;
+    s_bypass_streak = 0U;
+    s_bypass_done = false;          /* a resume gets its own chance to see the cube */
     if (!resume) {
         bool floor_ok = itr1502_calibration_commit();
         hc05_printf("# START: gyro bias %d mdps (%s), line thr %u (%s)\n",
@@ -644,9 +730,11 @@ static void on_tof_sample(uint8_t sensor, uint16_t range_mm)
         /* The map is known, so a close return that no static cube explains
          * is the random cube (or the car is lost): let the guard stop for
          * it, and feed the same hit into the replan grid so A* routes
-         * around it. */
+         * around it. An engaged bypass routes around that same cube, so its
+         * returns are expected and must not latch the guard. */
         odom_get(&pose);
-        bool unknown = range_mm < TOF_UNKNOWN_HALT_MM && !tof_ray_hits_static(&pose, sensor, range_mm);
+        bool unknown = range_mm < TOF_UNKNOWN_HALT_MM && !tof_ray_hits_static(&pose, sensor, range_mm) &&
+                       !bypass_explains(&pose, sensor, range_mm);
         safety_guard_tof_unknown(sensor, unknown);
         if (unknown) {
             float hx, hy, ox, oy;
@@ -655,6 +743,7 @@ static void on_tof_sample(uint8_t sensor, uint16_t range_mm)
             arena_origin_cm(&ox, &oy);
             nav_grid_mark_tof_cm(hx + ox, hy + oy);
         }
+        bypass_detect(sensor, range_mm, &pose);
     } else if (s_state == ST_MANUAL && range_mm <= 600U) {
         float x, y;
 
