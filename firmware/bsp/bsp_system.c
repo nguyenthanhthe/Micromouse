@@ -130,7 +130,9 @@ void bsp_delay_ms(uint32_t ms) { HAL_Delay(ms); }
 void bsp_led_set(bool on) { HAL_GPIO_WritePin(GPIOB, GPIO_PIN_10, on ? GPIO_PIN_RESET : GPIO_PIN_SET); }
 void bsp_line_led_enable(bool on) { HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, on ? GPIO_PIN_SET : GPIO_PIN_RESET); }
 bool bsp_btn_start_down(void) { return HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_15) == GPIO_PIN_RESET; }
-bool bsp_btn_mode_down(void) { return HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_5) == GPIO_PIN_RESET; }
+/* SW4 (PB5) faulty: R9 pulls the line to GND, so it reads pressed forever.
+ * Hard-wired to false - the pin is never trusted again. */
+bool bsp_btn_mode_down(void) { return false; }
 void bsp_motor_sleep(bool awake) { HAL_GPIO_WritePin(GPIOA, GPIO_PIN_5, awake ? GPIO_PIN_SET : GPIO_PIN_RESET); }
 
 void bsp_xshut_write(uint8_t index, bool high)

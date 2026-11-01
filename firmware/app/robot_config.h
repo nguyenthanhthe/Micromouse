@@ -65,6 +65,8 @@
  * IR LED emitters enabled via PA8 (LINE_LED_EN -> N-FET Q2).
  * 1: emitter-follower with 22k pull-down: white floor reads HIGH and black tape LOW.
  * Position from axle center: x = +4.87 cm, y = +/-3.27 cm (span 6.54 cm). */
+#define LINE_GUARD_ENABLE        0         /* 0: disabled (sensors not installed), 1: armed */
+#define BUTTONS_ENABLE           1         /* SW3 (PA15) live: toggles ARMED <-> MANUAL; SW4/PB5 hard-wired out */
 #define LINE_TAPE_IS_LOW         1
 #define LINE_DEFAULT_THRESHOLD   1800      /* used until the floor is calibrated */
 #define LINE_CONFIRM_SAMPLES     3         /* consecutive 1 kHz samples */
@@ -74,21 +76,21 @@
 #define LINE_MOUNT_Y_SPAN_CM     6.54f
 
 /* ---- ToF array --------------------------------------------------------
- * Order follows XSHUT_1..4 (J3: Diag-L +45 deg, J4: Front-L +10 deg,
- * J5: Front-R -10 deg, J6: Diag-R -45 deg).
+ * Order follows XSHUT_1..4 (J3: Diag-L +40 deg, J4: Front-L +10 deg,
+ * J5: Front-R -10 deg, J6: Diag-R -40 deg).
  * Mount pose is relative to axle center (X=130.78mm, Y=99.19mm):
  * x forward, y left, angle CCW from straight ahead (+X). */
 #define TOF_COUNT                4
 #define TOF_MOUNT_X_CM           { 4.95f,  5.56f,  5.78f,  5.84f }
 #define TOF_MOUNT_Y_CM           { 3.86f,  1.98f, -0.65f, -3.00f }
-#define TOF_MOUNT_ANGLE_RAD      { 0.7854f, 0.1745f, -0.1745f, -0.7854f }
+#define TOF_MOUNT_ANGLE_RAD      { 0.6981f, 0.1745f, -0.1745f, -0.6981f }
 #define TOF_HALF_FOV_RAD         0.218f    /* VL53L0X cone: 25 deg full angle */
 #define TOF_TIMING_BUDGET_US     20000U
 #define TOF_MAX_VALID_MM         2000U
 /* Two halt distances. The car knows the map, so a return that a static cube
  * accounts for is expected - along the golden path they come as close as
  * 82 mm, and under 40 mm when the car is yawed a few degrees off (diced
- * placement, gyro drift). The geometric split: the +-45 deg diagonals only
+ * placement, gyro drift). The geometric split: the +-40 deg diagonals only
  * brake for a flank scrape (28 mm), the +-10 deg fronts keep 40 mm against
  * a head-on hit. A return the map does not explain is the random cube: halt
  * early enough to stop (tools/test_matrix.c checks both). */
@@ -100,12 +102,12 @@
 #define TOF_FLANK_CLEARANCE_CM   8.5f      /* Argon: keep clearance until axle (6.5cm behind) clears obstacle */
 
 /* ---- Wall re-localization (diagonal ToF pair, XSHUT_1 + XSHUT_4) --------
- * While the car runs straight between two walls, the +-45 deg diagonal
+ * While the car runs straight between two walls, the +-40 deg diagonal
  * sensors measure the clearance to each side. The odometry pose is nudged
  * toward the corridor centre at TOF_REALIGN_GAIN per second: integral
  * action on the measured offset, so the steady-state tracking error decays
  * to the mount tolerance instead of persisting. The window is the
- * PERPENDICULAR clearance (beam x sin 45 deg): in a 16.8 cm cell the
+ * PERPENDICULAR clearance (beam x sin 40 deg): in a 16.8 cm cell the
  * centred car reads 45/54 mm and one side leaves the window beyond ~2 cm
  * off centre, which switches the correction off (pure pursuit owns the
  * big corrections). MEASURE the mount y values - the centre offset is
@@ -143,7 +145,7 @@
  * laptop goes silent. DRIVE is allowed like the ASCII W/A/S/D keys: manual
  * drive only, the safety guard still owns ToF/tilt overrides. */
 #define LINK_BENCH_MODE          1
-#define LINK_TLM_DEFAULT_HZ      50U       /* $T rate; 100 Hz uses ~85% of the 115200 link */
+#define LINK_TLM_DEFAULT_HZ      0U        /* 0: clean binary binlink only. Set >0 via $TLM command if needed */
 #define LINK_TLM_MAX_HZ          100U
 
 /* ---- Binary hub protocol (binlink.c) ------------------------------------ */

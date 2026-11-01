@@ -150,7 +150,7 @@ class HardwareBringup:
                 v = self.latest_telemetry(0.1)
                 if v:
                     tofs = v["tof"]
-                    print(f"\r  ToF: [L45:{tofs[0]:5d}mm] [L10:{tofs[1]:5d}mm] [R10:{tofs[2]:5d}mm] [R45:{tofs[3]:5d}mm]"
+                    print(f"\r  ToF: [L40:{tofs[0]:5d}mm] [L10:{tofs[1]:5d}mm] [R10:{tofs[2]:5d}mm] [R40:{tofs[3]:5d}mm]"
                           f"  (65535 = no target)", end="", flush=True)
         except KeyboardInterrupt:
             pass

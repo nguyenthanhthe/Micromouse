@@ -388,10 +388,9 @@ static void step_armed(void)
         return;
     }
 #if LINK_BENCH_MODE
-    /* Bench only: START held opens the Run-1 mapping. In competition mode
-     * this is compiled out, so a long press can never change the state by
-     * accident. */
-    if (ui_long_press(BTN_START)) {
+    /* Bench only: SW3 tap or hold opens the Run-1 mapping. In competition
+     * mode this is compiled out, so the button only starts the run. */
+    if (ui_click(BTN_START) || ui_long_press(BTN_START)) {
         enter_manual();
         return;
     }
@@ -596,8 +595,12 @@ static void step_run(void)
 
     /* The tape guard is off while the nose legitimately crosses the start and
      * finish lines; everywhere else any tape under a sensor is a boundary. */
+#if LINE_GUARD_ENABLE
     safety_guard_arm(out.s > LINE_GUARD_OFF_START_CM && out.remaining > LINE_GUARD_OFF_END_CM,
                      out.remaining > 10.0f);
+#else
+    safety_guard_arm(false, out.remaining > 10.0f);
+#endif
 
     if (safety_guard_active()) {
         /* The guard owns the wheels; restart the ramp from rest afterwards. */
@@ -663,7 +666,8 @@ static void step_manual(void)
 {
     uint32_t now = bsp_millis();
 
-    if (ui_click(BTN_MODE)) {
+    /* SW3 taps back to ARMED (SW4/PB5 is hard-wired out, see bsp_system.c). */
+    if (ui_click(BTN_START) || ui_click(BTN_MODE)) {
         enter_armed();
         return;
     }
@@ -747,7 +751,7 @@ static void on_tof_sample(uint8_t sensor, uint16_t range_mm)
             nav_grid_mark_tof_cm(hx + ox, hy + oy);
         }
         bypass_detect(sensor, range_mm, &pose);
-    } else if (s_state == ST_MANUAL && range_mm <= 600U) {
+    } else if (s_state == ST_MANUAL && range_mm <= 600U && s_tlm_period_ms != 0U && !binlink_active(bsp_millis())) {
         float x, y;
 
         odom_get(&pose);
@@ -952,7 +956,7 @@ static void cmd_test(const link_cmd_t *c)
     if (c->argc >= 2U && link_streq(c->argv[1], "TOF")) {
         const uint16_t *d = sensor_hub_tof_ranges();
 
-        link_send("TOF,%u,%u,%u,%u", d[0], d[1], d[2], d[3]);   /* L45, L10, R10, R45 */
+        link_send("TOF,%u,%u,%u,%u", d[0], d[1], d[2], d[3]);   /* L40, L10, R10, R40 */
         return;
     }
     if (c->argc >= 2U && link_streq(c->argv[1], "LINE")) {
@@ -1075,7 +1079,7 @@ static void on_link_command(const link_cmd_t *c)
 
 /* ---- binary hub protocol (desktop_hub over the BLE module) ----------------
  * The hub sends DRIVE/BRAKE/SET_SPEED/CALIB_IMU/SET_PID frames and expects the
- * 14-byte telemetry back; binlink.c owns framing, CRC8 and the 500 ms
+ * 15-byte telemetry back; binlink.c owns framing, CRC8 and the 500 ms
  * dead-man. Drive frames behave like the ASCII W/A/S/D keys: manual drive
  * only, behind the safety guard. */
 static void hub_drive(int8_t sl, int8_t sr, uint8_t flags)
@@ -1083,6 +1087,16 @@ static void hub_drive(int8_t sl, int8_t sr, uint8_t flags)
     if (s_state == ST_RUN || s_state == ST_START_DELAY || s_state == ST_RECOVERY ||
         s_state == ST_CALIBRATE) {
         return;                      /* the tracker owns the wheels */
+    }
+    if (sl == 0 && sr == 0) {
+        /* Idle heartbeat: feed the dead-man while in MANUAL, never drag the
+         * car out of ARMED - the operator must be able to toggle SW3. */
+        if (s_state == ST_MANUAL) {
+            control_task_set_twist(0.0f, 0.0f);
+            s_manual_cmd_ms = bsp_millis();
+            s_manual_moving = false;
+        }
+        return;
     }
     if (s_state != ST_MANUAL) {
         enter_manual();
@@ -1212,11 +1226,7 @@ void app_init(void)
 
     s_last_ms = s_last_step_ms = s_slow_ms = s_tlm_ms = bsp_millis();
     loop_stats(s_last_ms, false, true);
-    if (bsp_btn_mode_down()) {
-        enter_manual();          /* MODE held at power-up: straight into Run-1 mapping */
-    } else {
-        enter_armed();
-    }
+    enter_armed();
     bsp_iwdg_start();            /* Start IWDG after all sensors/ToF boot successfully */
 }
 
@@ -1241,7 +1251,7 @@ void app_loop(void)
     service_link(now);
     binlink_service(now, (uint8_t)s_state);   /* failsafe + 20 Hz binary telemetry */
 
-    if (s_tlm_period_ms != 0U && now - s_tlm_ms >= s_tlm_period_ms) {
+    if (s_tlm_period_ms != 0U && !binlink_active(now) && now - s_tlm_ms >= s_tlm_period_ms) {
         s_tlm_ms = now;
         send_telemetry(now);
     }

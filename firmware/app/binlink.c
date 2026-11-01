@@ -86,6 +86,14 @@ static void handle_frame(uint32_t now_ms)
 bool binlink_rx_byte(uint8_t c, uint32_t now_ms)
 {
     if (s_idx == 0U) {
+        if (c == '$') {
+            /* An ASCII '$' command steals the line: the hub keeps the binary
+             * heartbeat flowing, so a strict "binary owns everything" rule
+             * would make $RUN/$STOP unreachable while the hub is connected.
+             * Heartbeat frames resume the session on the next sync pair and
+             * are swallowed here, never reaching the ASCII parser. */
+            return false;
+        }
         if (c != BINLINK_SYNC0) {
             return false;             /* plain ASCII / manual-drive byte */
         }
@@ -133,8 +141,8 @@ static void push_tlm(uint32_t now_ms, uint8_t fsm_state)
     rl = (int16_t)lroundf(roll_deg * 10.0f);
 
     control_task_get_enc_totals(&enc_l, &enc_r);
-    el = (int8_t)(ENC_LEFT_SIGN * (enc_l - s_enc_last_l));
-    er = (int8_t)(ENC_RIGHT_SIGN * (enc_r - s_enc_last_r));
+    el = (int8_t)(enc_l - s_enc_last_l);
+    er = (int8_t)(enc_r - s_enc_last_r);
     s_enc_last_l = enc_l;
     s_enc_last_r = enc_r;
 
@@ -158,13 +166,16 @@ static void push_tlm(uint32_t now_ms, uint8_t fsm_state)
     frame[5] = (uint8_t)(rl & 0xFFU);
     frame[6] = (uint8_t)el;
     frame[7] = (uint8_t)er;
-    /* ToF cm: 0xFFFF (no target) and everything >= 254 mm collapses to 0xFF. */
+    /* ToF cm, all four sensors: 0xFFFF (no target) and everything >= 254 mm
+     * collapses to 0xFF. Order follows XSHUT_1..4: Diag-L +40, Front-L +10,
+     * Front-R -10, Diag-R -40 deg. */
     frame[8] = tof[0] >= 254U ? 0xFFU : (uint8_t)(tof[0] / 10U);
     frame[9] = tof[1] >= 254U ? 0xFFU : (uint8_t)(tof[1] / 10U);
     frame[10] = tof[2] >= 254U ? 0xFFU : (uint8_t)(tof[2] / 10U);
-    frame[11] = (uint8_t)(uint8_t)lroundf(vbat * 10.0f);
-    frame[12] = status;
-    frame[13] = binlink_crc8(&frame[2], 11U);
+    frame[11] = tof[3] >= 254U ? 0xFFU : (uint8_t)(tof[3] / 10U);
+    frame[12] = (uint8_t)lroundf(vbat * 10.0f);
+    frame[13] = status;
+    frame[14] = binlink_crc8(&frame[2], 12U);
     (void)now_ms;
     hc05_write((const char *)frame, BINLINK_TLM_LEN);
 }

@@ -114,7 +114,12 @@ static void led_update(uint32_t now)
 /* ------------------------------------------------------------------------ */
 void ui_update(void)
 {
-    const bool raw[BTN_COUNT] = { bsp_btn_start_down(), bsp_btn_mode_down() };
+#if BUTTONS_ENABLE
+    /* SW3 (BTN_START) only: SW4/PB5 is faulty (R9 pulls it low), never read. */
+    const bool raw[BTN_COUNT] = { bsp_btn_start_down(), false };
+#else
+    const bool raw[BTN_COUNT] = { false, false };
+#endif
     uint32_t now = bsp_millis();
 
     for (int i = 0; i < BTN_COUNT; i++) {
