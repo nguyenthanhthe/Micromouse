@@ -123,9 +123,13 @@ class Arbitrator:
     def status(self) -> dict:
         ag = self.agent
         now = time.monotonic()
+        xb = self.xbox
         return {
             "source": self.source, "estop": self.estop_latched, "auto_mode": self.auto_mode,
             "speed_limit": self.speed_limit, "steer_expo": self.steer_expo,
+            "stick": None if xb is None else {
+                "lx": round(xb.lx, 2), "ly": round(xb.ly, 2),
+                "rx": round(xb.rx, 2), "rt": round(xb.rt, 2)},
             "agent": None if ag is None else {
                 "speed": ag.speed, "remaining_ms": round(max(0.0, ag.deadline - now) * 1000)},
             "agent_revs": self.agent_revs,

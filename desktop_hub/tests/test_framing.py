@@ -98,22 +98,23 @@ def test_text_protocol_bytes_pass_through():
     assert all(p.feed(b) == "pass" for b in line)
 
 
-# ---- uplink 14 byte ---------------------------------------------------------
+# ---- uplink 15 byte ---------------------------------------------------------
 def _sample_tlm(**kw):
     d = dict(ts=time.monotonic(), pitch_deg=-12.3, roll_deg=45.6, enc_l=-12,
-             enc_r=100, tof1_cm=18, tof2_cm=0, tof3_cm=255, vbat_v=7.4,
-             status=0b0101_0011)
+             enc_r=100, tof0_cm=25, tof1_cm=18, tof2_cm=0, tof3_cm=255,
+             vbat_v=7.4, status=0b0101_0011)
     d.update(kw)
     return F.Telemetry(**d)
 
 
 def test_telemetry_roundtrip():
     pkt = F.pack_telemetry(_sample_tlm())
-    assert len(pkt) == 14 and pkt[:2] == b"\x55\xAA"
+    assert len(pkt) == 15 and pkt[:2] == b"\x55\xAA"
     (out,) = F.TelemetryParser().feed(pkt)
     assert out.pitch_deg == -12.3 and out.roll_deg == 45.6
     assert (out.enc_l, out.enc_r) == (-12, 100)
-    assert (out.tof1_cm, out.tof2_cm, out.tof3_cm) == (18, 0, 255)
+    assert (out.tof0_cm, out.tof1_cm, out.tof2_cm, out.tof3_cm) == (25, 18, 0, 255)
+    assert out.tof_cm == [25, 18, 0, 255]
     assert out.vbat_v == 7.4
     assert out.failsafe and out.link and not out.auto_mode and not out.vbat_low
     assert out.state == "MANUAL"          # bits 4-6 = 5

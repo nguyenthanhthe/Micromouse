@@ -60,7 +60,7 @@ async def main():
                       f"Pitch: {t.pitch_deg:5.1f}° | "
                       f"Roll: {t.roll_deg:5.1f}° | "
                       f"Enc: [L={t.enc_l:3d}, R={t.enc_r:3d}] | "
-                      f"ToF: [L={t.tof1_cm:2d}, F1={t.tof2_cm:2d}, F2={t.tof3_cm:2d}] cm | "
+                      f"ToF: [L40={t.tof0_cm:2d}, L10={t.tof1_cm:2d}, R10={t.tof2_cm:2d}, R40={t.tof3_cm:2d}] cm | "
                       f"Vbat: {t.vbat_v:4.1f}V | "
                       f"FSM: {t.state}")
 

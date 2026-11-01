@@ -14,7 +14,7 @@ from pathlib import Path
 
 from core.framing import Telemetry
 
-COLUMNS = ("timestamp, pitch, roll, enc_l, enc_r, tof1, tof2, tof3, vbat, "
+COLUMNS = ("timestamp, pitch, roll, enc_l, enc_r, tof0, tof1, tof2, tof3, vbat, "
            "speed_l, speed_r, flags, fsm_state").replace(" ", "").split(",")
 
 
@@ -69,7 +69,7 @@ class FlightCSVRecorder:
                 return
             self._wr.writerow([
                 f"{t.ts:.3f}", f"{t.pitch_deg:.1f}", f"{t.roll_deg:.1f}",
-                t.enc_l, t.enc_r, t.tof1_cm, t.tof2_cm, t.tof3_cm,
+                t.enc_l, t.enc_r, t.tof0_cm, t.tof1_cm, t.tof2_cm, t.tof3_cm,
                 f"{t.vbat_v:.1f}", speed_l, speed_r, flags, fsm_state,
             ])
             self._rows += 1

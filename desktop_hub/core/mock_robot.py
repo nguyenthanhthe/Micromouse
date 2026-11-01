@@ -72,4 +72,5 @@ class MockRobot:
             self.sim.step(dt / PHYS_SUBSTEPS)
         f = self.sim.telemetry_fields(dt)
         return Telemetry(t_now, f["pitch"], f["roll"], f["enc_l"], f["enc_r"],
-                         f["tof"][0], f["tof"][1], f["tof"][2], f["vbat"], f["status"])
+                         f["tof"][0], f["tof"][1], f["tof"][2], f["tof"][3],
+                         f["vbat"], f["status"])

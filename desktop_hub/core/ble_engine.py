@@ -10,6 +10,7 @@ import asyncio
 import logging
 import threading
 import time
+from collections import deque
 
 import config
 from core import framing
@@ -56,6 +57,9 @@ class BleEngine:
         self.last_rx: float | None = None
         self.telemetry: framing.Telemetry | None = None
         self.parser = framing.TelemetryParser()
+        self.rx_count = 0                     # tổng khung telemetry (BLE thật + mock)
+        self.ascii_lines: deque[str] = deque(maxlen=100)   # các dòng ACK / '#...' từ chip
+        self._ascii_buf = ""
 
         self._thread: threading.Thread | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
@@ -135,6 +139,42 @@ class BleEngine:
     def send_set_speed(self, percent: int) -> None:
         self.submit(Command(framing.CMD_SET_SPEED, max(10, min(100, int(percent))), 0, 0))
 
+    def send_ascii(self, text: str) -> None:
+        """Gửi một dòng ASCII ($RUN, $STOP, ...) qua passthrough '$' của binlink.
+
+        Firmware binlink_rx_byte nhường line cho parser ASCII khi thấy '$' ở
+        lúc rảnh frame, còn heartbeat nhị phân vẫn chạy song song.
+        """
+        loop = self._loop
+        if loop is None:
+            return
+        payload = text.rstrip("\r\n").encode("ascii", "replace") + b"\n"
+
+        async def _put() -> None:
+            client, char = self._client, self._char
+            if client is None or char is None or not client.is_connected:
+                self.tx_dropped += 1
+                return
+            try:
+                resp = "write-without-response" not in char.properties
+                await asyncio.wait_for(client.write_gatt_char(char, payload, response=resp),
+                                       timeout=0.25)
+                self.tx += 1
+            except Exception as e:
+                self.tx_dropped += 1
+                log.warning("ghi ASCII thất bại: %r", e)
+
+        if self.mock:
+            self.ascii_lines.append(f"$ (mock) {text.strip()}")
+            return
+        asyncio.run_coroutine_threadsafe(_put(), loop)
+
+    def drain_ascii(self) -> list[str]:
+        """Lấy (và xoá) các dòng ASCII ACK / printf gần nhất từ chip."""
+        out = list(self.ascii_lines)
+        self.ascii_lines.clear()
+        return out
+
     # ---- hộp đen CSV -------------------------------------------------------
     def record_start(self) -> dict:
         path = self.logger.start()
@@ -160,7 +200,7 @@ class BleEngine:
                 "seq": self.seq,
                 "tx_frames": self.tx,
                 "tx_dropped": self.tx_dropped,
-                "rx_frames": self.parser.frames,
+                "rx_frames": self.rx_count,
                 "rx_crc_errors": self.parser.crc_errors,
                 "telemetry_age_ms": None if self.last_rx is None else round((now - self.last_rx) * 1000),
                 "mock": self.mock,
@@ -169,6 +209,7 @@ class BleEngine:
             "arbitrator": self.arb.status(),
             "recorder": self.logger.status(),
             "arena": self.sim.snapshot() if self.sim is not None else None,
+            "chip_log": list(self.ascii_lines)[-20:],
             "hub_time": time.strftime("%Y-%m-%dT%H:%M:%S"),
         }
 
@@ -202,7 +243,24 @@ class BleEngine:
         if self._disconnect_evt is not None:
             self._disconnect_evt.set()
 
+    def _scan_ascii(self, b: bytes) -> None:
+        """Trích các dòng in được bắt đầu bằng '#' hoặc '$' (ACK/printf của chip)
+        khỏi luồng nhị phân; byte không in được cắt dòng ngay."""
+        for c in b:
+            ch = chr(c)
+            if ch in "\r\n":
+                line, self._ascii_buf = self._ascii_buf.strip(), ""
+                if len(line) >= 3 and line[0] in "#$":
+                    self.ascii_lines.append(line)
+            elif 32 <= c < 127:
+                self._ascii_buf += ch
+                if len(self._ascii_buf) > 200:
+                    self._ascii_buf = ""
+            else:
+                self._ascii_buf = ""
+
     def _on_notify(self, _sender, data: bytearray) -> None:
+        self._scan_ascii(bytes(data))
         frames = self.parser.feed(bytes(data))
         if frames:
             self._ingest_telemetry(frames[-1])
@@ -210,6 +268,7 @@ class BleEngine:
     def _ingest_telemetry(self, t: framing.Telemetry) -> None:
         """Đường dẫn telemetry chung cho BLE thật và robot ảo (thread-safe đủ dùng)."""
         self.telemetry = t
+        self.rx_count += 1                 # đếm cả mock (parser chỉ thấy BLE thật)
         self.last_rx = time.monotonic()
         _cmd, sl, sr, fl = self.last_cmd
         self.logger.write(t, sl, sr, fl, t.state)

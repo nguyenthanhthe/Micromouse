@@ -124,12 +124,12 @@ VBATT_MAX = 8.4
 TOF_MODEL = "VL53L0X"
 # (label, x fwd cm, y left cm, facing deg CCW from straight ahead), XSHUT_1..4.
 # Measured from axle centre (X=130.78mm, Y=99.19mm) to header centres/angles:
-# J3: +45 deg, J4: +10 deg, J5: -10 deg, J6: -45 deg.
+# J3: +40 deg, J4: +10 deg, J5: -10 deg, J6: -40 deg.
 TOF_MOUNTS = (
-    ("L45", 4.95, 3.86, 45.0),    # J3  XSHUT_1 0x30 (+45 deg Diag-L)
+    ("L40", 4.95, 3.86, 40.0),    # J3  XSHUT_1 0x30 (+40 deg Diag-L)
     ("L10", 5.56, 1.98, 10.0),    # J4  XSHUT_2 0x31 (+10 deg Front-L)
     ("R10", 5.78, -0.65, -10.0),  # J5  XSHUT_3 0x32 (-10 deg Front-R)
-    ("R45", 5.84, -3.00, -45.0),  # J6  XSHUT_4 0x33 (-45 deg Diag-R)
+    ("R40", 5.84, -3.00, -40.0),  # J6  XSHUT_4 0x33 (-40 deg Diag-R)
 )
 TOF_HALF_FOV_DEG = 12.5    # datasheet 25 deg full cone
 TOF_RANGE_MAX = 200.0      # cm, datasheet
