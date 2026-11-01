@@ -15,9 +15,11 @@ UPLINK_TIMEOUT_MS = 400                # quá lâu không có telemetry -> coi l
 HEARTBEAT_IDLE = True                  # vẫn gửi DRIVE 0,0 khi nhàn rỗi (nuôi failsafe 500 ms)
 
 # ---- Tự kết nối lại: Exponential Backoff (giây) ----
-BACKOFF_BASE_S = 0.15
-BACKOFF_FACTOR = 1.4
-BACKOFF_MAX_S = 1.0                    # giây -> phục hồi sau rút nguồn < 1.5 s
+# MAX >= 3 s: retry dồn dập (< 1 s) làm wedge module BLE clone (HC-05/HM-10)
+# sau vài chục lần connect — nó ngừng trả GATT table đến khi power-cycle.
+BACKOFF_BASE_S = 0.5
+BACKOFF_FACTOR = 1.6
+BACKOFF_MAX_S = 4.0
 
 # ---- Failsafe (đối xứng với BINLINK_FAILSAFE_MS trong firmware) ----
 FAILSAFE_MS = 500

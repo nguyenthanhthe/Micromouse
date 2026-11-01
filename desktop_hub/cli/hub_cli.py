@@ -27,7 +27,7 @@ from core.link_policy import Command
 
 CONNECT_TIMEOUT_S = 15.0
 TELEMETRY_TIMEOUT_S = 5.0
-ACK_WAIT_S = 0.6
+ACK_WAIT_S = 2.0
 
 
 def _ok(data: dict) -> int:
@@ -62,9 +62,7 @@ def _wait_telemetry(engine: BleEngine) -> bool:
 def _send_ascii(engine: BleEngine, line: str, as_json: bool) -> int:
     before = len(engine.ascii_lines)
     engine.send_ascii(line)
-    time.sleep(ACK_WAIT_S)                       # chip trả ACK,RUN qua notify
-    tail = list(engine.ascii_lines)[before:]
-    reply = [l for l in tail if not l.startswith("$ (mock)")]
+    reply = engine.wait_ascii_reply(before, ACK_WAIT_S)
     if as_json:
         return _ok({"sent": line, "chip_reply": reply})
     print(f"> {line}")

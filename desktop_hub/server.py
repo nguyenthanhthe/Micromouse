@@ -117,8 +117,8 @@ async def api_cmd(req: dict) -> JSONResponse:
 
     before = len(engine.ascii_lines)
     engine.send_ascii(cmd)
-    await asyncio.sleep(0.5)                       # chờ ACK qua notify
-    reply = [l for l in list(engine.ascii_lines)[before:] if not l.startswith("$ (mock)")]
+    loop = asyncio.get_running_loop()
+    reply = await loop.run_in_executor(None, engine.wait_ascii_reply, before, 2.0)
     return JSONResponse({"ok": True, "sent": cmd, "reply": reply,
                          "connected": engine.state == "connected"})
 

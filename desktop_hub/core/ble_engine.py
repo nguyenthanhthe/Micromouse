@@ -139,35 +139,67 @@ class BleEngine:
     def send_set_speed(self, percent: int) -> None:
         self.submit(Command(framing.CMD_SET_SPEED, max(10, min(100, int(percent))), 0, 0))
 
+    @staticmethod
+    def _ascii_frame(text: str) -> bytes:
+        """'$PING' -> b'$PING*10': checksum XOR của thân lệnh KHÔNG gồm '$'
+        (link.c lưu line không có '$'), hex in hoa sau '*'.
+
+        Giao thức $ của link.c bắt buộc checksum (trừ $STOP); nếu lệnh đã có
+        '*' (tự kèm) thì giữ nguyên. $STOP gửi kèm csum vẫn hợp lệ.
+        """
+        t = text.rstrip("\r\n").strip()
+        if "*" in t:
+            return t.encode("ascii", "replace") + b"\n"
+        cs = 0
+        for b in t.removeprefix("$").encode("ascii", "replace"):
+            cs ^= b
+        return f"{t}*{cs:02X}".encode("ascii") + b"\n"
+
     def send_ascii(self, text: str) -> None:
         """Gửi một dòng ASCII ($RUN, $STOP, ...) qua passthrough '$' của binlink.
 
         Firmware binlink_rx_byte nhường line cho parser ASCII khi thấy '$' ở
-        lúc rảnh frame, còn heartbeat nhị phân vẫn chạy song song.
+        lúc rảnh frame, còn heartbeat nhị phân vẫn chạy song song. Module
+        clone hay nghẽn GATT: mỗi lệnh được thử tối đa 4 lần.
         """
         loop = self._loop
         if loop is None:
             return
-        payload = text.rstrip("\r\n").encode("ascii", "replace") + b"\n"
+        payload = self._ascii_frame(text)
 
         async def _put() -> None:
-            client, char = self._client, self._char
-            if client is None or char is None or not client.is_connected:
-                self.tx_dropped += 1
-                return
-            try:
-                resp = "write-without-response" not in char.properties
-                await asyncio.wait_for(client.write_gatt_char(char, payload, response=resp),
-                                       timeout=0.25)
-                self.tx += 1
-            except Exception as e:
-                self.tx_dropped += 1
-                log.warning("ghi ASCII thất bại: %r", e)
+            for _ in range(4):
+                client, char = self._client, self._char
+                if client is None or char is None or not client.is_connected:
+                    self.tx_dropped += 1
+                    return
+                try:
+                    resp = "write-without-response" not in char.properties
+                    await asyncio.wait_for(client.write_gatt_char(char, payload, response=resp),
+                                           timeout=0.8)
+                    self.tx += 1
+                    return
+                except Exception as e:
+                    self.tx_dropped += 1
+                    log.warning("ghi ASCII thất bại (thử lại): %r", e)
+                    await asyncio.sleep(0.35)
+            log.error("bỏ lệnh ASCII sau 4 lần thử: %s", text.strip())
 
         if self.mock:
             self.ascii_lines.append(f"$ (mock) {text.strip()}")
             return
         asyncio.run_coroutine_threadsafe(_put(), loop)
+
+    def wait_ascii_reply(self, before_len: int, timeout_s: float = 2.0) -> list[str]:
+        """Chờ (đồng bộ) các dòng ACK/printf mới của chip sau khi gửi lệnh."""
+        deadline = time.monotonic() + timeout_s
+        while time.monotonic() < deadline:
+            tail = list(self.ascii_lines)[before_len:]
+            reply = [l for l in tail if not l.startswith("$ (mock)")]
+            if reply:
+                return reply
+            time.sleep(0.05)
+        return []
 
     def drain_ascii(self) -> list[str]:
         """Lấy (và xoá) các dòng ASCII ACK / printf gần nhất từ chip."""
@@ -223,8 +255,9 @@ class BleEngine:
             pass
 
     async def _find_char(self, client):
-        # ponytail: retry loop while Windows WinRT discovers custom GATT services
-        for _ in range(6):
+        # WinRT discovery trên module clone có thể mất > 10 s sau khi nó bận;
+        # kiên nhẫn 15 x 0.7 s thay vì chém connection sau 3 s.
+        for _ in range(15):
             services = client.services
             for short in (config.CHAR_UUID, *config.CHAR_FALLBACKS):
                 ch = services.get_characteristic(_full_uuid(short))
@@ -234,7 +267,7 @@ class BleEngine:
                 for ch in svc.characteristics:
                     if "write" in ch.properties or "write-without-response" in ch.properties:
                         return ch
-            await asyncio.sleep(0.5)
+            await asyncio.sleep(0.7)
         return None
 
     def _on_disconnect(self, _client) -> None:
@@ -250,7 +283,7 @@ class BleEngine:
             ch = chr(c)
             if ch in "\r\n":
                 line, self._ascii_buf = self._ascii_buf.strip(), ""
-                if len(line) >= 3 and line[0] in "#$":
+                if len(line) >= 3 and (line[0] in "#$" or line[:4] in ("ACK,", "NAK,")):
                     self.ascii_lines.append(line)
             elif 32 <= c < 127:
                 self._ascii_buf += ch

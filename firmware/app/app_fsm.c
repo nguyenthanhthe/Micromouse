@@ -1160,7 +1160,9 @@ static void service_link(uint32_t now)
         if (binlink_rx_byte((uint8_t)c, now)) {
             continue;                /* sync / frame byte of the binary protocol */
         }
-        if (binlink_active(now)) {
+        /* A '$' opens an ASCII command even mid-session (binlink_rx_byte
+         * hands it over); everything else stays binary-owned. */
+        if (c != '$' && binlink_active(now)) {
             continue;                /* binary session owns the line: no ASCII mixing */
         }
         link_rx_t r = link_rx_byte((uint8_t)c, bsp_millis(), &cmd);
