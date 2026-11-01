@@ -164,6 +164,45 @@ static void run_corridor(bool realign_on)
            realign_on ? "ON " : "OFF", (double)max_xte, (double)truth.x, (double)out.s);
 }
 
+/* Mirror of the Run-2 bypass in app_fsm.c (bypass_detect / bypass_explains):
+ * three in-band forward returns in a row from one front sensor, landing on a
+ * candidate spot, swap the tracker onto that spot's pre-computed branch. */
+static uint8_t bp_streak[TOF_COUNT];
+static int bp_k = -1;
+
+static bool bp_explains(const pose_t *pose, int sensor, uint16_t mm)
+{
+    float hx, hy;
+    if (bp_k < 0) return false;
+    tof_ray_hit(pose, (uint8_t)sensor, mm, &hx, &hy);
+    float dx = 0.1f * g_candidate_spots[bp_k].x_mm - hx, dy = 0.1f * g_candidate_spots[bp_k].y_mm - hy;
+    return dx * dx + dy * dy <= 100.0f;
+}
+
+static void bp_detect(pure_pursuit_t *pp, int sensor, uint16_t mm, const pose_t *pose, float t)
+{
+    if (bp_k >= 0 || pp->path != &g_golden_path || (sensor != 1 && sensor != 2)) return;
+    if (mm < 150U || mm > 250U || tof_ray_hits_static(pose, (uint8_t)sensor, mm)) {
+        bp_streak[sensor] = 0;
+        return;
+    }
+    if (++bp_streak[sensor] < 3U) return;
+    bp_streak[sensor] = 0;
+    float hx, hy;
+    tof_ray_hit(pose, (uint8_t)sensor, mm, &hx, &hy);
+    for (int k = 0; k < g_bypass_count; k++) {
+        float dx = 0.1f * g_candidate_spots[k].x_mm - hx, dy = 0.1f * g_candidate_spots[k].y_mm - hy;
+        if (dx * dx + dy * dy > 100.0f) continue;
+        float dist, s = path_project(&g_bypass_paths[k], pose->x, pose->y, 0.0f, path_length_cm(&g_bypass_paths[k]), &dist);
+        if (dist > 8.0f) return;
+        pp->path = &g_bypass_paths[k];
+        pp->s = s;
+        bp_k = k;
+        printf("BYPASS %d at t=%.1fs, join %.1f cm off the golden path\n", k, (double)t, (double)dist);
+        return;
+    }
+}
+
 int run_test_matrix(void);
 
 int main(int argc, char **argv)
@@ -229,7 +268,9 @@ int main(int argc, char **argv)
             /* on_tof_sample() + safety_guard_tof_update(): TOF_HALT_SAMPLES close readings in a row */
             uint16_t mm = best < TOF_RANGE_CM ? (uint16_t)(best * 10.0f) : 0xFFFFU;
             last_mm[k] = mm;
-            bool unknown = mm < TOF_UNKNOWN_HALT_MM && !tof_ray_hits_static(&pose, (uint8_t)k, mm);
+            bool unknown = mm < TOF_UNKNOWN_HALT_MM && !tof_ray_hits_static(&pose, (uint8_t)k, mm) &&
+                           !bp_explains(&pose, k, mm);
+            bp_detect(&pp, k, mm, &pose, t);
             if (unknown && n == n_static) false_unknown++;
             if (mm < k_halt_mm[k] || unknown) {
                 if (++streak >= TOF_HALT_SAMPLES) halted = true;

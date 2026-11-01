@@ -1,6 +1,7 @@
 #include "app_fsm.h"
 
 #include <math.h>
+#include <string.h>
 
 #include "bsp.h"
 #include "binlink.h"
@@ -85,7 +86,9 @@ static bool s_grid_ready;            /* static cubes rasterized at least once */
 #define BYPASS_SPOT_TOL_CM     10.0f  /* hit point to spot centre; cube half-diag is 7.1 cm */
 #define TOF_FRONT_LEFT         1U     /* +-10 deg fronts, robot_config.h mount table */
 #define TOF_FRONT_RIGHT        2U
-static uint8_t s_bypass_streak;
+/* One streak per front sensor: the other front cone often sees a published
+ * cube at the same time, and a shared counter was reset by it every sample. */
+static uint8_t s_bypass_streak[TOF_COUNT];
 static uint8_t s_bypass_k;
 static bool s_bypass_done;
 
@@ -215,13 +218,13 @@ static void bypass_detect(uint8_t sensor, uint16_t range_mm, const pose_t *pose)
     in_band = range_mm >= BYPASS_MIN_MM && range_mm <= BYPASS_MAX_MM &&
               !tof_ray_hits_static(pose, sensor, range_mm);
     if (!in_band) {
-        s_bypass_streak = 0;
+        s_bypass_streak[sensor] = 0;
         return;
     }
-    if (++s_bypass_streak < BYPASS_CONFIRM_SAMPLES) {
+    if (++s_bypass_streak[sensor] < BYPASS_CONFIRM_SAMPLES) {
         return;
     }
-    s_bypass_streak = 0;
+    s_bypass_streak[sensor] = 0;
 
     float hx, hy, dx, dy;
     tof_ray_hit(pose, sensor, range_mm, &hx, &hy);
@@ -308,7 +311,7 @@ static void begin_run(bool resume, uint8_t ckpt)
 
     s_resume = resume;
     s_pp.path = path;
-    s_bypass_streak = 0U;
+    memset(s_bypass_streak, 0, sizeof s_bypass_streak);
     s_bypass_done = false;          /* a resume gets its own chance to see the cube */
     if (!resume) {
         bool floor_ok = itr1502_calibration_commit();
