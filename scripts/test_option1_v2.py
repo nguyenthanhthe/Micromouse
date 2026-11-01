@@ -2,6 +2,7 @@ import re
 import subprocess
 import uuid
 import json
+from pathlib import Path
 
 # Read original PCB
 with open('hardware/Mircomouse.kicad_pcb', 'r', encoding='utf-8') as f:
@@ -113,7 +114,7 @@ for idx in range(len(new_lines) - 1, -1, -1):
         break
 
 test_file = 'hardware/Mircomouse_test_opt1_v2.kicad_pcb'
-with open(test_file, 'w', encoding='utf-8') as f:
+with Path(test_file).open('w', encoding='utf-8') as f:
     f.write('\n'.join(new_lines))
 
 print(f"Saved {test_file}")

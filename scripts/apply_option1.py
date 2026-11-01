@@ -3,9 +3,15 @@ import subprocess
 import uuid
 import json
 import shutil
+from pathlib import Path
+
+_PCB = Path('hardware/Mircomouse.kicad_pcb').resolve()
+_REPO = Path(__file__).resolve().parents[1]
+if not _PCB.is_relative_to(_REPO):
+    raise SystemExit(f'pcb path escapes the repository: {_PCB}')
 
 # Make a backup first
-shutil.copy2('hardware/Mircomouse.kicad_pcb', 'hardware/Mircomouse.kicad_pcb.bak_before_opt1')
+shutil.copy2(_PCB, _PCB.with_name(_PCB.name + '.bak_before_opt1'))
 print("Created backup hardware/Mircomouse.kicad_pcb.bak_before_opt1")
 
 with open('hardware/Mircomouse.kicad_pcb', 'r', encoding='utf-8') as f:
@@ -90,6 +96,6 @@ new_elements = f"""\t(segment
 last_close = cleaned_text.rfind(')')
 final_pcb = cleaned_text[:last_close] + new_elements + cleaned_text[last_close:]
 
-with open('hardware/Mircomouse.kicad_pcb', 'w', encoding='utf-8') as f:
+with _PCB.open('w', encoding='utf-8') as f:
     f.write(final_pcb)
 print("Updated hardware/Mircomouse.kicad_pcb successfully!")

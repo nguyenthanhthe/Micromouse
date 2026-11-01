@@ -97,6 +97,9 @@ def main(argv=None) -> int:
 
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     stem = Path(args.out) if args.out else LOG_DIR / f"telemetry_{stamp}"
+    _REPO = Path(__file__).resolve().parents[2]
+    if not stem.resolve().is_relative_to(_REPO):
+        raise SystemExit(f'log path escapes the repository: {stem}')
     stem.parent.mkdir(parents=True, exist_ok=True)
     t_path, ev_path = stem.with_name(stem.name + "_T.csv"), stem.with_name(stem.name + "_events.log")
 
@@ -116,8 +119,8 @@ def main(argv=None) -> int:
     if args.tlm >= 0:
         link.send(f"TLM,{args.tlm}")
 
-    t_file = open(t_path, "w", newline="", encoding="utf-8")
-    ev_file = open(ev_path, "w", encoding="utf-8")
+    t_file = t_path.open("w", newline="", encoding="utf-8")
+    ev_file = ev_path.open("w", encoding="utf-8")
     t_csv = csv.writer(t_file)
     t_csv.writerow(["host_s", *mm_link.T_FIELDS])
     start = time.time()

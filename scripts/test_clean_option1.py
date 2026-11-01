@@ -2,6 +2,7 @@ import re
 import subprocess
 import uuid
 import json
+from pathlib import Path
 
 with open('hardware/Mircomouse.kicad_pcb', 'r', encoding='utf-8') as f:
     text = f.read()
@@ -86,7 +87,7 @@ last_close = cleaned_text.rfind(')')
 test_pcb = cleaned_text[:last_close] + new_elements + cleaned_text[last_close:]
 
 test_file = 'hardware/Mircomouse_test_clean_opt1.kicad_pcb'
-with open(test_file, 'w', encoding='utf-8') as f:
+with Path(test_file).open('w', encoding='utf-8') as f:
     f.write(test_pcb)
 
 report_file = 'drc_clean_opt1.json'

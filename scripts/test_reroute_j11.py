@@ -1,5 +1,6 @@
 import re
 import subprocess
+from pathlib import Path
 
 # Let's write a script to replace the Net-(J11-+) segments with a wide, clean 0.8mm route
 # Let's read the original board
@@ -68,7 +69,7 @@ for os in old_segs:
 idx = text_new.rfind(')')
 text_new = text_new[:idx] + '\n'.join(new_seg_strs) + '\n)\n'
 
-with open('hardware/Mircomouse_test_reroute.kicad_pcb', 'w', encoding='utf-8') as f:
+with Path('hardware/Mircomouse_test_reroute.kicad_pcb').open('w', encoding='utf-8') as f:
     f.write(text_new)
 
 print("Saved hardware/Mircomouse_test_reroute.kicad_pcb")

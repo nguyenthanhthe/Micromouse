@@ -1,4 +1,5 @@
 import re
+from pathlib import Path
 
 pcb_file = 'hardware/Mircomouse.kicad_pcb'
 with open(pcb_file, 'r', encoding='utf-8') as f:
@@ -62,7 +63,7 @@ text = replace_gr_text(text, "GND", "3.3V", 111.0, 112.0)
 text = replace_gr_text(text, "3.3V", "GND", 118.31, 84.08)
 text = replace_gr_text(text, "GND", "3.3V", 110.5, 84.08)
 
-with open(pcb_file, 'w', encoding='utf-8') as f:
+with Path(pcb_file).open('w', encoding='utf-8') as f:
     f.write(text)
 
 print("Successfully updated J7 and J8 footprints and silkscreen texts!")

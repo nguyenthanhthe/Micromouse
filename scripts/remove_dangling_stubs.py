@@ -1,4 +1,5 @@
 import re
+from pathlib import Path
 
 pcb_file = 'hardware/Mircomouse.kicad_pcb'
 with open(pcb_file, 'r', encoding='utf-8') as f:
@@ -33,7 +34,7 @@ new_content = content
 for blk in to_remove:
     new_content = new_content.replace(blk, '')
 
-with open(pcb_file, 'w', encoding='utf-8') as f:
+with Path(pcb_file).open('w', encoding='utf-8') as f:
     f.write(new_content)
 
 print("Updated PCB without dangling stubs!")

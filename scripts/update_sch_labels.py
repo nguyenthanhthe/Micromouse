@@ -1,4 +1,5 @@
 import re
+from pathlib import Path
 
 sch_file = 'hardware/03_Motor_Drive.kicad_sch'
 with open(sch_file, 'r', encoding='utf-8') as f:
@@ -38,7 +39,7 @@ def swap_labels(text):
 
 new_text = swap_labels(text)
 if new_text != text:
-    with open(sch_file, 'w', encoding='utf-8') as f:
+    with Path(sch_file).open('w', encoding='utf-8') as f:
         f.write(new_text)
     print("Successfully updated 03_Motor_Drive.kicad_sch labels!")
 else:

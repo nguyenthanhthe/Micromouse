@@ -1,8 +1,12 @@
 import re
 import math
 import uuid
+from pathlib import Path
 
-pcb_file = 'hardware/Mircomouse.kicad_pcb'
+pcb_file = Path('hardware/Mircomouse.kicad_pcb').resolve()
+_REPO = Path(__file__).resolve().parents[1]
+if not pcb_file.is_relative_to(_REPO):
+    raise SystemExit(f'pcb path escapes the repository: {pcb_file}')
 with open(pcb_file, 'r', encoding='utf-8') as f:
     content = f.read()
 
@@ -288,7 +292,7 @@ for vx, vy in approved_vias:
 insert_pos = content.rfind(')')
 content = content[:insert_pos] + "".join(via_blocks) + content[insert_pos:]
 
-with open(pcb_file, 'w', encoding='utf-8') as f:
+with pcb_file.open('w', encoding='utf-8') as f:
     f.write(content)
 
 print(f"Successfully updated {pcb_file} with strictly validated power trace widths and thermal vias!")

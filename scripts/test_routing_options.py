@@ -2,6 +2,7 @@ import re
 import subprocess
 import uuid
 import json
+from pathlib import Path
 
 def test_route(name, elements_str):
     with open('hardware/Mircomouse.kicad_pcb', 'r', encoding='utf-8') as f:
@@ -41,7 +42,7 @@ def test_route(name, elements_str):
             break
 
     test_file = f'hardware/Mircomouse_test_{name}.kicad_pcb'
-    with open(test_file, 'w', encoding='utf-8') as f:
+    with Path(test_file).open('w', encoding='utf-8') as f:
         f.write('\n'.join(new_lines))
 
     report_file = f'drc_{name}.json'

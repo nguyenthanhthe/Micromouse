@@ -4,6 +4,16 @@ Generate clean, white-theme academic vector SVG maps for:
 - Hình 2.2: Sáu vị trí bốc thăm của hai vật cản ngẫu nhiên
 """
 import os
+from pathlib import Path
+
+_OUT_ROOT = Path(__file__).resolve().parents[1]
+
+def _out(output_path):
+    """Chỉ cho ghi file nằm trong repository."""
+    p = Path(output_path).resolve()
+    if not p.is_relative_to(_OUT_ROOT):
+        raise SystemExit(f'output path escapes the repository: {p}')
+    return p
 
 def generate_hinh_2_1(output_path):
     svg = []
@@ -162,8 +172,8 @@ def generate_hinh_2_1(output_path):
     svg.append(f'<text x="647" y="{leg_y+23}" font-family="Times New Roman, serif" font-size="12" fill="#334155">Hành trình chữ U</text>')
 
     svg.append('</svg>')
-    
-    with open(output_path, 'w', encoding='utf-8') as f:
+
+    with _out(output_path).open('w', encoding='utf-8') as f:
         f.write('\n'.join(svg))
     print(f"Generated {output_path}")
 
@@ -345,8 +355,8 @@ def generate_hinh_2_2(output_path):
     svg.append(f'<text x="{rx+22}" y="{b3_y+100}" font-family="Times New Roman, serif" font-size="10.5" fill="#334155">• Xe chạy hoàn toàn bên trong giới hạn vạch biên.</text>')
 
     svg.append('</svg>')
-    
-    with open(output_path, 'w', encoding='utf-8') as f:
+
+    with _out(output_path).open('w', encoding='utf-8') as f:
         f.write('\n'.join(svg))
     print(f"Generated {output_path}")
 

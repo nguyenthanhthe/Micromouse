@@ -1,4 +1,5 @@
 import re
+from pathlib import Path
 
 with open('hardware/Mircomouse.kicad_pcb', 'r', encoding='utf-8') as f:
     text = f.read()
@@ -7,7 +8,7 @@ with open('hardware/Mircomouse.kicad_pcb', 'r', encoding='utf-8') as f:
 text = re.sub(r'\t\(segment\s+\(start\s+181\.15\s+98\.35\)[\s\S]*?\t\)\n', '', text)
 text = re.sub(r'\t\(segment\s+\(start\s+181\.25\s+93\.55\)[\s\S]*?\t\)\n', '', text)
 
-with open('hardware/Mircomouse.kicad_pcb', 'w', encoding='utf-8') as f:
+with Path('hardware/Mircomouse.kicad_pcb').open('w', encoding='utf-8') as f:
     f.write(text)
 
 print("Removed GND segment on B.Cu near XSHUT_2.")

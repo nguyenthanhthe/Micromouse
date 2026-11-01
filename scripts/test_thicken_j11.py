@@ -1,5 +1,6 @@
 import re
 import subprocess
+from pathlib import Path
 
 # Let's test thickening Net-(J11-+) to 0.8mm (except pad entry if needed)
 with open('hardware/Mircomouse.kicad_pcb', 'r', encoding='utf-8') as f:
@@ -30,7 +31,7 @@ for i, l in enumerate(lines):
                 modified_lines[j] = modified_lines[j].replace('(width 0.2)', '(width 0.8)')
                 print(f"Changed line {j+1}: {lines[j]} -> {modified_lines[j]}")
 
-with open('hardware/Mircomouse_test_width.kicad_pcb', 'w', encoding='utf-8') as f:
+with Path('hardware/Mircomouse_test_width.kicad_pcb').open('w', encoding='utf-8') as f:
     f.write('\n'.join(modified_lines))
 
 print("Saved hardware/Mircomouse_test_width.kicad_pcb")
