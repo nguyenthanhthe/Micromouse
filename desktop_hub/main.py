@@ -8,7 +8,14 @@ from __future__ import annotations
 
 import argparse
 import logging
+import sys
 import time
+
+if sys.stdout.encoding != "utf-8":
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
 
 
 def main() -> None:

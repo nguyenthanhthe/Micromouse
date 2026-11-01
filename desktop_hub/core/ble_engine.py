@@ -182,15 +182,18 @@ class BleEngine:
             pass
 
     async def _find_char(self, client):
-        services = await client.get_services()
-        for short in (config.CHAR_UUID, *config.CHAR_FALLBACKS):
-            ch = services.get_characteristic(_full_uuid(short))
-            if ch is not None and ("write" in ch.properties or "write-without-response" in ch.properties):
-                return ch
-        for svc in services:
-            for ch in svc.characteristics:
-                if "write" in ch.properties or "write-without-response" in ch.properties:
-                    return ch              # HM-10 clone lạ: characteristic ghi đầu tiên
+        # ponytail: retry loop while Windows WinRT discovers custom GATT services
+        for _ in range(6):
+            services = client.services
+            for short in (config.CHAR_UUID, *config.CHAR_FALLBACKS):
+                ch = services.get_characteristic(_full_uuid(short))
+                if ch is not None and ("write" in ch.properties or "write-without-response" in ch.properties):
+                    return ch
+            for svc in services:
+                for ch in svc.characteristics:
+                    if "write" in ch.properties or "write-without-response" in ch.properties:
+                        return ch
+            await asyncio.sleep(0.5)
         return None
 
     def _on_disconnect(self, _client) -> None:
@@ -225,7 +228,7 @@ class BleEngine:
         try:
             client = await try_connect(config.BLE_MAC)
         except Exception as e:
-            log.debug("connect theo địa chỉ thất bại: %s", e)
+            log.warning("connect theo địa chỉ thất bại: %r", e)
         if client is None:
             # Windows cache địa chỉ đôi khi lỗi: quét tìm MAC hoặc tên module
             dev = await BleakScanner.find_device_by_address(config.BLE_MAC, timeout=3.0)
@@ -280,9 +283,10 @@ class BleEngine:
                 if self._stop.is_set() or self._disconnect_evt.is_set():
                     break
                 try:
-                    self.rssi = await client.read_rssi()
+                    if hasattr(client, "read_rssi"):
+                        self.rssi = await client.read_rssi()
                 except Exception:
-                    break                      # stack BLE đã bỏ cuộc -> vòng ngoài nối lại
+                    pass
                 if (self.last_rx is not None
                         and time.monotonic() - self.last_rx > config.UPLINK_TIMEOUT_MS / 1000 + 2.0
                         and time.monotonic() - self.connected_since > 6.0):
@@ -333,13 +337,11 @@ class BleEngine:
             self.tx_dropped += 1
             return
         try:
+            # ponytail: adapt response based on characteristic properties
+            resp = "write-without-response" not in char.properties
             await asyncio.wait_for(
-                client.write_gatt_char(char, frame, response=False), timeout=0.15)
+                client.write_gatt_char(char, frame, response=resp), timeout=0.25)
             self.tx += 1
         except Exception as e:
             self.tx_dropped += 1
-            log.debug("ghi GATT thất bại: %s", e)
-            try:
-                await client.disconnect()     # đánh thức vòng manager nối lại
-            except Exception:
-                pass
+            log.warning("ghi GATT thất bại: %r", e)

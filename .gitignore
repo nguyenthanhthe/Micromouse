@@ -96,5 +96,7 @@ skills/
 
 # ===== Firmware build output =====
 firmware/build/
+dfu-util.zip
+firmware/tools/dfu-util/
 
 scratch/

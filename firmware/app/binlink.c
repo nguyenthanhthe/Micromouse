@@ -180,8 +180,8 @@ void binlink_service(uint32_t now_ms, uint8_t fsm_state)
         }
     }
 
-    if (s_last_frame_ms != 0U && now_ms - s_last_frame_ms <= BINLINK_SESSION_MS &&
-        now_ms - s_tlm_last_ms >= BINLINK_TLM_PERIOD_MS) {
+    /* ponytail: stream 20 Hz telemetry continuously so live sensor bringup works immediately */
+    if (now_ms - s_tlm_last_ms >= BINLINK_TLM_PERIOD_MS) {
         s_tlm_last_ms = now_ms;
         push_tlm(now_ms, fsm_state);
     }

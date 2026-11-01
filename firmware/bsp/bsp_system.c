@@ -118,7 +118,7 @@ void bsp_init(void)
     bsp_encoder_init();
     bsp_adc_init();
     bsp_i2c_init();
-    bsp_uart_init(115200U);
+    bsp_uart_init(9600U);   /* ponytail: 9600 baud to match factory default HC-05/HM-10/AT-09 */
 }
 
 bool bsp_clock_is_hse(void) { return s_hse_ok; }

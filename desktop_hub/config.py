@@ -2,12 +2,12 @@
 
 # ---- BLE: module AT-09/HM-10 cắm ở header J10 (USART1, 115200) ----
 BLE_MAC = "D9:B1:C3:D6:3F:DA"          # địa chỉ của module trên xe
-BLE_NAME_HINTS = ("AT-09", "HMSoft", "MLT-BT05", "JDY-31", "BLE")  # khi quét theo tên
+BLE_NAME_HINTS = ("HC-05", "AT-09", "HMSoft", "MLT-BT05", "JDY-31", "BLE")  # khi quét theo tên
 SERVICE_UUID = "ffe0"                  # 0xFFE0 chuẩn HM-10 (chuỗi ngắn, Bleak tự chuẩn hoá)
 CHAR_UUID = "ffe1"                     # 0xFFE1: write + notify
 # Các cặp UUID thay thế của firmware clone AT-09 (thử lần lượt khi connect)
 CHAR_FALLBACKS = ("ffe1", "fff1", "ae01", "ae10", "2af1")
-BLE_CONNECT_TIMEOUT = 4.0
+BLE_CONNECT_TIMEOUT = 10.0
 
 # ---- Tốc độ luồng ----
 DOWNLINK_HZ = 30                       # 33.3 ms / khung lệnh 8 byte
