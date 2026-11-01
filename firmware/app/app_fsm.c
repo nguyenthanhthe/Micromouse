@@ -264,7 +264,7 @@ static void enter_armed(void)
     ui_led_pattern(LED_PATTERN_SOLID);
     s_tlm_s_cm = s_tlm_xte_cm = 0.0f;
     set_state(ST_ARMED);
-    hc05_printf("# ARMED: START = run, MODE tap = start line, MODE hold = calibrate\n");
+    hc05_printf("# ARMED: SW4 tap = MANUAL, SW4 hold = calibrate, START = run\n");
 }
 
 static void enter_manual(void)
@@ -282,7 +282,7 @@ static void enter_manual(void)
     ui_led_pattern(LED_PATTERN_HEARTBEAT);
     ui_clear_events();
     set_state(ST_MANUAL);
-    hc05_printf("# MANUAL: W/A/S/D drive, Space stop, 1-9 speed, X finish, M return\n");
+    hc05_printf("# MANUAL: SW4 tap = ARMED, W/A/S/D drive, Space stop, 1-9 speed\n");
 }
 
 /* On-site calibration: the car learns its gyro bias and the line threshold
@@ -374,7 +374,7 @@ static void enter_recovery(const char *why)
     s_wait_release = true;
     ui_led_pattern(LED_PATTERN_FAST_STROBE);   /* the error strobe */
     set_state(ST_RECOVERY);
-    hc05_printf("# RECOVERY (%s): put the car just past part line %u, MODE = next line, START = resume\n", why, s_ckpt);
+    hc05_printf("# RECOVERY (%s): put the car just past part line %u, MODE tap = next line, MODE hold = resume\n", why, s_ckpt);
 }
 
 /* ------------------------------------------------------------------------ */
@@ -388,15 +388,17 @@ static void step_armed(void)
         return;
     }
 #if LINK_BENCH_MODE
-    /* Bench only: SW3 tap or hold opens the Run-1 mapping. In competition
-     * mode this is compiled out, so the button only starts the run. */
-    if (ui_click(BTN_START) || ui_long_press(BTN_START)) {
+    /* Bench only: SW4 tap (BTN_MODE) or the START button opens the Run-1
+     * mapping. In competition mode this is compiled out, so the button only
+     * starts the run. */
+    if (ui_click(BTN_START) || ui_long_press(BTN_START) || ui_click(BTN_MODE)) {
         enter_manual();
         return;
     }
 #endif
     /* MODE tapped: pick the part line the next run starts from. The LED
-     * counts it out, so the operator does not need the screen. */
+     * counts it out, so the operator does not need the screen. Reachable in
+     * competition mode; in bench mode SW4 tap toggles ARMED/MANUAL instead. */
     if (ui_click(BTN_MODE)) {
         s_ckpt_sel = (uint8_t)((s_ckpt_sel + 1U) % g_path_num_checkpoints);
         ui_led_count_once((uint8_t)(s_ckpt_sel + 1U));
@@ -647,7 +649,8 @@ static void step_recovery(void)
         ui_led_count_once((uint8_t)(s_ckpt + 1U));   /* the error strobe resumes after */
         hc05_printf("# part line %u\n", s_ckpt);
     }
-    if (ui_click(BTN_START)) {
+    /* SW4 held: resume from the selected part line (SW3/START is dead). */
+    if (ui_click(BTN_START) || ui_long_press(BTN_MODE)) {
         begin_run(true, s_ckpt);
     }
 }
