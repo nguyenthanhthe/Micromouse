@@ -77,29 +77,55 @@ Agent khác có thể nói thẳng với hub qua TCP `127.0.0.1:7742`: một dò
 | Kết nối | `core/ble_engine.py` | Backoff 0.15→1.0 s, quét lại theo MAC rồi theo tên, đọc RSSI phát hiện link chết |
 | Failsafe | firmware `app/binlink.c` | 500 ms không nhận khung hợp lệ → ngắt PWM, kéo phanh (CONTROL_BRAKE) |
 
+## Web Dashboard + Hub CLI (localhost:8080)
+
+```bash
+cd desktop_hub
+python server.py            # http://localhost:8080 — BLE thật (MAC trong config.py)
+python server.py --mock     # xe ảo trong sa bàn sim/ — không cần phần cứng
+```
+
+Một backend duy nhất (`server.py`): BLE nền (BleEngine) + tay cầm Xbox 60 Hz
+(Arbitrator, B = E-Stop) + WebSocket `/ws` 20 Hz + `/api/cmd` nhận lệnh từ ô
+CLI của dashboard hoặc coding agent. Frontend `web/index.html` (Obsidian
+Slate, zero dependency): bản đồ U-Arena 180×120 với 17 khối tĩnh + 4 nón ToF
+±40°/±10°, avatar 3D 1:1 theo MPU-6050, gauges cảm biến/động cơ/tay cầm, CLI
+terminal có history ↑↓.
+
+CLI-Anything cho AI agent (tự mở kết nối BLE riêng, tắt server/GUI trước khi chạy):
+
+```bash
+python -m cli.hub_cli status --json     # telemetry đầy đủ dạng JSON
+python -m cli.hub_cli run|stop|arm|man  # $RUN/$STOP/$ARM/$MAN
+python -m cli.hub_cli cal gyro          # $CAL,GYRO
+python -m cli.hub_cli drive --speed 30 --turn 0 --duration 1.0
+```
+
 ## Giao thức
 
 Downlink 8 byte @30 Hz: `[AA 55 | CMD SL SR FLAGS SEQ | CRC8]` — CRC8 trên 5
 byte CMD..SEQ. CMD: 0x01 DRIVE, 0x02 BRAKE, 0x03 SET_SPEED, 0x04 CALIB_IMU,
 0x05 SET_PID (SL/SR/FLAGS = raw kp/ki/kd, thang 0.005/0.05/0.005).
 
-Uplink 14 byte @20 Hz: `[55 AA | PH PH RL RL EL ER T1 T2 T3 VB ST | CRC8]` —
-CRC8 trên 11 byte dữ liệu; pitch/roll int16 0.1°, encoder int8 xung/50 ms,
-ToF cm (0xFF = không có target), VBAT 0.1 V, STATUS bit0 failsafe, bit1 link,
+Uplink 15 byte @20 Hz: `[55 AA | PH PH RL RL EL ER T0 T1 T2 T3 VB ST | CRC8]` —
+CRC8 trên 12 byte dữ liệu; pitch/roll int16 0.1°, encoder int8 xung/50 ms,
+ToF cm ×4 theo XSHUT_1..4 (Diag-L +40°, Front-L +10°, Front-R -10°, Diag-R
+-40°; 0xFF = không có target), VBAT 0.1 V, STATUS bit0 failsafe, bit1 link,
 bit2 auto, bit3 pin yếu, bits4–6 FSM.
 
 Hai phía đối xứng: Python `core/framing.py` ↔ firmware `app/binlink.c`, đã
 cross-verify bằng test host (`D:\Temp\m3build\test_binlink.c`).
 
-Giao thức ASCII `$` cũ (link.c) vẫn sống chung: khi không có session nhị phân,
-mọi byte không phải sync vẫn đi vào parser ASCII như trước.
+Giao thức ASCII `$` cũ (link.c) vẫn sống chung: byte `$` ở lúc rảnh frame được
+`binlink_rx_byte` nhường cho parser ASCII, nên `$RUN`/$STOP gửi được cả khi
+hub đang giữ heartbeat nhị phân.
 
 ## Test
 
 ```bash
-cd desktop_hub && python -m pytest tests -q      # 44 test: CRC, framing, stress 50 lần
-                                                 # bấm, IPC, failsafe, ArenaSim (sa bàn U,
-                                                 # trọng tài), mock robot, CSV recorder
+cd desktop_hub && python -m pytest tests -q      # 45 test: CRC, framing 15 byte,
+                                                 # stress bấm, IPC, failsafe, ArenaSim
+                                                 # (sa bàn U, trọng tài), mock robot, CSV
 ```
 
 Phím tắt GUI: `Space` = E-Stop · `R` = nhả phanh · nút `B` tay cầm = E-Stop (chốt) ·
