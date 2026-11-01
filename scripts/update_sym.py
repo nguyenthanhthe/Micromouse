@@ -1,5 +1,6 @@
-with open('hardware/Mircomouse.pretty/Mircomouse.kicad_sym', 'r', encoding='utf-8') as f:
-    text = f.read()
+from pathlib import Path
+
+text = Path('hardware/Mircomouse.pretty/Mircomouse.kicad_sym').read_text(encoding='utf-8')
 
 # In symbol N20_Motor_Encoder, swap pin 2 and pin 5
 # Pin 2: name was "3V3", change to "GND"
@@ -49,7 +50,7 @@ new_sym_part = """    (pin power_in line (at -16.51 5.08 0)
 
 if old_sym_part in text:
     text = text.replace(old_sym_part, new_sym_part)
-    with open('hardware/Mircomouse.pretty/Mircomouse.kicad_sym', 'w', encoding='utf-8') as f:
+    with Path('hardware/Mircomouse.pretty/Mircomouse.kicad_sym').open('w', encoding='utf-8') as f:
         f.write(text)
     print("Successfully updated N20_Motor_Encoder symbol in Mircomouse.kicad_sym!")
 else:

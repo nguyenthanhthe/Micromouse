@@ -5,6 +5,7 @@ import math
 import struct
 import sys
 import time
+from pathlib import Path
 import usb.core
 import usb.util
 
@@ -50,6 +51,9 @@ def set_address(dev, addr, intf=0):
     wait_ready(dev, intf)
 
 def flash_firmware(bin_path: str):
+    p = Path(bin_path).resolve()
+    if p.suffix != ".bin" or not p.is_relative_to(Path(__file__).resolve().parents[2]):
+        raise SystemExit(f"refusing to flash outside the repo firmware tree: {bin_path}")
     dev = usb.core.find(idVendor=0x0483, idProduct=0xDF11)
     if not dev:
         raise RuntimeError("No STM32 device found in DFU mode (0x0483:0xDF11)")
@@ -59,7 +63,7 @@ def flash_firmware(bin_path: str):
     clr_status(dev, intf)
     wait_ready(dev, intf)
 
-    with open(bin_path, "rb") as f:
+    with p.open("rb") as f:
         fw = f.read()
 
     total_len = len(fw)
@@ -118,5 +122,5 @@ def flash_firmware(bin_path: str):
     print("=======================================================")
 
 if __name__ == "__main__":
-    path = sys.argv[1] if len(sys.argv) > 1 else r"d:\Project\Mircomouse\firmware\build\Release\mircomouse.bin"
-    flash_firmware(path)
+    # No argv override: this tool flashes the standard build artifact only.
+    flash_firmware(str(Path(__file__).resolve().parents[1] / "build" / "Release" / "mircomouse.bin"))
