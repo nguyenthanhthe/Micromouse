@@ -117,7 +117,8 @@ class ArenaSim:
         roll = 2.2 * math.sin(2 * math.pi * 0.85 * self.t + 1.3) * frac
         st = 0x02 | (0x04 if getattr(self, "turbo", False) else 0)
         st |= (5 if frac > 0.02 else 0) << 4
-        return {"pitch": pitch, "roll": roll, "enc_l": el, "enc_r": er,
+        return {"pitch": pitch, "roll": roll, "yaw": math.degrees(self.pose.th),
+                "enc_l": el, "enc_r": er,
                 "tof": [max(3, min(255, int(round(d)))) for d in vals],
                 "vbat": 7.4, "status": st}
 

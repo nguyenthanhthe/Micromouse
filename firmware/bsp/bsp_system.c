@@ -72,7 +72,9 @@ static void gpio_init(void)
     g.Pin = GPIO_PIN_12 | GPIO_PIN_13 | GPIO_PIN_14 | GPIO_PIN_15;
     HAL_GPIO_Init(GPIOB, &g);
 
-    /* Buttons: PA15 BTN_START, PB5 BTN_MODE (active low, external 10k pull-ups). */
+    /* Buttons: PA15 BTN_START active-LOW with the external 10k pull-up of the
+     * PCB (press = LOW). PB5/SW4 sits LOW forever (R9 pulls it to GND) and is
+     * hard-wired out in bsp_btn_mode_down() - kept input, never trusted. */
     g.Mode = GPIO_MODE_INPUT;
     g.Pull = GPIO_PULLUP;
     g.Pin = GPIO_PIN_15;
@@ -129,9 +131,9 @@ void bsp_delay_ms(uint32_t ms) { HAL_Delay(ms); }
 /* LED2 hangs from +3V3 through R17; the pin sinks it (active low). */
 void bsp_led_set(bool on) { HAL_GPIO_WritePin(GPIOB, GPIO_PIN_10, on ? GPIO_PIN_RESET : GPIO_PIN_SET); }
 void bsp_line_led_enable(bool on) { HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, on ? GPIO_PIN_SET : GPIO_PIN_RESET); }
+/* SW3: active-LOW (press = pin LOW), external pull-up. */
 bool bsp_btn_start_down(void) { return HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_15) == GPIO_PIN_RESET; }
-/* SW4 (PB5) faulty: R9 pulls the line to GND, so it reads pressed forever.
- * Hard-wired to false - the pin is never trusted again. */
+/* SW4/PB5: R9 holds the line LOW, so it reads pressed forever - hard-wired out. */
 bool bsp_btn_mode_down(void) { return false; }
 void bsp_motor_sleep(bool awake) { HAL_GPIO_WritePin(GPIOA, GPIO_PIN_5, awake ? GPIO_PIN_SET : GPIO_PIN_RESET); }
 

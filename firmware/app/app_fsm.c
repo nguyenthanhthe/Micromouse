@@ -1083,7 +1083,7 @@ static void on_link_command(const link_cmd_t *c)
 
 /* ---- binary hub protocol (desktop_hub over the BLE module) ----------------
  * The hub sends DRIVE/BRAKE/SET_SPEED/CALIB_IMU/SET_PID frames and expects the
- * 15-byte telemetry back; binlink.c owns framing, CRC8 and the 500 ms
+ * 17-byte telemetry back; binlink.c owns framing, CRC8 and the 500 ms
  * dead-man. Drive frames behave like the ASCII W/A/S/D keys: manual drive
  * only, behind the safety guard. */
 static void hub_drive(int8_t sl, int8_t sr, uint8_t flags)

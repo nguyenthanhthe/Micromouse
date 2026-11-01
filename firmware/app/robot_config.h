@@ -66,7 +66,11 @@
  * 1: emitter-follower with 22k pull-down: white floor reads HIGH and black tape LOW.
  * Position from axle center: x = +4.87 cm, y = +/-3.27 cm (span 6.54 cm). */
 #define LINE_GUARD_ENABLE        0         /* 0: disabled (sensors not installed), 1: armed */
-#define BUTTONS_ENABLE           1         /* SW3 (PA15) live: toggles ARMED <-> MANUAL; SW4/PB5 hard-wired out */
+/* 02/11: $TEST,BTN shows PA15 held LOW in BOTH pull configurations - the
+ * SW3 net is shorted to GND (stuck button / wrong net), unusable. Keep the
+ * physical buttons off; ARMED <-> MANUAL goes through BLE ($MAN/$ARM).
+ * Re-enable here once the SW3 wiring is repaired. */
+#define BUTTONS_ENABLE           0
 #define LINE_TAPE_IS_LOW         1
 #define LINE_DEFAULT_THRESHOLD   1800      /* used until the floor is calibrated */
 #define LINE_CONFIRM_SAMPLES     3         /* consecutive 1 kHz samples */

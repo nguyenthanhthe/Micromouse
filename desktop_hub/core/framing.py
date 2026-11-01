@@ -1,8 +1,8 @@
 """Giao thức đóng gói nhị phân giữa Hub và STM32 (đối xứng với firmware/app/binlink.c).
 
 Downlink 8 byte  @30 Hz:  [AA 55 | CMD SL SR FLAGS SEQ | CRC8]   CRC8 trên 5 byte CMD..SEQ
-Uplink   15 byte @20 Hz:  [55 AA | PH PH RL RL EL ER T0 T1 T2 T3 VB ST | CRC8]
-                          CRC8 trên 12 byte dữ liệu. CRC-8 poly 0x07, init 0x00.
+Uplink   17 byte @20 Hz:  [55 AA | PH PH RL RL EL ER T0 T1 T2 T3 VB ST YW YW | CRC8]
+                          CRC8 trên 14 byte dữ liệu. CRC-8 poly 0x07, init 0x00.
 
 Thanh ghi SPEED_L/SPEED_R/FLAGS được tái dùng làm 3 byte dữ liệu cho SET_PID:
     raw_kp = round(kp / 0.005), raw_ki = round(ki / 0.05), raw_kd = round(kd / 0.005)
@@ -21,14 +21,14 @@ FLAG_TURBO, FLAG_AUTO, FLAG_REV = 0x01, 0x02, 0x04
 
 # ---- Uplink ----
 UP_SYNC = b"\x55\xAA"
-UP_LEN = 15
+UP_LEN = 17
 ST_FAILSAFE, ST_LINK, ST_AUTO, ST_VBAT_LOW = 0x01, 0x02, 0x04, 0x08
 FSM_STATES = ("ARMED", "START_DELAY", "RUN", "RECOVERY", "FINISHED", "MANUAL", "CALIBRATE")
 
 # ---- Thang đo SET_PID (khớm params KP/KI/KD bên firmware) ----
 KP_SCALE, KI_SCALE, KD_SCALE = 0.005, 0.05, 0.005
 
-_UP_BODY = struct.Struct(">hhbbBBBBBB")  # pitch, roll, enc_l, enc_r, tof0..3, vbat, status = 12 byte
+_UP_BODY = struct.Struct(">hhbbBBBBBBh")  # pitch, roll, yaw, enc_l, enc_r, tof0..3, vbat, status = 14 byte
 
 
 def crc8(data: bytes, crc: int = 0) -> int:
@@ -64,6 +64,7 @@ class Telemetry:
     ts: float                       # time.monotonic() lúc nhận
     pitch_deg: float                #Pitch (°)
     roll_deg: float                 #Roll
+    yaw_deg: float                  #Heading thật (MPU-6050 qua odometry), ±180°
     enc_l: int                      # xung encoder / chu kỳ 50 ms
     enc_r: int
     tof0_cm: int                    # TOF0 = Diag-L  +40°, TOF1 = Front-L +10°,
@@ -102,6 +103,7 @@ class Telemetry:
         return {
             "ts": round(self.ts, 3), "age_ms": round((time.monotonic() - self.ts) * 1000),
             "pitch_deg": round(self.pitch_deg, 1), "roll_deg": round(self.roll_deg, 1),
+            "yaw_deg": round(self.yaw_deg, 1),
             "enc_l": self.enc_l, "enc_r": self.enc_r,
             "tof_cm": self.tof_cm,
             "vbat_v": round(self.vbat_v, 1), "state": self.state,
@@ -139,9 +141,9 @@ class TelemetryParser:
             if len(self._buf) < UP_LEN:
                 break
             frame = bytes(self._buf[:UP_LEN])
-            if crc8(frame[2:14]) == frame[14]:
-                ph, rl, el, er, t0, t1, t2, t3, vb, st = _UP_BODY.unpack(frame[2:14])
-                out.append(Telemetry(time.monotonic(), ph / 10.0, rl / 10.0,
+            if crc8(frame[2:16]) == frame[16]:
+                ph, rl, el, er, t0, t1, t2, t3, vb, st, yw = _UP_BODY.unpack(frame[2:16])
+                out.append(Telemetry(time.monotonic(), ph / 10.0, rl / 10.0, yw / 10.0,
                                       el, er, t0, t1, t2, t3, vb / 10.0, st))
                 self.frames += 1
                 del self._buf[:UP_LEN]
@@ -152,10 +154,11 @@ class TelemetryParser:
 
 
 def pack_telemetry(t: Telemetry, status: int | None = None) -> bytes:
-    """Đóng khung 15 byte từ một Telemetry (dùng cho test và loopback)."""
+    """Đóng khung 17 byte từ một Telemetry (dùng cho test và loopback)."""
     st = t.status if status is None else status
     body = _UP_BODY.pack(int(round(t.pitch_deg * 10)), int(round(t.roll_deg * 10)),
                          _s8(t.enc_l), _s8(t.enc_r), t.tof0_cm & 0xFF, t.tof1_cm & 0xFF,
                          t.tof2_cm & 0xFF, t.tof3_cm & 0xFF,
-                         int(round(t.vbat_v * 10)) & 0xFF, st & 0xFF)
+                         int(round(t.vbat_v * 10)) & 0xFF, st & 0xFF,
+                         int(round(t.yaw_deg * 10)))
     return UP_SYNC + body + bytes((crc8(body),))

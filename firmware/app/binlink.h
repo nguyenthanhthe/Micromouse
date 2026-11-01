@@ -6,10 +6,10 @@
  *   CMD 0x01 DRIVE, 0x02 BRAKE, 0x03 SET_SPEED (SL = remote limit %),
  *   0x04 CALIB_IMU, 0x05 SET_PID (SL/SR/FLAGS = raw kp/ki/kd quantised).
  *
- * Uplink 15 bytes @50 Hz      [55 AA | PH PH RL RL EL ER T0 T1 T2 T3 VB ST | CRC8]
- *   CRC8 over the 12 data bytes. Pitch/roll int16 in 0.1 deg, encoders int8
- *   counts per 50 ms, ToF uint8 cm for all four sensors (0xFF = no target),
- *   VBAT uint8 0.1 V,
+ * Uplink 17 bytes @50 Hz      [55 AA | PH PH RL RL EL ER T0 T1 T2 T3 VB ST YW YW | CRC8]
+ *   CRC8 over the 14 data bytes. Pitch/roll/yaw int16 in 0.1 deg (yaw wrapped
+ *   to +-180), encoders int8 counts per 50 ms, ToF uint8 cm for all four
+ *   sensors (0xFF = no target), VBAT uint8 0.1 V,
  *   STATUS: bit0 failsafe, bit1 link, bit2 auto, bit3 vbat low, bits4..6 FSM.
  *
  * Failsafe: no valid frame for BINLINK_FAILSAFE_MS -> hook_brake() once and
@@ -26,7 +26,7 @@
 #include <stdint.h>
 
 #define BINLINK_FRAME_LEN       8U
-#define BINLINK_TLM_LEN         15U
+#define BINLINK_TLM_LEN         17U
 #define BINLINK_SYNC0           0xAAU
 #define BINLINK_SYNC1           0x55U
 

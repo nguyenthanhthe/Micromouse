@@ -115,7 +115,7 @@ static void led_update(uint32_t now)
 void ui_update(void)
 {
 #if BUTTONS_ENABLE
-    /* SW3 (BTN_START) only: SW4/PB5 is faulty (R9 pulls it low), never read. */
+    /* SW3 (BTN_START) only: SW4/PB5 is hard-wired out (R9 holds it low). */
     const bool raw[BTN_COUNT] = { bsp_btn_start_down(), false };
 #else
     const bool raw[BTN_COUNT] = { false, false };

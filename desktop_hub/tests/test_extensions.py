@@ -121,6 +121,7 @@ def test_arena_sim_telemetry_fields_shape():
     f = sim.telemetry_fields(DT)
     assert -127 <= f["enc_l"] <= 127 and f["enc_l"] > 0
     assert len(f["tof"]) == 4 and all(3 <= t <= 255 for t in f["tof"])
+    assert -180.0 <= f["yaw"] <= 180.0
     assert f["vbat"] == 7.4 and f["status"] & F.ST_LINK
 
 
@@ -198,7 +199,7 @@ def test_recorder_writes_csv_rows_and_stops(tmp_path):
     path = rec.start()
     assert path.exists() and path.name.startswith("flight_")
     assert ",".join(COLUMNS) in path.read_text(encoding="utf-8")
-    t = F.Telemetry(time.monotonic(), 1.5, -2.0, 10, -10, 20, 30, 40, 50, 7.4, 0x02)
+    t = F.Telemetry(time.monotonic(), 1.5, -2.0, 91.9, 10, -10, 20, 30, 40, 50, 7.4, 0x02)
     for _ in range(5):
         rec.write(t, 50, 45, F.FLAG_AUTO, "MANUAL")
     rec.stop()
@@ -212,7 +213,7 @@ def test_recorder_writes_csv_rows_and_stops(tmp_path):
 
 def test_recorder_write_without_start_is_noop(tmp_path):
     rec = FlightCSVRecorder(log_dir=tmp_path)
-    t = F.Telemetry(time.monotonic(), 0, 0, 0, 0, 0, 0, 0, 0, 7.4, 0)
+    t = F.Telemetry(time.monotonic(), 0, 0, 0, 0, 0, 0, 0, 0, 0, 7.4, 0)
     rec.write(t, 0, 0, 0, "ARMED")                         # không được ném lỗi
     assert not list(tmp_path.iterdir())                    # chưa tạo file
 

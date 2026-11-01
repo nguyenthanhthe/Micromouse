@@ -107,11 +107,12 @@ Downlink 8 byte @30 Hz: `[AA 55 | CMD SL SR FLAGS SEQ | CRC8]` — CRC8 trên 5
 byte CMD..SEQ. CMD: 0x01 DRIVE, 0x02 BRAKE, 0x03 SET_SPEED, 0x04 CALIB_IMU,
 0x05 SET_PID (SL/SR/FLAGS = raw kp/ki/kd, thang 0.005/0.05/0.005).
 
-Uplink 15 byte @20 Hz: `[55 AA | PH PH RL RL EL ER T0 T1 T2 T3 VB ST | CRC8]` —
-CRC8 trên 12 byte dữ liệu; pitch/roll int16 0.1°, encoder int8 xung/50 ms,
-ToF cm ×4 theo XSHUT_1..4 (Diag-L +40°, Front-L +10°, Front-R -10°, Diag-R
--40°; 0xFF = không có target), VBAT 0.1 V, STATUS bit0 failsafe, bit1 link,
-bit2 auto, bit3 pin yếu, bits4–6 FSM.
+Uplink 17 byte @20 Hz: `[55 AA | PH PH RL RL EL ER T0 T1 T2 T3 VB ST YW YW | CRC8]` —
+CRC8 trên 14 byte dữ liệu; pitch/roll/yaw int16 0.1° (yaw ±180°, fusion gyro
+MPU-6050 trong odometry), encoder int8 xung/50 ms, ToF cm ×4 theo XSHUT_1..4
+(Diag-L +40°, Front-L +10°, Front-R -10°, Diag-R -40°; 0xFF = không có
+target), VBAT 0.1 V, STATUS bit0 failsafe, bit1 link, bit2 auto, bit3 pin
+yếu, bits4–6 FSM.
 
 Hai phía đối xứng: Python `core/framing.py` ↔ firmware `app/binlink.c`, đã
 cross-verify bằng test host (`D:\Temp\m3build\test_binlink.c`).

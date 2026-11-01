@@ -428,6 +428,9 @@ class BleEngine:
 
             if self._ascii_busy:
                 continue              # nhường đường cho lệnh ASCII (xem send_ascii)
+            if self.connected_since is not None and \
+                    time.monotonic() - self.connected_since < 2.0:
+                continue              # ân hạn sau connect: module clone cần nghe trước, ghi sau
             cmd = self.slot.take(max_age_s=0.25, now=time.monotonic())
             if cmd is None:
                 cmd = self.arb.tick()

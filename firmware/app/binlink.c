@@ -4,6 +4,7 @@
 
 #include "control_task.h"
 #include "hc05.h"
+#include "odometry.h"
 #include "robot_config.h"
 #include "sensor_hub.h"
 
@@ -131,7 +132,7 @@ static void push_tlm(uint32_t now_ms, uint8_t fsm_state)
     float pitch_deg = 0.0f, roll_deg = 0.0f;
     int32_t enc_l, enc_r;
     uint8_t frame[BINLINK_TLM_LEN];
-    int16_t ph = 0, rl = 0;
+    int16_t ph = 0, rl = 0, yw = 0;
     int8_t el = 0, er = 0;
     uint8_t status = BINLINK_ST_LINK;
     float vbat;
@@ -139,6 +140,17 @@ static void push_tlm(uint32_t now_ms, uint8_t fsm_state)
     sensor_hub_tilt_deg(&pitch_deg, &roll_deg);
     ph = (int16_t)lroundf(pitch_deg * 10.0f);
     rl = (int16_t)lroundf(roll_deg * 10.0f);
+    /* Real heading: odometry fuses the MPU-6050 gyro when it is healthy. */
+    pose_t odom;
+    odom_get(&odom);
+    float yaw_deg = odom.th * 57.29578f;
+    while (yaw_deg > 180.0f) {
+        yaw_deg -= 360.0f;
+    }
+    while (yaw_deg <= -180.0f) {
+        yaw_deg += 360.0f;
+    }
+    yw = (int16_t)lroundf(yaw_deg * 10.0f);
 
     control_task_get_enc_totals(&enc_l, &enc_r);
     el = (int8_t)(enc_l - s_enc_last_l);
@@ -175,7 +187,9 @@ static void push_tlm(uint32_t now_ms, uint8_t fsm_state)
     frame[11] = tof[3] >= 254U ? 0xFFU : (uint8_t)(tof[3] / 10U);
     frame[12] = (uint8_t)lroundf(vbat * 10.0f);
     frame[13] = status;
-    frame[14] = binlink_crc8(&frame[2], 12U);
+    frame[14] = (uint8_t)(yw >> 8);
+    frame[15] = (uint8_t)(yw & 0xFFU);
+    frame[16] = binlink_crc8(&frame[2], 14U);
     (void)now_ms;
     hc05_write((const char *)frame, BINLINK_TLM_LEN);
 }

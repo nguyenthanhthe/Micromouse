@@ -194,7 +194,9 @@ const TOF_LABEL = ["L40","L10","R10","R40"];
 
 /* ================= state ================= */
 let last = null;                                  // gói status mới nhất
-let pose = {x:30, y:-7, th:Math.PI/2};            // dead-reckon từ encoder (arena cm)
+// Origin = đúng g_path_origin_arena của firmware: (0,0) odom ↔ arena (19.5, -7) cm,
+// mũi xe hướng +Y (90°) — khớp vị trí đặt xe trên vạch xuất phát.
+let pose = {x:19.5, y:-7.0, th:Math.PI/2};
 let trail = [];
 let tPrev = null;
 let wheelV = {l:0, r:0};
@@ -304,7 +306,7 @@ function onStatus(d){
   document.getElementById("xbs").textContent = xb.xbox_connected ? "connected" : "--";
 }
 
-/* --- dead-reckon pose: enc_l/enc_r là DELTA xung int8 của khung 50 ms --- */
+/* --- pose: vị trí dead-reckon từ encoder, HEADING = yaw thật từ MPU-6050 --- */
 function integrate(t){
   const now = performance.now();
   const dt = Math.min(0.1, (now - (tPrev ?? now)) / 1000);
@@ -313,8 +315,13 @@ function integrate(t){
     const wl = Math.max(-80, Math.min(80, t.enc_l * CM_PER_COUNT / dt));
     const wr = Math.max(-80, Math.min(80, t.enc_r * CM_PER_COUNT / dt));
     wheelV = {l: wl, r: wr};
-    const v = (wl + wr) / 2, w = (wr - wl) / WHEEL_TRACK;
-    pose.th += w * dt;
+    // Yaw 17-byte từ khung telemetry = gyro thật; fallback: tích phân vi sai
+    if (typeof t.yaw_deg === "number"){
+      pose.th = t.yaw_deg * Math.PI / 180;
+    } else {
+      pose.th += ((wr - wl) / WHEEL_TRACK) * dt;
+    }
+    const v = (wl + wr) / 2;
     pose.x += v * Math.cos(pose.th) * dt;
     pose.y += v * Math.sin(pose.th) * dt;
     if (trail.length === 0 || Math.hypot(pose.x - trail[trail.length-1][0], pose.y - trail[trail.length-1][1]) > 1)
@@ -418,13 +425,13 @@ const avatar = document.getElementById("avatar");
 function drawAvatar(){
   if (!last || !last.telemetry) return;
   const t = last.telemetry;
-  const yaw = pose.th * 180 / Math.PI;
+  const yaw = (typeof t.yaw_deg === "number") ? t.yaw_deg : pose.th * 180 / Math.PI;
   // 1:1 theo MPU-6050, cộng góc nền isometric để mặt trên (bản vẽ xe) luôn thấy
   avatar.style.transform =
     `rotateX(${t.pitch_deg - 18}deg) rotateY(${-yaw + 32}deg) rotateZ(${-t.roll_deg}deg)`;
   document.getElementById("av-p").textContent = fmtDeg(t.pitch_deg);
   document.getElementById("av-r").textContent = fmtDeg(t.roll_deg);
-  document.getElementById("av-y").textContent = fmtDeg(((yaw + 540) % 360) - 180);
+  document.getElementById("av-y").textContent = fmtDeg(yaw);
 }
 const fmtDeg = v => (v >= 0 ? "+" : "") + v.toFixed(1) + "°";
 
