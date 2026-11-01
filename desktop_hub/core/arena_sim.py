@@ -117,7 +117,13 @@ class ArenaSim:
         roll = 2.2 * math.sin(2 * math.pi * 0.85 * self.t + 1.3) * frac
         st = 0x02 | (0x04 if getattr(self, "turbo", False) else 0)
         st |= (5 if frac > 0.02 else 0) << 4
-        return {"pitch": pitch, "roll": roll, "yaw": math.degrees(self.pose.th),
+        # Heading tương đối so với vạch xuất phát (khớp odom.th của firmware: 0 lúc xuất phát, + rẽ trái, - rẽ phải)
+        yaw_rel = math.degrees(self.pose.th) - 90.0
+        while yaw_rel > 180.0:
+            yaw_rel -= 360.0
+        while yaw_rel <= -180.0:
+            yaw_rel += 360.0
+        return {"pitch": pitch, "roll": roll, "yaw": yaw_rel,
                 "enc_l": el, "enc_r": er,
                 "tof": [max(3, min(255, int(round(d)))) for d in vals],
                 "vbat": 7.4, "status": st}

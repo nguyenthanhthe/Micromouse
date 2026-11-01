@@ -194,9 +194,11 @@ const TOF_LABEL = ["L40","L10","R10","R40"];
 
 /* ================= state ================= */
 let last = null;                                  // gói status mới nhất
+// Start heading: hướng +Y (90° / North) trong toạ độ sa bàn chữ U
+const START_HEADING = Math.PI / 2;
 // Origin = đúng g_path_origin_arena của firmware: (0,0) odom ↔ arena (19.5, -7) cm,
 // mũi xe hướng +Y (90°) — khớp vị trí đặt xe trên vạch xuất phát.
-let pose = {x:19.5, y:-7.0, th:Math.PI/2};
+let pose = {x:19.5, y:-7.0, th:START_HEADING};
 let trail = [];
 let tPrev = null;
 let wheelV = {l:0, r:0};
@@ -315,9 +317,9 @@ function integrate(t){
     const wl = Math.max(-80, Math.min(80, t.enc_l * CM_PER_COUNT / dt));
     const wr = Math.max(-80, Math.min(80, t.enc_r * CM_PER_COUNT / dt));
     wheelV = {l: wl, r: wr};
-    // Yaw 17-byte từ khung telemetry = gyro thật; fallback: tích phân vi sai
+    // Yaw từ MPU-6050 (0 lúc boot trên vạch xuất phát, + rẽ trái, - rẽ phải) quy về hệ sa bàn (+Y = 90°)
     if (typeof t.yaw_deg === "number"){
-      pose.th = t.yaw_deg * Math.PI / 180;
+      pose.th = START_HEADING + (t.yaw_deg * Math.PI / 180);
     } else {
       pose.th += ((wr - wl) / WHEEL_TRACK) * dt;
     }
@@ -408,8 +410,8 @@ function drawMap(){
       mctx.closePath(); mctx.fillStyle = col; mctx.fill();
       mctx.globalAlpha = 1; mctx.lineWidth = 1;
     });
-    /* thân xe 10×14 cm, mũi là tam giác cyan */
-    const body = [[-4,-6],[4,-6],[4,5],[0,7],[-4,5]].map(p => R(p[0], p[1]));
+    /* thân xe 10×14 cm, [forward, lateral]: mũi là đỉnh tam giác [7, 0] hướng về phía trước */
+    const body = [[7,0], [5,-4], [-6,-4], [-6,4], [5,4]].map(p => R(p[0], p[1]));
     mctx.fillStyle = "#06B6D4";
     mctx.beginPath(); mctx.moveTo(body[0][0], body[0][1]);
     body.forEach(p => mctx.lineTo(p[0], p[1])); mctx.closePath(); mctx.fill();
@@ -425,10 +427,13 @@ const avatar = document.getElementById("avatar");
 function drawAvatar(){
   if (!last || !last.telemetry) return;
   const t = last.telemetry;
-  const yaw = (typeof t.yaw_deg === "number") ? t.yaw_deg : pose.th * 180 / Math.PI;
-  // 1:1 theo MPU-6050, cộng góc nền isometric để mặt trên (bản vẽ xe) luôn thấy
+  const yaw = (typeof t.yaw_deg === "number") ? t.yaw_deg : (pose.th - START_HEADING) * 180 / Math.PI;
+  // 1:1 theo MPU-6050:
+  // - Pitch: chúc mũi xuống (pitch < 0) -> avatar chúc mũi xuống (-t.pitch_deg)
+  // - Roll: nghiêng phải (roll > 0) -> avatar nghiêng sang phải (+t.roll_deg)
+  // - Yaw: rẽ trái (yaw > 0) -> avatar quay sang trái (-yaw trong CSS)
   avatar.style.transform =
-    `rotateX(${t.pitch_deg - 18}deg) rotateY(${-yaw + 32}deg) rotateZ(${-t.roll_deg}deg)`;
+    `rotateX(${-t.pitch_deg - 18}deg) rotateY(${-yaw + 32}deg) rotateZ(${t.roll_deg}deg)`;
   document.getElementById("av-p").textContent = fmtDeg(t.pitch_deg);
   document.getElementById("av-r").textContent = fmtDeg(t.roll_deg);
   document.getElementById("av-y").textContent = fmtDeg(yaw);
