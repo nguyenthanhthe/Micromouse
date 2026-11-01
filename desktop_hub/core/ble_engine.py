@@ -61,6 +61,7 @@ class BleEngine:
         self.ascii_lines: deque[str] = deque(maxlen=100)   # các dòng ACK / '#...' từ chip
         self._ascii_buf = ""
         self._ascii_busy = False              #True: ticker ngưng heartbeat cho lệnh ASCII đi trọn
+        self._gatt_broken = False             #lần connect trước gặp bảng GATT rỗng (module sập)
 
         self._thread: threading.Thread | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
@@ -355,6 +356,9 @@ class BleEngine:
         char = await self._find_char(client)
         if char is None:
             await client.disconnect()
+            # Bảng GATT rỗng = stack module vừa sập sau một phiên notify; nó
+            # cần vài giây để tự khôi phục, retry sớm chỉ đạp thêm.
+            self._gatt_broken = True
             raise ConnectionError("module BLE không expose characteristic ghi được")
         return client, char
 
@@ -372,7 +376,12 @@ class BleEngine:
             except Exception as e:
                 log.warning("kết nối thất bại: %s — thử lại sau %.2fs", e, self.backoff._delay)
                 self.state = "scanning"
-                await self._sleep(self.backoff.next_delay())
+                # Bảng GATT rỗng = module vừa sập: nghỉ 5 s cho nó khôi phục.
+                if self._gatt_broken:
+                    self._gatt_broken = False
+                    await self._sleep(5.0)
+                else:
+                    await self._sleep(self.backoff.next_delay())
                 continue
 
             self._client, self._char = client, char
@@ -411,7 +420,12 @@ class BleEngine:
             self._client = None
             self.state = "scanning"
             if not self._stop.is_set():
-                await self._sleep(self.backoff.next_delay())
+                # Module vừa sập GATT: nghỉ dài 5 s thay vì backoff ngắn.
+                if self._gatt_broken:
+                    self._gatt_broken = False
+                    await self._sleep(5.0)
+                else:
+                    await self._sleep(self.backoff.next_delay())
 
     async def _ticker(self) -> None:
         """30 Hz: ưu tiên lệnh submit ngoài (PID/calib/E-Stop CLI), còn lại lấy từ trọng tài."""
