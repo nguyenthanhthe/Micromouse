@@ -60,6 +60,7 @@ class BleEngine:
         self.rx_count = 0                     # tổng khung telemetry (BLE thật + mock)
         self.ascii_lines: deque[str] = deque(maxlen=100)   # các dòng ACK / '#...' từ chip
         self._ascii_buf = ""
+        self._ascii_busy = False              #True: ticker ngưng heartbeat cho lệnh ASCII đi trọn
 
         self._thread: threading.Thread | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
@@ -168,22 +169,29 @@ class BleEngine:
         payload = self._ascii_frame(text)
 
         async def _put() -> None:
-            for _ in range(4):
-                client, char = self._client, self._char
-                if client is None or char is None or not client.is_connected:
-                    self.tx_dropped += 1
-                    return
-                try:
-                    resp = "write-without-response" not in char.properties
-                    await asyncio.wait_for(client.write_gatt_char(char, payload, response=resp),
-                                           timeout=0.8)
-                    self.tx += 1
-                    return
-                except Exception as e:
-                    self.tx_dropped += 1
-                    log.warning("ghi ASCII thất bại (thử lại): %r", e)
-                    await asyncio.sleep(0.35)
-            log.error("bỏ lệnh ASCII sau 4 lần thử: %s", text.strip())
+            # Module clone rớt byte UART RX khi host bơm ghi liên tục, nên:
+            # 1) ngưng heartbeat ~1 s (failsafe firmware chỉ phanh khi đang chạy),
+            # 2) lặp lệnh 3 lần (idempotent: lặp $RUN chỉ nhận thêm NAK).
+            self._ascii_busy = True
+            try:
+                await asyncio.sleep(0.12)          # heartbeat đang bay rơi hết
+                for _ in range(3):
+                    client, char = self._client, self._char
+                    if client is None or char is None or not client.is_connected:
+                        self.tx_dropped += 1
+                        return
+                    try:
+                        resp = "write-without-response" not in char.properties
+                        await asyncio.wait_for(client.write_gatt_char(char, payload, response=resp),
+                                               timeout=0.8)
+                        self.tx += 1
+                    except Exception as e:
+                        self.tx_dropped += 1
+                        log.warning("ghi ASCII thất bại (thử lại): %r", e)
+                    await asyncio.sleep(0.18)
+            finally:
+                await asyncio.sleep(0.1)
+                self._ascii_busy = False
 
         if self.mock:
             self.ascii_lines.append(f"$ (mock) {text.strip()}")
@@ -309,11 +317,20 @@ class BleEngine:
     async def _connect_once(self):
         from bleak import BleakClient, BleakScanner
 
+        # Khai báo sẵn bảng GATT FFE0: WinRT discovery trên module clone
+        # thường xuyên trả bảng rỗng -> _find_char không bao giờ thấy 0xFFE1.
+        svcs = [_full_uuid(config.SERVICE_UUID)]
+
         async def try_connect(device) -> object | None:
-            client = BleakClient(device, disconnected_callback=self._on_disconnect,
-                                 timeout=config.BLE_CONNECT_TIMEOUT)
-            await client.connect()
-            return client
+            for attempt, kwargs in enumerate(({"services": svcs}, {})):
+                client = BleakClient(device, disconnected_callback=self._on_disconnect,
+                                     timeout=config.BLE_CONNECT_TIMEOUT, **kwargs)
+                try:
+                    await client.connect()
+                    return client
+                except Exception as e:
+                    log.warning("connect (services=%s) thất bại: %r", attempt == 0, e)
+            return None
 
         self.state = "connecting"
         client = None
@@ -322,10 +339,11 @@ class BleEngine:
         except Exception as e:
             log.warning("connect theo địa chỉ thất bại: %r", e)
         if client is None:
-            # Windows cache địa chỉ đôi khi lỗi: quét tìm MAC hoặc tên module
-            dev = await BleakScanner.find_device_by_address(config.BLE_MAC, timeout=3.0)
+            # Windows cache địa chỉ đôi khi lỗi: quét tìm MAC hoặc tên module.
+            # Tín hiệu yếu (-80 dBm) cần cửa sổ scan dài, 3-5 s thường bỏ lỡ.
+            dev = await BleakScanner.find_device_by_address(config.BLE_MAC, timeout=12.0)
             if dev is None:
-                devs = await BleakScanner.discover(timeout=3.0)
+                devs = await BleakScanner.discover(timeout=10.0)
                 dev = next((d for d in devs
                             if any(h.lower() in (d.name or "").lower()
                                    for h in config.BLE_NAME_HINTS)), None)
@@ -408,6 +426,8 @@ class BleEngine:
             else:
                 next_t = now                  # bỏ qua tick bị chậm, không dồnburst
 
+            if self._ascii_busy:
+                continue              # nhường đường cho lệnh ASCII (xem send_ascii)
             cmd = self.slot.take(max_age_s=0.25, now=time.monotonic())
             if cmd is None:
                 cmd = self.arb.tick()

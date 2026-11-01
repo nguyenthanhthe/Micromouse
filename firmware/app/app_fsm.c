@@ -965,6 +965,10 @@ static void cmd_test(const link_cmd_t *c)
         link_send("LINE,%u,%u,%d", itr1502_raw(LINE_LEFT), itr1502_raw(LINE_RIGHT), white ? 1 : 0);
         return;
     }
+    if (c->argc >= 2U && link_streq(c->argv[1], "BTN")) {
+        link_send("BTN,%u,%u", bsp_btn_start_down() ? 1U : 0U, bsp_btn_mode_down() ? 1U : 0U);
+        return;
+    }
     if (c->argc >= 2U && link_streq(c->argv[1], "IMU")) {
         pose_t pose;
         char gyro[16], yaw[16];
