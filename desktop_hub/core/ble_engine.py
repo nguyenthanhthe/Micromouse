@@ -33,7 +33,7 @@ class BleEngine:
     """Sở hữu kết nối BLE duy nhất của tiến trình; một thực thể cho toàn bộ ứng dụng."""
 
     def __init__(self, arbitrator: Arbitrator | None = None,
-                 ipc_server=None, mock: bool = False) -> None:
+                 ipc_server=None, mock: bool = False, tcp_bridge: str | None = None) -> None:
         self.arb = arbitrator or Arbitrator(speed_limit=config.DEFAULT_SPEED_LIMIT,
                                             steer_expo=config.DEFAULT_STEER_EXPO,
                                             agent_max_duration=config.AGENT_MAX_DURATION_S)
@@ -43,6 +43,7 @@ class BleEngine:
         self.backoff = Backoff(config.BACKOFF_BASE_S, config.BACKOFF_FACTOR, config.BACKOFF_MAX_S)
 
         self.mock = mock                      # --mock/--sim: xe ảo trong sa bàn sim/
+        self.tcp_bridge = tcp_bridge          # e.g. "127.0.0.1:8889" qua Android BLE bridge
         self.sim = None                       # ArenaSim khi mock; None khi BLE thật
         self.logger = FlightCSVRecorder()     # hộp đen CSV
         self.last_cmd = (0, 0, 0, 0)          # (cmd, speed_l, speed_r, flags) vừa gửi
@@ -69,6 +70,7 @@ class BleEngine:
         self._wake: asyncio.Event | None = None
         self._client = None
         self._char = None
+        self._tcp_writer: asyncio.StreamWriter | None = None
         self._disconnect_evt: asyncio.Event | None = None
         self.mock_robot = None
         if mock:
@@ -177,6 +179,16 @@ class BleEngine:
             try:
                 await asyncio.sleep(0.12)          # heartbeat đang bay rơi hết
                 for _ in range(3):
+                    if self._tcp_writer is not None:
+                        try:
+                            self._tcp_writer.write(payload)
+                            await self._tcp_writer.drain()
+                            self.tx += 1
+                        except Exception as e:
+                            self.tx_dropped += 1
+                            log.warning("ghi ASCII qua TCP thất bại: %r", e)
+                        await asyncio.sleep(0.18)
+                        continue
                     client, char = self._client, self._char
                     if client is None or char is None or not client.is_connected:
                         self.tx_dropped += 1
@@ -232,7 +244,7 @@ class BleEngine:
         return {
             "ble": {
                 "state": self.state,
-                "address": config.BLE_MAC if not self.mock else "MOCK",
+                "address": ("TCP:" + self.tcp_bridge) if self.tcp_bridge else (config.BLE_MAC if not self.mock else "MOCK"),
                 "service": f"0x{config.SERVICE_UUID.upper()}",
                 "rssi": self.rssi,
                 "downlink_hz": config.DOWNLINK_HZ,
@@ -370,6 +382,51 @@ class BleEngine:
             while not self._stop.is_set():
                 await self._sleep(1.0)
             return
+
+        if self.tcp_bridge:
+            host, port_str = self.tcp_bridge.split(":")
+            port = int(port_str)
+            while not self._stop.is_set():
+                try:
+                    self.state = "connecting"
+                    reader, writer = await asyncio.open_connection(host, port)
+                except Exception as e:
+                    self.state = "scanning"
+                    log.warning("kết nối TCP bridge thất bại (%s:%d): %s — thử lại sau %.2fs", host, port, e, self.backoff._delay)
+                    await self._sleep(self.backoff.next_delay())
+                    continue
+
+                self.state = "connected"
+                self.rssi = -42
+                self.connected_since = time.monotonic()
+                self.reconnects += 1
+                self.backoff.reset()
+                log.info("đã kết nối TCP bridge %s:%d (Android BLE)", host, port)
+                self._tcp_writer = writer
+
+                try:
+                    while not self._stop.is_set():
+                        data = await reader.read(256)
+                        if not data:
+                            log.warning("TCP bridge đóng kết nối — thử lại")
+                            break
+                        self._on_notify(None, bytearray(data))
+                except Exception as e:
+                    log.warning("lỗi đọc TCP bridge: %s", e)
+                finally:
+                    self._tcp_writer = None
+                    try:
+                        writer.close()
+                        await writer.wait_closed()
+                    except Exception:
+                        pass
+
+                self.connected_since = None
+                self.state = "scanning"
+                if not self._stop.is_set():
+                    await self._sleep(self.backoff.next_delay())
+            return
+
         while not self._stop.is_set():
             try:
                 client, char = await self._connect_once()
@@ -442,6 +499,11 @@ class BleEngine:
 
             if self._ascii_busy:
                 continue              # nhường đường cho lệnh ASCII (xem send_ascii)
+            if self.arb.toggle_mode_requested:
+                self.arb.toggle_mode_requested = False
+                cur = self.telemetry.state if self.telemetry else "ARMED"
+                target_cmd = "$ARM" if cur == "MANUAL" else "$MAN"
+                self.send_ascii(target_cmd)
             if self.connected_since is not None and \
                     time.monotonic() - self.connected_since < 2.0:
                 continue              # ân hạn sau connect: module clone cần nghe trước, ghi sau
@@ -460,6 +522,17 @@ class BleEngine:
             self.tx += 1
             self.mock_robot.feed(frame)     # robot ảo nhận đúng khung nhị phân này
             return
+
+        if self._tcp_writer is not None:
+            try:
+                self._tcp_writer.write(frame)
+                await self._tcp_writer.drain()
+                self.tx += 1
+                return
+            except Exception as e:
+                self.tx_dropped += 1
+                log.warning("ghi TCP bridge thất bại: %r", e)
+                return
 
         client, char = self._client, self._char
         if client is None or char is None or not client.is_connected:

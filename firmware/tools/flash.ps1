@@ -31,6 +31,12 @@ $BuildDir = "$FirmwareDir\build\Release"
 $ElfFile = "$BuildDir\mircomouse.elf"
 $BinFile = "$BuildDir\mircomouse.bin"
 
+# 0. Ensure ARM GCC toolchain is on PATH for ninja post-build tools (objcopy, size, nm)
+$GccFound = Get-ChildItem -Path "C:\ST" -Recurse -Filter "arm-none-eabi-objcopy.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($GccFound) {
+    $env:PATH = "$($GccFound.DirectoryName);$env:PATH"
+}
+
 # 1. Locate Ninja
 $NinjaPaths = @(
     "C:\Users\Admin\AppData\Local\Microsoft\WinGet\Packages\BrechtSanders.WinLibs.MCF.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\mingw64\bin\ninja.exe",

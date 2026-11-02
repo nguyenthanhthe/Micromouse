@@ -44,6 +44,7 @@
 #define BINLINK_ST_LINK         0x02U
 #define BINLINK_ST_AUTO         0x04U
 #define BINLINK_ST_VBAT_LOW     0x08U
+#define BINLINK_ST_BTN_SW3      0x80U
 
 /* SET_PID quantisation, mirrored by desktop_hub/core/framing.py. */
 #define BINLINK_PID_KP_SCALE    0.005f

@@ -14,6 +14,10 @@ Thành phần:
 """
 from __future__ import annotations
 
+import os
+os.environ["SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS"] = "1"
+os.environ["SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS"] = "1"
+
 import argparse
 import asyncio
 import json
@@ -129,8 +133,29 @@ async def ws(sock: WebSocket) -> None:
     assert engine is not None
     task = asyncio.create_task(_broadcast(sock))
     try:
-        while True:                                # giữ kết nối; client gói tin vào bị bỏ qua
-            await sock.receive_text()
+        from core.xbox_engine import XboxState
+        while True:
+            msg = await sock.receive_text()
+            if not msg:
+                continue
+            try:
+                data = json.loads(msg)
+                if data.get("type") == "gamepad":
+                    xb = XboxState(
+                        connected=True,
+                        name=str(data.get("name", "Web Gamepad")),
+                        lx=float(data.get("lx", 0.0)),
+                        ly=float(data.get("ly", 0.0)),
+                        rx=float(data.get("rx", 0.0)),
+                        ry=float(data.get("ry", 0.0)),
+                        rt=float(data.get("rt", 0.0)),
+                        lt=float(data.get("lt", 0.0)),
+                        buttons=dict(data.get("buttons", {})),
+                        ts=time.monotonic()
+                    )
+                    engine.arb.set_xbox(xb)
+            except Exception:
+                pass
     except WebSocketDisconnect:
         pass
     finally:
@@ -184,6 +209,10 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Micromouse Web Dashboard (localhost:8080)")
     ap.add_argument("--mock", "--sim", dest="mock", action="store_true",
                     help="xe ảo trong sa bàn sim/ (không cần BLE/xe thật)")
+    ap.add_argument("--bridge", nargs="?", const="127.0.0.1:8889", default="127.0.0.1:8889",
+                    help="TCP bridge host:port (mặc định 127.0.0.1:8889 từ Android qua ADB forward)")
+    ap.add_argument("--ble", dest="use_ble", action="store_true",
+                    help="dùng Bleak kết nối BLE trực tiếp trên laptop thay vì TCP bridge")
     ap.add_argument("--port", type=int, default=8080)
     ap.add_argument("--verbose", action="store_true")
     args = ap.parse_args()
@@ -191,10 +220,11 @@ def main() -> None:
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)-5s %(name)s: %(message)s")
 
+    bridge_target = None if (args.mock or args.use_ble) else args.bridge
     arb = Arbitrator(speed_limit=config.DEFAULT_SPEED_LIMIT,
                      steer_expo=config.DEFAULT_STEER_EXPO,
                      agent_max_duration=config.AGENT_MAX_DURATION_S)
-    engine = BleEngine(arbitrator=arb, mock=args.mock)
+    engine = BleEngine(arbitrator=arb, mock=args.mock, tcp_bridge=bridge_target)
     engine.start()
     start_xbox_thread(arb)
 

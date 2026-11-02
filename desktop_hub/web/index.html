@@ -37,6 +37,8 @@ body{
 #fsm-chip.s-RUN,#fsm-chip.s-START_DELAY{color:var(--cyan); border-color:#06B6D455}
 #fsm-chip.s-MANUAL{color:var(--amber); border-color:#F59E0B55}
 #fsm-chip.s-RECOVERY{color:var(--crimson); border-color:#EF444455; animation:blink 1s steps(2) infinite}
+#sw3-chip{padding:2px 7px; border-radius:4px; font-size:10px; font-weight:700; letter-spacing:.06em; background:#0B0E14; color:var(--dim); border:1px solid var(--border); transition:all .08s ease}
+#sw3-chip.down{background:#06B6D433; color:var(--cyan); border-color:var(--cyan); box-shadow:0 0 8px #06B6D488}
 #vbar{width:120px; height:6px; background:#0B0E14; border:1px solid var(--border); border-radius:3px; overflow:hidden}
 #vbar>div{height:100%; background:var(--emerald); width:50%}
 #estop{margin-left:auto; background:var(--crimson); color:#fff; border:none; border-radius:6px;
@@ -46,20 +48,26 @@ body{
 @keyframes blink{50%{opacity:.35}}
 
 /* ---- Main grid ---- */
-#main{display:grid; grid-template-columns:1.25fr 1fr 1fr; gap:8px; flex:1; min-height:0}
+#main{display:grid; grid-template-columns:1.35fr 1fr; gap:8px; flex:1; min-height:0}
 #mapwrap{position:relative; flex:1; min-height:0}
 canvas{display:block; width:100%; height:100%}
 
 /* ---- Avatar (CSS 3D) ---- */
-#avstage{flex:1; display:flex; align-items:center; justify-content:center; perspective:700px; min-height:0}
-#avatar{width:150px; height:150px; position:relative; transform-style:preserve-3d;
-  transform:rotateX(0) rotateY(0) rotateZ(0)}
-.face{position:absolute; inset:0; background:#1A2333; border:1px solid #2A3A55; border-radius:8px}
+#avstage{flex:1; display:flex; align-items:center; justify-content:center; perspective:650px; min-height:0; overflow:hidden}
+#avmount{transform-style:preserve-3d; transform:rotateX(50deg)}
+#avatar{width:110px; height:130px; position:relative; transform-style:preserve-3d; transition:transform 0.05s ease-out}
+.face{position:absolute; background:#1A2333; border:1px solid #2A3A55; border-radius:6px}
 .face svg{width:100%; height:100%}
+.face[data-f="top"]{width:110px; height:130px; transform:translateZ(15px); background:#141C2B}
+.face[data-f="bot"]{width:110px; height:130px; transform:translateZ(-15px); background:#0B0E14}
+.face[data-f="left"]{width:30px; height:130px; left:0; top:0; transform-origin:left; transform:rotateY(-90deg) translateZ(0); background:#0F1724}
+.face[data-f="right"]{width:30px; height:130px; right:0; top:0; transform-origin:right; transform:rotateY(90deg) translateZ(0); background:#0F1724}
+.face[data-f="front"]{width:110px; height:30px; left:0; top:0; transform-origin:top; transform:rotateX(90deg) translateZ(0); background:#1F293D}
+.face[data-f="back"]{width:110px; height:30px; left:0; bottom:0; transform-origin:bottom; transform:rotateX(-90deg) translateZ(0); background:#0B0E14}
 .avread{display:flex; gap:10px; padding:8px 10px; border-top:1px solid var(--border)}
 .avread div{flex:1; text-align:center}
 .avread .k{font-size:9px; letter-spacing:.12em; color:var(--dim)}
-.avread .v{font-size:16px; font-weight:600}
+.avread .v{font-size:15px; font-weight:600}
 
 /* ---- Gauges ---- */
 #gauges{display:flex; flex-direction:column; gap:0; overflow:hidden}
@@ -102,7 +110,12 @@ canvas{display:block; width:100%; height:100%}
   <div class="hudcell"><span class="hudlabel">BATTERY 2S</span>
     <span class="hudvalue"><span id="vbat">--.-</span>V</span>
     <div id="vbar"><div id="vfill"></div></div></div>
-  <div class="hudcell"><span class="hudlabel">FSM STATE</span><span id="fsm-chip">--</span></div>
+  <div class="hudcell"><span class="hudlabel">FSM STATE</span>
+    <span style="display:flex; gap:6px; align-items:center">
+      <span id="fsm-chip">--</span>
+      <span id="sw3-chip" title="SW3 (PB5 Mode Button)">SW3</span>
+    </span>
+  </div>
   <div class="hudcell"><span class="hudlabel">ARBITER</span><span class="hudvalue" id="arb-src" style="font-size:12px">IDLE</span></div>
   <button id="estop">E-STOP</button>
 </div>
@@ -116,58 +129,65 @@ canvas{display:block; width:100%; height:100%}
     <div id="mapwrap"><canvas id="map"></canvas></div>
   </div>
 
-  <!-- Panel 2: Orientation avatar -->
-  <div class="panel" style="display:flex; flex-direction:column">
-    <div class="ptitle"><b>PANEL 2 // ORIENTATION 1:1</b><span class="val">MPU-6050</span></div>
-    <div id="avstage">
-      <div id="avatar">
-        <!-- 6 mặt khối xe: top có bản vẽ mũi xe -->
-        <div class="face" data-f="top" style="transform:rotateX(90deg) translateZ(75px)">
-          <svg viewBox="0 0 100 100">
-            <rect x="30" y="12" width="40" height="76" rx="6" fill="#0B0E14" stroke="#06B6D4" stroke-width="1.5"/>
-            <polygon points="50,14 42,30 58,30" fill="#06B6D4"/>
-            <rect x="24" y="20" width="12" height="18" rx="2" fill="#F59E0B"/>
-            <rect x="64" y="20" width="12" height="18" rx="2" fill="#F59E0B"/>
-            <rect x="34" y="38" width="32" height="30" rx="3" fill="#1F293D" stroke="#2A3A55"/>
-            <text x="50" y="58" text-anchor="middle" font-size="9" fill="#5B6B85" font-family="monospace">F411</text>
-            <circle cx="30" cy="86" r="6" fill="#0B0E14" stroke="#5B6B85"/><circle cx="70" cy="86" r="6" fill="#0B0E14" stroke="#5B6B85"/>
-          </svg>
+  <!-- Panel 2: Merged Sensors, Drive & MPU-6050 Orientation -->
+  <div class="panel" style="display:flex; flex-direction:column; overflow:hidden">
+    <div class="ptitle"><b>PANEL 2 // SENSORS, DRIVE & MPU-6050</b><span class="val" id="rx-stat">--</span></div>
+
+    <!-- Upper: ToF, Wheels & Xbox 360 -->
+    <div id="gauges" style="flex:none">
+      <div class="gsec"><div class="gsub">ToF ARRAY (cm) — 40L · 10L · 10R · 40R</div><div id="tofrows"></div></div>
+      <div class="gsec"><div class="gsub">WHEELS & XBOX 360</div>
+        <div style="display:grid; grid-template-columns:1fr 1.15fr; gap:12px; align-items:center">
+          <div>
+            <div class="kv"><span class="k">v L</span><span id="wl">0.0 cm/s</span></div>
+            <div class="kv"><span class="k">v R</span><span id="wr">0.0 cm/s</span></div>
+            <div class="kv"><span class="k">enc L</span><span id="el">0</span></div>
+            <div class="kv"><span class="k">enc R</span><span id="er">0</span></div>
+          </div>
+          <div id="xboxpad">
+            <div class="ministick"><div id="stk"></div></div>
+            <div>
+              <div class="kv"><span class="k">stick</span><span id="stkval">0.00 / 0.00</span></div>
+              <div class="kv"><span class="k">RT</span><span id="rtval">0%</span></div>
+              <div class="trig"><div id="rtbar"></div></div>
+              <div class="kv"><span class="k">link</span><span id="xbs">--</span></div>
+            </div>
+          </div>
         </div>
-        <div class="face" style="transform:rotateX(90deg) translateZ(-75px)"></div>
-        <div class="face" style="transform:rotateY(90deg) translateZ(75px); background:#10161F"></div>
-        <div class="face" style="transform:rotateY(90deg) translateZ(-75px); background:#10161F"></div>
-        <div class="face" style="transform:translateZ(75px); background:#10161F"></div>
-        <div class="face" style="transform:translateZ(-75px)"></div>
       </div>
     </div>
-    <div class="avread">
-      <div><div class="k">PITCH</div><div class="v val" id="av-p">+0.0°</div></div>
-      <div><div class="k">ROLL</div><div class="v val" id="av-r">+0.0°</div></div>
-      <div><div class="k">YAW</div><div class="v val" id="av-y">+0.0°</div></div>
-    </div>
-  </div>
 
-  <!-- Panel 3: Gauges -->
-  <div class="panel" id="gauges">
-    <div class="ptitle"><b>PANEL 3 // SENSORS & DRIVE</b><span class="val" id="rx-stat">--</span></div>
-    <div class="gsec"><div class="gsub">ToF ARRAY (cm) — 40L · 10L · 10R · 40R</div><div id="tofrows"></div></div>
-    <div class="gsec"><div class="gsub">WHEELS</div>
-      <div class="mono2">
-        <div><div class="kv"><span class="k">v L</span><span id="wl">0.0 cm/s</span></div>
-             <div class="kv"><span class="k">v R</span><span id="wr">0.0 cm/s</span></div></div>
-        <div><div class="kv"><span class="k">enc L</span><span id="el">0</span></div>
-             <div class="kv"><span class="k">enc R</span><span id="er">0</span></div></div>
-      </div></div>
-    <div class="gsec"><div class="gsub">XBOX 360</div>
-      <div id="xboxpad">
-        <div class="ministick"><div id="stk"></div></div>
-        <div>
-          <div class="kv"><span class="k">stick</span><span id="stkval">0.00 / 0.00</span></div>
-          <div class="kv"><span class="k">RT</span><span id="rtval">0%</span></div>
-          <div class="trig"><div id="rtbar"></div></div>
-          <div class="kv"><span class="k">link</span><span id="xbs">--</span></div>
+    <!-- Lower: MPU-6050 3D Orientation avatar 1:1 -->
+    <div style="flex:1; display:flex; flex-direction:column; min-height:0; border-top:1px solid var(--border)">
+      <div class="gsub" style="padding:6px 10px 0; margin-bottom:0">ORIENTATION 1:1 (MPU-6050)</div>
+      <div id="avstage">
+        <div id="avmount">
+          <div id="avatar">
+            <div class="face" data-f="top">
+              <svg viewBox="0 0 100 100">
+                <rect x="30" y="12" width="40" height="76" rx="6" fill="#0B0E14" stroke="#06B6D4" stroke-width="1.5"/>
+                <polygon points="50,14 42,30 58,30" fill="#06B6D4"/>
+                <rect x="24" y="20" width="12" height="18" rx="2" fill="#F59E0B"/>
+                <rect x="64" y="20" width="12" height="18" rx="2" fill="#F59E0B"/>
+                <rect x="34" y="38" width="32" height="30" rx="3" fill="#1F293D" stroke="#2A3A55"/>
+                <text x="50" y="58" text-anchor="middle" font-size="9" fill="#5B6B85" font-family="monospace">F411</text>
+                <circle cx="30" cy="86" r="6" fill="#0B0E14" stroke="#5B6B85"/><circle cx="70" cy="86" r="6" fill="#0B0E14" stroke="#5B6B85"/>
+              </svg>
+            </div>
+            <div class="face" data-f="bot"></div>
+            <div class="face" data-f="left"></div>
+            <div class="face" data-f="right"></div>
+            <div class="face" data-f="front"></div>
+            <div class="face" data-f="back"></div>
+          </div>
         </div>
-      </div></div>
+      </div>
+      <div class="avread">
+        <div><div class="k">PITCH</div><div class="v val" id="av-p">+0.0°</div></div>
+        <div><div class="k">ROLL</div><div class="v val" id="av-r">+0.0°</div></div>
+        <div><div class="k">YAW</div><div class="v val" id="av-y">+0.0°</div></div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -262,10 +282,11 @@ function tofColor(cm){
 }
 
 /* ================= WebSocket @20 Hz ================= */
+let ws = null;
 function connect(){
-  const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+  ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
   ws.onmessage = ev => onStatus(JSON.parse(ev.data));
-  ws.onclose = () => setTimeout(connect, 1000);   // tự nối lại khi server restart
+  ws.onclose = () => { ws = null; setTimeout(connect, 1000); };   // tự nối lại khi server restart
 }
 connect();
 
@@ -284,6 +305,8 @@ function onStatus(d){
     document.getElementById("vfill").style.background = pct < .2 ? "var(--crimson)" : "var(--emerald)";
     const chip = document.getElementById("fsm-chip");
     chip.textContent = t.state; chip.className = "s-" + t.state;
+    const sw3 = document.getElementById("sw3-chip");
+    if (sw3) sw3.classList.toggle("down", !!t.btn_sw3);
     integrate(t);
   }
   document.getElementById("arb-src").textContent = d.arbitrator.source +
@@ -422,26 +445,128 @@ function drawMap(){
     `x ${pose.x.toFixed(1)} y ${pose.y.toFixed(1)} θ ${(pose.th * 180 / Math.PI).toFixed(0)}°`;
 }
 
-/* ================= Panel 2: avatar 1:1 ================= */
+/* ================= Orientation Avatar 1:1 ================= */
 const avatar = document.getElementById("avatar");
 function drawAvatar(){
   if (!last || !last.telemetry) return;
   const t = last.telemetry;
   const yaw = (typeof t.yaw_deg === "number") ? t.yaw_deg : (pose.th - START_HEADING) * 180 / Math.PI;
-  // 1:1 theo MPU-6050:
-  // - Pitch: chúc mũi xuống (pitch < 0) -> avatar chúc mũi xuống (-t.pitch_deg)
-  // - Roll: nghiêng phải (roll > 0) -> avatar nghiêng sang phải (+t.roll_deg)
-  // - Yaw: rẽ trái (yaw > 0) -> avatar quay sang trái (-yaw trong CSS)
+  // 1:1 theo trục thực tế MPU-6050 (đồng bộ tuyệt đối với xe thực):
+  // - Yaw: rẽ trái (yaw > 0) -> avatar quay sang trái (-yaw quanh trục Z)
+  // - Pitch: chúc mũi xuống -> avatar chúc mũi xuống (-pitch quanh trục X)
+  // - Roll: nghiêng phải (roll > 0) -> avatar nghiêng sang phải (+roll quanh trục Y)
   avatar.style.transform =
-    `rotateX(${-t.pitch_deg - 18}deg) rotateY(${-yaw + 32}deg) rotateZ(${t.roll_deg}deg)`;
+    `rotateZ(${-yaw}deg) rotateX(${-t.pitch_deg}deg) rotateY(${t.roll_deg}deg)`;
   document.getElementById("av-p").textContent = fmtDeg(t.pitch_deg);
   document.getElementById("av-r").textContent = fmtDeg(t.roll_deg);
   document.getElementById("av-y").textContent = fmtDeg(yaw);
 }
 const fmtDeg = v => (v >= 0 ? "+" : "") + v.toFixed(1) + "°";
 
-/* ================= Panel 3: xbox mini ================= */
+// Click FSM chip or SW3 chip or Xbox button to toggle ARMED/MANUAL remotely
+function toggleFsm() {
+  const cur = (document.getElementById("fsm-chip").textContent || "").trim();
+  const cmd = (cur === "MANUAL") ? "$ARM" : "$MAN";
+  tprint("> " + cmd + " (toggle FSM)", "in");
+  fetch("/api/cmd", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({cmd: cmd})
+  }).then(r => r.json()).then(j => {
+    (j.reply && j.reply.length ? j.reply : [j.ok ? "(đã gửi)" : ("LỖI: " + j.error)])
+      .forEach(l => tprint("< " + l, j.ok ? "ack" : "err"));
+  }).catch(e => tprint("< lỗi mạng: " + e, "err"));
+}
+
+/* ================= Panel 3: xbox mini & Web Gamepad API ================= */
+let hasWebGamepad = false;
+let lastGpSend = 0;
+let prevGpBtns = {};
+function pollWebGamepad() {
+  const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
+  let gp = null;
+  for (let i = 0; i < gamepads.length; i++) {
+    if (gamepads[i] && (gamepads[i].axes.length >= 2 || (gamepads[i].id && gamepads[i].id.toLowerCase().includes("xbox")))) {
+      gp = gamepads[i];
+      break;
+    }
+  }
+  if (!gp && gamepads.length > 0 && gamepads[0]) gp = gamepads[0];
+  if (!gp) {
+    hasWebGamepad = false;
+    return;
+  }
+  hasWebGamepad = true;
+  let lx = gp.axes[0] || 0;
+  let ly = gp.axes[1] || 0;
+  let rx = (gp.axes.length > 2) ? gp.axes[2] : 0;
+  let ry = (gp.axes.length > 3) ? gp.axes[3] : 0;
+  if (Math.abs(lx) < 0.12) lx = 0;
+  if (Math.abs(ly) < 0.12) ly = 0;
+  if (Math.abs(rx) < 0.12) rx = 0;
+  if (Math.abs(ry) < 0.12) ry = 0;
+
+  let rt = 0;
+  if (gp.buttons && gp.buttons[7]) rt = gp.buttons[7].value;
+  else if (gp.axes && gp.axes.length > 5 && gp.axes[5] > -0.9) rt = (gp.axes[5] + 1) / 2;
+
+  let lt = 0;
+  if (gp.buttons && gp.buttons[6]) lt = gp.buttons[6].value;
+  else if (gp.axes && gp.axes.length > 4 && gp.axes[4] > -0.9) lt = (gp.axes[4] + 1) / 2;
+
+  const btns = {
+    "A": !!(gp.buttons && gp.buttons[0] && gp.buttons[0].pressed),
+    "B": !!(gp.buttons && gp.buttons[1] && gp.buttons[1].pressed),
+    "X": !!(gp.buttons && gp.buttons[2] && gp.buttons[2].pressed),
+    "Y": !!(gp.buttons && gp.buttons[3] && gp.buttons[3].pressed),
+    "LB": !!(gp.buttons && gp.buttons[4] && gp.buttons[4].pressed),
+    "RB": !!(gp.buttons && gp.buttons[5] && gp.buttons[5].pressed),
+    "BACK": !!(gp.buttons && gp.buttons[8] && gp.buttons[8].pressed),
+    "START": !!(gp.buttons && gp.buttons[9] && gp.buttons[9].pressed),
+  };
+
+  // Button actions on press edge
+  if ((btns.START && !prevGpBtns.START) || (btns.Y && !prevGpBtns.Y)) {
+    toggleFsm();
+  }
+  if (btns.B && !prevGpBtns.B) {
+    sendCmd("estop");
+  }
+  if (btns.A && !prevGpBtns.A) {
+    sendCmd("release");
+  }
+  prevGpBtns = btns;
+
+  const knob = document.getElementById("stk");
+  if (knob) {
+    knob.style.left = (50 + lx * 40) + "%";
+    knob.style.top = (50 + ly * 40) + "%";
+  }
+  const stkVal = document.getElementById("stkval");
+  if (stkVal) stkVal.textContent = lx.toFixed(2) + " / " + ly.toFixed(2);
+  const rtVal = document.getElementById("rtval");
+  if (rtVal) rtVal.textContent = Math.round(rt * 100) + "%";
+  const rtBar = document.getElementById("rtbar");
+  if (rtBar) rtBar.style.width = (rt * 100).toFixed(0) + "%";
+  const xbs = document.getElementById("xbs");
+  if (xbs) xbs.textContent = "connected";
+
+  const now = performance.now();
+  if (now - lastGpSend >= 30) {
+    lastGpSend = now;
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({
+        type: "gamepad",
+        name: gp.id,
+        lx: lx, ly: ly, rx: rx, ry: ry, rt: rt, lt: lt,
+        buttons: btns
+      }));
+    }
+  }
+}
+
 function drawXbox(){
+  if (hasWebGamepad) return;
   if (!last) return;
   const xb = last.arbitrator, st = xb.stick, on = xb.xbox_connected && st;
   const knob = document.getElementById("stk");
@@ -462,10 +587,24 @@ function drawXbox(){
 
 /* ================= render loop ~60 fps ================= */
 function frame(){
+  pollWebGamepad();
   drawMap(); drawAvatar(); drawXbox();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+const fsmEl = document.getElementById("fsm-chip");
+if (fsmEl) {
+  fsmEl.style.cursor = "pointer";
+  fsmEl.title = "Click to toggle ARMED / MANUAL";
+  fsmEl.addEventListener("click", toggleFsm);
+}
+const sw3El = document.getElementById("sw3-chip");
+if (sw3El) {
+  sw3El.style.cursor = "pointer";
+  sw3El.title = "Click to toggle ARMED / MANUAL";
+  sw3El.addEventListener("click", toggleFsm);
+}
 </script>
 </body>
 </html>

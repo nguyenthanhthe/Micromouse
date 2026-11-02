@@ -388,23 +388,23 @@ static void step_armed(void)
         return;
     }
 #if LINK_BENCH_MODE
-    /* Bench only: SW4 tap (BTN_MODE) or the START button opens the Run-1
-     * mapping. In competition mode this is compiled out, so the button only
-     * starts the run. */
-    if (ui_click(BTN_START) || ui_long_press(BTN_START) || ui_click(BTN_MODE)) {
+    /* Bench only: SW3/PB5 click opens MANUAL mode. Discard clicks during state transition window (< 300ms) */
+    if (s_state_ms < 300U) {
+        (void)ui_click(BTN_START);
+        (void)ui_click(BTN_MODE);
+    } else if (ui_click(BTN_START) || ui_click(BTN_MODE)) {
         enter_manual();
         return;
     }
-#endif
-    /* MODE tapped: pick the part line the next run starts from. The LED
-     * counts it out, so the operator does not need the screen. Reachable in
-     * competition mode; in bench mode SW4 tap toggles ARMED/MANUAL instead. */
+#else
+    /* MODE tapped: pick the part line the next run starts from. Reachable in competition mode only. */
     if (ui_click(BTN_MODE)) {
         s_ckpt_sel = (uint8_t)((s_ckpt_sel + 1U) % g_path_num_checkpoints);
         ui_led_count_once((uint8_t)(s_ckpt_sel + 1U));
         hc05_printf("# start part line %u of %u (place the car there)\n", s_ckpt_sel, g_path_num_checkpoints);
         return;
     }
+#endif
     if (ui_click(BTN_START)) {
         begin_run(s_ckpt_sel != 0U, s_ckpt_sel);
         return;
@@ -669,8 +669,11 @@ static void step_manual(void)
 {
     uint32_t now = bsp_millis();
 
-    /* SW3 taps back to ARMED (SW4/PB5 is hard-wired out, see bsp_system.c). */
-    if (ui_click(BTN_START) || ui_click(BTN_MODE)) {
+    /* SW3/PB5 click toggles back to ARMED. Discard clicks during transition window (< 300ms) */
+    if (s_state_ms < 300U) {
+        (void)ui_click(BTN_START);
+        (void)ui_click(BTN_MODE);
+    } else if (ui_click(BTN_START) || ui_click(BTN_MODE)) {
         enter_armed();
         return;
     }
@@ -1049,9 +1052,9 @@ static const command_t k_commands[] = {
     { "GET",  CMD_ANY_STATE, cmd_get },
     { "TLM",  CMD_ANY_STATE, cmd_tlm },
     { "STAT", CMD_ANY_STATE, cmd_stat },
-    { "TEST", 0U, cmd_test },
-    { "MAN",  0U, cmd_man },
-    { "ARM",  0U, cmd_arm },
+    { "TEST", CMD_NO_CSUM, cmd_test },
+    { "MAN",  CMD_NO_CSUM, cmd_man },
+    { "ARM",  CMD_NO_CSUM, cmd_arm },
     { "SET",  CMD_BENCH, cmd_set },
     { "DEF",  CMD_BENCH, cmd_def },
     { "CAL",  CMD_BENCH, cmd_cal },
@@ -1167,17 +1170,18 @@ static void service_link(uint32_t now)
         if (binlink_rx_byte((uint8_t)c, now)) {
             continue;                /* sync / frame byte of the binary protocol */
         }
-        /* A '$' opens an ASCII command even mid-session (binlink_rx_byte
-         * hands it over); everything else stays binary-owned. */
-        if (c != '$' && binlink_active(now)) {
-            continue;                /* binary session owns the line: no ASCII mixing */
+        link_rx_t r = link_rx_byte((uint8_t)c, now, &cmd);
+        if (r == LINK_RX_BUSY) {
+            continue;                /* accumulating a '$' command line */
         }
-        link_rx_t r = link_rx_byte((uint8_t)c, bsp_millis(), &cmd);
         if (r == LINK_RX_LINE) {
             on_link_command(&cmd);
-        } else if (r == LINK_RX_BUSY) {
             continue;
-        } else if (c == '?') {
+        }
+        if (binlink_active(now)) {
+            continue;                /* binary session owns the line: no single-byte ASCII mixing */
+        }
+        if (c == '?') {
             print_status();
         } else if (s_state == ST_MANUAL) {
             manual_command((char)c);

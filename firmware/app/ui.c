@@ -147,11 +147,11 @@ void ui_update(void)
                 b->ev_press = true;
             }
         } else if (!raw[i] && settled) {
-            /* Released: a click is a press that did not last too long. */
+            /* Released: any press that did not reach long-press is a click. */
             uint32_t held = b->release_ms - b->press_ms;
 
             b->down = false;
-            if (!b->long_done && held >= UI_CLICK_MIN_MS && held <= UI_CLICK_MAX_MS) {
+            if (!b->long_done && held >= UI_CLICK_MIN_MS) {
                 b->ev_click = true;
             }
         } else if (!b->long_done && (now - b->press_ms) >= UI_LONG_PRESS_MS) {

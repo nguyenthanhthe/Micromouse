@@ -15,9 +15,9 @@
 typedef enum { BTN_START = 0, BTN_MODE = 1, BTN_COUNT } button_t;
 
 /* Gesture timings, milliseconds. */
-#define UI_DEBOUNCE_MS     30U    /* a level must be stable this long to count */
-#define UI_CLICK_MIN_MS    30U    /* shorter: contact bounce, not a click */
-#define UI_CLICK_MAX_MS    400U   /* longer: not a click any more */
+#define UI_DEBOUNCE_MS     10U    /* snappy 10 ms debounce */
+#define UI_CLICK_MIN_MS    10U    /* minimum 10 ms click */
+#define UI_CLICK_MAX_MS    1000U  /* generous 1.0 s window for human button press */
 #define UI_LONG_PRESS_MS   1500U  /* held this long: long press */
 
 /* Call once per millisecond from the main loop. */

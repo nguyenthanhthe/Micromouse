@@ -5,16 +5,20 @@ Vùng chết 15 % tròn trên cần; LT/RT chuẩn hoá về 0..1. poll() gọi 
 """
 from __future__ import annotations
 
+import os
+os.environ["SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS"] = "1"
+os.environ["SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS"] = "1"
+
 import time
 from dataclasses import dataclass, field
 
 import pygame
 
-try:  # pygame-ce >= 2.5: mapping theo tên, không phụ thuộc thứ tự trục thô
-    from pygame import controller as _ctl
+try:  # pygame-ce >= 2.5: SDL GameController API
+    from pygame._sdl2 import controller as _ctl
 
     HAS_CONTROLLER_API = True
-except ImportError:  # pygame thường: fallback joystick thô
+except ImportError:  # fallback joystick thô
     _ctl = None
     HAS_CONTROLLER_API = False
 
@@ -113,33 +117,28 @@ class XboxEngine:
         s = self.state
         s.ts = time.monotonic()
         if self._ctl_obj is not None:
-            a = _ctl
-            s.lx, s.ly = radial_deadzone(self._ctl_obj.get_axis(a.CONTROLLER_AXIS_LEFTX),
-                                         self._ctl_obj.get_axis(a.CONTROLLER_AXIS_LEFTY), self.dz)
-            s.rx, s.ry = radial_deadzone(self._ctl_obj.get_axis(a.CONTROLLER_AXIS_RIGHTX),
-                                         self._ctl_obj.get_axis(a.CONTROLLER_AXIS_RIGHTY), self.dz)
-            s.lt = self._ctl_obj.get_axis(a.CONTROLLER_AXIS_TRIGGERLEFT)
-            s.rt = self._ctl_obj.get_axis(a.CONTROLLER_AXIS_TRIGGERRIGHT)
-            b = _ctl
-            for name, const in (("A", b.CONTROLLER_BUTTON_A), ("B", b.CONTROLLER_BUTTON_B),
-                                ("X", b.CONTROLLER_BUTTON_X), ("Y", b.CONTROLLER_BUTTON_Y),
-                                ("LB", b.CONTROLLER_BUTTON_LEFTSHOULDER),
-                                ("RB", b.CONTROLLER_BUTTON_RIGHTSHOULDER),
-                                ("BACK", b.CONTROLLER_BUTTON_BACK), ("START", b.CONTROLLER_BUTTON_START),
-                                ("GUIDE", b.CONTROLLER_BUTTON_GUIDE),
-                                ("LS", b.CONTROLLER_BUTTON_LEFTSTICK),
-                                ("RS", b.CONTROLLER_BUTTON_RIGHTSTICK)):
-                s.buttons[name] = self._ctl_obj.get_button(const)
-            s.hat = (self._ctl_obj.get_button(b.CONTROLLER_BUTTON_DPAD_RIGHT)
-                     - self._ctl_obj.get_button(b.CONTROLLER_BUTTON_DPAD_LEFT),
-                     self._ctl_obj.get_button(b.CONTROLLER_BUTTON_DPAD_UP)
-                     - self._ctl_obj.get_button(b.CONTROLLER_BUTTON_DPAD_DOWN))
+            c = self._ctl_obj
+            s.lx, s.ly = radial_deadzone(c.get_axis(0) / 32767.0,
+                                         c.get_axis(1) / 32767.0, self.dz)
+            s.rx, s.ry = radial_deadzone(c.get_axis(2) / 32767.0,
+                                         c.get_axis(3) / 32767.0, self.dz)
+            s.lt = max(0.0, min(1.0, c.get_axis(4) / 32767.0))
+            s.rt = max(0.0, min(1.0, c.get_axis(5) / 32767.0))
+            btn_map = {
+                "A": 0, "B": 1, "X": 2, "Y": 3,
+                "LB": 4, "RB": 5, "BACK": 6, "START": 7,
+                "LS": 8, "RS": 9, "GUIDE": 10
+            }
+            for name, idx in btn_map.items():
+                s.buttons[name] = bool(c.get_button(idx))
+            s.hat = (int(c.get_button(14)) - int(c.get_button(13)),
+                     int(c.get_button(11)) - int(c.get_button(12)))
         else:
             # SDL2 XInput joystick: trục 0..5 = LX LY RX RY LT RT (SDL >= 2.0.22)
             s.lx, s.ly = radial_deadzone(self._axis(0), self._axis(1), self.dz)
             s.rx, s.ry = radial_deadzone(self._axis(2), self._axis(3), self.dz)
-            s.lt = max(0.0, (self._axis(4) + 1.0) / 2.0)
-            s.rt = max(0.0, (self._axis(5) + 1.0) / 2.0)
+            s.lt = max(0.0, self._axis(4))
+            s.rt = max(0.0, self._axis(5))
             n = self._joy.get_numbuttons()
             s.buttons = {name: (i < n and self._joy.get_button(i))
                          for i, name in enumerate(_JOY_BTN)}

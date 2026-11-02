@@ -131,10 +131,10 @@ void bsp_delay_ms(uint32_t ms) { HAL_Delay(ms); }
 /* LED2 hangs from +3V3 through R17; the pin sinks it (active low). */
 void bsp_led_set(bool on) { HAL_GPIO_WritePin(GPIOB, GPIO_PIN_10, on ? GPIO_PIN_RESET : GPIO_PIN_SET); }
 void bsp_line_led_enable(bool on) { HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, on ? GPIO_PIN_SET : GPIO_PIN_RESET); }
-/* SW3: active-LOW (press = pin LOW), external pull-up. */
-bool bsp_btn_start_down(void) { return HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_15) == GPIO_PIN_RESET; }
-/* SW4/PB5: R9 holds the line LOW, so it reads pressed forever - hard-wired out. */
-bool bsp_btn_mode_down(void) { return false; }
+/* SW4 / PA15: R9 holds the line LOW (0.0V), shorted/pulled to GND - locked out to prevent FSM lockup. */
+bool bsp_btn_start_down(void) { return false; }
+/* SW3 / PB5: healthy 3.14V pull-up on car, active-LOW (press = pin LOW). */
+bool bsp_btn_mode_down(void) { return HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_5) == GPIO_PIN_RESET; }
 void bsp_motor_sleep(bool awake) { HAL_GPIO_WritePin(GPIOA, GPIO_PIN_5, awake ? GPIO_PIN_SET : GPIO_PIN_RESET); }
 
 void bsp_xshut_write(uint8_t index, bool high)

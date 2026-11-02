@@ -22,7 +22,7 @@ FLAG_TURBO, FLAG_AUTO, FLAG_REV = 0x01, 0x02, 0x04
 # ---- Uplink ----
 UP_SYNC = b"\x55\xAA"
 UP_LEN = 17
-ST_FAILSAFE, ST_LINK, ST_AUTO, ST_VBAT_LOW = 0x01, 0x02, 0x04, 0x08
+ST_FAILSAFE, ST_LINK, ST_AUTO, ST_VBAT_LOW, ST_BTN_SW3 = 0x01, 0x02, 0x04, 0x08, 0x80
 FSM_STATES = ("ARMED", "START_DELAY", "RUN", "RECOVERY", "FINISHED", "MANUAL", "CALIBRATE")
 
 # ---- Thang đo SET_PID (khớm params KP/KI/KD bên firmware) ----
@@ -95,6 +95,10 @@ class Telemetry:
         return bool(self.status & ST_VBAT_LOW)
 
     @property
+    def btn_sw3(self) -> bool:
+        return bool(self.status & ST_BTN_SW3)
+
+    @property
     def state(self) -> str:
         i = (self.status >> 4) & 0x07
         return FSM_STATES[i] if i < len(FSM_STATES) else f"?{i}"
@@ -109,6 +113,7 @@ class Telemetry:
             "vbat_v": round(self.vbat_v, 1), "state": self.state,
             "failsafe": self.failsafe, "link": self.link,
             "auto_mode": self.auto_mode, "vbat_low": self.vbat_low,
+            "btn_sw3": self.btn_sw3,
         }
 
 

@@ -38,14 +38,25 @@ class Arbitrator:
         self.auto_mode = False
         self.estop_latched = False
         self.source = "IDLE"
+        self.toggle_mode_requested = False
         self.xbox: XboxState | None = None
         self.agent: AgentCmd | None = None
         self.agent_revs = 0                   # số lệnh Agent đã nhận (để IPC trả về)
         self._prev_btn: dict = {}
+        self._last_active_xbox: float = 0.0
 
-    # ---- đầu vào (gọi từ luồng GUI / luồng IPC) -------------------------
+    # ---- đầu vào (gọi từ luồng GUI / luồng IPC / WebSocket) -------------
     def set_xbox(self, st: XboxState | None) -> None:
-        self.xbox = st
+        if st is None:
+            self.xbox = None
+            return
+        now = time.monotonic()
+        if st.active:
+            self.xbox = st
+            self._last_active_xbox = now
+        else:
+            if self._last_active_xbox + 0.15 < now:
+                self.xbox = st
 
     def set_tuning(self, speed_limit: int | None = None, steer_expo: float | None = None) -> None:
         if speed_limit is not None:
@@ -92,6 +103,8 @@ class Arbitrator:
                     self.release()
                 elif name == "BACK":          # bật/tắt cờ AUTO
                     self.auto_mode = not self.auto_mode
+                elif name in ("START", "Y"):  # START / Y nút chuyển đổi ARMED <-> MANUAL
+                    self.toggle_mode_requested = True
 
         if self.estop_latched:
             self.source = "E-STOP"
@@ -99,7 +112,9 @@ class Arbitrator:
 
         if xb is not None and xb.connected and xb.active:
             thr = -xb.ly                                  # đẩy cần lên = tiến
-            steer = expo(xb.rx, self.steer_expo)
+            # ponytail: hỗ trợ cả lái 1 cần (Left Stick X) lẫn lái 2 cần (Right Stick X)
+            steer_raw = xb.lx if abs(xb.lx) > abs(xb.rx) else xb.rx
+            steer = expo(steer_raw, self.steer_expo)
             limit = self.speed_limit / 100.0
             self.source = "XBOX"
             flags = ((FLAG_TURBO if xb.rt > 0.5 else 0)

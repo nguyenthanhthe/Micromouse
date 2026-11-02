@@ -2,13 +2,14 @@
 
 #include <math.h>
 
+#include "bsp.h"
 #include "control_task.h"
 #include "hc05.h"
 #include "odometry.h"
 #include "robot_config.h"
 #include "sensor_hub.h"
 
-#define BINLINK_TLM_PERIOD_MS   50U       /* 20 Hz uplink */
+#define BINLINK_TLM_PERIOD_MS   100U      /* 10 Hz uplink - nhe tai cho module BLE clone, khong tran FIFO */
 #define BINLINK_SESSION_MS      1000U     /* keep the session while frames keep coming */
 #define BINLINK_VBAT_LOW_V      VBAT_LOW_V
 
@@ -167,6 +168,9 @@ static void push_tlm(uint32_t now_ms, uint8_t fsm_state)
     }
     if (fsm_state == 2U) {            /* ST_RUN */
         status |= BINLINK_ST_AUTO;
+    }
+    if (bsp_btn_mode_down()) {
+        status |= BINLINK_ST_BTN_SW3;
     }
     status |= (uint8_t)((fsm_state & 0x07U) << 4);
 
