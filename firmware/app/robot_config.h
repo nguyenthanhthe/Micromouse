@@ -16,8 +16,10 @@
 #define CM_PER_COUNT             (6.2831853f * WHEEL_RADIUS_CM / ENC_COUNTS_PER_WHEEL_REV)
 
 /* MEASURE: +1/-1 so that "forward" drives both wheels forward and both
- * encoders count up. Check with the bench sketch (bench/bench.ino). */
-#define MOTOR_LEFT_SIGN          (+1)
+ * encoders count up. Check with the bench sketch (bench/bench.ino).
+ * Hardware note: DRV8833 left channel AO1/AO2 polarity is inverted relative to right.
+ * Setting MOTOR_LEFT_SIGN = -1 makes both wheels spin FORWARD together. */
+#define MOTOR_LEFT_SIGN          (-1)
 #define MOTOR_RIGHT_SIGN         (+1)
 #define ENC_LEFT_SIGN            (+1)
 #define ENC_RIGHT_SIGN           (-1)
