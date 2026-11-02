@@ -51,13 +51,10 @@ class Arbitrator:
         if st is None:
             self.xbox = None
             return
-        now = time.monotonic()
-        if st.active:
-            self.xbox = st
-            self._last_active_xbox = now
-        else:
-            if self._last_active_xbox + 0.15 < now:
-                self.xbox = st
+        # Nếu gamepad gửi tới không connected, chỉ nhận nếu hiện tại chưa có gamepad connected nào
+        if not st.connected and self.xbox is not None and self.xbox.connected:
+            return
+        self.xbox = st
 
     def set_tuning(self, speed_limit: int | None = None, steer_expo: float | None = None) -> None:
         if speed_limit is not None:
@@ -119,9 +116,9 @@ class Arbitrator:
 
         if xb is not None and xb.connected and xb.active:
             thr = -xb.ly                                  # đẩy cần lên = tiến
-            # Đảo chiều lái: cần gạt sang trái -> quẹo trái, sang phải -> quẹo phải
+            # Lái theo góc quẹo: gạt cần sang trái -> quẹo trái, gạt sang phải -> quẹo phải
             raw_x = xb.lx if abs(xb.lx) > abs(xb.rx) else xb.rx
-            steer = -expo(raw_x, self.steer_expo)
+            steer = expo(raw_x, self.steer_expo)
 
             # Turbo tăng tốc mượt mà khi bóp cò RT (> 0.25)
             limit = (self.speed_limit / 100.0) * (1.6 if xb.rt > 0.25 else 1.0)
