@@ -30,15 +30,16 @@ def _clamp100(v: float) -> int:
 
 
 class Arbitrator:
-    def __init__(self, speed_limit: int = 70, steer_expo: float = 1.8,
+    def __init__(self, speed_limit: int = 35, steer_expo: float = 2.2,
                  agent_max_duration: float = 5.0) -> None:
-        self.speed_limit = speed_limit        # % trần tốc độ cho tay cầm
-        self.steer_expo = steer_expo
+        self.speed_limit = speed_limit        # % trần tốc độ cho tay cầm (mặc định 35% cho Run 1 mượt, chính xác)
+        self.steer_expo = steer_expo          # mũ 2.2 nhạy êm ở tâm
         self.agent_max_duration = agent_max_duration
         self.auto_mode = False
         self.estop_latched = False
         self.source = "IDLE"
         self.toggle_mode_requested = False
+        self.calib_gyro_requested = False
         self.xbox: XboxState | None = None
         self.agent: AgentCmd | None = None
         self.agent_revs = 0                   # số lệnh Agent đã nhận (để IPC trả về)
@@ -105,6 +106,12 @@ class Arbitrator:
                     self.auto_mode = not self.auto_mode
                 elif name in ("START", "Y"):  # START / Y nút chuyển đổi ARMED <-> MANUAL
                     self.toggle_mode_requested = True
+                elif name == "X":             # X nút Calibrate Gyro MPU-6050 trên vạch xuất phát
+                    self.calib_gyro_requested = True
+                elif name == "LB":            # Giảm tốc độ trần 5%
+                    self.speed_limit = max(15, self.speed_limit - 5)
+                elif name == "RB":            # Tăng tốc độ trần 5%
+                    self.speed_limit = min(80, self.speed_limit + 5)
 
         if self.estop_latched:
             self.source = "E-STOP"
@@ -112,16 +119,31 @@ class Arbitrator:
 
         if xb is not None and xb.connected and xb.active:
             thr = -xb.ly                                  # đẩy cần lên = tiến
-            # ponytail: hỗ trợ cả lái 1 cần (Left Stick X) lẫn lái 2 cần (Right Stick X)
-            steer_raw = xb.lx if abs(xb.lx) > abs(xb.rx) else xb.rx
-            steer = expo(steer_raw, self.steer_expo)
-            limit = self.speed_limit / 100.0
+            # Đảo chiều lái: cần gạt sang trái -> quẹo trái, sang phải -> quẹo phải
+            raw_x = xb.lx if abs(xb.lx) > abs(xb.rx) else xb.rx
+            steer = -expo(raw_x, self.steer_expo)
+
+            # Turbo tăng tốc mượt mà khi bóp cò RT (> 0.25)
+            limit = (self.speed_limit / 100.0) * (1.6 if xb.rt > 0.25 else 1.0)
+            limit = min(0.80, limit)
             self.source = "XBOX"
-            flags = ((FLAG_TURBO if xb.rt > 0.5 else 0)
+
+            k_steer = 0.40  # 40% hệ số quẹo êm: chống văng, chống xoay vòng tròn đột ngột
+            if abs(thr) > 0.05:
+                # Khi xe đang chạy: bo cua mềm mại, bánh trong giảm nhẹ, bánh ngoài giữ đà tiến
+                vl = thr * (1.0 - steer * k_steer)
+                vr = thr * (1.0 + steer * k_steer)
+            else:
+                # Khi xe dừng tại chỗ: xoay góc nhẹ nhàng có kiểm soát
+                spin_rate = 0.35
+                vl = -steer * spin_rate
+                vr = steer * spin_rate
+
+            flags = ((FLAG_TURBO if xb.rt > 0.25 else 0)
                      | (FLAG_AUTO if self.auto_mode else 0)
                      | (FLAG_REV if thr < -0.05 else 0))
-            return Command(CMD_DRIVE, _clamp100((thr + steer) * 100 * limit),
-                           _clamp100((thr - steer) * 100 * limit), flags)
+            return Command(CMD_DRIVE, _clamp100(vl * 100 * limit),
+                           _clamp100(vr * 100 * limit), flags)
 
         ag = self.agent
         if ag is not None:

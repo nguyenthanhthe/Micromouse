@@ -504,6 +504,9 @@ class BleEngine:
                 cur = self.telemetry.state if self.telemetry else "ARMED"
                 target_cmd = "$ARM" if cur == "MANUAL" else "$MAN"
                 self.send_ascii(target_cmd)
+            if self.arb.calib_gyro_requested:
+                self.arb.calib_gyro_requested = False
+                self.send_ascii("$CAL,GYRO")
             if self.connected_since is not None and \
                     time.monotonic() - self.connected_since < 2.0:
                 continue              # ân hạn sau connect: module clone cần nghe trước, ghi sau

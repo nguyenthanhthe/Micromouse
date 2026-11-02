@@ -1029,7 +1029,9 @@ static void cmd_cal(const link_cmd_t *c)
         }
     } else if (c->argc >= 2U && link_streq(c->argv[1], "GYRO")) {
         mpu6050_bias_restart();
-        link_send("ACK,CAL,GYRO");
+        const pose_t zero_pose = { 0.0f, 0.0f, START_HEADING_RAD };
+        odom_reset(&zero_pose);
+        link_send("ACK,CAL,GYRO,ZERO_YAW");
     } else {
         link_send("NAK,CAL,ARG");
     }
@@ -1057,8 +1059,8 @@ static const command_t k_commands[] = {
     { "ARM",  CMD_NO_CSUM, cmd_arm },
     { "SET",  CMD_BENCH, cmd_set },
     { "DEF",  CMD_BENCH, cmd_def },
-    { "CAL",  CMD_BENCH, cmd_cal },
-    { "RUN",  CMD_BENCH, cmd_run },
+    { "CAL",  CMD_BENCH | CMD_NO_CSUM, cmd_cal },
+    { "RUN",  CMD_BENCH | CMD_NO_CSUM, cmd_run },
 };
 
 static void on_link_command(const link_cmd_t *c)
