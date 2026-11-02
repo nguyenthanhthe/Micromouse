@@ -164,7 +164,7 @@
 /* ---- Start procedure ---------------------------------------------------
  * The run starts at pose (0, 0, START_HEADING_RAD): the origin is the car
  * itself when START is released, +Y straight ahead. */
-#define START_DELAY_MS           300U      /* after the button is released */
+#define START_DELAY_MS           1500U     /* 1.5 s settle delay after the button is released */
 #define START_HEADING_RAD        1.5707963f
 
 #endif

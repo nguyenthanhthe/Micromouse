@@ -382,9 +382,9 @@ static void step_armed(void)
 {
     itr1502_calibration_feed();
 
-    /* MODE held for 1.5 s: calibrate the car on the spot. */
+    /* SW3/PB5 held for 1.5 s: START AUTONOMOUS RUN! (Standalone 1-button lifesaver) */
     if (ui_long_press(BTN_MODE)) {
-        enter_calibrate();
+        begin_run(false, 0U);
         return;
     }
 #if LINK_BENCH_MODE
@@ -481,11 +481,15 @@ static void step_calibrate(void)
 
 static void step_start_delay(void)
 {
-    /* Wait for the finger to leave the button, then a short settle time. */
-    s_release_ms = ui_is_down(BTN_START) ? 0U : s_release_ms + STEP_MS;
-    if (ui_press_edge(BTN_MODE)) {
-        enter_armed();          /* MODE cancels the start */
-        return;
+    /* Wait for the finger to leave the button, then a 1.5 s settle time. */
+    if (ui_is_down(BTN_START) || ui_is_down(BTN_MODE)) {
+        s_release_ms = 0U;
+    } else {
+        s_release_ms += STEP_MS;
+        if (ui_press_edge(BTN_START) || ui_press_edge(BTN_MODE)) {
+            enter_armed();          /* Button tap cancels the start */
+            return;
+        }
     }
     if (s_release_ms < START_DELAY_MS) {
         ui_led_pattern(LED_PATTERN_SOLID);
