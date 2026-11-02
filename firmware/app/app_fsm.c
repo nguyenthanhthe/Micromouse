@@ -341,7 +341,8 @@ static void begin_run(bool resume, uint8_t ckpt)
         s_grid_ready = true;
     }
     s_release_ms = 0;
-    ui_led_pattern(LED_PATTERN_SOLID);   /* the 300 ms start delay */
+    ui_clear_events();
+    ui_led_pattern(LED_PATTERN_FAST_STROBE);   /* 10 Hz fast countdown strobe */
     set_state(ST_START_DELAY);
 }
 
@@ -484,15 +485,16 @@ static void step_start_delay(void)
     /* Wait for the finger to leave the button, then a 1.5 s settle time. */
     if (ui_is_down(BTN_START) || ui_is_down(BTN_MODE)) {
         s_release_ms = 0U;
+        ui_clear_events();
     } else {
         s_release_ms += STEP_MS;
-        if (ui_press_edge(BTN_START) || ui_press_edge(BTN_MODE)) {
+        if (s_release_ms > 100U && (ui_press_edge(BTN_START) || ui_press_edge(BTN_MODE))) {
             enter_armed();          /* Button tap cancels the start */
             return;
         }
     }
     if (s_release_ms < START_DELAY_MS) {
-        ui_led_pattern(LED_PATTERN_SOLID);
+        ui_led_pattern(LED_PATTERN_FAST_STROBE);
         return;
     }
     odom_reset(&s_start_pose);
