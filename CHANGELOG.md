@@ -59,7 +59,7 @@ Nhật ký dự án Micromouse, cập nhật 03/11/2026. Chỉ ghi kết quả �
   - **Encoder tràn:** byte `int8` chỉ chứa ±127 xung/100 ms (±15,2 cm/s), nên ở 28 cm/s đẩy cần tới lại hiện khoảng −22. Giờ mỗi đơn vị là 4 xung (`BINLINK_ENC_SCALE`), đủ tới 60 cm/s; phần chưa gửi được chuyển sang khung sau nên tổng không trôi.
   - **Tính đôi:** `integrate()` cộng cùng một khung telemetry 10 Hz hai lần vì chạy theo `/ws` 20 Hz. Giờ mỗi khung chỉ cộng một lần, theo `tseq`.
   - **Lệch hướng 90°:** vào MANUAL hoặc RUN, `odom.th` là 90° nhưng telemetry gửi thẳng số đó, nên dashboard vẽ xe quay ngang. Giờ `yaw` tính từ hướng xuất phát, và đặt đúng ngay từ lúc khởi động.
-  - **Đã kiểm tra:** `test_binlink` 28/28, test Hub 64/64, `check_firmware` khớp, build ARM sạch (ROM 54,4 KB, RAM 45,3 KB, không heap). Trên Hub mock: dashboard báo 28,0 cm/s, đi −28,01 cm và +14,00 cm so với mô phỏng −28 cm và +14 cm. Chưa nạp lên xe, chưa kiểm tra trên xe thật.
+  - **Đã kiểm tra:** `test_binlink` 28/28, test Hub 64/64, `check_firmware` khớp, build ARM sạch (ROM 54,4 KB, RAM 45,3 KB, không heap). Trên Hub mock: dashboard báo 28,0 cm/s, đi −28,01 cm và +14,00 cm so với mô phỏng −28 cm và +14 cm. Đã nạp lên xe và khởi động lại Hub (04/11/2026, 02:07): telemetry 10,0 Hz, `crc err` 0, `yaw` = 0,0 lúc khởi động. Chưa kiểm tra đẩy xe 1 m và chạy trên 15,2 cm/s trên xe thật.
   - **Phải đổi cùng lúc:** nạp firmware rồi khởi động lại Hub. Nếu chỉ đổi một bên, encoder hiển thị sai 4 lần.
 - `docs/KE_HOACH_CAC_GIAI_DOAN.md` (mới): kế hoạch từ giai đoạn 2 đến ngày thi, có cổng qua từng giai đoạn và bảng chức năng nút pad. Chỉ là tài liệu, chưa đổi code; `check_firmware` và `sim.main --quick` 4/4 vẫn đạt.
 
@@ -68,6 +68,7 @@ Nhật ký dự án Micromouse, cập nhật 03/11/2026. Chỉ ghi kết quả �
 - Map test đã dựng băng dính chữ U. Đồ vật hiện có chưa đúng hình dạng và vị trí trong luật.
 
 ## Vấn đề mở
+- **ToF Diag-L (+40°) không khởi động được một lần:** sau khi nạp lúc 02:07, log báo `tof_mask=0xE`, `i2c_err=1`, trong khi lần 00:14 báo `0xF`, `i2c_err=0`. Lúc đó xe chạy bằng nguồn ST-Link (`vbat` 2,7 V), và cảm biến chưa được tắt nguồn hẳn. Chưa rõ là lỗi tạm hay dây lỏng; cần xem lại sau khi bật bằng pin.
 - **SW3 giữ 1,5 s không chạy:** điện áp nút đúng (3,27 V / 0 V), nên lỗi nằm ở firmware hoặc Hub. Nghi vấn: firmware trên xe là bản cũ, Hub đang chốt E-STOP, hoặc failsafe khi gửi `$RUN` (hai lỗi sau đã sửa). Firmware mới in `# SW3 down`, `# RUN request from SW3` hoặc `# RECOVERY (<lý do>)` nên lần thử tới sẽ chỉ ra nguyên nhân. Luật yêu cầu bấm nút trên xe khi có hiệu lệnh, nên SW3 vẫn phải chạy được; Hub là đường dự phòng.
 - **ITR1502:** 2 cảm biến bị mất nên chưa lắp, `LINE_GUARD_ENABLE = 0`. Đặt lại mất khoảng 1 tuần. Mô phỏng 100 lượt mỗi mức sai số: ×1 chênh 0 điểm, ×2 chênh −0,3, ×3 chênh +8,3, ×4 chênh +6,1, nên tạm chưa mua; chỉ cân nhắc nếu đã chỉnh odometry mà sai số vẫn ở mức ×3.
 - **SW4 (PA15):** chân đọc 0 V, nghi chập xuống GND, firmware đang bỏ qua nút này.
