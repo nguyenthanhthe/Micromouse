@@ -2,49 +2,51 @@
 ## Đề tài: Thiết kế và Chế tạo Robot Tự hành Micromouse Né Vật Cản
 **Nhóm thực hiện:** Nhóm 16  
 **GVHD:** TS. Phạm Đức Quang  
-**Hình thức:** Báo cáo Trực tuyến (Online qua MS Teams / Zoom)  
+**Hình thức:** Báo cáo Trực tuyến (Online qua MS Teams / Zoom) hoặc Trực tiếp  
 **Thời lượng:** 15 Phút thuyết trình + 10 Phút Q&A phản biện  
+**Cập nhật:** 03/11/2026 · Đồng bộ 100% Slide Canva (30 trang) · Mã nguồn mở trên GitHub (`nguyenthanhthe/Micromouse`)  
 
 ---
 
 ## PHẦN 1: BẢNG TRUY NGUYÊN MÃ NGUỒN THỰC TẾ (TRACEABILITY MATRIX)
 
-Toàn bộ thông số, thuật toán và giải pháp trình bày trong 27 slide báo cáo đều được **trích xuất 100% từ mã nguồn thực tế** của dự án tại thư mục `firmware/` và `sim/`:
+Toàn bộ thông số, thuật toán và giải pháp trình bày trong 28 slide báo cáo đều được **trích xuất 100% từ mã nguồn thực tế** của dự án tại thư mục `firmware/` và `sim/`:
 
 | Slide báo cáo | Mô-đun mã nguồn (`firmware/`, `sim/`) | Hàm & Cấu trúc kỹ thuật đối chiếu |
 | :--- | :--- | :--- |
-| **Slide 5, 6**<br>Sa bàn & Điểm | `sim/rules.py`<br>`sim/arena.py` | Hàm `score_run2()`, sa bàn $180 \times 120$ cm, 17 vật cản tĩnh, phạt chạm $-10$đ, phạt vạch $-5$đ, thưởng tốc độ $(240-t)/6$. |
-| **Slide 6**<br>Quỹ đạo vàng | `sim/planner.py`<br>`firmware/navigation/golden_path_data.c` | Thuật toán Dijkstra lưới 2 cm + String-Pulling bo góc $R_c = 8$ cm. Mảng `k_path_pts[272]` nạp trực tiếp vào Flash STM32F411. |
-| **Slide 7**<br>Vùng quét ToF | `firmware/app/robot_config.h`<br>`sim/sensors.py` | Khẩu độ FoV $25^\circ$, góc lắp $\pm 10^\circ$ (mũi) và $\pm 45^\circ$ (hông), sải mắt dò line $L_{\text{span}} = 6.54$ cm. |
-| **Slide 10, 14**<br>Nguồn & Star-GND | `hardware/Mircomouse.kicad_pcb`<br>`hardware/Mircomouse.kicad_sch` | P-MOSFET AO3401A ($R_{\text{ds}} = 44\text{ m}\Omega$), Buck MP1584EN hạ $5\text{V}$, tụ bulk Low-ESR $100\mu\text{F}$, tách 2 miền Power/Logic GND. |
-| **Slide 12**<br>Gá N20 in 3D | `N20_Gearbox_Bracket.stl`<br>`N20_Spacer_6mm.step` | Hốc lục giác âm giữ đai ốc M2, miếng lót dày đúng $6.0$ mm hạ đáy PCB xuống $3.9$ mm, đưa ITR1502 cách sàn đúng $2.4$ mm. |
-| **Slide 15, 16**<br>I2C & Ngoại vi | `firmware/bsp/bsp_i2c.c`<br>`firmware/app/sensor_hub.c` | I2C1 Fast-mode $400\text{ kHz}$, đổi địa chỉ tuần tự 4 ToF qua chân `XSHUT` (PB12..PB15) thành `0x30..0x33`, UART HC-05 115200 bps. |
-| **Slide 17, 18**<br>PWM 20kHz | `firmware/bsp/bsp_tim.c`<br>`firmware/control/control_task.c` | TIM2 PWM 20 kHz (`PSC=0`, `ARR=4999`), thuật toán bù sụt áp pin thời gian thực: $\text{CCR} = 5000 \times (u(k) / V_{\text{pin}})$. |
-| **Slide 20, 22**<br>Kiến trúc lai C/C++ | `firmware/navigation/nav_bridge.h`<br>`a_star_grid.hpp` / `cpp` | Kiến trúc lai: C99 Bare-metal (Driver/Control) kết hợp C++17 A* không heap (Dial bucket queue, `static union Scratch` 35 KB) qua cầu nối `extern "C"` `nav_bridge`. |
-| **Slide 21**<br>FSM 7 trạng thái | `firmware/app/app_fsm.h`<br>`firmware/app/app_fsm.c` | Enum `fsm_state_t`: `ARMED`, `START_DELAY`, `RUN`, `FINISHED`, `CALIBRATE`, `RECOVERY`, `MANUAL`. Xử lý 2 nút bấm START/MODE. |
-| **Slide 22**<br>Né vật cản | `firmware/control/pure_pursuit.c`<br>`firmware/navigation/tof_ray.c` | Pure pursuit nhìn trước $7.5 - 12$ cm, cơ chế bỏ phiếu 4 mẫu ToF liên tiếp ($120$ ms) để rẽ nhánh tránh vật cản ngẫu nhiên. |
-| **Slide 23**<br>Ưu tiên ngắt | `firmware/app/robot_config.h`<br>`firmware/bsp/bsp_adc.c` | Ngắt ADC Analog Watchdog cấp 0 (phanh khẩn cấp vạch sàn), ngắt TIM10 1 kHz cấp 1 (Odometry), I2C đặt Polling chống kẹt ISR. |
-| **Slide 25**<br>Kiểm thử SIL | `firmware/tools/host_sim.c`<br>`firmware/tools/test_matrix.c` | Ma trận 14 kịch bản `TC_HW_01`..`TC_SW_03` (trượt bánh 20%, lệch motor 10%, trôi gyro, ToF mất 3 mẫu), chạy $100\%$ code C thật. |
+
+| **Slide 5<br>Sa bàn & Luật thi** | `sim/rules.py`<br>`sim/arena.py` | Hàm `score_run2()`, sa bàn 180 × 120 cm, 17 vật tĩnh, kích thước xe 9.3 × 8.2 cm (luật ≤ 15 × 10 cm), phạt vạch -5đ, phạt chỉnh tay -10đ, thưởng tốc độ (240 - t) / 6. |
+| **Slide 6<br>Vì sao chọn linh kiện** | `firmware/app/robot_config.h`<br>`hardware/Mircomouse.kicad_sch` | 7 linh kiện: STM32F411, DRV8833, 2x N20 1:30 kèm encoder, 4x VL53L0X ToF (FoV 25°), ITR1502 (chưa lắp), MPU-6050, BLE HM-10 UART 9600 baud. |
+| **Slide 7, 8<br>Sơ đồ khối & Nguyên lý** | `hardware/Mircomouse.kicad_sch` | P-MOSFET AO3401A (R_ds = 44 mΩ), Buck MP1584EN 5V, tụ bulk Low-ESR 100 µF, trở kéo I2C 4.7k, 4 chân XSHUT PB12..PB15 đổi địa chỉ `0x30..0x33`. |
+| **Slide 9, 10<br>PCB & Gá in 3D N20** | `hardware/Mircomouse.kicad_pcb`<br>`N20_Spacer_6mm.step` | PCB 2 lớp 9.3 × 8.2 cm KiCad 10, mass liền khối > 5100 mm², 100% pass DRC. Gá PETG hốc lục giác M2, miếng lót 6mm căn tiêu cự vàng 2.4mm. |
+| **Slide 12<br>Nguồn & Star-GND** | `hardware/Mircomouse.kicad_sch (Sheet 01)` | LiPo 2S 7.4–8.4V chia 3 nhánh: Động lực DRV8833, Logic Buck 5V & LDO 3.3V, Phân áp PA4 100k/33k. Star-GND chống sập nguồn Brown-out. |
+| **Slide 13, 14<br>GPIO & Giao thức** | `firmware/bsp/bsp_*.c` | Bảng GPIO: ADC PB0/1 (chưa lắp) & PA4 đo pin; TIM3/4 Encoder x4; PB5 SW3 nút chạy; PC13 IMU EXTI; I2C1 400kHz cho 5 module; USART1 BLE HM-10 9600 baud. |
+| **Slide 15, 16<br>Motor & PWM 20kHz** | `firmware/bsp/bsp_tim.c`<br>`firmware/control/control_task.c` | TIM2 PWM 20 kHz (`PSC=0`, `ARR=4999`), 4 chế độ cầu H DRV8833, thuật toán bù sụt áp pin thời gian thực: CCR = 5000 × (u(k) / V_pin). |
+| **Slide 18, 19<br>Kiến trúc Desktop & 5 tầng** | `firmware/app/`<br>`firmware/navigation/nav_bridge.h` | Xbox 360 60Hz -> Desktop Hub Python -> BLE 9600 baud -> STM32F411. Kiến trúc 5 tầng C99/C++17, Flash 52.9 KB, RAM tĩnh 45.2 KB, 0 byte heap. |
+| **Slide 20, 21<br>FSM & Né vật cản** | `firmware/app/app_fsm.c`<br>`firmware/navigation/golden_path.c` | FSM 7 states: ARMED, START_DELAY, RUN, FINISHED, CALIBRATE, RECOVERY, MANUAL. Quỹ đạo vàng 272 cm, Pure pursuit 28 cm/s, ToF chéo ±40°, né vật ngẫu nhiên. |
+| **Slide 22, 23<br>NVIC & Timing 20ms** | `firmware/app/robot_config.h`<br>`firmware/control/control_task.c` | Ngắt: ADC AWD cấp 0 (chưa bật), TIM10 1 kHz cấp 1 (< 350 µs), USART1 cấp 3, EXTI13 cấp 4; Polling I2C ToF/IMU; Watchdog IWDG 200 ms, mất lệnh BLE > 500 ms tự phanh. |
+| **Slide 25<br>Kiểm thử SIL host_sim** | `firmware/tools/host_sim.c`<br>`firmware/tools/test_matrix.c` | Test matrix 12/12 kịch bản lỗi (10 về đích, 2 dừng ToF); Python sim 4/4 vị trí, Monte Carlo 158/160 về đích, 143/160 sạch; test_a_star trên PC. |
+| **Slide 26, 27<br>Hiện trạng & Kế hoạch** | `CHANGELOG.md`<br>`docs/FIELD_BRINGUP_AND_TUNING_GUIDE.md` | Đã xong phần cứng & mô phỏng; đang lái tay Xbox 360, chỉnh PI; sắp tới đo odometry trên sàn rồi mới quyết định mua lại ITR1502. |
 
 ---
 
-## PHẦN 2: KỊCH BẢN THUYẾT TRÌNH 27 SLIDE (CHI TIẾT ONLINE)
+## PHẦN 2: KỊCH BẢN THUYẾT TRÌNH 28 SLIDE (CHI TIẾT ONLINE & TRỰC TIẾP)
 
 ### SLIDE 1: Trang Bìa Đề Tài
 * **Người trình bày:** Thế (Trưởng nhóm) | **Thời lượng:** 30 giây
-* **Key Takeaway:** *Khẳng định đề tài kỹ thuật cao, không phải xe đồ chơi dò line đơn thuần.*
+* **Key Takeaway:** *Khẳng định đề tài kỹ thuật cao, định vị & điều hướng tốc độ cao trong không gian hẹp, mã nguồn mở 100%.*
 * **🎙 Lời thoại thuyết trình (Verbatim):**
-  > "Kính thưa thầy cô trong hội đồng và các bạn. Hôm nay, Nhóm 16 xin phép được báo cáo tiến độ giữa kỳ đồ án môn Nhập môn Hệ thống nhúng với đề tài: 'Thiết kế và chế tạo Robot tự hành Micromouse né vật cản'. Đề tài của chúng em giải quyết bài toán định vị chính xác và điều hướng tốc độ cao trong không gian hẹp trên nền tảng vi điều khiển STM32F411, cảm biến Laser ToF và hệ thống cơ khí in 3D tùy biến."
-* **👉 Thao tác & Chỉ hình (Online):** Bật webcam rõ mặt ngang tầm mắt, kiểm tra mic headset chống ồn, share màn hình ở chế độ Fullscreen PDF (`Ctrl + L`). Chào hội đồng đĩnh đạc, tự tin.
+  > "Kính thưa thầy cô trong hội đồng và các bạn. Hôm nay, Nhóm 16 xin phép được báo cáo tiến độ giữa kỳ đồ án môn Nhập môn Hệ thống nhúng với đề tài: 'Thiết kế và chế tạo Robot tự hành Micromouse né vật cản'. Đề tài của chúng em giải quyết bài toán định vị chính xác và điều hướng tốc độ cao trong không gian hẹp trên nền tảng vi điều khiển STM32F411, cảm biến Laser ToF và hệ thống cơ khí in 3D tùy biến. Toàn bộ mã nguồn, phần cứng và mô phỏng được cập nhật tính đến ngày 03/11/2026 và mở hoàn toàn trên GitHub."
+* **👉 Thao tác & Chỉ hình (Online):** Bật webcam rõ mặt ngang tầm mắt, kiểm tra mic headset chống ồn, share màn hình ở chế độ Fullscreen PDF (Ctrl + L). Chào hội đồng đĩnh đạc, tự tin.
 * **⚠️ Lưu ý / Tránh nói:** Không đọc ê a từng chữ trên slide, không nói 'nhóm em làm xe dò line'.
 
 ---
 
-### SLIDE 2: Bảng Phân Công Công Việc
+### SLIDE 2: Bảng Phân Công Khối Lượng Công Việc
 * **Người trình bày:** Thế | **Thời lượng:** 25 giây
-* **Key Takeaway:** *Phân công rõ ràng theo thế mạnh, thể hiện tinh thần làm việc nhóm chặt chẽ.*
+* **Key Takeaway:** *Phân công chuyên môn hóa theo thế mạnh: Phần cứng / Nguồn & Động lực / Firmware & Điều khiển.*
 * **🎙 Lời thoại thuyết trình (Verbatim):**
-  > "Để dự án đạt độ tin cậy cao nhất, nhóm phân công nhiệm vụ theo 3 mảng độc lập nhưng phối hợp khép kín: Bạn Thanh Thế chịu trách nhiệm phân tích luật thi, thiết kế phần cứng, vẽ mạch PCB All-in-One và cụm gá in 3D; Bạn Quốc Hưng phụ trách hệ thống nguồn, mạch driver và thuật toán mô phỏng sa bàn; Bạn Tài Đức đảm nhiệm kiến trúc firmware bare-metal, hệ thống ngắt và giải thuật điều khiển bám đường."
+  > "Để dự án đạt độ tin cậy cao nhất, nhóm phân công nhiệm vụ theo 3 mảng phối hợp khép kín: Em là Thanh Thế, trưởng nhóm, phụ trách phân tích luật thi, thiết kế phần cứng PCB All-in-One 2 lớp và cụm gá in 3D; Bạn Quốc Hưng phụ trách hệ thống nguồn, mạch driver, động học vi sai và mô phỏng sa bàn; Bạn Tài Đức đảm nhiệm kiến trúc firmware bare-metal, hệ thống ngắt và giải thuật điều khiển bám đường."
 * **👉 Thao tác & Chỉ hình (Online):** Chỉ tay giới thiệu từng thành viên tương ứng với cột trách nhiệm.
 * **⚠️ Lưu ý / Tránh nói:** Tránh nói chung chung 'ai cũng làm tất cả'.
 
@@ -54,15 +56,15 @@ Toàn bộ thông số, thuật toán và giải pháp trình bày trong 27 slid
 * **Người trình bày:** Thế | **Thời lượng:** 30 giây
 * **Key Takeaway:** *Quy trình công nghiệp khép kín: Thiết kế -> Lập trình -> Kiểm thử đa tầng.*
 * **🎙 Lời thoại thuyết trình (Verbatim):**
-  > "Nhóm không tiếp cận theo lối mò mẫm thử sai trên phần cứng, mà tuân thủ quy trình kỹ thuật chuẩn gồm 3 giai đoạn: Giai đoạn 1 - Phân tích luật thi, tính toán động học và thiết kế mạch in 2 lớp trên KiCad; Giai đoạn 2 - Lập trình Bare-metal từ tầng BSP driver đến máy trạng thái; Giai đoạn 3 - Kiểm thử đa tầng: kiểm tra từng khối bằng bench.ino, kiểm thử áp lực 14 kịch bản lỗi trên host_sim trước khi nạp mạch thật."
-* **👉 Thao tác & Chỉ hình (Online):** Chỉ theo 3 mũi tên quy trình trên slide từ trái sang phải.
-* **⚠️ Lưu ý / Tránh nói:** Nhấn mạnh mạch đang ở bước hàn ráp và kiểm thử phần mềm đã xong $100%$.
+  > "Nhóm tuân thủ quy trình kỹ thuật chuẩn gồm 3 giai đoạn: Giai đoạn 1 - Thiết kế: phân tích luật, tính điểm, chọn linh kiện, vẽ sơ đồ nguyên lý và layout PCB 2 lớp trên KiCad đã hoàn thành; Giai đoạn 2 - Lập trình: viết từ tầng BSP driver ngoại vi đến FSM và điều khiển kín PI; Giai đoạn 3 - Kiểm thử đa tầng: thử từng module bằng bench.ino, kiểm thử áp lực 12 kịch bản lỗi trên host_sim và mô phỏng Python. Hiện xe thật đã lắp xong phần cứng, đang lái thử bằng tay cầm và chuẩn bị chạy tự động trên sàn."
+* **👉 Thao tác & Chỉ hình (Online):** Chỉ theo 3 mũi tên quy trình trên slide từ trái sang phải, nhấn vào dòng trạng thái thực tế.
+* **⚠️ Lưu ý / Tránh nói:** Nhấn mạnh mạch đã lắp ráp và phần mềm đang kiểm thử thực tế trên xe.
 
 ---
 
 ### SLIDE 4: Phần 1: Thiết Kế Hardware
-* **Người trình bày:** Thế | **Thời lượng:** 15 giây
-* **Key Takeaway:** *Chuyển tiếp mạch lạc sang phần phần cứng.*
+* **Người trình bày:** Thế | **Thời lượng:** 10 giây
+* **Key Takeaway:** *Chuyển tiếp mạch lạc sang Phần 1.*
 * **🎙 Lời thoại thuyết trình (Verbatim):**
   > "Sau đây, em xin phép đi sâu vào Phần 1: Phân tích bài toán sa bàn và Thiết kế phần cứng hệ thống."
 * **👉 Thao tác & Chỉ hình (Online):** Chuyển slide dứt khoát, giọng nói tự tin.
@@ -70,240 +72,250 @@ Toàn bộ thông số, thuật toán và giải pháp trình bày trong 27 slid
 
 ---
 
-### SLIDE 5: Bài Toán & Luật Thi
+### SLIDE 5: Bài Toán Và Luật Thi
 * **Người trình bày:** Thế | **Thời lượng:** 45 giây
-* **Key Takeaway:** *Chiến lược cốt lõi: 'Độ chính xác và an toàn là số 1, tốc độ là số 2'.*
+* **Key Takeaway:** *Chiến lược cốt lõi: 'An toàn và chính xác là số 1, tốc độ là số 2'.*
 * **🎙 Lời thoại thuyết trình (Verbatim):**
-  > "Mổ xẻ luật thi, nhóm phát hiện điểm cốt lõi: Sa bàn chữ U 180 x 120 cm có tới 17 vật cản tĩnh mang lại 170 điểm, vật ngẫu nhiên mang lại 15 điểm; trong khi án phạt chạm vật lên tới -10 điểm mỗi lần và chạm vạch biên phạt -5 điểm. Điểm tốc độ tối đa chỉ 37.5 điểm. Đi nhanh mà chạm 2 lần là mất sạch lợi thế. Do đó, triết lý thiết kế của nhóm là: 'Chính xác tuyệt đối quan trọng hơn tốc độ thuần túy'. Thân xe được tối ưu siêu gọn 9.3 x 8.2 cm, nhỏ hơn nhiều so với quy định 15 x 15 cm để dễ dàng luồn lách qua các khe hẹp 18 cm."
-* **👉 Thao tác & Chỉ hình (Online):** Chỉ vào bảng điểm (+170, +15, -10) và kích thước xe 9.3 x 8.2 cm.
-* **⚠️ Lưu ý / Tránh nói:** Không được quên nhấn mạnh khe hở hẹp nhất là 18 cm.
+  > "Phân tích luật thi chính thức (bản 12/10), nhóm xác định điểm cốt lõi: Sa bàn chữ U 180 x 120 cm có 17 vật cản tĩnh mang lại 170 điểm, 1 vật cản ngẫu nhiên (bốc 1 trong 4 vị trí) mang lại 15 điểm, qua vạch đích 40 điểm; trong khi án phạt chạm vật hoặc đè vạch là -5 đến -10 điểm mỗi lần. Điểm tốc độ tối đa là (240 - t)/6. Đi nhanh mà va chạm 2 lần là mất sạch lợi thế. Do đó, triết lý thiết kế của nhóm là: 'Chính xác tuyệt đối và an toàn là số 1, tốc độ là số 2'. Thân xe được thiết kế siêu gọn 9.3 x 8.2 cm — nhỏ hơn nhiều so với quy định 15 x 10 cm của ban tổ chức — giúp xe dễ dàng luồn lách qua các khe hẹp chỉ 18 cm."
+* **👉 Thao tác & Chỉ hình (Online):** Chỉ vào bảng điểm (+170, +15, +40, -5, -10) và kích thước xe 9.3 x 8.2 cm.
+* **⚠️ Lưu ý / Tránh nói:** Kích thước quy định là 15 x 10 cm theo văn bản luật mới nhất ngày 12/10 (trước đây ghi nhầm 15x15 cm).
 
 ---
 
-### SLIDE 6: Sa Bàn & Quỹ Đạo Vàng (Golden Path)
-* **Người trình bày:** Thế | **Thời lượng:** 50 giây
-* **Key Takeaway:** *Đường chạy tối ưu hóa toàn cục, khống chế gia tốc ly tâm chống trượt bánh.*
-* **🎙 Lời thoại thuyết trình (Verbatim):**
-  > "Dựa trên bản đồ ban tổ chức công bố, nhóm sử dụng thuật toán Dijkstra kết hợp String-Pulling trên máy tính để tìm ra 'Quỹ đạo vàng' dài 272 cm. Để chống trượt bánh khi vào cua gấp, chúng em khống chế vận tốc xe ở mức 28 cm/s (chỉ 33% công suất motor N20), giữ gia tốc ly tâm $a_n = v^2 / R_c approx 0.65" m/s"^2$. Xe hoàn thành bài thi trong 15 giây, vừa bảo toàn tuyệt đối không va chạm, vừa lấy trọn vẹn điểm thưởng tốc độ, hướng tới mục tiêu 272.5 / 275 điểm kịch khung."
-* **👉 Thao tác & Chỉ hình (Online):** Chỉ vào đường cong quỹ đạo màu xanh lam trên sa bàn chữ U.
-* **⚠️ Lưu ý / Tránh nói:** Nhớ con số: 272 cm chiều dài, 28 cm/s vận tốc, 15 giây hoàn thành.
-
----
-
-### SLIDE 7: Bố Trí Cảm Biến & Vùng Quét Quang Học
-* **Người trình bày:** Thế | **Thời lượng:** 50 giây
-* **Key Takeaway:** *Tổ hợp 4 ToF Laser + 2 ITR1502 giải quyết trọn vẹn định vị không gian.*
-* **🎙 Lời thoại thuyết trình (Verbatim):**
-  > "Hệ thống cảm biến được bố trí theo hình học tối ưu: Cặp ToF mũi trước góc $plus.minus 10 degree$ tập trung chùm tia laser 940 nm về phía trước để nhận diện vật cản từ cự ly 25 cm; Cặp ToF chéo hai bên $plus.minus 45 degree$ đo đồng thời khoảng cách tới 2 vách chữ U để liên tục căn tâm xe giữa hành lang; Cuối cùng là 2 mắt dò vạch ITR1502 ở mép ngoài mũi xe với sải rộng 6.54 cm, đóng vai trò là tầng bảo vệ an toàn khẩn cấp cấp tốc khi chớm chạm vạch đen biên sàn."
-* **👉 Thao tác & Chỉ hình (Online):** Chỉ vào nón quét quang học màu cam ($plus.minus 45 degree$), nón xanh ($plus.minus 10 degree$) và 2 chấm đỏ ITR1502.
-* **⚠️ Lưu ý / Tránh nói:** Nhấn mạnh FoV chùm tia hẹp 25 độ chống dội tường.
-
----
-
-### SLIDE 8: Vì Sao Chọn Những Linh Kiện Này?
+### SLIDE 6: Vì Sao Chọn Những Linh Kiện Này?
 * **Người trình bày:** Thế | **Thời lượng:** 45 giây
-* **Key Takeaway:** *Tối ưu tỷ số Hiệu năng / Chi phí và độ tin cậy phần cứng.*
+* **Key Takeaway:** *Tối ưu Tỷ số Hiệu năng / Chi phí và độ tin cậy phần cứng.*
 * **🎙 Lời thoại thuyết trình (Verbatim):**
-  > "Mọi linh kiện đều có lý do kỹ thuật rõ ràng: Nhóm chọn STM32F411 100 MHz vì có FPU phần cứng và Timer 32-bit phát PWM 20 kHz cực chuẩn, vượt trội so với F103; Driver DRV8833 dùng cầu H MOSFET nội trở chỉ 0.36 Ohm, sụt áp dưới 0.1V, không bị sụt áp 2V gây nóng rát như L298N cũ; Cảm biến VL53L0X dùng tia Laser ToF đo trực tiếp thời gian bay của photon, hoàn toàn không phụ thuộc màu sắc vật cản như cảm biến hồng ngoại thường. Đặc biệt, nhóm kiên quyết không dùng cảm biến siêu âm Sonar vì búp sóng siêu âm quá rộng (30° - 60°) gây dội tường tạo tín hiệu giả, và tốc độ sóng âm quá chậm (343 m/s) không đáp ứng được tần số điều khiển xe ở tốc độ cao."
-* **👉 Thao tác & Chỉ hình (Online):** Chỉ lướt nhanh qua bảng so sánh các cặp linh kiện (F411 vs F103, DRV8833 vs L298N).
-* **⚠️ Lưu ý / Tránh nói:** Không đọc lại toàn bộ bảng, chỉ nhấn 3 linh kiện chủ chốt: MCU, Driver, ToF.
+  > "Từng linh kiện đều có lý do kỹ thuật rõ ràng: STM32F411 100 MHz có FPU phần cứng và Timer 32-bit phát PWM 20 kHz cực chuẩn; Driver DRV8833 dùng cầu H MOSFET nội trở chỉ 0.36 Ohm, sụt áp dưới 0.1V, không bị sụt 2V nóng rát như L298N cũ; Động cơ N20 1:30 kèm encoder 840 xung/vòng (0.12 mm/xung) điều khiển kín PI; 4 cảm biến VL53L0X đo khoảng cách bằng laser ToF 940 nm với nón hẹp 25°, không phụ thuộc màu sắc vật cản và không bị dội sóng từ vách như siêu âm; IMU MPU-6050 đo vận tốc góc gyro Z triệt tiêu trượt bánh; và BLE HM-10 UART 9600 baud ưu tiên ổn định tối đa, mất lệnh quá 500 ms xe tự dừng. Riêng 2 mắt dò line ITR1502 hiện chưa lắp do bị thất lạc; nhóm sẽ đo odometry trên sàn thật trước rồi mới quyết định có cần đặt mua lại hay không vì mô phỏng cho thấy ảnh hưởng không đáng kể."
+* **👉 Thao tác & Chỉ hình (Online):** Lướt qua bảng so sánh các linh kiện, nhấn vào MCU, Driver, ToF và BLE HM-10.
+* **⚠️ Lưu ý / Tránh nói:** Thẳng thắn và minh bạch về tình trạng cảm biến ITR1502; nêu rõ tốc độ BLE HM-10 là 9600 baud.
 
 ---
 
-### SLIDE 9: Sơ Đồ Khối Chức Năng
+### SLIDE 7: Sơ Đồ Khối Chức Năng
+* **Người trình bày:** Thế | **Thời lượng:** 40 giây
+* **Key Takeaway:** *Cấu trúc 4 khối chuẩn kiến trúc nhúng, phân tách tín hiệu và công suất.*
+* **🎙 Lời thoại thuyết trình (Verbatim):**
+  > "Hệ thống phân thành 4 khối chức năng khép kín: Khối Cảm biến & Tín hiệu vào thu thập khoảng cách ToF, góc nghiêng IMU, xung encoder và điện áp pin; Khối Xử lý trung tâm STM32F411 điều phối thuật toán FSM và định vị; Khối Chấp hành & Giao tiếp gồm driver DRV8833 kéo 2 motor N20 và BLE HM-10 gửi nhận dữ liệu với máy tính; Khối Nguồn phân tách 2 miền động lực và điều khiển qua kỹ thuật Star-Grounding."
+* **👉 Thao tác & Chỉ hình (Online):** Chỉ theo luồng 4 khối từ Cảm nhận -> Xử lý -> Chấp hành và khối Nguồn bên dưới.
+* **⚠️ Lưu ý / Tránh nói:** Không đọc từng chân pinout nhỏ trên sơ đồ khối.
+
+---
+
+### SLIDE 8: Sơ Đồ Nguyên Lý - Các Cụm Phần Cứng Cốt Lõi
 * **Người trình bày:** Thế | **Thời lượng:** 45 giây
-* **Key Takeaway:** *Cấu trúc 4 khối chuẩn kiến trúc nhúng, tách biệt tuyệt đối tín hiệu và công suất.*
+* **Key Takeaway:** *3 giải pháp bảo vệ phần cứng: Chống cắm ngược, dập xung motor, bus I2C.*
 * **🎙 Lời thoại thuyết trình (Verbatim):**
-  > "Hệ thống được module hóa thành 4 khối chức năng: Khối 1 - Cảm biến & Tín hiệu vào thu thập dữ liệu; Khối 2 - Xử lý trung tâm STM32F411 điều phối thuật toán; Khối 3 - Chấp hành motor và giao tiếp Bluetooth; Khối 4 - Hệ thống nguồn cách ly 2 miền với kỹ thuật Star-Grounding. Các bus ngoại vi I2C, SPI, UART, ADC và PWM được phân định độc lập trên các chân vi điều khiển."
-* **👉 Thao tác & Chỉ hình (Online):** Chỉ vào 4 khối lớn có viền đứt màu sắc khác nhau, đi theo luồng mũi tên từ trái sang phải.
-* **⚠️ Lưu ý / Tránh nói:** Không cần đọc từng chân pinout nhỏ xíu trên slide.
+  > "Trên sơ đồ nguyên lý, nhóm giải quyết 3 bài toán phần cứng kinh điển: Thứ nhất, dùng P-MOSFET AO3401A chống cắm ngược cực pin với sụt áp chỉ 44 mV thay vì mất 0.45V như diode; Thứ hai, đặt tụ Low-ESR 100 uF song song 100 nF sát chân nguồn driver DRV8833 để dập xung ngược Back-EMF từ cuộn dây động cơ; Thứ ba, dùng trở kéo ngoài 4.7 kOhm chuẩn xác cho I2C 400 kHz, cùng 4 chân XSHUT PB12..PB15 tuần tự đổi địa chỉ 4 cảm biến ToF thành 0x30 đến 0x33."
+* **👉 Thao tác & Chỉ hình (Online):** Chỉ vào 3 cụm đóng khung: Cụm Nguồn, Cụm Driver, Cụm Cảm biến ngoại vi.
+* **⚠️ Lưu ý / Tránh nói:** Nhấn mạnh trở kéo 4.7k và quy trình đổi địa chỉ XSHUT.
 
 ---
 
-### SLIDE 10: Sơ Đồ Nguyên Lý - Cụm Phần Cứng Cốt Lõi
-* **Người trình bày:** Thế | **Thời lượng:** 45 giây
-* **Key Takeaway:** *Giải pháp bảo vệ phần cứng: Chống cắm ngược, dập xung motor, bus I2C.*
-* **🎙 Lời thoại thuyết trình (Verbatim):**
-  > "Trên sơ đồ nguyên lý, nhóm giải quyết 3 bài toán phần cứng kinh điển: Thứ nhất, dùng P-MOSFET AO3401A chống cắm ngược cực pin với sụt áp chỉ 44 mV thay vì mất 0.45V như diode; Thứ hai, đặt cụm tụ Low-ESR 100 uF song song 100 nF sát chân nguồn driver DRV8833 để dập xung ngược Back-EMF từ cuộn dây động cơ; Thứ ba, dùng trở kéo pull-up 4.7 kOhm ngoài chuẩn xác giúp đường I2C chạy ổn định ở 400 kHz."
-* **👉 Thao tác & Chỉ hình (Online):** Chỉ vào 3 cụm đóng khung: Nguồn, Driver cầu H, Ngoại vi cảm biến.
-* **⚠️ Lưu ý / Tránh nói:** Nhấn mạnh dòng chữ đỏ 'Điểm chốt kỹ thuật' dưới chân mỗi cột.
-
----
-
-### SLIDE 11: Mạch PCB Tích Hợp All-In-One
+### SLIDE 9: Preview Mạch PCB Tích Hợp ALL in 1
 * **Người trình bày:** Thế | **Thời lượng:** 35 giây
-* **Key Takeaway:** *Bo mạch 2 lớp 9.3 x 8.2 cm thiết kế trên KiCad, loại bỏ hoàn toàn dây nối lộn xộn.*
+* **Key Takeaway:** *Bo mạch 2 lớp 9.3 x 8.2 cm trên KiCad 10, mass liền khối >5100 mm², 100% pass DRC.*
 * **🎙 Lời thoại thuyết trình (Verbatim):**
-  > "Toàn bộ mạch điện được tích hợp trên một bo mạch in PCB 2 lớp duy nhất kích thước 9.3 x 8.2 cm thiết kế bằng phần mềm KiCad. Mặt trên bố trí MCU cắm header tiện thay thế, các cổng cắm module ToF và Bluetooth. Mặt dưới bố trí cảm biến dò line và phủ đồng toàn bộ cho đường mass công suất riêng biệt. Thiết kế All-in-One giúp xe loại bỏ hoàn toàn tình trạng lỏng dây cắm khi xe rung lắc."
-* **👉 Thao tác & Chỉ hình (Online):** Dùng con trỏ Spotlight khoanh vào 2 mặt bo mạch trên slide; cầm bo mạch PCB thật giơ sát vào camera 5 giây cho hội đồng quan sát.
-* **⚠️ Lưu ý / Tránh nói:** Tự hào khẳng định mạch tự thiết kế và đã xuất file Gerber sẵn sàng gia công.
+  > "Toàn bộ hệ thống được tích hợp trên một bo mạch PCB 2 lớp duy nhất kích thước 9.3 x 8.2 cm thiết kế trên phần mềm KiCad. Mặt trên bố trí kit vi điều khiển cắm header, driver và các cổng cắm module; mặt dưới phủ đồng mass công suất liền khối với diện tích hơn 5100 mm². Mạch đã vượt qua 100% kiểm tra DRC với 0 lỗi kết nối và 0 lỗi khoảng cách. Thiết kế All-in-One giúp xe loại bỏ hoàn toàn tình trạng lỏng dây cắm khi rung lắc."
+* **👉 Thao tác & Chỉ hình (Online):** Khoanh vào 2 mặt bo mạch trên slide; giơ bo mạch PCB thật trước camera nếu có.
+* **⚠️ Lưu ý / Tránh nói:** Nhấn mạnh diện tích mass liền khối giúp chống nhiễu tuyệt đối.
 
 ---
 
-### SLIDE 12: Cơ Cấu Gá N20 In 3D & Tiêu Cự Quang Học
-* **Người trình bày:** Thế | **Thời lượng:** 50 giây
-* **Key Takeaway:** *In 3D DFM giải quyết đồng thời: Khóa cứng trục motor và căn chuẩn tiêu cự 2.4 mm.*
+### SLIDE 10: Cơ Cấu Gá N20 In 3D & Tiêu Cự Quang Học
+* **Người trình bày:** Thế | **Thời lượng:** 45 giây
+* **Key Takeaway:** *Thiết kế DFM in 3D: Khóa cứng trục motor và căn chuẩn tiêu cự 2.4 mm.*
 * **🎙 Lời thoại thuyết trình (Verbatim):**
-  > "Đây là điểm sáng cơ khí của nhóm: Chúng em tự thiết kế in 3D cụm gá động cơ N20 gồm gá kẹp trên và miếng lót đáy. Gá kẹp có hốc lục giác âm ôm chặt ê-cu M2 chống tuột ren khi đảo chiều xe. Đặc biệt, miếng lót dày đúng 6.0 mm nâng động cơ, hạ sàn PCB xuống cách sàn 3.9 mm. Nhờ đó, mắt đọc ITR1502 hàn mặt đáy được căn đúng tiêu cự vàng 2.4 mm tới mặt sàn — đây là khoảng cách đạt độ nhạy cực đại SNR theo datasheet, giúp xe phát hiện vạch đen và kích hoạt ngắt phanh tức thời dưới 10 ms."
-* **👉 Thao tác & Chỉ hình (Online):** Cầm cụm gá in 3D N20 và miếng lót 6mm thật giơ sát vào camera để chứng minh tính hoàn thiện cơ khí; dùng con trỏ chuột laser ảo chỉ vào số 2.4 mm.
-* **⚠️ Lưu ý / Tránh nói:** Nhấn mạnh con số 2.4 mm là khoảng cách quang học tối ưu từ mắt đọc xuống sàn.
+  > "Đây là điểm sáng cơ khí của nhóm: Chúng em tự thiết kế in 3D cụm gá motor N20 bằng nhựa PETG gồm gá kẹp trên và miếng lót đáy. Gá kẹp có hốc lục giác âm giữ chặt đai ốc M2 chống tuột ren khi đảo chiều. Miếng lót dày đúng 6.0 mm nâng động cơ, hạ đáy bo mạch xuống cách sàn 3.9 mm. Nhờ đó, vị trí cảm biến quang học mặt đáy được căn đúng tiêu cự vàng 2.4 mm tới mặt sàn — khoảng cách đạt độ nhạy cực đại SNR theo datasheet của cảm biến."
+* **👉 Thao tác & Chỉ hình (Online):** Giơ cụm gá in 3D N20 trước camera; chỉ vào con số tiêu cự 2.4 mm.
+* **⚠️ Lưu ý / Tránh nói:** Khẳng định vật liệu PETG chịu va đập và chịu nhiệt tốt hơn PLA thông thường.
 
 ---
 
-### SLIDE 13: Phần 2: Nguyên Lý Hệ Thống
-* **Người trình bày:** Hưng (Phần cứng / Nguồn) | **Thời lượng:** 15 giây
+### SLIDE 11: Phần 2: Nguyên Lý Hệ Thống
+* **Người trình bày:** Hưng (Phần cứng / Nguồn) | **Thời lượng:** 10 giây
 * **Key Takeaway:** *Chuyển tiếp sang phần nguyên lý điện tử và phân tách nguồn.*
 * **🎙 Lời thoại thuyết trình (Verbatim):**
-  > "Tiếp theo, em xin phép trình bày Phần 2: Nguyên lý phân tách nguồn và điều khiển động lực của hệ thống."
-* **👉 Thao tác & Chỉ hình (Online):** Chuyển giao quyền nói cho bạn phụ trách nguồn/nguyên lý.
+  > "Sau đây, em xin phép trình bày Phần 2: Nguyên lý phân tách nguồn và điều khiển động lực của hệ thống."
+* **👉 Thao tác & Chỉ hình (Online):** Chuyển giao quyền phát biểu cho Hưng.
 * **⚠️ Lưu ý / Tránh nói:** Chuyển tiếp nhanh, dứt khoát.
 
 ---
 
-### SLIDE 14: Tách Nhánh Động Lực Và Logic (Star-Grounding)
+### SLIDE 12: Tách Nhánh Động Lực Và Logic (Star-Grounding)
 * **Người trình bày:** Hưng | **Thời lượng:** 50 giây
-* **Key Takeaway:** *Giải pháp triệt tiêu sụt áp Brown-out gây sập nguồn vi điều khiển.*
+* **Key Takeaway:** *Phân 3 nhánh độc lập và Star-Grounding triệt tiêu sụt áp Brown-out.*
 * **🎙 Lời thoại thuyết trình (Verbatim):**
-  > "Robot sử dụng một pack pin LiPo 2S 7.4V duy nhất nhưng chia thành 3 nhánh hoàn toàn độc lập: Nhánh động lực dòng lớn cấp thẳng cho DRV8833 kéo motor; Nhánh logic hạ áp 2 tầng qua Buck MP1584 hiệu suất 92% xuống 5V, sau đó qua LDO 3.3V siêu phẳng cấp riêng cho MCU và cảm biến; Nhánh đo áp pin qua cầu phân áp 100k/33k đưa về PA4 để cảnh báo pin yếu dưới 6.6V. Kỹ thuật Star-Grounding quy tụ 2 miền mass về duy nhất cực âm pin, triệt tiêu 100% hiện tượng sụt mass gây reset chip khi động cơ khởi động."
-* **👉 Thao tác & Chỉ hình (Online):** Chỉ vào sơ đồ 3 nhánh rẽ từ viên pin LiPo và điểm Star-GND.
-* **⚠️ Lưu ý / Tránh nói:** Giải thích rõ hạ áp 2 tầng: Buck 5V ít nóng, LDO 3.3V lọc phẳng nhiễu.
+  > "Robot dùng một viên pin LiPo 2S 7.4–8.4V duy nhất nhưng chia thành 3 nhánh hoàn toàn độc lập: Nhánh 1 cấp trực tiếp cho DRV8833 kéo động cơ mang dòng lớn; Nhánh 2 hạ áp qua mạch Buck MP1584 hiệu suất 92% xuống 5V cấp Black Pill và BLE HM-10, sau đó qua LDO nội trên kit xuống 3.3V cấp cho STM32, ToF và IMU; Nhánh 3 qua cầu phân áp 100k/33k đưa về PA4 để cảnh báo pin yếu dưới 6.6V và bù PWM. Kỹ thuật Star-Grounding quy tụ 2 miền mass về duy nhất cực âm pin, triệt tiêu hoàn toàn hiện tượng sụt mass gây reset chip khi khởi động động cơ."
+* **👉 Thao tác & Chỉ hình (Online):** Chỉ theo 3 nhánh từ viên pin LiPo và điểm quy tụ Star-Grounding.
+* **⚠️ Lưu ý / Tránh nói:** Nêu rõ mạch hạ áp 2 tầng: Buck 5V hiệu suất cao, LDO 3.3V lọc phẳng nhiễu.
 
 ---
 
-### SLIDE 15: Tín Hiệu Vào Của Hệ Thống (GPIO Pinout)
+### SLIDE 13: Tín Hiệu Vào Của Hệ Thống (GPIO Pinout)
 * **Người trình bày:** Hưng | **Thời lượng:** 40 giây
-* **Key Takeaway:** *Tối ưu hóa từng chân GPIO trên STM32F411 Black Pill.*
+* **Key Takeaway:** *Khai thác tối ưu tài nguyên ngoại vi STM32F411 Black Pill.*
 * **🎙 Lời thoại thuyết trình (Verbatim):**
-  > "Bảng phân bổ chân ngoại vi thể hiện sự tính toán chặt chẽ: 2 chân ADC PB0, PB1 đọc mắt dò line; 4 chân Timer PA6, PA7 và PB6, PB7 đọc 2 encoder chế độ 4x phần cứng; PA15 và PB5 dùng cho 2 nút bấm có trở kéo nội; PC13 nhận ngắt báo dữ liệu mới từ IMU; PB8, PB9 làm bus I2C chung; và PA10 nhận lệnh UART từ Bluetooth. Toàn bộ tài nguyên GPIO được khai thác tối đa mà không bị trùng lặp."
-* **👉 Thao tác & Chỉ hình (Online):** Lướt qua các nhóm màu: Cảm nhận, Xử lý, Hành động.
-* **⚠️ Lưu ý / Tránh nói:** Chỉ nêu các chân chính, không cần đọc hết từng dòng.
+  > "Hệ thống vận hành theo chu trình Cảm nhận - Xử lý - Hành động với bảng chân GPIO được tính toán chặt chẽ: ADC PA4 đo điện áp pin (chân PB0, PB1 dự phòng cho mắt dò line); 4 chân Timer PA6, PA7 và PB6, PB7 đọc 2 encoder chế độ 4x phần cứng; chân nút bấm PB5 (SW3 đo được 3.14V khi nhả) dùng xuất phát xe; ngắt EXTI PC13 nhận cờ dữ liệu mới từ IMU; PB8, PB9 làm bus I2C chung 400 kHz; và PA10 nhận lệnh điều khiển từ module BLE HM-10."
+* **👉 Thao tác & Chỉ hình (Online):** Lướt qua 3 nhóm màu: Cảm nhận, Xử lý, Hành động trên slide.
+* **⚠️ Lưu ý / Tránh nói:** Chỉ nêu các chân quan trọng, không đọc toàn bộ bảng.
 
 ---
 
-### SLIDE 16: Lựa Chọn Giao Thức Truyền Thông
-* **Người trình bày:** Hưng | **Thời lượng:** 40 giây
-* **Key Takeaway:** *Lý do chọn I2C và UART thay vì SPI: Tiết kiệm chân và đáp ứng đủ băng thông.*
-* **🎙 Lời thoại thuyết trình (Verbatim):**
-  > "Nhóm cân nhắc kỹ lưỡng giữa các chuẩn truyền thông: Chúng em dùng I2C cho toàn bộ 5 module cảm biến vì chỉ tốn đúng 2 chân PB8 và PB9, trong khi nếu dùng SPI sẽ tốn tới 8 chân (thêm 5 chân CS chọn chip). Tốc độ 400 kHz của I2C hoàn toàn đáp ứng chu kỳ lấy mẫu 50 Hz của ToF. Với Bluetooth, nhóm chọn UART 115200 bps qua PA9, PA10 vì truyền nhận độc lập bằng ngắt, độ trễ dưới 5 ms và hoàn toàn không lo nghẽn sóng Wi-Fi tại hội trường thi đấu."
-* **👉 Thao tác & Chỉ hình (Online):** Chỉ vào 2 cột so sánh I2C và UART, nhấn vào ô 'Vì sao không dùng SPI'.
-* **⚠️ Lưu ý / Tránh nói:** Nhấn mạnh I2C Fast-mode 400 kHz đủ băng thông cho 50 Hz ToF.
-
----
-
-### SLIDE 17: Điều Hướng Motor & Động Học Vi Sai
+### SLIDE 14: Lựa Chọn Giao Thức Truyền Thông
 * **Người trình bày:** Hưng | **Thời lượng:** 45 giây
-* **Key Takeaway:** *Mô hình toán học điều khiển vi sai phân tách vận tốc dài và tốc độ góc.*
+* **Key Takeaway:** *Lý do chọn I2C và UART thay vì SPI: Tiết kiệm chân và đáp ứng tối đa độ ổn định.*
 * **🎙 Lời thoại thuyết trình (Verbatim):**
-  > "Xe chuyển động theo nguyên lý vi sai 2 bánh với vệt bánh $L = 7.2$ cm. Vận tốc đặt của bánh trái và bánh phải được tính toán theo công thức giải tích: $v_L, v_R = v plus.minus (omega times L) / 2$. Cầu H DRV8833 được điều khiển linh hoạt qua 4 chế độ: Tiến thẳng, Ôm cua vi sai, Quay tại chỗ khi đảo cực đối xứng, và đặc biệt là chế độ Phanh chủ động (Active Brake) bằng cách kích mức 1/1 hai chân van để ngắn mạch cuộn dây, dừng xe đứng bánh trong chưa đầy 80 ms."
-* **👉 Thao tác & Chỉ hình (Online):** Chỉ vào công thức vi sai và hàng 'Phanh khẩn cấp' (Active Brake).
-* **⚠️ Lưu ý / Tránh nói:** Nhắc chế độ hãm chủ động Slow Decay của DRV8833.
+  > "Nhóm cân nhắc kỹ giữa các chuẩn giao tiếp: Chúng em dùng I2C cho toàn bộ 5 module cảm biến (4 ToF + IMU) vì chỉ tốn đúng 2 chân PB8 và PB9, trong khi nếu dùng SPI sẽ tốn tới 8 chân do cần thêm 5 chân CS chọn chip. Tốc độ 400 kHz của I2C hoàn toàn đáp ứng chu kỳ lấy mẫu 50 Hz của ToF. Với Bluetooth, nhóm chọn UART 9600 baud nối module BLE HM-10 qua PA9, PA10: tốc độ 9600 baud là mặc định của nhà sản xuất, giúp đường truyền không dây đạt độ ổn định và tỷ lệ lỗi bit cực thấp; lệnh 30 Hz và telemetry 10 Hz chỉ chiếm dưới 30% băng thông. Dữ liệu nhận bằng ngắt không làm chậm chương trình chính."
+* **👉 Thao tác & Chỉ hình (Online):** Chỉ vào bảng so sánh I2C vs UART và cột giải thích 'Vì sao không dùng SPI'.
+* **⚠️ Lưu ý / Tránh nói:** Nhấn mạnh 9600 baud là lựa chọn có chủ đích để ưu tiên độ ổn định liên kết BLE.
 
 ---
 
-### SLIDE 18: Thay Đổi Xung PWM Điều Khiển Motor
+### SLIDE 15: Điều Hướng Motor & Động Học Vi Sai
 * **Người trình bày:** Hưng | **Thời lượng:** 45 giây
-* **Key Takeaway:** *Tần số 20 kHz êm ái và thuật toán bù sụt áp pin thời gian thực.*
+* **Key Takeaway:** *Mô hình động học vi sai phân tách vận tốc dài và tốc độ góc, 4 chế độ cầu H.*
 * **🎙 Lời thoại thuyết trình (Verbatim):**
-  > "Cấu hình Timer 2 phát xung PWM ở tần số 20 kHz với clock 100 MHz (`PSC=0`, `ARR=4999`), giúp xe chuyển động mượt mà và triệt tiêu tiếng rít khó chịu của động cơ. Điểm đặc sắc là thuật toán bù sụt áp pin thời gian thực: Điện áp hiệu dụng tỷ lệ thuận với điện áp pin. Định kỳ, ADC đọc điện áp pin qua PA4; khi pin sụt từ 8.4V xuống 7.0V, bộ điều khiển tự động tăng giá trị nạp thanh ghi `CCR` theo công thức: $"CCR" = 5000 times (u(k) / V_"pin")$, đảm bảo vận tốc xe luôn ổn định không bị đuối theo thời gian."
-* **👉 Thao tác & Chỉ hình (Online):** Chỉ vào đồ thị chu kỳ xung $T = 50 mu"s"$ và công thức bù điện áp pin.
-* **⚠️ Lưu ý / Tránh nói:** Nhấn mạnh công thức bù áp pin giúp xe giữ đúng tốc độ 28 cm/s.
+  > "Xe chuyển động theo nguyên lý vi sai 2 bánh với vệt bánh L = 7.2 cm. Vận tốc đặt của bánh trái và bánh phải được tính toán theo công thức giải tích: v_L, v_R = v -/+ (omega * L) / 2. Vi điều khiển xuất 5 tín hiệu điều khiển: PA0..PA3 phát PWM TIM2 20 kHz, PA5 kích chân nSLEEP bật/tắt driver chống rò pin. Cầu H DRV8833 vận hành 4 chế độ: Tiến thẳng, Ôm cua vi sai, Quay tại chỗ khi đảo cực đối xứng, và Phanh khẩn cấp Active Brake bằng cách kích mức 1/1 hai van để ngắn mạch cuộn dây động cơ, dừng xe đứng bánh tức thời."
+* **👉 Thao tác & Chỉ hình (Online):** Chỉ vào công thức vi sai và hàng 'Phanh khẩn cấp' (Active Brake 1/1).
+* **⚠️ Lưu ý / Tránh nói:** Nhắc chế độ hãm chủ động ngắn mạch cuộn dây giúp triệt tiêu quán tính trôi.
 
 ---
 
-### SLIDE 19: Phần 3: Lập Trình Firmware
-* **Người trình bày:** Đức (Phần mềm / Điều khiển) | **Thời lượng:** 15 giây
+### SLIDE 16: Thay Đổi Xung PWM Điều Khiển Motor
+* **Người trình bày:** Hưng | **Thời lượng:** 45 giây
+* **Key Takeaway:** *Tần số 20 kHz siêu âm không rít và thuật toán bù sụt áp pin thời gian thực.*
+* **🎙 Lời thoại thuyết trình (Verbatim):**
+  > "Hệ thống PWM được cấu hình trên Timer 2 với clock 100 MHz, PSC = 0, ARR = 4999, sinh ra tần số băm xung đúng 20 kHz. Tần số này vượt ngưỡng nghe của tai người giúp xe chạy êm, đồng thời giảm gợn sóng dòng điện cuộn dây. Điểm đặc sắc là thuật toán bù sụt áp pin thời gian thực: Điện áp hiệu dụng tỷ lệ với Duty cycle và điện áp pin. Bộ điều khiển đo điện áp pin qua PA4 và tự động tính lại giá trị nạp thanh ghi CCR = 5000 * (u(k) / V_pin). Khi pin sụt từ 8.4V xuống 7.0V, CCR tự tăng để điện áp đặt lên motor không đổi, giữ đúng vận tốc 28 cm/s trong suốt bài thi."
+* **👉 Thao tác & Chỉ hình (Online):** Chỉ vào đồ thị chu kỳ xung T = 50 us và công thức tính CCR bù áp pin.
+* **⚠️ Lưu ý / Tránh nói:** Khẳng định bù sụt áp pin giúp xe duy trì lực kéo ổn định cả lúc pin vơi.
+
+---
+
+### SLIDE 17: Phần 3: Lập Trình Firmware
+* **Người trình bày:** Đức (Phần mềm / Điều khiển) | **Thời lượng:** 10 giây
 * **Key Takeaway:** *Chuyển tiếp sang phần kiến trúc firmware và giải thuật điều khiển.*
 * **🎙 Lời thoại thuyết trình (Verbatim):**
-  > "Sau đây, em xin phép trình bày Phần 3: Kiến trúc Firmware thời gian thực và Giải thuật né vật cản trên vi điều khiển."
-* **👉 Thao tác & Chỉ hình (Online):** Chuyển giao quyền nói cho bạn phụ trách phần mềm.
+  > "Sau đây, em xin phép trình bày Phần 3: Kiến trúc Firmware thời gian thực và Giải thuật né vật cản."
+* **👉 Thao tác & Chỉ hình (Online):** Chuyển giao quyền phát biểu cho Đức.
 * **⚠️ Lưu ý / Tránh nói:** Chuyển tiếp nhanh, dứt khoát.
 
 ---
 
-### SLIDE 20: Kiến Trúc Firmware Lai (C & C++17)
+### SLIDE 18: Kiến Trúc Hệ Thống Tổng Thể
+* **Người trình bày:** Đức | **Thời lượng:** 50 giây
+* **Key Takeaway:** *Phân chia rõ ràng: PC giữ giao diện và trọng tài, STM32 giữ điều khiển thời gian thực cứng.*
+* **🎙 Lời thoại thuyết trình (Verbatim):**
+  > "Kiến trúc hệ thống được phân định rõ ràng giữa máy tính và vi điều khiển: Người vận hành điều khiển qua tay cầm Xbox 360 đọc ở tần số 60 Hz; ứng dụng Desktop Hub viết bằng Python đóng vai trò trọng tài lệnh, hiển thị giao diện và gửi lệnh $RUN. Lệnh được truyền qua BLE HM-10 ở 9600 baud với chu kỳ 30 Hz (khung 8 byte có CRC-8), và xe gửi lại telemetry 10 Hz (khung 17 byte). Trên xe, STM32F411 100 MHz làm chủ hoàn toàn các tác vụ thời gian thực: FSM và định vị chạy 100 Hz ở main loop, Odometry chạy 1 kHz trong ngắt TIM10, PI động cơ chạy 200 Hz, và giải thuật A* chạy bằng bộ nhớ RAM tĩnh. Hệ thống an toàn đa tầng: bấm nút B trên tay cầm là dừng khẩn tức thì, mất lệnh BLE quá 500 ms xe tự phanh, và Watchdog IWDG 200 ms chống treo chip."
+* **👉 Thao tác & Chỉ hình (Online):** Chỉ theo luồng dữ liệu 2 chiều giữa PC (Hub) và Vi điều khiển (STM32).
+* **⚠️ Lưu ý / Tránh nói:** Nhấn mạnh cơ chế an toàn mất kết nối 500 ms xe tự dừng.
+
+---
+
+### SLIDE 19: Kiến Trúc Phần Mềm 5 Tầng
 * **Người trình bày:** Đức | **Thời lượng:** 45 giây
-* **Key Takeaway:** *Kiến trúc lai đỉnh cao: C99 Bare-metal điều khiển thời gian thực + C++17 giải thuật không heap.*
+* **Key Takeaway:** *5 tầng phân lớp rành mạch, kỷ luật Zero-Heap, an toàn thời gian thực.*
 * **🎙 Lời thoại thuyết trình (Verbatim):**
-  > "Toàn bộ firmware của xe được tổ chức theo kiến trúc lai (Hybrid Architecture) 5 tầng module hóa: Các tầng điều khiển phần cứng thời gian thực — từ Driver ngoại vi STM32, ngắt Timer 1 kHz, Odometry đến FSM — được viết bằng ngôn ngữ C99 Bare-metal thuần túy để đảm bảo tính tất định 100%. Riêng tầng Giải thuật tìm đường động được viết bằng C++17 theo chuẩn nhúng khắt khe: Không dùng Heap, Không Exception, Không Virtuals, chạy trên vùng nhớ tĩnh `static union Scratch` 35 KB qua ranh giới cầu nối `extern "C"` `nav_bridge`. Thiết kế này vừa tối ưu hóa sức mạnh toán học, vừa bảo toàn tính an toàn thời gian thực."
-* **👉 Thao tác & Chỉ hình (Online):** Dùng con trỏ Spotlight lướt qua 5 khối từ thấp lên cao; nhấn mạnh ranh giới `extern "C"` giữa C và C++17.
-* **⚠️ Lưu ý / Tránh nói:** Khẳng định C++17 không dùng heap (no-malloc), không lo phân mảnh RAM vi điều khiển.
+  > "Phần mềm được thiết kế 5 tầng phân cấp rõ rệt: Tầng 5 - FSM App xử lý máy trạng thái và giao thức lệnh; Tầng 4 - A* Replanner viết bằng C++17 không heap với hàng đợi Dial để tìm đường mới khi bị chặn; Tầng 3 - Navigation tính toán Golden path và Pure Pursuit; Tầng 2 - Core Real-time chạy nhịp ngắt 1 kHz tính Odometry và PI động cơ; Tầng 1 - BSP và Drivers giao tiếp trực tiếp với thanh ghi phần cứng. Firmware tuân thủ kỷ luật nhúng tuyệt đối: không sử dụng malloc hay heap, toàn bộ biến cấp phát tĩnh trong Flash 52.9 KB (10.1%) và RAM tĩnh 45.2 KB (34.5%), bảo đảm hệ thống không bao giờ bị phân mảnh bộ nhớ."
+* **👉 Thao tác & Chỉ hình (Online):** Dùng con trỏ lướt từ Tầng 1 lên Tầng 5 trên slide.
+* **⚠️ Lưu ý / Tránh nói:** Nhấn mạnh ranh giới extern 'C' nav_bridge kết nối C và C++17.
 
 ---
 
-### SLIDE 21: Máy Trạng Thái FSM Điều Khiển Lượt Thi
+### SLIDE 20: Máy Trạng Thái Điều Khiển Lượt Thi
 * **Người trình bày:** Đức | **Thời lượng:** 50 giây
-* **Key Takeaway:** *Quản lý toàn bộ vòng đời thi đấu chỉ bằng 2 nút bấm và 1 đèn LED.*
+* **Key Takeaway:** *FSM 7 trạng thái quản lý toàn diện lượt thi, kết hợp Polling và Ngắt.*
 * **🎙 Lời thoại thuyết trình (Verbatim):**
-  > "Trong file `app_fsm.c`, xe được điều khiển qua máy trạng thái 7 state cực kỳ tinh gọn: Tại `ARMED`, xe nằm yên tự đo bias Gyro và học ngưỡng sáng sàn; Nhấn START ngắn, xe vào `START_DELAY` trễ 300 ms để tay trọng tài rời hẳn xe rồi mới chuyển sang `RUN` bám đường; Khi qua đích chuyển sang `FINISHED`. Nếu xe bị nhấc lên hoặc gặp sự cố, FSM lập tức chuyển sang `RECOVERY` ngắt động cơ để bảo vệ xe; người thi chỉ cần bấm START là xe tiếp tục chạy từ phân đoạn an toàn gần nhất."
-* **👉 Thao tác & Chỉ hình (Online):** Chỉ theo các mũi tên chuyển trạng thái từ ARMED -> START_DELAY -> RUN -> FINISHED/RECOVERY.
-* **⚠️ Lưu ý / Tránh nói:** Nhắc cơ chế 300 ms trễ rất thực tế giúp tay không làm lệch hướng xe lúc xuất phát.
+  > "Toàn bộ vòng đời hoạt động của robot được quản lý bởi máy trạng thái 7 state trong app_fsm.c: Tại ARMED, xe đứng yên tự hiệu chuẩn bias gyro; khi nhận lệnh xuất phát, xe vào START_DELAY chờ 1.5 giây để ổn định rồi chuyển sang RUN bám đường và né vật cản; qua đích chuyển sang FINISHED. Ở Lượt 1, xe chuyển sang MANUAL để lái tay bằng tay cầm Xbox. Nếu gặp sự cố hoặc dừng khẩn cấp, FSM lập tức chuyển về RECOVERY để ngắt động cơ an toàn. Các tác vụ được phân bổ khoa học: vòng lặp chính polling đọc lệnh Hub và đọc cảm biến ToF/IMU, trong khi ngắt TIM10 1 kHz tính odometry và ngắt USART nhận lệnh độc lập."
+* **👉 Thao tác & Chỉ hình (Online):** Chỉ theo các mũi tên chuyển trạng thái ARMED -> START_DELAY -> RUN -> FINISHED/RECOVERY/MANUAL.
+* **⚠️ Lưu ý / Tránh nói:** Giải thích trễ 1.5s giúp xe đứng yên hoàn toàn trước khi tăng tốc.
 
 ---
 
-### SLIDE 22: Micromouse Né Vật Cản Hiệu Quả Như Thế Nào?
+### SLIDE 21: Micromouse Né Vật Cản Hiệu Quả Như Thế Nào?
 * **Người trình bày:** Đức | **Thời lượng:** 55 giây
-* **Key Takeaway:** *Tư duy phân tách tác vụ đỉnh cao: PC giải toán tĩnh, MCU bám đường và A\* C++ động trên chip.*
+* **Key Takeaway:** *Tư duy phân chia tác vụ thông minh: PC tối ưu toàn cục, MCU bám đường và phản ứng tức thời.*
 * **🎙 Lời thoại thuyết trình (Verbatim):**
-  > "Nhóm giải quyết bài toán né vật cản bằng sự kết hợp thông minh giữa PC và MCU: Sa bàn và 17 vật cản tĩnh đã biết trước, nên 'Quỹ đạo vàng' dài 272 cm được tối ưu trước trên PC và nạp mảng tọa độ vào Flash. Khi xe chạy thực tế, vi điều khiển chỉ chạy thuật toán Pure Pursuit cực nhẹ để bám đường. Khi cụm ToF phát hiện vật cản ngẫu nhiên (bỏ phiếu xác thực 4 mẫu liên tiếp trong $120$ ms), xe lập tức đổi con trỏ sang đường vòng tránh đã nạp sẵn. Nếu đường vòng dự phòng vẫn bị chặn, giải thuật Dynamic A\* C++17 (`a_star_grid.cpp`) trên chip sẽ được kích hoạt trong Main Loop: sử dụng hàng đợi Dial Bucket Queue tìm đường thoát trong chưa đầy $15$ ms mà không tốn dù chỉ 1 byte RAM heap!"
-* **👉 Thao tác & Chỉ hình (Online):** Dùng chuột Spotlight chỉ vào 2 cột phân chia PC vs MCU, và nhấn vào hộp cơ chế Dial Bucket Queue của A\* C++.
-* **⚠️ Lưu ý / Tránh nói:** Nhấn mạnh: A\* chỉ chạy trong Main Loop khi xe dừng trước vật cản, tuyệt đối không chạy trong ngắt 1 kHz.
+  > "Nhóm nhận thấy bài toán không phải là dò toàn bộ mê cung chưa biết. Vị trí 17 vật cản tĩnh đã có sẵn trong luật, nên phần tính toán nặng được thực hiện trước trên PC: thuật toán chia lưới 1 cm, tối ưu đường đi bằng Floodfill/A*, làm mượt góc bo bán kính 6 cm (String-Pulling) và sinh sẵn các nhánh đường vòng cho 4 vị trí ngẫu nhiên, lưu vào bảng golden_path_data.c trong Flash. Khi xe chạy trên sa bàn, STM32 chỉ chạy Pure Pursuit cực nhẹ để bám theo đường vàng ở vận tốc 28 cm/s. Cặp ToF chéo ±40° liên tục đo vách để bù sai số dạt. Khi 2 ToF trước phát hiện 3 mẫu liên tiếp có vật cản ngẫu nhiên ở cự ly 15–25 cm, xe đổi ngay sang nhánh đường vòng tính sẵn; nếu nhánh này vẫn bị chặn thì bộ tìm đường A* trên chip mới được kích hoạt để tìm đường thoát."
+* **👉 Thao tác & Chỉ hình (Online):** Chỉ vào 2 cột phân chia: TRƯỚC KHI CHẠY (trên PC) và KHI CHẠY (trên STM32).
+* **⚠️ Lưu ý / Tránh nói:** Nhấn mạnh ToF chéo góc ±40° đo thành tường để căn tâm đường chạy.
 
 ---
 
-### SLIDE 23: Interrupt & Polling (Bảng Ưu Tiên Ngắt)
+### SLIDE 22: Interrupt Và Polling
 * **Người trình bày:** Đức | **Thời lượng:** 50 giây
-* **Key Takeaway:** *Thiết kế phân bổ thời gian thực: Đảm bảo phanh khẩn cấp không bao giờ bị trễ.*
+* **Key Takeaway:** *Phân cấp ưu tiên NVIC chuẩn công nghiệp: Ngắt phục vụ an toàn, Polling chống treo bus.*
 * **🎙 Lời thoại thuyết trình (Verbatim):**
-  > "Đây là thiết kế sống còn của hệ thống nhúng: Tác vụ phanh khẩn cấp dò line dùng ngắt ADC Watchdog với độ ưu tiên cao nhất Cấp 0 — chớm chạm vạch là ngắt PWM tức thời; Ngắt nhịp Timer 10 nhịp 1 kHz chạy Odometry có độ ưu tiên Cấp 1; Ngắt nhận Bluetooth USART1 cấp 3. Ngược lại, đọc I2C cảm biến ToF và IMU được đưa ra Polling ở vòng lặp chính. Lý do là vì nếu I2C bị kẹt bus trong hàm ngắt ISR, toàn bộ CPU sẽ bị treo và xe sẽ mất luôn cả phanh khẩn cấp. Phân bổ này bảo đảm an toàn phần cứng tối đa."
-* **👉 Thao tác & Chỉ hình (Online):** Chỉ vào cột 'Ưu tiên' (Màu đỏ Cấp 0, Cam Cấp 1) và hàng Polling I2C.
-* **⚠️ Lưu ý / Tránh nói:** Giải thích rõ tại sao I2C dùng Polling: Tránh treo chip trong ISR.
+  > "Đây là thiết kế sống còn về an toàn hệ thống nhúng: Ngắt Analog Watchdog của ADC được gán ưu tiên 0 (cao nhất) để phanh khẩn cấp ngay khi phát hiện vạch sàn (hiện trạng: chưa kích hoạt vì chưa lắp mắt ITR1502); Ngắt TIM10 có ưu tiên 1 chạy Odometry 1 kHz và PI động cơ 200 Hz để đảm bảo chu kỳ lấy mẫu cực kỳ đều đặn; Ngắt USART1 ưu tiên 3 nhận từng byte lệnh vào ring buffer không làm mất ký tự; Ngắt EXTI13 ưu tiên 4 chỉ bật cờ báo có mẫu IMU mới. Ngược lại, việc giao tiếp I2C với 4 ToF và IMU được đưa vào Polling ở vòng lặp chính, vì nếu đưa I2C vào trong ngắt, chỉ cần bus bị treo là CPU sẽ bị kẹt vĩnh viễn và mất toàn bộ khả năng phanh bảo vệ xe."
+* **👉 Thao tác & Chỉ hình (Online):** Chỉ vào bảng phân cấp ưu tiên ngắt, nhấn mạnh cột 'Lý do kỹ thuật'.
+* **⚠️ Lưu ý / Tránh nói:** Giải thích rành mạch tại sao I2C dùng Polling thay vì Interrupt.
 
 ---
 
-### SLIDE 24: Phần 4: Mô Phỏng & Kiểm Thử
-* **Người trình bày:** Thế (hoặc cả nhóm) | **Thời lượng:** 15 giây
-* **Key Takeaway:** *Chuyển tiếp sang phần kết quả kiểm chứng mô phỏng SIL.*
+### SLIDE 23: Nhịp Thời Gian Đa Chu Kỳ (Timing Diagram)
+* **Người trình bày:** Đức | **Thời lượng:** 45 giây
+* **Key Takeaway:** *Khung thời gian 20 ms chia 5 nhịp chuẩn xác, không chặn CPU.*
 * **🎙 Lời thoại thuyết trình (Verbatim):**
-  > "Sau đây, nhóm xin báo cáo kết quả kiểm chứng hệ thống trên môi trường mô phỏng Software-in-the-Loop."
-* **👉 Thao tác & Chỉ hình (Online):** Chuyển slide, chuẩn bị trình bày số liệu thực nghiệm.
-* **⚠️ Lưu ý / Tránh nói:** Tự tin khẳng định mô phỏng chạy mã nguồn thật.
+  > "Trên slide là biểu đồ phân bổ thời gian thực thi của CPU 100 MHz trong khung chuẩn 20 ms: Nhịp ngắt 1 kHz thực thi Odometry chỉ chiếm dưới 350 micro-giây (giám sát trực tiếp qua bộ đếm DWT); Nhịp 200 Hz tính PI động cơ và bù sụt áp pin; Nhịp 100 Hz ở main loop chạy thuật toán dẫn đường Pure Pursuit và FSM; Nhịp 10 Hz gửi telemetry về máy tính. Trong hàm ngắt tuyệt đối không chứa lệnh I2C và không gọi hàm delay. Lệnh điều khiển gửi từ máy tính với nhịp 30 Hz; nếu mất lệnh quá 500 ms, xe sẽ tự động phanh dừng an toàn."
+* **👉 Thao tác & Chỉ hình (Online):** Chỉ vào các vạch thời gian 0 ms, 5 ms, 10 ms, 15 ms, 20 ms trên biểu đồ nhịp.
+* **⚠️ Lưu ý / Tránh nói:** Nêu rõ DWT cycle counter là công cụ đo đạc thời gian thực thi trên chip.
 
 ---
 
-### SLIDE 25: Kết Quả Kiểm Thử (Host_sim 14/14 Matrix)
-* **Người trình bày:** Đức / Thế | **Thời lượng:** 50 giây
-* **Key Takeaway:** *Ma trận kiểm thử 14 kịch bản lỗi đạt 100%, 4/4 vị trí ngẫu nhiên về đích an toàn.*
+### SLIDE 24: Phần 4: Mô Phỏng Và Kiểm Thử
+* **Người trình bày:** Thế | **Thời lượng:** 10 giây
+* **Key Takeaway:** *Chuyển tiếp sang phần kết quả thực nghiệm và lộ trình hoàn thiện.*
 * **🎙 Lời thoại thuyết trình (Verbatim):**
-  > "Nhóm đã xây dựng chương trình `host_sim.c` biên dịch chính xác các file mã nguồn C của firmware trên máy tính. Chúng em thiết lập Ma trận kiểm thử 14 kịch bản lỗi khắc nghiệt: trượt bánh xe 20%, lệch motor 10%, trôi bias gyro, ToF mất 3 mẫu liên tiếp, và vật cản tĩnh xê dịch $plus.minus 2$ cm. Kết quả thực nghiệm: $14/14$ kịch bản đều hoàn thành an toàn; cả 4 vị trí vật cản ngẫu nhiên bốc thăm xe đều tự chuyển nhánh và về đích xuất sắc. Toàn bộ logic điều khiển đã được kiểm chứng an toàn tuyệt đối trước khi nạp vào mạch thật."
-* **👉 Thao tác & Chỉ hình (Online):** Chỉ vào con số lớn 14/14 kịch bản đạt và 4/4 vị trí ngẫu nhiên về đích.
-* **⚠️ Lưu ý / Tránh nói:** Khẳng định đây là mô phỏng Software-in-the-Loop chạy code C thật chứ không phải hoạt hình.
+  > "Sau đây, nhóm xin báo cáo kết quả kiểm chứng hệ thống trên môi trường mô phỏng và kế hoạch thử nghiệm thực tế."
+* **👉 Thao tác & Chỉ hình (Online):** Chuyển slide sang phần kết quả.
+* **⚠️ Lưu ý / Tránh nói:** Tự tin khẳng định mô phỏng chạy bằng mã nguồn C thật của xe.
 
 ---
 
-### SLIDE 26: Kế Hoạch Đến Ngày Thi & Quản Trị Rủi Ro
-* **Người trình bày:** Thế | **Thời lượng:** 50 giây
-* **Key Takeaway:** *Lộ trình 6 bước rõ ràng và 4 kịch bản dự phòng rủi ro thực tế.*
+### SLIDE 25: Kết Quả Kiểm Thử
+* **Người trình bày:** Thế / Đức | **Thời lượng:** 50 giây
+* **Key Takeaway:** *host_sim đạt 12/12 kịch bản lỗi, mô phỏng Python 4/4 vị trí về đích, Monte Carlo 158/160.*
 * **🎙 Lời thoại thuyết trình (Verbatim):**
-  > "Lộ trình từ nay đến ngày thi đấu được nhóm vạch ra cụ thể gồm 6 bước: Bước 1 - Hàn linh kiện và chạy `bench.ino` thử từng module; Bước 2 - Hiệu chuẩn ngưỡng cảm biến và hệ số PID trên xe thật; Bước 3 - Chạy thử trên sa bàn tự dựng; Bước 4 - Lượt 1 lái tay đo vị trí ngẫu nhiên; Bước 5 - Cập nhật đường chạy; Bước 6 - Lượt 2 xe tự hành tính điểm. Bốn rủi ro lớn nhất (ra vạch, vật ngẫu nhiên, sụt áp pin, kẹt xe) đều đã được nhóm lập trình sẵn các kịch bản đối phó tự động."
-* **👉 Thao tác & Chỉ hình (Online):** Chỉ vào trục tiến độ 6 mốc và 4 kịch bản xử lý rủi ro ở chân slide.
-* **⚠️ Lưu ý / Tránh nói:** Khẳng định nhóm đang bám sát $100%$ tiến độ đề ra.
+  > "Nhóm đã xây dựng chương trình host_sim biên dịch chính xác các file mã nguồn C của firmware trên PC với đầy đủ 17 vật cản tĩnh. Chúng em thiết lập ma trận kiểm thử đạt 12/12 kịch bản lỗi khắc nghiệt: trượt bánh 20%, lệch motor 10%, trôi bias gyro, ToF mất 3 mẫu, lệch xuất phát và gyro hỏng; trong đó 10 kịch bản về đích an toàn và 2 kịch bản dừng an toàn bằng ToF. Trên mô phỏng Python, cả 4/4 vị trí vật cản ngẫu nhiên đều về đích. Kiểm thử Monte Carlo 40 lượt mỗi vị trí đạt 158/160 lượt về đích và 143/160 lượt chạy sạch. Kể cả khi vật cản tĩnh xê dịch ±2 cm, xe vẫn giữ khoảng cách an toàn. Trên xe thật, nhóm đang tiến hành lái tay bằng tay cầm và chuẩn bị đo đạc odometry trên sàn."
+* **👉 Thao tác & Chỉ hình (Online):** Chỉ vào 2 con số nổi bật: 12/12 kịch bản host_sim và 4/4 vị trí mô phỏng Python.
+* **⚠️ Lưu ý / Tránh nói:** Con số chuẩn của test matrix host_sim là 12/12 kịch bản (10 về đích, 2 dừng an toàn ToF).
 
 ---
 
-### SLIDE 27: Kết Luận & Cảm Ơn
-* **Người trình bày:** Thế | **Thời lượng:** 25 giây
-* **Key Takeaway:** *Khép lại bài báo cáo mạch lạc, sẵn sàng bước vào phần phản biện.*
+### SLIDE 26: Hiện Trạng Và Định Hướng
+* **Người trình bày:** Thế | **Thời lượng:** 45 giây
+* **Key Takeaway:** *Minh bạch tiến độ: phần cứng và mô phỏng đã xong, đang thử nghiệm xe thật.*
 * **🎙 Lời thoại thuyết trình (Verbatim):**
-  > "Tóm lại, Nhóm 16 đã hoàn thành trọn vẹn mục tiêu giai đoạn giữa kỳ: Làm chủ bài toán sa bàn, hoàn tất thiết kế PCB All-in-One, in 3D cụm cơ cấu và kiểm chứng an toàn 100% thuật toán trên môi trường mô phỏng. Chúng em xin chân thành cảm ơn thầy cô đã lắng nghe và rất mong nhận được những nhận xét, góp ý quý báu của hội đồng!"
-* **👉 Thao tác & Chỉ hình (Online):** Cả 3 thành viên đồng loạt bật webcam, mỉm cười tự tin, nói lời cảm ơn rõ ràng và sẵn sàng chuyển sang phần hỏi đáp trực tuyến.
-* **⚠️ Lưu ý / Tránh nói:** Nở nụ cười tự tin, sẵn sàng chuyển sang phần hỏi đáp.
+  > "Nhìn lại hiện trạng dự án: Nhóm ĐÃ XONG việc lắp ráp hoàn thiện bo mạch, nguồn, động cơ N20, cảm biến ToF, IMU; kiểm chứng 12/12 test matrix trên PC và kết nối Desktop Hub qua BLE HM-10. Nhóm ĐANG LÀM: lái tay bằng tay cầm Xbox 360, tinh chỉnh PI tốc độ và odometry trên sàn sa bàn thật, và thử nghiệm bám đường tự động theo golden path. Việc SẮP TỚI là đo đạc odometry thực tế (chạy thẳng 1 m, quay 360 độ, kiểm tra trôi gyro), từ đó đưa ra quyết định có cần mua và lắp lại cảm biến ITR1502 hay không. Nguyên tắc của nhóm là: mọi thông số phải được đo kiểm trên xe thật trước khi chốt số liệu."
+* **👉 Thao tác & Chỉ hình (Online):** Chỉ vào 3 cột: Đã xong, Đang làm, Sắp tới trên slide.
+* **⚠️ Lưu ý / Tránh nói:** Nêu rõ quan điểm kỹ thuật về cảm biến ITR1502 dựa trên số liệu odometry thực nghiệm.
 
 ---
 
-## PHẦN 3: BỘ 35 CÂU HỎI PHẢN BIỆN CHUYÊN SÂU (DEFENSE HANDBOOK)
+### SLIDE 27: Kế Hoạch Đến Ngày Thi & Quản Trị Rủi Ro
+* **Người trình bày:** Thế | **Thời lượng:** 45 giây
+* **Key Takeaway:** *6 bước lộ trình rõ ràng và 4 kịch bản dự phòng rủi ro thực tế.*
+* **🎙 Lời thoại thuyết trình (Verbatim):**
+  > "Lộ trình từ nay đến ngày thi đấu chính thức gồm 6 bước cụ thể: Bước 1 - Lái tay bằng tay cầm Xbox qua Desktop Hub và BLE HM-10; Bước 2 - Chỉnh PI tốc độ và kiểm tra odometry trên sàn thật; Bước 3 - Chạy tự động theo golden path; Bước 4 - Né vật ngẫu nhiên ở cả 4 vị trí; Bước 5 - Đo odometry và quyết định lắp ITR1502; Bước 6 - Ngày thi: Lượt 1 lái tay đo vị trí vật cản, Lượt 2 xe tự chạy tính điểm. Bốn rủi ro lớn nhất (mất kết nối BLE, nhiễu đường truyền, ra vạch, vật cản bất ngờ) đều đã có kịch bản xử lý tự động trong firmware."
+* **👉 Thao tác & Chỉ hình (Online):** Chỉ vào trục tiến độ 6 bước và 4 kịch bản đối phó rủi ro ở chân slide.
+* **⚠️ Lưu ý / Tránh nói:** Khẳng định nhóm làm chủ toàn bộ các khâu kỹ thuật và bám sát tiến độ đề ra.
+
+---
+
+### SLIDE 28: Thank you Very Much! (Hỏi Đáp & Phản Biện)
+* **Người trình bày:** Cả nhóm | **Thời lượng:** 20 giây
+* **Key Takeaway:** *Lời cảm ơn trang trọng, sẵn sàng bước vào phần phản biện hỏi đáp.*
+* **🎙 Lời thoại thuyết trình (Verbatim):**
+  > "Trên đây là toàn bộ báo cáo tiến độ giữa kỳ của Nhóm 16. Chúng em xin chân thành cảm ơn thầy cô trong hội đồng và các bạn đã chú ý lắng nghe. Rất mong nhận được những nhận xét, góp ý quý báu của thầy cô để nhóm hoàn thiện robot tốt nhất. Nhóm em xin sẵn sàng bước vào phần hỏi đáp và phản biện ạ!"
+* **👉 Thao tác & Chỉ hình (Online):** Cả 3 thành viên bật camera, mỉm cười tự tin, chào hội đồng.
+* **⚠️ Lưu ý / Tránh nói:** Giữ phong thái tự tin, chuyên nghiệp.
+
+---
+
+## PHẦN 3: BỘ 36 CÂU HỎI PHẢN BIỆN CHUYÊN SÂU (DEFENSE HANDBOOK)
 
 
-### MẢNG A: CƠ KHÍ CHÍNH XÁC, IN 3D & QUANG HỌC (4 CÂU)
+### MẢNG: CƠ KHÍ & QUANG HỌC
 
 #### CÂU 1 [CƠ KHÍ & QUANG HỌC]: Tại sao nhóm lại thiết kế miếng lót dày đúng 6.0 mm mà không phải kích thước khác? Con số 2.4 mm có ý nghĩa gì?
 * **💡 Trả lời chuẩn kỹ thuật:**
@@ -312,10 +324,13 @@ Dạ thưa thầy, chiều dày miếng lót 6.0 mm được tính toán ngượ
 2. Khi dùng miếng lót 6.0 mm đặt trên mặt bo mạch PCB dày 1.6 mm, cao độ mặt đáy của PCB được cố định chính xác ở mức Z = 3.9 mm.
 3. Cảm biến ITR1502 hàn ở mặt đáy có chiều cao cơ học 1.5 mm. Khoảng cách từ thấu kính quang học xuống mặt sàn thi đấu sẽ đạt đúng:
    d = 3.9 - 1.5 = 2.4 mm.
-Theo datasheet nhà sản xuất, dải làm việc tối ưu của ITR1502 là 1.5 - 3.5 mm và đạt độ nhạy cực đại (Peak Sensitivity / Tỷ số SNR lớn nhất) chính xác tại 2.4 mm. Miếng lót 6.0 mm giúp cố định mắt đọc ở đúng điểm làm việc hoàn hảo nhất, triệt tiêu nguy cơ đọc sai do ánh sáng môi trường.
+Theo datasheet nhà sản xuất, dải làm việc tối ưu của ITR1502 là 1.5 - 3.5 mm và đạt độ nhạy cực đại (Peak Sensitivity / Tỷ số SNR lớn nhất) chính xác tại 2.4 mm. Miếng lót 6.0 mm giúp cố định mắt đọc ở đúng điểm làm việc hoàn hảo nhất, triệt tiêu nguy cơ đọc sai do ánh sáng môi trường. Hiện tại 2 mắt ITR1502 bị thất lạc chưa hàn lên bo, nhưng toàn bộ cơ cấu cơ khí và tiêu cự 2.4 mm đã được chuẩn hóa sẵn sàng trên xe.
 * **📁 Minh chứng mã nguồn:** `hardware/3dmodels/N20_Spacer_6mm.step, Mircomouse.kicad_pcb`
 
 ---
+
+
+### MẢNG: CƠ KHÍ CHÍNH XÁC
 
 #### CÂU 2 [CƠ KHÍ CHÍNH XÁC]: Gá in 3D của nhóm dùng công nghệ gì, vật liệu gì? Có sợ bị gãy hoặc rung rơ khi xe phanh khẩn cấp không?
 * **💡 Trả lời chuẩn kỹ thuật:**
@@ -326,12 +341,18 @@ Dạ thưa thầy, gá N20 được in bằng công nghệ FDM độ phân giả
 
 ---
 
+
+### MẢNG: ĐỘNG HỌC CƠ CẤU
+
 #### CÂU 3 [ĐỘNG HỌC CƠ CẤU]: Khoảng cách từ tâm trục bánh xe tới mắt dò line là 4.87 cm có tác dụng gì về mặt động học?
 * **💡 Trả lời chuẩn kỹ thuật:**
-Dạ, khoảng cách từ trục bánh tới mắt dò Delta X = 4.87 cm đóng vai trò là 'khoảng nhìn trước hình học' (Geometric Lookahead). Nếu đặt mắt đọc quá xa mũi (> 8 cm), khi xe quay vòng sẽ sinh ra sai số quét góc (Abbe error) làm xe nhận diện nhầm mép vạch lúc ôm cua. Ngược lại, nếu đặt mắt đọc quá gần bánh (< 2 cm), khi bánh chớm chạm vạch thì quán tính xe đã lao ra khỏi sàn thi đấu. Khoảng cách 4.87 cm kết hợp vận tốc 28 cm/s cho xe đúng 170 ms để phanh hãm ngược động cơ, dừng đứng bánh trước khi lốp xe kịp trượt ra khỏi biên sàn.
+Dạ, khoảng cách từ trục bánh tới mắt dò Delta X = 4.87 cm đóng vai trò là 'khoảng nhìn trước hình học' (Geometric Lookahead). Nếu đặt mắt đọc quá xa mũi (> 8 cm), khi xe quay vòng sẽ sinh ra sai số quét góc (Abbe error) làm xe nhận diện nhầm mép vạch lúc ôm cua. Ngược lại, nếu đặt mắt đọc quá gần bánh (< 2 cm), khi bánh chớm chạm vạch thì quán tính xe đã lao ra khỏi sàn thi đấu. Khoảng cách 4.87 cm kết hợp vận tốc 28 cm/s cho xe đúng 170 ms để phanh hãm ngược động cơ, dừng đứng bánh trước khi lốp xe kịp trượt ra khỏi biên sàn. Hiện tại cơ chế này tạm ngắt do chưa lắp ITR1502, xe bám vách an toàn bằng ToF và Odometry.
 * **📁 Minh chứng mã nguồn:** `firmware/app/robot_config.h (#define NOSE_TO_AXLE_CM)`
 
 ---
+
+
+### MẢNG: CÂN BẰNG TRỌNG TÂM
 
 #### CÂU 4 [CÂN BẰNG TRỌNG TÂM]: Trọng tâm của xe được bố trí như thế nào? Xe có bị bốc đầu hoặc chúc mũi khi tăng tốc/phanh gấp không?
 * **💡 Trả lời chuẩn kỹ thuật:**
@@ -341,7 +362,7 @@ Dạ, xe sử dụng cấu hình 3 điểm tiếp địa: 2 bánh dẫn động 
 ---
 
 
-### MẢNG B: PHẦN CỨNG ĐIỆN TỬ, NGUỒN, PCB & CẢM BIẾN (9 CÂU)
+### MẢNG: BẢO VỆ NGUỒN
 
 #### CÂU 5 [BẢO VỆ NGUỒN]: Tại sao dùng P-MOSFET AO3401A chống cắm ngược pin mà không dùng Diode Schottky thông thường?
 * **💡 Trả lời chuẩn kỹ thuật:**
@@ -352,12 +373,18 @@ Sụt áp chỉ 44 mV hầu như không làm nóng mạch và bảo toàn trọn
 
 ---
 
+
+### MẢNG: CHỐNG NHIỄU SỤT ÁP
+
 #### CÂU 6 [CHỐNG NHIỄU SỤT ÁP]: Star-Grounding (Tiếp địa hình sao) là gì và tại sao mạch của em bắt buộc phải có?
 * **💡 Trả lời chuẩn kỹ thuật:**
 Dạ, trên robot có 2 miền mass: Mass công suất (dòng lớn xung nhiễu từ động cơ và driver DRV8833) và Mass tín hiệu (vi điều khiển STM32, cảm biến ToF, IMU). Khi động cơ khởi động hoặc đảo chiều đột ngột, dòng cảm ứng lớn chạy qua đường mass chung sẽ tạo ra sụt áp Delta V = I x R_trace, làm nhảy điện thế đất của chip dẫn tới vi điều khiển bị sập nguồn (Brown-out Reset). Star-Grounding là kỹ thuật đi 2 đường mass riêng biệt trên bo mạch PCB 2 lớp và chỉ chụm lại đúng 1 điểm duy nhất tại cực âm của giắc cắm pin LiPo, ngăn chặn triệt để dòng nhiễu motor chạy qua mạch logic.
 * **📁 Minh chứng mã nguồn:** `hardware/Mircomouse.kicad_pcb (Net Power_GND vs Logic_GND)`
 
 ---
+
+
+### MẢNG: GIAO TIẾP I2C
 
 #### CÂU 7 [GIAO TIẾP I2C]: Cả 4 cảm biến VL53L0X đều có địa chỉ mặc định là 0x29, làm sao em cắm chung 1 bus I2C mà không bị xung đột?
 * **💡 Trả lời chuẩn kỹ thuật:**
@@ -370,16 +397,22 @@ Sau quy trình này, cả 4 cảm biến có 4 địa chỉ riêng biệt (0x30,
 
 ---
 
+
+### MẢNG: TẦN SỐ & KÉO BUS
+
 #### CÂU 8 [TẦN SỐ & KÉO BUS]: Tại sao nhóm chọn điện trở kéo I2C là 4.7 kOhm? Nếu chọn 10 kOhm hoặc 1 kOhm thì có vấn đề gì?
 * **💡 Trả lời chuẩn kỹ thuật:**
 Dạ, việc chọn 4.7 kOhm dựa trên tiêu chuẩn I2C Fast-mode 400 kHz:
-- Tổng điện dung ký sinh của đường mạch PCB và 4 chân cảm biến là C_bus khoảng 30 - 40 pF.
+- Tổng điện dung ký sinh của đường mạch PCB và 5 chân cảm biến là C_bus khoảng 30 - 40 pF.
 - Nếu chọn trở kéo quá lớn (10 kOhm): Hằng số thời gian RC quá lớn (tau = R x C), sườn lên của xung bị lài (Rise time > 300 ns), vi điều khiển không nhận diện được mức 1 ở tần số 400 kHz, gây lỗi mất bit hoặc bus hang.
 - Nếu chọn trở kéo quá nhỏ (1 kOhm): Dòng chìm I_OL khi chip kéo bus xuống mức 0 vượt quá giới hạn an toàn 3 mA của chân STM32, làm mức điện áp LOW (V_OL) bị đội lên cao hơn 0.4V, vi điều khiển không nhận diện được mức 0 hợp lệ và gây hao tổn năng lượng pin.
-Do đó, 4.7 kOhm là giá trị tối ưu chuẩn công nghiệp cho bus I2C 400 kHz có 4 slave song song.
+Do đó, 4.7 kOhm là giá trị tối ưu chuẩn công nghiệp cho bus I2C 400 kHz có 5 slave song song.
 * **📁 Minh chứng mã nguồn:** `hardware/Mircomouse.kicad_sch (Sheet 02_SENSORS)`
 
 ---
+
+
+### MẢNG: DRIVER ĐỘNG CƠ
 
 #### CÂU 9 [DRIVER ĐỘNG CƠ]: Driver DRV8833 có ưu điểm gì so với L298N và TB6612? Mạch có cần thêm Diode dập xung ngoài không?
 * **💡 Trả lời chuẩn kỹ thuật:**
@@ -391,17 +424,22 @@ Dạ thưa thầy, DRV8833 vượt trội hơn hẳn:
 
 ---
 
+
+### MẢNG: ĐO ÁP PIN & ADC SAR
+
 #### CÂU 10 [ĐO ÁP PIN & ADC SAR]: Mạch đo điện áp pin dùng phân áp 100k / 33k đưa vào PA4. Trở kháng nguồn R_in khoảng 24.8 kOhm có làm sai lệch bộ chuyển đổi ADC SAR 12-bit không?
 * **💡 Trả lời chuẩn kỹ thuật:**
 Dạ thưa thầy, tỉ lệ phân áp 100k / 33k chia điện áp pin tối đa 8.4V xuống mức:
    V_PA4 = 8.4V x [33 / (100 + 33)] = 2.08V, nằm gọn trong dải điện áp tham chiếu ADC 0 - 3.3V.
-Về mặt trở kháng:
-Trở kháng Thevenin nhìn từ chân ADC là R_th = 100k // 33k = 24.8 kOhm. Theo Reference Manual RM0383 của STM32F411, để đạt độ phân giải 12-bit với R_th > 10 kOhm, tụ lấy mẫu nội C_ADC (khoảng 4 - 6 pF) cần thời gian sạc dài hơn. Nhóm xử lý triệt để bằng 2 biện pháp:
+Về mặt trở kháng: Trở kháng Thevenin nhìn từ chân ADC là R_th = 100k // 33k = 24.8 kOhm. Theo Reference Manual RM0383 của STM32F411, để đạt độ phân giải 12-bit với R_th > 10 kOhm, tụ lấy mẫu nội C_ADC (khoảng 4 - 6 pF) cần thời gian sạc dài hơn. Nhóm xử lý triệt để bằng 2 biện pháp:
 1. Phần cứng: Gắn song song với trở 33k một tụ gốm MLCC 100 nF. Tụ này đóng vai trò bể chứa điện tích (Charge Reservoir), cung cấp dòng nạp tức thì cho C_ADC mà không bị sụt áp.
 2. Phần mềm: Cấu hình thời gian lấy mẫu ADC ở mức tối đa 480 chu kỳ clock ADC (T_sample = 480 / 12 MHz = 40 us), bảo đảm điện áp nạp đạt 99.99% trước khi bộ so sánh SAR chuyển đổi, sai số tuyệt đối dưới 0.5 LSB (~ 0.8 mV).
-* **📁 Minh chứng mã nguồn:** `hardware/Mircomouse.kicad_sch, firmware/drivers/adc_battery.c`
+* **📁 Minh chứng mã nguồn:** `hardware/Mircomouse.kicad_sch, firmware/bsp/bsp_adc.c`
 
 ---
+
+
+### MẢNG: TẦN SỐ PWM ĐỘNG CƠ
 
 #### CÂU 11 [TẦN SỐ PWM ĐỘNG CƠ]: Tại sao nhóm chọn tần số PWM động cơ là đúng 20 kHz mà không chọn 1 kHz, 5 kHz hay 50 kHz?
 * **💡 Trả lời chuẩn kỹ thuật:**
@@ -409,55 +447,78 @@ Dạ thưa thầy, việc chọn tần số PWM 20 kHz dựa trên 3 tiêu chí 
 1. Triệt tiêu tiếng rít âm học (Acoustic Noise): Tần số < 20 kHz (như 1 kHz - 16 kHz) nằm trong dải thính giác người (20 Hz - 20 kHz). Cuộn dây động cơ sẽ rung cơ học phát ra tiếng rít chói tai rất khó chịu. Tần số 20 kHz vượt qua ngưỡng nghe, xe chạy êm ái hoàn toàn.
 2. Giảm gợn sóng dòng điện (Current Ripple): Động cơ N20 có độ tự cảm nhỏ (L khoảng vài trăm uH). Tần số 20 kHz cho chu kỳ T = 50 us, đủ ngắn để dòng điện cuộn dây liên tục (Continuous Conduction Mode), mô-men xoắn sinh ra đều đặn, không bị giật cục ở tốc độ thấp.
 3. Tổn hao đóng cắt MOSFET (Switching Loss): Nếu nâng lên > 40 - 50 kHz, tổn hao đóng cắt P_sw = f x E_sw trên các transistor MOSFET của DRV8833 sẽ tăng vọt, làm chip nóng rát và điện cảm cuộn dây cản trở dòng đạt đỉnh. Do đó, 20 kHz là điểm cân bằng kỹ thuật hoàn hảo.
-* **📁 Minh chứng mã nguồn:** `firmware/drivers/motor_pwm.c (TIM2 PWM 20kHz configuration)`
+* **📁 Minh chứng mã nguồn:** `firmware/bsp/bsp_tim.c (TIM2 PWM 20kHz configuration)`
 
 ---
+
+
+### MẢNG: TRANSISTOR Q2 & QUANG SÀN
 
 #### CÂU 12 [TRANSISTOR Q2 & QUANG SÀN]: Tại sao nhóm lại dùng transistor MOSFET Q2 (chân PA8) để bật/tắt LED phát của cảm biến ITR1502 mà không nối thẳng lên nguồn 3.3V?
 * **💡 Trả lời chuẩn kỹ thuật:**
 Dạ thưa thầy, việc dùng MOSFET Q2 điều khiển LED phát mang lại 2 lợi ích công nghệ cốt lõi:
 1. Tiết kiệm năng lượng: Mỗi LED phát ITR1502 cần dòng 15 - 20 mA để phát quang mạnh. Hai mắt tiêu thụ liên tục 30 - 40 mA, gây nóng LDO 3.3V và hao pin. Bằng cách điều khiển xung, firmware chỉ kích PA8 mở MOSFET trong đúng 5 us ngay trước thời điểm ADC chuyển đổi, đọc xong ngắt ngay. Tỉ lệ bật/tắt (Duty cycle) chỉ khoảng 1%, giảm 99% lượng điện tiêu thụ của cụm mắt dò line.
-2. Triệt tiêu nhiễu ánh sáng môi trường (Ambient Light Rejection / Đồng bộ pha): Firmware đọc điện áp quang sàn lúc LED tắt (V_ambient), sau đó bật LED và đọc lại (V_active). Giá trị thực sự của vạch trắng được tính bằng:
-   Delta V = V_active - V_ambient.
-Kỹ thuật này giúp robot loại bỏ hoàn toàn ảnh hưởng của đèn trần hội trường hay ánh sáng thay đổi bất ngờ trên sàn thi đấu.
-* **📁 Minh chứng mã nguồn:** `hardware/Mircomouse.kicad_sch (Sheet 02_SENSORS), firmware/drivers/line_sensor.c`
+2. Triệt tiêu nhiễu ánh sáng môi trường (Ambient Light Rejection / Đồng bộ pha): Firmware đọc điện áp quang sàn lúc LED tắt (V_ambient), sau đó bật LED và đọc lại (V_active). Giá trị thực sự của vạch trắng được tính bằng Delta V = V_active - V_ambient. Kỹ thuật này giúp robot loại bỏ hoàn toàn ảnh hưởng của đèn trần hội trường hay ánh sáng thay đổi bất ngờ trên sàn thi đấu.
+* **📁 Minh chứng mã nguồn:** `hardware/Mircomouse.kicad_sch (Sheet 02_SENSORS)`
 
 ---
 
+
+### MẢNG: TOF VS SONAR
+
 #### CÂU 13 [TOF VS SONAR]: Tại sao nhóm không sử dụng cảm biến siêu âm (Sonar / Ultrasonic như HC-SR04) cho dễ làm và rẻ tiền hơn, mà lại chọn mảng cảm biến Laser ToF VL53L0X?
 * **💡 Trả lời chuẩn kỹ thuật:**
-Dạ thưa thầy cô, nhóm đã phân tích rất kỹ và nhận thấy cảm biến siêu âm bộc lộ 5 tử huyệt (Deal-breakers) trên sa bàn Micromouse:
-1. Góc chùm sóng (FoV) quá rộng (30° - 60°): Sóng âm dội vào mép tường lân cận tạo tiếng vang giả (Ghost echo), xe không thể 'nhìn xuyên' qua khe hẹp giữa 2 vật cản. ToF VL53L0X có khẩu độ nón cực hẹp 25° (ROI thu nhỏ ±10°), định vị vật cản chính xác từng mm.
-2. Tốc độ lan truyền quá chậm (343 m/s): Đo 1m mất 6 ms cộng thời gian xả rung màng áp điện (echo timeout) 25 - 30 ms/cảm biến. Bốn cảm biến siêu âm quét luân phiên mất gần 100 ms (tần số chỉ 10 Hz). Ở vận tốc 30 - 80 cm/s, xe đã lao đi 3 - 8 cm mới có 1 mẫu đo, gây trễ pha điều khiển PID dẫn tới đâm va. ToF đo bằng tốc độ ánh sáng (c = 3x10^8 m/s), tần số 50 Hz (20 ms) đọc đồng thời 4 cảm biến qua I2C Fast-mode 400 kHz, bắt kịp chu kỳ ngắt 1 kHz.
-3. Vùng mù cơ học: Siêu âm có vùng mù cố định 2 - 3 cm do màng áp điện cần thời gian xả rung; dưới 3 cm hoàn toàn mù. ToF đo tuyến tính từ 3 cm đến 1.2 m.
+Dạ thưa thầy cô, nhóm đã phân tích rất kỹ và nhận thấy cảm biến siêu âm bộc lộ 5 tử huyệt trên sa bàn Micromouse:
+1. Góc chùm sóng (FoV) quá rộng (30° - 60°): Sóng âm dội vào mép tường lân cận tạo tiếng vang giả (Ghost echo), xe không thể 'nhìn xuyên' qua khe hẹp giữa 2 vật cản. ToF VL53L0X có khẩu độ nón hẹp 25° (mũi trước hướng góc ±10°, hông hướng góc ±40°), định vị vật cản chính xác từng mm.
+2. Tốc độ lan truyền quá chậm (343 m/s): Đo 1m mất 6 ms cộng thời gian xả rung màng áp điện 25 - 30 ms/cảm biến. Bốn cảm biến siêu âm quét luân phiên mất gần 100 ms (tần số chỉ 10 Hz). Ở vận tốc 28 cm/s, xe đã lao đi gần 3 cm mới có 1 mẫu đo, gây trễ pha điều khiển PID. ToF đo bằng tốc độ ánh sáng (c = 3x10^8 m/s), tần số 50 Hz (20 ms) đọc đồng thời 4 cảm biến qua I2C Fast-mode 400 kHz.
+3. Vùng mù cơ học: Siêu âm có vùng mù cố định 2 - 3 cm; dưới 3 cm hoàn toàn mù. ToF đo tuyến tính từ 3 cm đến 1.2 m.
 4. Phản xạ gương ở góc xiên: Sóng âm gặp bề mặt xiên > 45° bị dội tuột ra ngoài, cảm biến báo vô cực và xe đâm vào tường. ToF dùng mảng SPAD nhạy từng photon tán xạ ngược bắt tốt ở mọi góc nghiêng.
-5. Trọng lượng & Kích thước: 4 module HC-SR04 nặng tới 35g với 8 ống loa cồng kềnh, làm tăng mô-men quán tính quay J_z và chiếm mất chỗ của mắt dò line. ToF là vi mạch chip siêu nhỏ nặng chưa tới 1g.
+5. Kích thước & Trọng lượng: 4 module HC-SR04 nặng tới 35g cồng kềnh, làm tăng mô-men quán tính quay J_z. ToF là vi mạch chip siêu nhỏ nặng chưa tới 1g.
 * **📁 Minh chứng mã nguồn:** `firmware/app/sensor_hub.c, hardware/Mircomouse.kicad_sch`
 
 ---
 
 
-### MẢNG C: FIRMWARE BARE-METAL, NVIC, FPU & KIẾN TRÚC LAI C/C++ (11 CÂU)
+### MẢNG: GIAO TIẾP BLUETOOTH
 
-#### CÂU 14 [KIẾN TRÚC LAI C/C++]: Tại sao firmware lại kết hợp C và C++? Viết C++ trên vi điều khiển STM32 có sợ bị tràn RAM, phân mảnh Heap hoặc làm chậm CPU không?
+#### CÂU 14 [GIAO TIẾP BLUETOOTH]: Tại sao nhóm chọn tốc độ BLE HM-10 là 9600 baud mà không dùng 115200 baud?
+* **💡 Trả lời chuẩn kỹ thuật:**
+Dạ thưa thầy, việc chọn 9600 baud cho module BLE HM-10 là một quyết định kỹ thuật có chủ đích:
+1. HM-10 xuất xưởng có firmware mặc định chạy ở 9600 baud. Giữ nguyên 9600 baud giúp loại bỏ rủi ro cấu hình AT command bị lệch baud rate hoặc mất cấu hình khi bật tắt nguồn.
+2. BLE HM-10 là kênh điều khiển thời gian thực chính của xe (nhận lệnh lái tay Lượt 1, nút dừng khẩn cấp E-Stop từ Desktop Hub, gửi telemetry 10 Hz). Ở 9600 baud, tín hiệu xung vuông có sườn dốc chuẩn, tỷ lệ lỗi bit (Bit Error Rate - BER) thấp nhất và khả năng kháng nhiễu sóng cao nhất trong môi trường hội trường thi đấu đông người.
+3. Tính toán băng thông thực tế:
+   - Chiều nhận: Lệnh từ Hub tần số 30 Hz, mỗi khung 8 byte -> Lưu lượng = 240 byte/s.
+   - Chiều phát: Telemetry gửi về Hub tần số 10 Hz, mỗi khung 17 byte -> Lưu lượng = 170 byte/s.
+   - Tổng lưu lượng cả 2 chiều là 410 byte/s. Ở 9600 baud (tương đương 960 byte/s với khung 8N1), hệ thống chỉ chiếm khoảng 42% dung lượng đường truyền, hoàn toàn không bị nghẽn mà độ trễ nhận lệnh qua ngắt USART vẫn dưới 3 ms.
+* **📁 Minh chứng mã nguồn:** `firmware/bsp/bsp_system.c, CHANGELOG.md`
+
+---
+
+
+### MẢNG: KIẾN TRÚC LAI C/C++
+
+#### CÂU 15 [KIẾN TRÚC LAI C/C++]: Tại sao firmware lại kết hợp C và C++? Viết C++ trên vi điều khiển STM32 có sợ bị tràn RAM, phân mảnh Heap hoặc làm chậm CPU không?
 * **💡 Trả lời chuẩn kỹ thuật:**
 Dạ thưa thầy, nhóm áp dụng mô hình phân lớp rành mạch:
 - Tầng C99 Bare-metal: Đảm nhiệm toàn bộ phần cứng thời gian thực cứng (Hard Real-Time): ngắt Timer 1 kHz tính Odometry, đọc ADC, phát xung PWM, và máy trạng thái FSM. Tầng này tối ưu mã máy ở mức từng chu kỳ xung clock.
 - Tầng C++17 Embedded: Đảm nhiệm phần thuật toán tối ưu đường đi động (A* Grid Planner).
 Về nỗi lo tràn RAM và phân mảnh Heap: Nhóm áp dụng kỷ luật Zero-Dynamic-Allocation tuyệt đối:
 1. Cấm hoàn toàn malloc(), free(), new, delete. Toàn bộ cấu trúc hàng đợi Dial's Bucket Queue và bản đồ ô lưới được khai báo trong vùng nhớ tĩnh duy nhất union Scratch 35 KB đặt cố định tại BSS.
-2. Biên dịch với các cờ cấm triệt để: -fno-exceptions, -fno-rtti, -fno-threadsafe-statics. Không sinh bảng ảo vtable phức tạp, kích thước nhị phân cực gọn và tốc độ thực thi tương đương 100% C thuần.
+2. Biên dịch với các cờ cấm triệt để: -fno-exceptions, -fno-rtti, -fno-threadsafe-statics. Không sinh bảng ảo vtable phức tạp, kích thước nhị phân cực gọn (Flash 52.9 KB, RAM tĩnh 45.2 KB) và tốc độ thực thi tương đương 100% C thuần.
 * **📁 Minh chứng mã nguồn:** `firmware/navigation/a_star_grid.hpp, nav_bridge.h`
 
 ---
 
-#### CÂU 15 [PHÂN CẤP ƯU TIÊN NVIC]: Cấu hình ưu tiên ngắt NVIC (Priority Grouping) của hệ thống được tổ chức như thế nào? Làm sao chống xung đột dữ liệu (Torn Read) giữa ngắt 1 kHz và luồng chính?
+
+### MẢNG: PHÂN CẤP ƯU TIÊN NVIC
+
+#### CÂU 16 [PHÂN CẤP ƯU TIÊN NVIC]: Cấu hình ưu tiên ngắt NVIC (Priority Grouping) của hệ thống được tổ chức như thế nào? Làm sao chống xung đột dữ liệu (Torn Read) giữa ngắt 1 kHz và luồng chính?
 * **💡 Trả lời chuẩn kỹ thuật:**
 Dạ thưa thầy, nhóm cấu hình NVIC theo chuẩn NVIC_PRIORITYGROUP_4 (toàn bộ 4 bit là Preemption Priority, 0 bit Subpriority):
-- Mức 0 (Ưu tiên tuyệt đối): Ngắt bảo vệ khẩn cấp ADC Analog Watchdog (ngắt phanh khẩn cấp khi điện áp hoặc dòng điện motor vượt ngưỡng nguy hiểm).
-- Mức 1: Ngắt Timer TIM2 chu kỳ 1 kHz (tính toán Odometry, vòng lặp điều khiển vận tốc PID động cơ, và cập nhật FSM).
-- Mức 2: Ngắt ngoài EXTI13 từ chân INT của IMU MPU-6050 (báo dữ liệu Gyro Z sẵn sàng ở tần số 1 kHz).
-- Mức 3: Ngắt truyền thông UART nhận lệnh từ Bluetooth HC-05.
+- Mức 0 (Ưu tiên tuyệt đối): Ngắt bảo vệ khẩn cấp ADC Analog Watchdog (phanh khẩn cấp khi phát hiện đè vạch sàn; hiện tại chưa bật chờ lắp ITR1502).
+- Mức 1: Ngắt Timer TIM10 chu kỳ 1 kHz (tính toán Odometry, nhịp 200 Hz PID động cơ, và cập nhật Safety Guard; thực thi < 350 µs).
+- Mức 3: Ngắt truyền thông USART1 nhận lệnh từ BLE HM-10 ở 9600 baud.
+- Mức 4: Ngắt ngoài EXTI13 từ chân INT của IMU MPU-6050 (chỉ bật cờ Data Ready).
 Về chống lỗi Torn Read (đọc nửa chừng bị ngắt đè):
 Các biến tọa độ nhiều word (như biến x, y, theta kiểu float hoặc uint64_t timestamp) chia sẻ giữa ngắt 1 kHz và vòng lặp chính đều được khai báo volatile và được bọc trong critical section sử dụng cặp macro:
    uint32_t primask = __get_PRIMASK();
@@ -465,129 +526,149 @@ Các biến tọa độ nhiều word (như biến x, y, theta kiểu float hoặ
    /* Đọc nguyên tử dữ liệu tọa độ x, y, theta */
    __set_PRIMASK(primask);
 Thời gian khóa ngắt này chỉ mất đúng 4 chu kỳ CPU (~40 ns), hoàn toàn không ảnh hưởng tới tính thời gian thực của hệ thống.
-* **📁 Minh chứng mã nguồn:** `firmware/app/main.c, firmware/control/odometry.c`
+* **📁 Minh chứng mã nguồn:** `firmware/bsp/bsp_system.c, firmware/control/odometry.c`
 
 ---
 
-#### CÂU 16 [KỶ LUẬT PHẦN CỨNG FPU]: Làm sao nhóm chứng minh code C trên ARM Cortex-M4F không bị rơi vào bẫy 'Double Promotion' làm chậm CPU 20 - 50 lần?
+
+### MẢNG: KỶ LUẬT PHẦN CỨNG FPU
+
+#### CÂU 17 [KỶ LUẬT PHẦN CỨNG FPU]: Làm sao nhóm chứng minh code C trên ARM Cortex-M4F không bị rơi vào bẫy 'Double Promotion' làm chậm CPU 20 - 50 lần?
 * **💡 Trả lời chuẩn kỹ thuật:**
 Dạ thưa thầy, vi điều khiển STM32F411 có bộ tính toán dấu phẩy động phần cứng đơn chính xác (Single-Precision FPv4-SP-D16).
 Nếu lập trình viên sơ suất viết hằng số không có hậu tố 'f' (ví dụ 0.5 thay vì 0.5f) hoặc gọi hàm sqrt() thay vì sqrtf(), trình biên dịch C sẽ tự động ép kiểu sang số thực kép (Double Promotion). Khi đó, CPU buộc phải gọi các hàm thư viện phần mềm mô phỏng (__aeabi_dmul, __aeabi_ddiv), làm thời gian thực thi 1 phép toán tăng vọt từ 1 chu kỳ lên tới 40 - 80 chu kỳ, phá vỡ ngân sách thời gian của ngắt 1 kHz.
 Nhóm chứng minh sự kỷ luật bằng 2 rào chắn:
 1. Biên dịch bắt buộc với cờ: -Wdouble-promotion -Werror -mfloat-abi=hard -mfpu=fpv4-sp-d16. Nếu xuất hiện bất kỳ hằng số hay hàm double nào, trình biên dịch sẽ lập tức báo lỗi và dừng biên dịch.
 2. Toàn bộ các phép toán lượng giác trong pure_pursuit.c đều dùng biến thể 'f': sinf, cosf, atan2f, sqrtf, fabsf.
-* **📁 Minh chứng mã nguồn:** `firmware/control/pure_pursuit.c, Makefile`
+* **📁 Minh chứng mã nguồn:** `firmware/control/pure_pursuit.c, CMakeLists.txt`
 
 ---
 
-#### CÂU 17 [CHỐNG TREO BUS I2C]: Nếu 1 cảm biến ToF bị sốc tĩnh điện kéo chân SDA xuống mức 0 vĩnh viễn (I2C Bus Lockup), hệ thống làm thế nào để tự cứu mà không bị reset robot?
+
+### MẢNG: CHỐNG TREO BUS I2C
+
+#### CÂU 18 [CHỐNG TREO BUS I2C]: Nếu 1 cảm biến ToF bị sốc tĩnh điện kéo chân SDA xuống mức 0 vĩnh viễn (I2C Bus Lockup), hệ thống làm thế nào để tự cứu mà không bị reset robot?
 * **💡 Trả lời chuẩn kỹ thuật:**
-Dạ thưa thầy, đây là lỗi kinh điển khi giao tiếp I2C trong môi trường công nghiệp. Khi chip Slave bị nhiễu rơi vào giữa chừng byte truyền và giữ chặt chân SDA ở mức LOW, Master không thể phát điều kiện START hay STOP.
+Dạ thưa thầy, đây là lỗi kinh điển khi giao tiếp I2C. Khi chip Slave bị nhiễu rơi vào giữa chừng byte truyền và giữ chặt chân SDA ở mức LOW, Master không thể phát điều kiện START hay STOP.
 Nhóm đã cài đặt quy trình tự phục hồi Bus Recovery Routine:
 1. Bọc mọi vòng lặp kiểm tra cờ phần cứng trong hàm có timeout (Deadline Timer 5 ms), cấm tuyệt đối viết while(I2C_GetFlagStatus() == RESET) vô hạn.
-2. Nếu xảy ra timeout, hàm i2c_bus_recover() được kích hoạt:
+2. Nếu xảy ra lỗi hoặc timeout, hàm bsp_i2c_recover() được kích hoạt:
    - Tạm thời vô hiệu hóa ngoại vi I2C, chuyển chân SCL sang chế độ GPIO Output Open-Drain.
    - Phát chuỗi 9 xung clock giả trên chân SCL để ép chip Slave xả hết thanh ghi dịch và nhả đường SDA về mức HIGH.
    - Phát một xung STOP condition thủ công (kéo SDA LOW rồi SCL HIGH, rồi SDA HIGH).
-   - Kích hoạt cờ I2C_CR1_SWRST (Software Reset) của STM32 để reset lại trạng thái máy I2C nội bộ và khởi tạo lại bus.
-Quy trình này hoàn tất trong chưa đầy 1 ms và cứu bus I2C hoạt động trở lại bình thường.
-* **📁 Minh chứng mã nguồn:** `firmware/drivers/i2c_bus.c (i2c_bus_recover())`
+   - Kích hoạt cờ Software Reset của STM32 để reset lại trạng thái máy I2C nội bộ và khởi tạo lại bus.
+Hơn nữa, trong sensor_hub.c, ToF tự lùi lại 50 ms khi I2C lỗi thật để tránh nghẽn luồng xử lý.
+* **📁 Minh chứng mã nguồn:** `firmware/bsp/bsp_i2c.c (bsp_i2c_recover()), sensor_hub.c`
 
 ---
 
-#### CÂU 18 [ƯU TIÊN NGẮT VS POLLING]: Tại sao việc đọc cảm biến I2C lại đưa vào Polling thay vì dùng Ngắt (Interrupt)?
+
+### MẢNG: ƯU TIÊN NGẮT VS POLLING
+
+#### CÂU 19 [ƯU TIÊN NGẮT VS POLLING]: Tại sao việc đọc cảm biến I2C lại đưa vào Polling thay vì dùng Ngắt (Interrupt)?
 * **💡 Trả lời chuẩn kỹ thuật:**
-Dạ, việc đọc I2C của 4 cảm biến VL53L0X qua giao thức Polling trong vòng lặp chính (Super Loop) là quyết định có chủ đích:
-1. Giao tiếp I2C ở 400 kHz truyền 1 frame đo mất khoảng vài trăm micro-giây. Nếu đưa vào Interrupt sẽ chiếm dụng CPU quá lâu, làm nghẽn ngắt Timer 1 kHz của bộ điều khiển động cơ và Odometry.
+Dạ, việc đọc I2C của 4 cảm biến VL53L0X và IMU qua giao thức Polling trong vòng lặp chính (Super Loop) là quyết định có chủ đích:
+1. Giao tiếp I2C ở 400 kHz truyền dữ liệu chặn CPU đến khi hoàn tất. Nếu đưa vào Interrupt sẽ chiếm dụng CPU quá lâu, làm nghẽn ngắt Timer TIM10 1 kHz của bộ điều khiển động cơ và Odometry. Nguy hiểm hơn, nếu bus I2C bị treo trong hàm ngắt, toàn bộ chip sẽ bị kẹt và mất luôn cả khả năng phanh bảo vệ xe.
 2. Chu kỳ cập nhật dữ liệu của ToF là 20 ms (50 Hz), chậm hơn nhiều so với chu kỳ 1 ms của vòng lặp động cơ. Do đó, việc Polling trong Main Loop với tần số 50 Hz là hoàn toàn đủ đáp ứng và giữ cho ngắt Timer luôn nhẹ nhàng, bảo đảm tính xác định về thời gian (Deterministic).
-* **📁 Minh chứng mã nguồn:** `firmware/app/main.c (main_loop() vs TIM2_IRQHandler())`
+* **📁 Minh chứng mã nguồn:** `firmware/app/app_fsm.c (app_loop() vs TIM10_IRQHandler())`
 
 ---
 
-#### CÂU 19 [BÙ SỤT ÁP PIN PWM]: Thuật toán bù sụt áp pin trong Timer PWM hoạt động như thế nào?
+
+### MẢNG: BÙ SỤT ÁP PIN PWM
+
+#### CÂU 20 [BÙ SỤT ÁP PIN PWM]: Thuật toán bù sụt áp pin trong Timer PWM hoạt động như thế nào?
 * **💡 Trả lời chuẩn kỹ thuật:**
-Dạ, pin LiPo 2S khi đầy là 8.4V, khi cạn là 7.0V. Nếu giữ nguyên duty cycle PWM, xe sẽ chạy nhanh lúc pin đầy và chậm dần khi pin yếu, làm sai lệch quỹ đạo.
+Dạ, pin LiPo 2S khi đầy là 8.4V, khi cạn là 7.0V. Nếu giữ nguyên duty cycle PWM, xe sẽ chạy nhanh lúc pin đầy và chậm dần khi pin yếu, làm sai lệch mô hình động học và kéo dài thời gian hoàn thành bài thi.
 Trong hàm điều khiển động cơ, nhóm cài đặt thuật toán bù thuận điện áp (Feed-Forward Voltage Compensation):
-   Duty_Cycle = (V_target / V_battery_measured) x 100%
-Điện áp pin thực tế V_battery_measured được đo liên tục qua PA4. Khi pin sụt từ 8.4V xuống 7.2V, hệ thống tự động tăng tỉ lệ xung PWM để điện áp hiệu dụng đặt lên cuộn dây motor luôn chính xác bằng V_target mong muốn, giúp vận tốc xe không đổi trong suốt lượt chạy.
-* **📁 Minh chứng mã nguồn:** `firmware/control/motor_controller.c (motor_set_voltage())`
+   CCR = 5000 x (u(k) / V_pin_measured)
+Điện áp pin thực tế V_pin_measured được đo liên tục qua PA4. Khi pin sụt từ 8.4V xuống 7.0V, hệ thống tự động tăng giá trị nạp thanh ghi CCR của TIM2 để điện áp hiệu dụng đặt lên cuộn dây motor luôn chính xác bằng mức u(k) mong muốn, giúp vận tốc xe luôn duy trì chuẩn xác 28 cm/s trong suốt lượt chạy.
+* **📁 Minh chứng mã nguồn:** `firmware/control/control_task.c, firmware/bsp/bsp_tim.c`
 
 ---
 
-#### CÂU 20 [ĐỌC ENCODER PHẦN CỨNG]: Timer TIM3 và TIM4 đọc Encoder theo chế độ nào? Có tốn tài nguyên xử lý của CPU không?
+
+### MẢNG: ĐỌC ENCODER PHẦN CỨNG
+
+#### CÂU 21 [ĐỌC ENCODER PHẦN CỨNG]: Timer TIM3 và TIM4 đọc Encoder theo chế độ nào? Có tốn tài nguyên xử lý của CPU không?
 * **💡 Trả lời chuẩn kỹ thuật:**
-Dạ, TIM3 và TIM4 được cấu hình ở chế độ Encoder Mode TI12 (đếm 4 sườn xung - 4x Quadrature Decoding) hoàn toàn bằng phần cứng ngoại vi của STM32:
+Dạ, TIM3 và TIM4 được cấu hình ở chế độ Encoder Mode phần cứng (đếm 4 sườn xung - 4x Quadrature Decoding) hoàn toàn bằng ngoại vi của STM32:
 - Tín hiệu kênh A và kênh B nối thẳng vào chân phần cứng của Timer (PA6/PA7 cho TIM3, PB6/PB7 cho TIM4).
-- Bộ đếm 16-bit tự động tăng hoặc giảm dựa trên độ lệch pha 90 độ của 2 kênh mà không cần CPU can thiệp bất kỳ dòng lệnh nào.
-- CPU chỉ tốn đúng 1 lệnh đọc giá trị thanh ghi TIMx->CNT ở chu kỳ 1 ms của bộ điều khiển Odometry, tải CPU tiêu tốn cho việc đọc Encoder thực tế là 0%.
-* **📁 Minh chứng mã nguồn:** `firmware/drivers/encoder.c (encoder_init())`
+- Bộ đếm tự động tăng hoặc giảm dựa trên độ lệch pha 90 độ của 2 kênh mà không cần CPU can thiệp bất kỳ dòng lệnh nào. Với động cơ N20 1:30 có đĩa encoder 7 xung/kênh, qua giải mã 4x ta có 7 x 4 x 30 = 840 xung/vòng bánh, tương ứng độ phân giải 0.12 mm/xung.
+- CPU chỉ tốn đúng 1 lệnh đọc thanh ghi TIMx->CNT ở chu kỳ 1 ms của bộ điều khiển Odometry, tải CPU tiêu tốn cho việc đọc Encoder thực tế là 0%.
+* **📁 Minh chứng mã nguồn:** `firmware/bsp/bsp_encoder.c (bsp_encoder_init())`
 
 ---
 
-#### CÂU 21 [KẸP TÍCH PHÂN ANTI-WINDUP]: Trong bộ điều khiển PID vận tốc động cơ, nhóm xử lý hiện tượng tích phân bão hòa (Integrator Windup) khi xe bị kẹt tải hoặc pin yếu như thế nào?
+
+### MẢNG: KẸP TÍCH PHÂN ANTI-WINDUP
+
+#### CÂU 22 [KẸP TÍCH PHÂN ANTI-WINDUP]: Trong bộ điều khiển PID vận tốc động cơ, nhóm xử lý hiện tượng tích phân bão hòa (Integrator Windup) khi xe bị cản hoặc pin yếu như thế nào?
 * **💡 Trả lời chuẩn kỹ thuật:**
-Dạ thưa thầy, khi động cơ bị cản hoặc ngõ ra PWM đã chạm trần 100% nhưng vận tốc vẫn chưa đạt tốc độ đặt, sai số e(t) tiếp tục cộng dồn vào khâu tích phân I làm I_term tăng vọt lên giá trị khổng lồ. Khi vật cản biến mất, xe sẽ bị vọt lố (Overshoot) mất kiểm soát và đâm va.
+Dạ thưa thầy, khi động cơ bị cản hoặc ngõ ra PWM đã chạm trần 100% nhưng vận tốc vẫn chưa đạt tốc độ đặt, sai số tiếp tục cộng dồn vào khâu tích phân I làm I_term tăng vọt lên giá trị khổng lồ. Khi vật cản biến mất, xe sẽ bị vọt lố (Overshoot) mất kiểm soát và đâm va.
 Nhóm áp dụng kỹ thuật Kẹp tích phân có điều kiện (Conditional Integration / Clamping):
-1. Nếu ngõ ra bộ điều khiển đã bị bão hòa (|u| >= U_MAX) VÀ sai số e(t) có cùng dấu với ngõ ra u(t), thuật toán lập tức đóng băng không tích lũy thêm:
-   if (is_saturated && ((err > 0.0f && out > 0.0f) || (err < 0.0f && out < 0.0f))) {
-       // Không tích phân
-   } else {
-       integral += err * dt;
-   }
+1. Nếu ngõ ra bộ điều khiển đã bị bão hòa (|u| >= U_MAX) VÀ sai số e(t) có cùng dấu với ngõ ra u(t), thuật toán lập tức đóng băng không tích lũy thêm.
 2. Đồng thời áp dụng hàm kẹp cứng giá trị tích phân: I_term = fmaxf(-I_MAX, fminf(I_term, I_MAX)). Kỹ thuật này bảo đảm hệ thống hồi đáp tức thì mà không hề bị vọt lố.
-* **📁 Minh chứng mã nguồn:** `firmware/control/pid.c (pid_update_clamped())`
+* **📁 Minh chứng mã nguồn:** `firmware/control/motor_pid.c (motor_pid_compute())`
 
 ---
 
-#### CÂU 22 [FSM RECOVERY & KẸT XE]: Nếu xe đang chạy mà bị nhấc lên khỏi sàn hoặc kẹt cứng thì máy trạng thái FSM xử lý như thế nào?
+
+### MẢNG: FSM RECOVERY & KẸT XE
+
+#### CÂU 23 [FSM RECOVERY & KẸT XE]: Nếu xe đang chạy mà bị nhấc lên khỏi sàn hoặc kẹt cứng thì máy trạng thái FSM xử lý như thế nào?
 * **💡 Trả lời chuẩn kỹ thuật:**
-Dạ, FSM giám sát 2 điều kiện an toàn độc lập:
-1. Phát hiện kẹt (Stall Detection): Nếu PWM xuất ra > 60% liên tục trong 200 ms nhưng Encoder đọc về vận tốc xấp xỉ 0, hệ thống xác nhận kẹt bánh -> FSM lập tức chuyển sang STATE_RECOVERY: ngắt PWM, hú còi buzzer cảnh báo và chờ can thiệp.
-2. Phát hiện nhấc xe (Wheel Drop / Free Spin): Nếu cả 2 mắt dò line ITR1502 đồng thời báo mất phản xạ sàn (ADC rớt về 0) và Encoder tăng tốc đột ngột, FSM nhận diện xe bị nhấc khỏi sàn -> ngắt cầu H tức thì để chống quay trơn văng bánh.
-* **📁 Minh chứng mã nguồn:** `firmware/app/app_fsm.c (check_safety_conditions())`
+Dạ, FSM giám sát các điều kiện an toàn độc lập:
+1. Phát hiện kẹt (Stall Detection): Nếu PWM xuất ra lớn liên tục nhưng Encoder đọc về vận tốc xấp xỉ 0 (tracker stalled), FSM lập tức chuyển sang STATE_RECOVERY: ngắt PWM, dừng động cơ và chờ can thiệp. Trong phiên bản firmware mới nhất, bug sai cờ stall ở lần chạy thứ hai đã được khắc phục hoàn toàn.
+2. Dừng khẩn cấp từ Desktop Hub: Người vận hành có thể bấm nút B trên tay cầm Xbox 360 để E-Stop tức thì qua BLE HM-10.
+3. Thoát khỏi RECOVERY: Bấm nút A trên tay cầm để nhả dừng khẩn, hoặc giữ nút SW3 trên xe 1.5 giây để đưa xe về ARMED sẵn sàng chạy tiếp.
+* **📁 Minh chứng mã nguồn:** `firmware/app/app_fsm.c, CHANGELOG.md`
 
 ---
 
-#### CÂU 23 [WATCHDOG & FAIL-SAFE]: Nếu MCU bị treo do sốc tĩnh điện (ESD) hoặc kẹt thuật toán, xe có bị mất lái lao bừa không? Cơ chế bảo vệ phần cứng là gì?
+
+### MẢNG: WATCHDOG & FAIL-SAFE
+
+#### CÂU 24 [WATCHDOG & FAIL-SAFE]: Nếu MCU bị treo do sốc tĩnh điện (ESD) hoặc kẹt thuật toán, xe có bị mất lái lao bừa không? Cơ chế bảo vệ phần cứng là gì?
 * **💡 Trả lời chuẩn kỹ thuật:**
 Dạ thưa thầy, nhóm bảo vệ 2 tầng phần cứng tuyệt đối:
-1. Independent Watchdog (IWDG): Sử dụng nguồn dao động nội độc lập LSI 32 kHz (hoàn toàn tách biệt khỏi xung nhịp chính HSE/HCLK). Thời gian timeout được cài đặt là 50 ms. Lệnh nạp lại IWDG_ReloadCounter() chỉ được gọi duy nhất tại cuối chu trình của State Machine trong vòng lặp chính. Nếu MCU bị kẹt ở bất kỳ hàm nào quá 50 ms, IWDG sẽ cưỡng bức System Reset.
-2. Chân nSLEEP của Driver DRV8833: Chân nSLEEP điều khiển từ PA5 được kéo xuống mass bằng điện trở trở kéo nội 100 kOhm. Ngay khi MCU rơi vào trạng thái Reset, chân PA5 mất mức 1 trở về trạng thái thả nổi (Hi-Z), Driver DRV8833 lập tức rơi vào trạng thái Sleep ngắt điện toàn bộ cầu H. Động cơ tự do dừng bánh, bảo đảm robot không bao giờ bị kẹt ga lao bừa.
-* **📁 Minh chứng mã nguồn:** `firmware/drivers/watchdog.c, hardware/Mircomouse.kicad_sch`
+1. Independent Watchdog (IWDG): Sử dụng nguồn dao động nội độc lập LSI 32 kHz (hoàn toàn tách biệt khỏi xung nhịp chính HSE/HCLK). Thời gian timeout được cài đặt là ~200 ms. Lệnh nạp lại IWDG chỉ được gọi trong vòng lặp chính. Nếu MCU bị kẹt ở bất kỳ hàm nào quá 200 ms, IWDG sẽ cưỡng bức System Reset.
+2. Chân nSLEEP của Driver DRV8833: Chân nSLEEP điều khiển từ PA5 được kéo xuống mass bằng điện trở kéo nội. Ngay khi MCU rơi vào trạng thái Reset, chân PA5 mất mức 1 trở về trạng thái thả nổi (Hi-Z), Driver DRV8833 lập tức rơi vào trạng thái Sleep ngắt điện toàn bộ cầu H. Động cơ tự do dừng bánh, bảo đảm robot không bao giờ bị kẹt ga lao bừa.
+3. Bảo vệ mất kết nối: Nếu mất lệnh điều khiển từ Desktop Hub quá 500 ms, xe cũng tự động phanh dừng an toàn.
+* **📁 Minh chứng mã nguồn:** `firmware/bsp/bsp_system.c, hardware/Mircomouse.kicad_sch`
 
 ---
 
-#### CÂU 24 [CẦU NỐI EXTERN C]: Cầu nối nav_bridge.h được thiết kế thế nào để đảm bảo code C++17 gọi xuống phần cứng C và ngược lại mà không bị lỗi Name Mangling hay rủi ro tương thích?
+
+### MẢNG: CẦU NỐI EXTERN C
+
+#### CÂU 25 [CẦU NỐI EXTERN C]: Cầu nối nav_bridge.h được thiết kế thế nào để đảm bảo code C++17 gọi xuống phần cứng C và ngược lại mà không bị lỗi Name Mangling hay rủi ro tương thích?
 * **💡 Trả lời chuẩn kỹ thuật:**
 Dạ thưa thầy, nav_bridge.h tuân thủ nghiêm ngặt ranh giới tương thích nhị phân ABI (Application Binary Interface):
-1. Mọi khai báo hàm dùng chung đều được bao bọc trong rào chắn:
-   #ifdef __cplusplus
-   extern "C" {
-   #endif
-   void nav_plan_dynamic_path(const uint8_t grid[32][32], uint8_t start_x, ...);
-   #ifdef __cplusplus
-   }
-   #endif
+1. Mọi khai báo hàm dùng chung đều được bao bọc trong rào chắn extern 'C'.
 2. Ranh giới dữ liệu thuần túy (POD - Plain Old Data): Dữ liệu truyền qua cầu nối chỉ là các mảng mộc (uint8_t[]), biến nguyên thủy căn chỉnh 4-byte, hoặc con trỏ buffer tĩnh. Tuyệt đối không truyền class C++, không con trỏ hàm ảo vtable, và không template qua ranh giới C.
-3. Nhờ đó, file a_star_grid.cpp (C++17) và main.c (C99) liên kết nhị phân hoàn hảo qua trình liên kết arm-none-eabi-ld mà không gặp bất kỳ xung đột nào.
+3. Nhờ đó, file a_star_grid.cpp (C++17) và app_fsm.c (C99) liên kết nhị phân hoàn hảo qua trình liên kết arm-none-eabi-ld mà không gặp bất kỳ xung đột nào.
 * **📁 Minh chứng mã nguồn:** `firmware/navigation/nav_bridge.h, nav_bridge.cpp`
 
 ---
 
 
-### MẢNG D: ĐIỀU HƯỚNG, NÉ VẬT CẢN, ĐỘNG HỌC & KIỂM THỬ SIL (11 CÂU)
+### MẢNG: CHIẾN LƯỢC ĐIỀU HƯỚNG
 
-#### CÂU 25 [CHIẾN LƯỢC ĐIỀU HƯỚNG]: Tại sao nhóm không cho xe tự chạy thuật toán A* trực tiếp trên sa bàn mà lại tính sẵn đường trên PC?
+#### CÂU 26 [CHIẾN LƯỢC ĐIỀU HƯỚNG]: Tại sao nhóm không cho xe tự chạy thuật toán A* trực tiếp trên sa bàn mà lại tính sẵn đường trên PC?
 * **💡 Trả lời chuẩn kỹ thuật:**
 Dạ, đây là chiến lược phân tầng thông minh để tối ưu độ tin cậy thi đấu:
-1. Mê cung sa bàn chữ U có 17 vật cản cố định đã biết trước tọa độ. Việc tính sẵn quỹ đạo tối ưu (Golden Path) trên máy tính bằng mô phỏng Python/C cho phép nhóm khảo sát hàng nghìn đường đi và chọn ra quỹ đạo mượt nhất, bán kính cua lớn nhất giúp xe chạy tốc độ cao mà không bị trượt bánh.
-2. Vi điều khiển nhúng chỉ tập trung chạy thuật toán Pure Pursuit (bám quỹ đạo) cực nhẹ (chưa tới 5 us mỗi chu kỳ).
-Nhờ đó, vi điều khiển giải phóng 95% tài nguyên để phục vụ cho việc đọc cảm biến và xử lý né vật cản ngẫu nhiên.
+1. Mê cung sa bàn chữ U có 17 vật cản cố định đã biết trước tọa độ trong luật thi. Việc tính sẵn quỹ đạo tối ưu (Golden Path dài 272 cm) trên máy tính bằng mô phỏng Python/C cho phép nhóm khảo sát hàng nghìn đường đi và chọn ra quỹ đạo mượt nhất, bán kính cua bo tròn 6 cm giúp xe chạy tốc độ 28 cm/s mà không bị trượt bánh.
+2. Vi điều khiển nhúng chỉ tập trung chạy thuật toán Pure Pursuit (bám quỹ đạo) cực nhẹ (chưa tới 10 us mỗi chu kỳ).
+Nhờ đó, vi điều khiển giải phóng 95% tài nguyên để phục vụ cho việc đọc cảm biến và phản ứng tức thời với 1 vật cản ngẫu nhiên.
 * **📁 Minh chứng mã nguồn:** `sim/planner.py, firmware/navigation/golden_path.c`
 
 ---
 
-#### CÂU 26 [HÀNG ĐỢI DIAL'S TRONG A*]: Tại sao trong giải thuật A* C++17, nhóm lại sử dụng Hàng đợi Dial (Dial's Bucket Queue) thay vì hàng đợi ưu tiên chuẩn std::priority_queue (Binary Heap)?
+
+### MẢNG: HÀNG ĐỢI DIAL TRONG A*
+
+#### CÂU 27 [HÀNG ĐỢI DIAL TRONG A*]: Tại sao trong giải thuật A* C++17, nhóm lại sử dụng Hàng đợi Dial (Dial's Bucket Queue) thay vì hàng đợi ưu tiên chuẩn std::priority_queue (Binary Heap)?
 * **💡 Trả lời chuẩn kỹ thuật:**
 Dạ thưa thầy, std::priority_queue trong thư viện chuẩn C++ dùng binary heap:
 - Thao tác push/pop có độ phức tạp O(log N) và dựa trên vector cấp phát động hoặc cấp phát node trên Heap, tiềm ẩn nguy cơ phân mảnh RAM cực lớn trên vi điều khiển nhúng 128KB SRAM.
@@ -599,121 +680,144 @@ Nhóm chọn Thuật toán Dial (Dial's 1969 Algorithm):
 
 ---
 
-#### CÂU 27 [TRIỆT TIÊU TRÔI GYRO]: Con quay hồi chuyển Gyroscope MPU-6050 có hiện tượng trôi gốc (Zero-rate bias drift). Nhóm triệt tiêu sai số tích lũy góc quay theta như thế nào?
+
+### MẢNG: TRIỆT TIÊU TRÔI GYRO
+
+#### CÂU 28 [TRIỆT TIÊU TRÔI GYRO]: Con quay hồi chuyển Gyroscope MPU-6050 có hiện tượng trôi gốc (Zero-rate bias drift). Nhóm triệt tiêu sai số tích lũy góc quay theta như thế nào?
 * **💡 Trả lời chuẩn kỹ thuật:**
 Dạ thưa thầy, nhóm kết hợp 3 lớp xử lý:
-1. Hiệu chuẩn tĩnh lúc bật nguồn (Zero-Motion Calibration): Trong 2 giây đầu ở STATE_INIT khi robot đứng yên trên vạch xuất phát, vi điều khiển lấy mẫu 500 lần giá trị trục Z để tính giá trị trôi tĩnh trung bình (Bias_z) và lưu vào biến bù.
+1. Hiệu chuẩn tĩnh lúc bật nguồn (Zero-Motion Calibration): Trong 1.5 - 2 giây đầu ở STATE_ARMED khi robot đứng yên trên vạch xuất phát, vi điều khiển lấy mẫu liên tục giá trị trục Z để tính giá trị trôi tĩnh trung bình (Bias_z) và lưu vào biến bù.
 2. Vùng chết lọc nhiễu (Deadband Filter): Các rung động nhỏ dưới ngưỡng 0.15 deg/s được gạt về 0 để tránh tích phân sai số khi xe đang dừng hoặc chạy thẳng đều.
-3. Bộ lọc bổ đoạn dung hợp cảm biến (Complementary Fusion): Góc hướng theta được tính toán kết hợp:
-   theta = 0.98 x (theta + omega_gyro x dt) + 0.02 x theta_odometry.
-Gyro bắt các biến thiên góc quay tức thời cực nhanh khi vào cua mà bánh bị trượt, trong khi Odometry giữ cho góc không bị trôi dần đều theo thời gian.
-* **📁 Minh chứng mã nguồn:** `firmware/control/heading_fusion.c, sim/sensors.py`
+3. Bộ lọc bổ đoạn dung hợp cảm biến (Complementary Fusion): Góc hướng theta được tính toán kết hợp giữa tích phân Gyro Z (bắt nhanh chuyển động góc khi vào cua) và chênh lệch xung Odometry (giữ mốc không bị trôi dần đều theo thời gian).
+* **📁 Minh chứng mã nguồn:** `firmware/control/odometry.c, sim/sensors.py`
 
 ---
 
-#### CÂU 28 [BÙ TRƯỢT BÁNH XE]: Khi xe tăng tốc hoặc ôm cua gấp, bánh cao su D32 bị trượt vi mô (Wheel Slip), Odometry bánh xe sẽ bị sai. Nhóm khắc phục bằng cách nào?
+
+### MẢNG: BÙ TRƯỢT BÁNH XE
+
+#### CÂU 29 [BÙ TRƯỢT BÁNH XE]: Khi xe tăng tốc hoặc ôm cua gấp, bánh cao su D32 bị trượt vi mô (Wheel Slip), Odometry bánh xe sẽ bị sai. Nhóm khắc phục bằng cách nào?
 * **💡 Trả lời chuẩn kỹ thuật:**
 Dạ thưa thầy, nhóm kiểm soát trượt bánh theo 3 tầng bảo vệ:
-1. Khống chế hồ sơ gia tốc S-curve (vel_profile.c): Giới hạn gia tốc tiếp tuyến cực đại a_max = 1.2 m/s^2 và gia tốc góc alpha_max = 6.0 rad/s^2, nhỏ hơn nhiều so với ngưỡng bám ma sát của lốp cao su Pololu trên sàn gỗ (mu x g = 0.8 x 9.8 = 7.84 m/s^2), bảo đảm lốp luôn làm việc trong vùng ma sát tĩnh không trượt.
+1. Khống chế hồ sơ gia tốc S-curve (vel_profile.c): Giới hạn gia tốc tiếp tuyến cực đại a_max = 1.2 m/s^2 và gia tốc góc alpha_max = 6.0 rad/s^2, nhỏ hơn nhiều so với ngưỡng bám ma sát của lốp cao su Pololu trên sàn gỗ, bảo đảm lốp luôn làm việc trong vùng ma sát tĩnh không trượt. Vận tốc xe được giới hạn ở 28 cm/s (chỉ 33% công suất động cơ).
 2. Khóa hướng bằng IMU: Khi bánh xe trượt nhẹ, chênh lệch xung Encoder không còn phản ánh đúng góc quay. Khi đó, hướng xe được cưỡng bức bám theo tích phân Gyro Z.
-3. Tái định vị mốc tuyệt đối bằng Quang sàn: Mỗi khi mũi xe vượt qua vạch ngang của ô sa bàn, toạ độ dọc X của robot được reset cứng về tọa độ mốc ô lưới (Grid Snapping), xóa sạch toàn bộ sai số trượt tích lũy trước đó.
+3. Cặp ToF chéo ±40°: Liên tục đo khoảng cách tới 2 vách chữ U để bù lại độ dạt tâm của xe trong hành lang.
 * **📁 Minh chứng mã nguồn:** `firmware/control/vel_profile.c, firmware/control/odometry.c`
 
 ---
 
-#### CÂU 29 [XỬ LÝ VẬT NGẪU NHIÊN]: Vật cản ngẫu nhiên thứ 18 xuất hiện thì xe phát hiện và rẽ nhánh như thế nào?
+
+### MẢNG: XỬ LÝ VẬT NGẪU NHIÊN
+
+#### CÂU 30 [XỬ LÝ VẬT NGẪU NHIÊN]: Vật cản ngẫu nhiên xuất hiện thì xe phát hiện và rẽ nhánh như thế nào?
 * **💡 Trả lời chuẩn kỹ thuật:**
-Dạ, theo luật thi, vật cản ngẫu nhiên chỉ xuất hiện tại 1 trong 4 vị trí cố định (R1, R2, R3, R4).
+Dạ, theo luật thi, vật cản ngẫu nhiên chỉ xuất hiện tại 1 trong 4 vị trí cố định.
 Quy trình xử lý của xe gồm 3 bước:
-1. Xác thực đa mẫu (Voting): Khi tới gần khu vực rủi ro, cặp ToF mũi trước quét thấy vật cản. Để tránh nhiễu xung quang học, ToF phải ghi nhận khoảng cách dưới ngưỡng an toàn liên tiếp ít nhất 4 mẫu (tương đương 120 ms) thì mới xác nhận là có vật cản.
-2. Chuyển nhánh tức thời (Sub-branch switching): Nhóm đã tính sẵn 4 đường tránh cho 4 vị trí tương ứng lưu trong Flash. Khi xác thực vật cản nằm ở ô nào, xe lập tức đổi con trỏ mục tiêu sang đường vòng tương ứng trong chưa đầy 1 ms mà không cần dừng xe tính toán lại.
-3. Nếu đường vòng dự phòng vẫn bị chặn (tình huống cực đoan), module A* thu nhỏ trên chip (test_a_star) mới được kích hoạt để tìm đường thoát.
-* **📁 Minh chứng mã nguồn:** `firmware/navigation/tof_ray.c, firmware/tools/test_matrix.c`
+1. Xác thực đa mẫu (Voting): Khi tới gần khu vực rủi ro, cặp ToF mũi trước quét thấy vật cản. Để tránh nhiễu xung quang học, ToF phải ghi nhận khoảng cách 15–25 cm liên tiếp ít nhất 3 mẫu thì mới xác nhận là có vật cản.
+2. Chuyển nhánh tức thời: Nhóm đã tính sẵn 4 đường vòng tránh cho 4 vị trí tương ứng lưu trong Flash. Khi xác thực vật cản nằm ở ô nào, xe lập tức đổi con trỏ mục tiêu sang đường vòng tương ứng trong chưa đầy 1 ms mà không cần dừng xe tính toán lại.
+3. Nếu đường vòng dự phòng vẫn bị chặn (tình huống cực đoan), module A* thu nhỏ trên chip (lưới 100 x 70 ô) mới được kích hoạt trong main loop để tìm đường thoát.
+* **📁 Minh chứng mã nguồn:** `firmware/navigation/tof_ray.c, firmware/navigation/golden_path.c`
 
 ---
 
-#### CÂU 30 [KIỂM THỬ SIL HOST_SIM]: Chương trình host_sim của nhóm hoạt động ra sao? Nó kiểm chứng được những gì so với mạch thật?
+
+### MẢNG: KIỂM THỬ SIL HOST_SIM
+
+#### CÂU 31 [KIỂM THỬ SIL HOST_SIM]: Chương trình host_sim của nhóm hoạt động ra sao? Nó kiểm chứng được những gì so với mạch thật?
 * **💡 Trả lời chuẩn kỹ thuật:**
 Dạ, host_sim.c là môi trường kiểm thử Software-in-the-Loop (SIL) được viết bằng C, liên kết trực tiếp với các module mã nguồn thật của xe: golden_path.c, pure_pursuit.c, vel_profile.c.
 Chương trình mô phỏng mô hình xe vi sai thực tế và mô hình bắn tia (Ray-casting) cho 4 cảm biến ToF với 17 khối hộp tĩnh trên sa bàn.
-Nhóm xây dựng file test_matrix.c chạy tự động 14 kịch bản lỗi:
+Nhóm xây dựng file test_matrix.c chạy tự động đạt 12/12 kịch bản lỗi:
 - Lỗi cơ khí: Bánh xe trượt 20%, lệch lực kéo motor 10%.
-- Lỗi cảm biến: Gyro bị trôi góc lệch 1.5 degree, cảm biến ToF bị mất 3 mẫu liên tiếp.
+- Lỗi cảm biến: Gyro bị trôi góc lệch 1.5 degree, cảm biến ToF bị mất 3 mẫu liên tiếp, gyro hỏng.
 - Lỗi xuất phát: Đặt lệch xe ±1 cm và lệch góc ±2 degree.
-Kết quả 100% các kịch bản xe đều tự nắn dòng về quỹ đạo và không va chạm bất kỳ vật cản nào.
+Kết quả: 10 kịch bản về đích an toàn và 2 kịch bản dừng an toàn bằng ToF.
 * **📁 Minh chứng mã nguồn:** `firmware/tools/host_sim.c, firmware/tools/test_matrix.c`
 
 ---
 
-#### CÂU 31 [NHIỄU CẢM BIẾN TOF]: Nếu sàn thi đấu có đèn chiếu công suất lớn làm nhiễu cảm biến Laser ToF thì sao?
-* **💡 Trả lời chuẩn kỹ thuật:**
-Dạ, cảm biến VL53L0X sử dụng tia phát laser hồng ngoại điều biến tần số cao ở bước sóng 940 nm. Bên trong thấu kính thu của cảm biến đã có sẵn kính lọc quang dải hẹp (Optical Bandpass Filter), loại bỏ hầu hết quang phổ ánh sáng nhìn thấy từ đèn huỳnh quang hoặc đèn LED hội trường.
-Bên cạnh đó, firmware cài đặt thuật toán kiểm tra tính hợp lệ: Nếu khoảng cách đo được nhảy đột ngột vượt quá giới hạn vật lý của gia tốc xe (Delta d > 50 cm trong 30 ms), giá trị đó lập tức bị gạt bỏ, hệ thống giữ nguyên ước lượng vị trí từ Odometry bánh xe và con quay Gyro.
-* **📁 Minh chứng mã nguồn:** `firmware/app/sensor_hub.c, sim/sensors.py`
 
----
+### MẢNG: VÙNG QUÉT 4 TOF & ĐIỂM MÙ
 
 #### CÂU 32 [VÙNG QUÉT 4 TOF & ĐIỂM MÙ]: Mảng 4 cảm biến ToF bố trí thế nào? Có góc mù phía sau hoặc hai bên sườn không và xe xử lý ra sao?
 * **💡 Trả lời chuẩn kỹ thuật:**
 Dạ thưa thầy, 4 cảm biến ToF được bố trí theo hình cánh cung xòe quạt ở phần đầu xe:
-- 2 cảm biến mũi trước (Front-Left và Front-Right): Đặt góc 0 độ hướng thẳng về phía trước, cách tâm trục đối xứng 1.8 cm để quét song song vật cản phía trước và phát hiện khe hở cửa mê cung.
-- 2 cảm biến chéo góc (Side-Left và Side-Right): Đặt nghiêng góc đúng 45 độ so với trục dọc thân xe để quét thành vách bên hông và đón đầu vật cản khi xe bắt đầu ôm cua.
-Về điểm mù phía sau: Robot Micromouse chỉ chuyển động tiến về phía trước theo quy hoạch quỹ đạo đơn hướng (Non-holonomic forward drive), không bao giờ lùi xe ở tốc độ cao, do đó việc không gắn cảm biến phía sau giúp tiết kiệm 100% dòng điện và giảm thiểu tối đa tải trọng cho xe.
-* **📁 Minh chứng mã nguồn:** `docs/slides_export/slide_7_vung_quet_quang_hoc.png, sim/robot.py`
+- 2 cảm biến mũi trước: Đặt góc lệch ±10° so với trục dọc thân xe để quét song song vật cản phía trước từ cự ly 25 cm và phát hiện khe hở giữa các vật cản.
+- 2 cảm biến chéo góc: Đặt nghiêng góc ±40° so với trục dọc thân xe để quét thành vách bên hông sa bàn chữ U, liên tục đo cự ly tới 2 vách để căn tâm xe giữa làn chạy.
+Về điểm mù phía sau: Robot Micromouse chỉ chuyển động tiến về phía trước theo quy hoạch quỹ đạo đơn hướng (Non-holonomic forward drive), không bao giờ lùi xe ở tốc độ cao, do đó việc không gắn cảm biến phía sau giúp tiết kiệm dòng điện và giảm thiểu tối đa tải trọng cho xe.
+* **📁 Minh chứng mã nguồn:** `firmware/app/sensor_hub.c, sim/sensors.py`
 
 ---
 
-#### CÂU 33 [TIẾN ĐỘ THỰC TẾ]: Hiện tại mạch thật đã chạy thử trên sa bàn chưa? Nhóm đã làm được những gì và còn thiếu gì?
+
+### MẢNG: TIẾN ĐỘ THỰC TẾ & ITR1502
+
+#### CÂU 33 [TIẾN ĐỘ THỰC TẾ & ITR1502]: Hiện tại mạch thật đã chạy thử trên sa bàn chưa? Nhóm đã làm được những gì và giải quyết vấn đề cảm biến ITR1502 ra sao?
 * **💡 Trả lời chuẩn kỹ thuật:**
-Dạ thưa thầy cô, theo đúng đề cương tiến độ mốc Giữa kỳ:
-- Những việc nhóm ĐÃ HOÀN THÀNH 100%:
-  1. Khảo sát luật thi, tối ưu quỹ đạo vàng và thang điểm trên sa bàn chữ U.
-  2. Hoàn thành thiết kế bo mạch PCB All-in-One 2 lớp trên KiCad và xuất file Gerber gửi đơn vị gia công.
-  3. Thiết kế và in 3D hoàn chỉnh cụm gá động cơ N20 căn chuẩn tiêu cự 2.4 mm.
-  4. Lập trình Bare-metal toàn bộ thư viện driver, FSM và thuật toán điều khiển.
-  5. Kiểm chứng đạt 14/14 kịch bản mô phỏng Software-in-the-Loop trên máy tính.
-- Những việc nhóm ĐANG TRIỂN KHAI CHO GIAI ĐOẠN 2:
-  Hàn ráp linh kiện SMD lên mạch PCB thật ngay khi nhận mạch về, nạp code thử từng khối qua chương trình bench.ino, và mang xe lên sa bàn chữ U tự dựng để hiệu chuẩn hệ số PID thực tế.
-* **📁 Minh chứng mã nguồn:** `docs/slides_export/ (PCB Gerber & 3D STL files)`
+Dạ thưa thầy cô, nhóm xin báo cáo trung thực và minh bạch tiến độ thực tế:
+- Những việc nhóm ĐÃ HOÀN THÀNH:
+  1. Hoàn thành lắp ráp bo mạch PCB 2 lớp, hệ thống nguồn, 2 động cơ N20 kèm encoder và Black Pill STM32F411.
+  2. Bốn cảm biến ToF VL53L0X và IMU MPU-6050 đọc ổn định trên xe.
+  3. Hoàn thành 100% firmware, kiểm thử đạt 12/12 kịch bản host_sim và 4/4 vị trí mô phỏng Python.
+  4. Desktop Hub kết nối thông suốt với xe qua BLE HM-10 ở 9600 baud.
+- Về cảm biến ITR1502: Do 2 mắt cảm biến bị thất lạc trong quá trình thi công nên hiện chưa hàn lên xe (LINE_GUARD_ENABLE = 0). Đặt hàng lại mất 1 tuần. Nhóm đã chạy mô phỏng 100 lượt: kết quả cho thấy khi odometry chuẩn, việc có hay không có ITR1502 chênh lệch điểm từ 0 đến tối đa 8 điểm. Do đó, kế hoạch kỹ thuật của nhóm là: đo odometry thực nghiệm trên xe trước (chạy thẳng 1m, quay 360 độ). Nếu sai số nhỏ, xe hoàn toàn đủ điều kiện chạy an toàn bằng ToF và Odometry mà không cần mua lại; nếu sai số lớn mới tiến hành mua bổ sung.
+- Nhóm hiện đang tiến hành lái tay bằng tay cầm Xbox 360 qua Desktop Hub để tinh chỉnh PI trên sàn.
+* **📁 Minh chứng mã nguồn:** `CHANGELOG.md, docs/FIELD_BRINGUP_AND_TUNING_GUIDE.md`
 
 ---
+
+
+### MẢNG: BARE-METAL VS RTOS/LINUX
 
 #### CÂU 34 [BARE-METAL VS RTOS/LINUX]: Tại sao nhóm không dùng Raspberry Pi chạy ROS hoặc FreeRTOS cho hiện đại mà lại chọn Bare-metal C trên STM32?
 * **💡 Trả lời chuẩn kỹ thuật:**
 Dạ thưa thầy, đây là quyết định tối ưu hóa kỹ thuật dựa trên yêu cầu bài toán:
 1. Trọng lượng và thời gian khởi động: Raspberry Pi chạy Linux/ROS tiêu thụ dòng tới 1 - 2A, cần tản nhiệt, nặng từ 50 - 80g và mất 20 - 30 giây để boot hệ điều hành. STM32 chạy Bare-metal tiêu thụ dưới 50 mA, khởi động tức thì trong 10 ms và toàn bộ xe chỉ nặng khoảng 120g.
-2. Tính quyết định thời gian thực cứng (Hard Real-Time Determinism): Linux là hệ điều hành đa nhiệm không thời gian thực (Non-RTOS), có độ trễ lập lịch (Scheduling Jitter) lên tới vài phần nghìn giây. Với xe chạy 80 cm/s, trễ 5 ms tương đương xe trôi tự do 4 mm. Bare-metal C trên vi điều khiển STM32 với ngắt Timer phần cứng 1 kHz cam kết độ trễ dưới 1 micro-giây, bảo đảm an toàn tuyệt đối khi điều khiển ở tốc độ cao.
+2. Tính quyết định thời gian thực cứng (Hard Real-Time Determinism): Linux là hệ điều hành đa nhiệm không thời gian thực (Non-RTOS), có độ trễ lập lịch (Scheduling Jitter) lên tới vài phần nghìn giây. Với xe chạy tốc độ cao, trễ 5 ms làm xe trôi tự do mất kiểm soát. Bare-metal C trên vi điều khiển STM32 với ngắt Timer phần cứng 1 kHz cam kết độ trễ dưới 1 micro-giây, bảo đảm an toàn tuyệt đối.
 3. FreeRTOS vs Bare-metal: Robot Micromouse có luồng xử lý đồng bộ theo chu kỳ cảm biến cố định. Mô hình Bare-metal kết hợp State Machine giúp loại bỏ hoàn toàn chi phí chuyển ngữ cảnh (Context Switching Overhead) của RTOS và tiết kiệm 4 - 8 KB RAM dành cho Task Stacks.
-* **📁 Minh chứng mã nguồn:** `firmware/app/main.c`
+* **📁 Minh chứng mã nguồn:** `firmware/app/app_fsm.c, firmware/bsp/bsp_system.c`
 
 ---
+
+
+### MẢNG: NGÂN SÁCH THỜI GIAN THỰC 1 KHZ
 
 #### CÂU 35 [NGÂN SÁCH THỜI GIAN THỰC 1 KHZ]: Ngân sách thời gian thực thi (Timing Budget) của vòng lặp điều khiển 1 kHz được đo lường và phân bổ như thế nào?
 * **💡 Trả lời chuẩn kỹ thuật:**
-Dạ thưa thầy, ở tần số 1 kHz, chu kỳ của bộ định thời là đúng T = 1000 us (1 ms).
+Dạ thưa thầy, ở tần số 1 kHz, chu kỳ của bộ định thời TIM10 là đúng T = 1000 us (1 ms).
 Với xung nhịp hệ thống STM32F411 chạy ở 100 MHz, mỗi chu kỳ tương ứng với 100,000 chu kỳ lệnh (Clock Cycles).
 Nhóm sử dụng bộ đếm chu kỳ phần cứng DWT->CYCCNT (Data Watchpoint and Trace) đo đạc thực tế thời gian thực thi của ISR:
-- Đọc Encoder và tính toán Odometry vi sai: 350 chu kỳ (~3.5 us).
-- Bộ lọc bù góc Heading Fusion (IMU + Encoder): 420 chu kỳ (~4.2 us).
-- Thuật toán bám đường Pure Pursuit: 850 chu kỳ (~8.5 us).
-- Bộ điều khiển 2 vòng PID vận tốc động cơ & Bù sụt áp: 980 chu kỳ (~9.8 us).
-- Cập nhật máy trạng thái FSM: 200 chu kỳ (~2.0 us).
-Tổng thời gian thực thi của toàn bộ ngắt 1 kHz chỉ mất khoảng 2,800 chu kỳ CPU, tương đương 28 us (chưa tới 3% ngân sách thời gian 1000 us!).
-Hệ thống còn thừa hơn 97% thời gian rảnh rỗi (CPU Idle Margin) để chạy Main Loop đọc cảm biến ToF, xử lý giải thuật A* động và gửi Telemetry Bluetooth.
-* **📁 Minh chứng mã nguồn:** `firmware/app/main.c (DWT profiling), control/odometry.c`
+- Đọc Encoder và tính toán Odometry vi sai: ~3.5 us.
+- Vòng lặp điều khiển PI tốc độ động cơ (nhịp 200 Hz): ~9.8 us.
+- Cập nhật Safety Guard: ~2.0 us.
+Tổng thời gian thực thi của toàn bộ ngắt TIM10 chỉ mất dưới 350 micro-giây (chưa tới 35% ngân sách thời gian 1000 us!).
+Hệ thống còn thừa hơn 65% thời gian rảnh rỗi (CPU Idle Margin) để chạy Main Loop đọc cảm biến ToF, xử lý giải thuật A* động và gửi Telemetry Bluetooth.
+* **📁 Minh chứng mã nguồn:** `firmware/control/control_task.c (DWT profiling), control/odometry.c`
 
 ---
 
+
+### MẢNG: GIAO THỨC DESKTOP HUB
+
+#### CÂU 36 [GIAO THỨC DESKTOP HUB]: Desktop Hub giao tiếp với xe như thế nào? Có cơ chế bảo mật và chống mất gói tin không?
+* **💡 Trả lời chuẩn kỹ thuật:**
+Dạ thưa thầy, Desktop Hub giao tiếp qua module BLE HM-10 ở 9600 baud với giao thức nhị phân định dạng chặt chẽ:
+1. Chiều điều khiển (Hub -> Xe, 30 Hz): Khung nhị phân cố định 8 byte: Byte mở đầu 0xAA, mã lệnh, 2 byte vận tốc đặt v_target, 2 byte tốc độ góc omega_target, cờ E-Stop, và 1 byte mã kiểm tra dư thừa tuần hoàn CRC-8. Nếu CRC-8 không khớp, xe lập tức hủy gói tin, chống việc nhận nhầm dữ liệu rác do nhiễu sóng.
+2. Chiều Telemetry (Xe -> Hub, 10 Hz): Khung 17 byte chứa tọa độ (x, y), hướng theta, vận tốc thực tế, khoảng cách 4 ToF và điện áp pin.
+3. Fail-safe mất tín hiệu: Firmware cài đặt bộ đếm thời gian heartbeat. Nếu xe không nhận được gói tin hợp lệ từ Hub trong quá 500 ms, xe sẽ tự động phanh dừng động cơ và chuyển sang RECOVERY để phòng tránh tai nạn.
+* **📁 Minh chứng mã nguồn:** `firmware/app/binlink.c, docs/TELEMETRY_PROTOCOL.md`
+
+---
 
 ## PHẦN 4: SỔ TAY TÁC CHIẾN THUYẾT TRÌNH & PHẢN BIỆN ONLINE (10 NGUYÊN TẮC VÀNG)
 
 1. **Đường truyền mạng & Mic tai nghe:** Cắm dây LAN hoặc ngồi sát Wi-Fi 5GHz; chuẩn bị sẵn 4G điện thoại dự phòng. Bắt buộc dùng tai nghe Headset có mic riêng để lọc tiếng ồn và chống vọng âm.
 2. **Chia sẻ màn hình PDF Offline:** Mở file PDF bằng Adobe Reader hoặc Edge ở chế độ Toàn màn hình (`Ctrl + L`). Tuyệt đối không share trực tiếp tab Canva online để tránh giật lag hoặc load chậm khi rớt mạng.
-3. **Con trỏ Laser ảo (Spotlight Cursor):** Dùng con trỏ Spotlight chuột để khoanh tròn số liệu kỹ thuật (2.4 mm, 20 kHz, 35 KB RAM) ngay trên màn hình share cho thầy cô dễ theo dõi.
-4. **Khoe hiện vật thật qua Webcam (Physical Prop):** Đặt sẵn cụm gá in 3D N20, miếng lót 6mm và bo mạch PCB thật trên bàn. Đến Slide 11, 12 giơ sát camera trong 5 giây — đây là điểm cộng thực chiến cực lớn khi thi online.
+3. **Con trỏ Laser ảo (Spotlight Cursor):** Dùng con trỏ Spotlight chuột để khoanh tròn số liệu kỹ thuật (2.4 mm, 20 kHz, 9600 baud, 35 KB RAM) ngay trên màn hình share cho thầy cô dễ theo dõi.
+4. **Khoe hiện vật thật qua Webcam (Physical Prop):** Đặt sẵn cụm gá in 3D N20, miếng lót 6mm và bo mạch PCB thật trên bàn. Đến Slide 9, 10 giơ sát camera trong 5 giây — đây là điểm cộng thực chiến cực lớn khi thi online.
 5. **Kỷ luật Micro (Mute Discipline):** Chỉ người đang thuyết trình mới BẬT micro. Hai bạn còn lại LUÔN MUTE mic để tránh tạp âm gõ phím hoặc tiếng thở làm phân tán hội đồng.
 6. **Chuyển giao quyền nói mượt mà:** Kết thúc phần mình bằng khẩu lệnh dứt khoát: *"Sau đây em xin nhường mic cho bạn Hưng/Đức trình bày phần..."* để bạn tiếp theo chủ động bật mic nói ngay.
 7. **Xử lý trễ mạng khi Phản biện (Latency Buffer):** Sau khi thầy cô dứt câu hỏi, chờ đúng 1 - 2 giây để tránh nói đè do trễ đường truyền. Mở đầu bằng: *"Dạ em cảm ơn thầy/cô đã đặt câu hỏi cho nhóm ạ..."*
-8. **Mở sẵn tab mã nguồn (Live Code Proof):** Mở sẵn VS Code chứa các file `nav_bridge.h`, `a_star_grid.cpp`, `app_fsm.c` ở cửa sổ phụ; nếu thầy cô hỏi sâu thuật toán, sẵn sàng share code chứng minh trong 3 giây.
+8. **Mở sẵn tab mã nguồn (Live Code Proof):** Mở sẵn VS Code chứa các file `app_fsm.c`, `nav_bridge.h`, `control_task.c` ở cửa sổ phụ; nếu thầy cô hỏi sâu thuật toán, sẵn sàng share code chứng minh trong 3 giây.
 9. **Đồng hồ đếm ngược độc lập:** Đặt điện thoại đếm ngược 15 phút ngay trước bàn phím để kiểm soát thời gian, không bị chuông báo hết giờ khi chưa sang phần kết luận.
 10. **Tác phong kỹ sư chuyên nghiệp:** Trang phục lịch sự, chỉnh góc camera ngang tầm mắt, khuôn mặt sáng rõ, ánh mắt nhìn thẳng ống kính camera khi trả lời để tạo sự tin cậy tuyệt đối.
