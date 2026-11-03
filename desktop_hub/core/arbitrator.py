@@ -83,6 +83,9 @@ class Arbitrator:
         if not st.connected and self.xbox is not None and self.xbox.connected \
                 and self._fresh(self.xbox, now):
             return
+        if not st.connected and source == self.input:
+            log.warning("tay cầm %s đã ngắt", source)
+            self.input = "none"
         if st.connected and source != self.input:
             log.info("tay cầm: dùng nguồn %s (%s)", source, getattr(st, "name", ""))
             if self.input != "none":

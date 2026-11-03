@@ -81,6 +81,12 @@ class XboxEngine:
 
     # ---- gắn / tháo tay cầm --------------------------------------------
     def _attach(self) -> bool:
+        # Tay cầm đã rút/ngủ: đối tượng cũ vẫn đọc ra 0 mãi nên trông như đang
+        # kết nối nhưng cần lái chết; bỏ nó để gắn lại khi tay cầm quay về.
+        if self._ctl_obj is not None and not self._ctl_obj.attached():
+            self._detach()
+        elif self._joy is not None and pygame.joystick.get_count() == 0:
+            self._detach()
         if self._ctl_obj is not None or self._joy is not None:
             return True
         if HAS_CONTROLLER_API and _ctl.is_controller(0):
@@ -111,8 +117,6 @@ class XboxEngine:
         except pygame.error:                  # headless/SDL chưa sẵn sàng: bỏ qua
             pass
         if not self._attach():
-            if self.state.connected:
-                self._detach()
             return self.state
         s = self.state
         s.ts = time.monotonic()

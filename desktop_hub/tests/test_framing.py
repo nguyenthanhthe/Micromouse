@@ -499,3 +499,49 @@ def test_hints_explain_dead_pad():
                                     (3 << 4) | F.ST_LINK))          # RECOVERY
     h = " | ".join(e.hints())
     assert "E-STOP" in h and "tay cầm" in h
+
+
+def test_unplugged_pad_detaches_and_reattaches(monkeypatch):
+    """Đối tượng tay cầm cũ sau khi rút vẫn đọc ra 0: Hub tưởng còn kết nối, cần lái chết."""
+    import core.xbox_engine as X
+
+    class Pad:
+        name = "pad"
+
+        def __init__(self, ly=0):
+            self.live, self.raw_ly = True, ly
+
+        def attached(self):
+            return self.live
+
+        def get_axis(self, i):
+            return self.raw_ly if i == 1 else 0
+
+        def get_button(self, _i):
+            return False
+
+    plugged = [Pad()]
+    monkeypatch.setattr(X, "HAS_CONTROLLER_API", True)
+    monkeypatch.setattr(X, "_ctl", types.SimpleNamespace(
+        is_controller=lambda _i: plugged[0] is not None, Controller=lambda _i: plugged[0]))
+    monkeypatch.setattr(X.pygame.joystick, "get_count", lambda: 0)
+    xe = X.XboxEngine.__new__(X.XboxEngine)
+    xe.dz, xe.state, xe._ctl_obj, xe._joy = 0.15, X.XboxState(), None, None
+
+    assert xe.poll().connected
+    plugged[0].live, plugged[0] = False, None     # rút tay cầm
+    assert not xe.poll().connected
+    plugged[0] = Pad(ly=-32767)                   # cắm lại
+    s = xe.poll()
+    assert s.connected and s.ly < -0.9
+
+
+def test_pygame_pad_lost_hands_over_to_web():
+    from core.xbox_engine import XboxState
+    arb = Arbitrator(speed_limit=50)
+    arb.set_xbox(_xs(ts=time.monotonic() - 2.0), source="pygame")
+    arb.set_xbox(XboxState(), source="pygame")    # pygame báo mất tay cầm
+    assert arb.input == "none"
+    arb._pygame_seen -= 1.0
+    arb.set_xbox(_xs(ly=-1.0), source="web")
+    assert arb.input == "web" and arb.tick().speed_l > 0
