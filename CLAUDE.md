@@ -80,6 +80,9 @@ clang -O2 -I firmware/app -I firmware/control -I firmware/navigation -I firmware
 # 5. A* Replanner test suite:
 clang++ -std=c++17 -I firmware/navigation -I firmware/app firmware/tools/test_a_star.cpp firmware/navigation/a_star_grid.cpp firmware/navigation/nav_bridge.cpp -o test_a_star.exe; .\test_a_star.exe
 
-# 6. Interactive Cockpit GUI (Virtual U-arena, keyboard W/A/S/D driving):
+# 6. Binary hub protocol (binlink.c MODE/ACK, SEQ loss counters, 20-byte uplink):
+gcc -std=gnu11 -O2 -Wall -Wextra -Werror -Wdouble-promotion -I firmware/app -I firmware/bsp -I firmware/control -I firmware/drivers firmware/tools/test_binlink.c -lm -o test_binlink.exe; .\test_binlink.exe
+
+# 7. Interactive Cockpit GUI (Virtual U-arena, keyboard W/A/S/D driving):
 python desktop_hub/main.py --mock
 ```

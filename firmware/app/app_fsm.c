@@ -305,10 +305,17 @@ static void enter_calibrate(void)
     hc05_printf("# CALIBRATE: release the buttons, stand still (gyro), then slide over white and black (line)\n");
 }
 
-static void begin_run(bool resume, uint8_t ckpt)
+/* Start (or resume) a run. Refused while the hub streams BRAKE: its E-STOP
+ * is latched and the very next frame would abort the run anyway. */
+static bool begin_run(bool resume, uint8_t ckpt, const char *src)
 {
     const path_t *path = &g_golden_path;
 
+    if (binlink_estop_active(bsp_millis())) {
+        hc05_printf("# RUN refused (%s): hub E-STOP latched, press A on the pad\n", src);
+        return false;
+    }
+    hc05_printf("# RUN request from %s\n", src);
     s_resume = resume;
     s_pp.path = path;
     memset(s_bypass_streak, 0, sizeof s_bypass_streak);
@@ -342,8 +349,9 @@ static void begin_run(bool resume, uint8_t ckpt)
     }
     s_release_ms = 0;
     ui_clear_events();
-    ui_led_pattern(LED_PATTERN_FAST_STROBE);   /* 10 Hz fast countdown strobe */
+    ui_led_pattern(LED_PATTERN_COUNTDOWN);     /* not the 10 Hz error strobe of RECOVERY */
     set_state(ST_START_DELAY);
+    return true;
 }
 
 static void enter_recovery(const char *why)
@@ -385,8 +393,13 @@ static void step_armed(void)
 
     /* SW3/PB5 held for 1.5 s: START AUTONOMOUS RUN! (Standalone 1-button lifesaver) */
     if (ui_long_press(BTN_MODE)) {
-        begin_run(false, 0U);
+        (void)begin_run(false, 0U, "SW3");
         return;
+    }
+    /* Echo the press itself: the operator sees on the hub that SW3 reaches
+     * the firmware before the 1.5 s hold completes. */
+    if (ui_press_edge(BTN_MODE)) {
+        hc05_printf("# SW3 down: hold 1.5 s = run\n");
     }
 #if LINK_BENCH_MODE
     /* Bench only: SW3/PB5 click opens MANUAL mode. Discard clicks during state transition window (< 300ms) */
@@ -407,7 +420,7 @@ static void step_armed(void)
     }
 #endif
     if (ui_click(BTN_START)) {
-        begin_run(s_ckpt_sel != 0U, s_ckpt_sel);
+        (void)begin_run(s_ckpt_sel != 0U, s_ckpt_sel, "SW4");
         return;
     }
 
@@ -494,7 +507,7 @@ static void step_start_delay(void)
         }
     }
     if (s_release_ms < START_DELAY_MS) {
-        ui_led_pattern(LED_PATTERN_FAST_STROBE);
+        ui_led_pattern(LED_PATTERN_COUNTDOWN);
         return;
     }
     odom_reset(&s_start_pose);
@@ -658,7 +671,7 @@ static void step_recovery(void)
     }
     /* SW3 held: resume from the selected part line (SW4/START is dead). */
     if (ui_click(BTN_START) || ui_long_press(BTN_MODE)) {
-        begin_run(true, s_ckpt);
+        (void)begin_run(true, s_ckpt, "SW3");
     }
 }
 
@@ -1053,8 +1066,11 @@ static void cmd_run(const link_cmd_t *c)
         link_send("NAK,RUN,STATE");
         return;
     }
-    begin_run(false, 0U);
-    link_send("ACK,RUN");
+    if (begin_run(false, 0U, "$RUN")) {
+        link_send("ACK,RUN");
+    } else {
+        link_send("NAK,RUN,ESTOP");
+    }
 }
 
 static const command_t k_commands[] = {
@@ -1100,7 +1116,7 @@ static void on_link_command(const link_cmd_t *c)
 
 /* ---- binary hub protocol (desktop_hub over the BLE module) ----------------
  * The hub sends DRIVE/BRAKE/SET_SPEED/CALIB_IMU/SET_PID frames and expects the
- * 17-byte telemetry back; binlink.c owns framing, CRC8 and the 500 ms
+ * 20-byte telemetry back; binlink.c owns framing, CRC8 and the 500 ms
  * dead-man. Drive frames behave like the ASCII W/A/S/D keys: manual drive
  * only, behind the safety guard. */
 static void hub_drive(int8_t sl, int8_t sr, uint8_t flags)
@@ -1167,8 +1183,63 @@ static void hub_set_pid(uint8_t kp_raw, uint8_t ki_raw, uint8_t kd_raw)
     params_set("KD", (float)kd_raw * BINLINK_PID_KD_SCALE);
 }
 
+/* MODE frames: the reliable channel for state changes (the hub repeats a
+ * request until it sees the ACK, binlink.c runs each token once). */
+static bool hub_mode(uint8_t req, uint8_t arg)
+{
+    switch (req) {
+    case BINLINK_MODE_RUN:
+        return HUB_START_ENABLE && s_state == ST_ARMED && begin_run(false, 0U, "hub");
+    case BINLINK_MODE_RESUME:
+        if (!HUB_START_ENABLE || s_state != ST_RECOVERY) {
+            return false;
+        }
+        if (arg < g_path_num_checkpoints) {
+            s_ckpt = arg;
+        }
+        return begin_run(true, s_ckpt, "hub");
+    case BINLINK_MODE_ARM:
+        if (s_state == ST_RUN || s_state == ST_START_DELAY) {
+            return false;            /* stop a run with BRAKE, not with a mode change */
+        }
+        enter_armed();
+        return true;
+    case BINLINK_MODE_MANUAL:
+        if (s_state != ST_ARMED) {
+            return false;
+        }
+        enter_manual();
+        return true;
+    case BINLINK_MODE_CAL_GYRO:
+        if (s_state != ST_ARMED) {
+            return false;
+        }
+        mpu6050_bias_restart();
+        {
+            const pose_t zero_pose = { 0.0f, 0.0f, START_HEADING_RAD };
+            odom_reset(&zero_pose);
+        }
+        hc05_printf("# gyro bias restart, yaw = 0\n");
+        return true;
+    default:
+        return false;
+    }
+}
+
+/* The hub went silent. Only MANUAL depends on it: an autonomous run has its
+ * own safety guard and must not die with a Bluetooth hiccup. */
+static void hub_link_lost(void)
+{
+    if (s_state == ST_MANUAL) {
+        control_task_set_twist(0.0f, 0.0f);
+        control_task_set_mode(CONTROL_BRAKE);
+        s_manual_moving = false;
+    }
+    hc05_printf("# hub link lost (%s)\n", s_state == ST_MANUAL ? "MANUAL stopped" : "state kept");
+}
+
 static const binlink_hooks_t s_binlink_hooks = {
-    hub_drive, hub_brake, hub_set_speed, hub_calib, hub_set_pid,
+    hub_drive, hub_brake, hub_set_speed, hub_calib, hub_set_pid, hub_mode, hub_link_lost,
 };
 
 static void service_link(uint32_t now)

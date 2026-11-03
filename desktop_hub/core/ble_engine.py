@@ -15,7 +15,7 @@ from collections import deque
 import config
 from core import framing
 from core.arbitrator import Arbitrator
-from core.link_policy import Backoff, Command, DropTailSlot, RateLimiter
+from core.link_policy import Backoff, Command, DropTailSlot, ModeChannel, RateLimiter
 from core.telemetry_logger import FlightCSVRecorder
 
 log = logging.getLogger("micromouse.ble")
@@ -39,6 +39,9 @@ class BleEngine:
                                             agent_max_duration=config.AGENT_MAX_DURATION_S)
         self.ipc_server = ipc_server          # core.ipc.serve, tiêm vào để tránh phụ thuộc vòng
         self.slot = DropTailSlot()
+        self.modes = ModeChannel(framing.CMD_MODE, on_done=self._mode_done)  # có ACK, gửi lại đến khi xe nhận
+        self.dn_lost = 0                      # khung downlink xe báo mất (cộng dồn từ bộ đếm vòng LO)
+        self._dn_lost_raw: int | None = None
         self.rate = RateLimiter(config.DOWNLINK_HZ)
         self.backoff = Backoff(config.BACKOFF_BASE_S, config.BACKOFF_FACTOR, config.BACKOFF_MAX_S)
 
@@ -159,13 +162,51 @@ class BleEngine:
             cs ^= b
         return f"{t}*{cs:02X}".encode("ascii") + b"\n"
 
+    # Lệnh đổi trạng thái đi qua kênh MODE nhị phân (CRC + ACK + gửi lại),
+    # không qua ASCII: không ngưng heartbeat, không thể mất hay chạy hai lần.
+    _MODE_ALIASES = {"$RUN": framing.MODE_RUN, "$ARM": framing.MODE_ARM,
+                     "$MAN": framing.MODE_MANUAL, "$RESUME": framing.MODE_RESUME,
+                     "$CAL,GYRO": framing.MODE_CAL_GYRO}
+
+    def send_mode(self, req: int, arg: int = 0xFF) -> None:
+        """Xếp một lệnh MODE (thread-safe); kết quả hiện ở chip log '# hub: ...'."""
+        name = framing.MODE_NAMES.get(req, str(req))
+        loop = self._loop
+        if loop is None:
+            return
+        if threading.current_thread() is self._thread:
+            self.modes.request(req, arg, name)
+        else:
+            loop.call_soon_threadsafe(self.modes.request, req, arg, name)
+
+    def _mode_done(self, name: str, verdict: str) -> None:
+        t = self.telemetry
+        why = "" if verdict == "ok" or t is None else f" (xe đang {t.state})"
+        self.ascii_lines.append(f"# hub: {name} {verdict}{why}")
+
+    @classmethod
+    def mode_of(cls, text: str) -> tuple[int, int] | None:
+        """'$RUN' -> (MODE_RUN, 0xFF); '$RESUME,3' -> (MODE_RESUME, 3); khác -> None."""
+        t = text.strip().split("*", 1)[0].upper()
+        if t in cls._MODE_ALIASES:
+            return cls._MODE_ALIASES[t], 0xFF
+        if t.startswith("$RESUME,") and t[8:].isdigit():
+            return framing.MODE_RESUME, int(t[8:])
+        return None
+
     def send_ascii(self, text: str) -> None:
-        """Gửi một dòng ASCII ($RUN, $STOP, ...) qua passthrough '$' của binlink.
+        """Gửi một dòng ASCII ($SET, $STOP, ...) qua passthrough '$' của binlink.
+
+        $RUN/$ARM/$MAN/$RESUME/$CAL,GYRO được chuyển sang kênh MODE tin cậy.
 
         Firmware binlink_rx_byte nhường line cho parser ASCII khi thấy '$' ở
         lúc rảnh frame, còn heartbeat nhị phân vẫn chạy song song. Module
         clone hay nghẽn GATT: mỗi lệnh được thử tối đa 4 lần.
         """
+        mode = self.mode_of(text)
+        if mode is not None:
+            self.send_mode(*mode)
+            return
         loop = self._loop
         if loop is None:
             return
@@ -173,7 +214,7 @@ class BleEngine:
 
         async def _put() -> None:
             # Module clone rớt byte UART RX khi host bơm ghi liên tục, nên:
-            # 1) ngưng heartbeat ~1 s (failsafe firmware chỉ phanh khi đang chạy),
+            # 1) ngưng heartbeat ~0.7 s (failsafe firmware chỉ dừng MANUAL, không hủy lượt tự chạy),
             # 2) lặp lệnh 3 lần (idempotent: lặp $RUN chỉ nhận thêm NAK).
             self._ascii_busy = True
             try:
@@ -255,6 +296,9 @@ class BleEngine:
                 "tx_dropped": self.tx_dropped,
                 "rx_frames": self.rx_count,
                 "rx_crc_errors": self.parser.crc_errors,
+                "up_lost": self.parser.lost,
+                "dn_lost": self.dn_lost,
+                "mode": self.modes.status(),
                 "telemetry_age_ms": None if self.last_rx is None else round((now - self.last_rx) * 1000),
                 "mock": self.mock,
             },
@@ -324,6 +368,12 @@ class BleEngine:
         self.telemetry = t
         self.rx_count += 1                 # đếm cả mock (parser chỉ thấy BLE thật)
         self.last_rx = time.monotonic()
+        if self._dn_lost_raw is not None:
+            d = (t.dn_lost - self._dn_lost_raw) & 0xFF
+            if d < framing.SEQ_RESYNC:
+                self.dn_lost += d
+        self._dn_lost_raw = t.dn_lost
+        self.modes.on_ack(t.ack, self.last_rx)
         _cmd, sl, sr, fl = self.last_cmd
         self.logger.write(t, sl, sr, fl, t.state)
 
@@ -502,15 +552,16 @@ class BleEngine:
             if self.arb.toggle_mode_requested:
                 self.arb.toggle_mode_requested = False
                 cur = self.telemetry.state if self.telemetry else "ARMED"
-                target_cmd = "$ARM" if cur == "MANUAL" else "$MAN"
-                self.send_ascii(target_cmd)
+                self.send_mode(framing.MODE_ARM if cur == "MANUAL" else framing.MODE_MANUAL)
             if self.arb.calib_gyro_requested:
                 self.arb.calib_gyro_requested = False
-                self.send_ascii("$CAL,GYRO")
+                self.send_mode(framing.MODE_CAL_GYRO)
             if self.connected_since is not None and \
                     time.monotonic() - self.connected_since < 2.0:
                 continue              # ân hạn sau connect: module clone cần nghe trước, ghi sau
             cmd = self.slot.take(max_age_s=0.25, now=time.monotonic())
+            if cmd is None and not self.arb.estop_latched:
+                cmd = self.modes.due(time.monotonic())   # MODE xen giữa heartbeat, ≤ 1 khung / 150 ms
             if cmd is None:
                 cmd = self.arb.tick()
             if self.rate.allow(time.monotonic()):

@@ -217,8 +217,9 @@ class MainWindow(QMainWindow):
 
         self.lbl_link_stats.setText(
             f"tx {ble['tx_frames']} (rớt {ble['tx_dropped']}) · rx {ble['rx_frames']} "
-            f"(crc err {ble['rx_crc_errors']}) · seq {ble['seq']} · RSSI {ble['rssi'] or '—'} dBm "
-            f"· nối lại {ble['reconnects']} lần")
+            f"(crc err {ble['rx_crc_errors']}) · mất ↑{ble['up_lost']} ↓{ble['dn_lost']} "
+            f"· lệnh ok {ble['mode']['ok']}/lặp {ble['mode']['retries']}/hết giờ {ble['mode']['timeouts']} "
+            f"· seq {ble['seq']} · RSSI {ble['rssi'] or '—'} dBm · nối lại {ble['reconnects']} lần")
         self.lbl_arb.setText(f"nguồn lệnh: {arb['source']}  ·  trần {arb['speed_limit']}%")
         self.estop_banner.setVisible(arb["estop"])
         rec = s["recorder"]

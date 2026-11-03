@@ -9,6 +9,8 @@
 #define LED_STROBE_OFF_MS     100U
 #define LED_FAST_ON_MS         50U
 #define LED_FAST_OFF_MS        50U
+#define LED_COUNTDOWN_ON_MS   400U
+#define LED_COUNTDOWN_OFF_MS  100U
 #define LED_COUNT_ON_MS       100U
 #define LED_COUNT_OFF_MS      100U
 #define LED_COUNT_PAUSE_MS   1000U
@@ -206,6 +208,7 @@ void ui_led_pattern(led_pattern_t p)
     case LED_PATTERN_HEARTBEAT:    led_set_mode(LM_BLINK, LED_HEARTBEAT_ON_MS, LED_HEARTBEAT_OFF_MS); break;
     case LED_PATTERN_STROBE:       led_set_mode(LM_BLINK, LED_STROBE_ON_MS, LED_STROBE_OFF_MS); break;
     case LED_PATTERN_FAST_STROBE:  led_set_mode(LM_BLINK, LED_FAST_ON_MS, LED_FAST_OFF_MS); break;
+    case LED_PATTERN_COUNTDOWN:    led_set_mode(LM_BLINK, LED_COUNTDOWN_ON_MS, LED_COUNTDOWN_OFF_MS); break;
     }
 }
 
