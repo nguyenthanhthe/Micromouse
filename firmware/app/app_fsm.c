@@ -515,7 +515,8 @@ static void step_run(void)
 {
     /* Dead-man: if the path tracker stops refreshing, stop the wheels. */
     static uint32_t s_last_tracker_ms;
-    if (s_last_tracker_ms != 0 && bsp_millis() - s_last_tracker_ms > 200U) {
+    /* The first tick of a run has no valid stamp: this one is from the last run. */
+    if (s_state_ms > STEP_MS && s_last_tracker_ms != 0 && bsp_millis() - s_last_tracker_ms > 200U) {
         control_task_set_twist(0.0f, 0.0f);
         control_task_set_mode(CONTROL_BRAKE);
         enter_recovery("tracker stalled");
@@ -675,11 +676,13 @@ static void step_manual(void)
 {
     uint32_t now = bsp_millis();
 
-    /* SW3/PB5 click toggles back to ARMED. Discard clicks during transition window (< 300ms) */
+    /* SW3/PB5 click or hold goes back to ARMED: a hold must not look dead, and
+     * the run starts from ARMED because the gyro bias is learned there.
+     * Discard clicks during transition window (< 300ms) */
     if (s_state_ms < 300U) {
         (void)ui_click(BTN_START);
         (void)ui_click(BTN_MODE);
-    } else if (ui_click(BTN_START) || ui_click(BTN_MODE)) {
+    } else if (ui_click(BTN_START) || ui_click(BTN_MODE) || ui_long_press(BTN_MODE)) {
         enter_armed();
         return;
     }

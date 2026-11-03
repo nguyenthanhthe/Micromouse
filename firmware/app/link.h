@@ -1,4 +1,4 @@
-/* Ground-station link protocol over the HC-05 (USART1, 115200 8N1).
+/* Ground-station link protocol over the HC-05 (USART1, 9600 8N1).
  *
  * NMEA-style ASCII, one sentence per line:
  *

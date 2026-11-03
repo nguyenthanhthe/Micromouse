@@ -1,6 +1,6 @@
 """Cấu hình trung tâm của Micromouse Control Hub (sửa ở đây, không sửa code)."""
 
-# ---- BLE: module AT-09/HM-10 cắm ở header J10 (USART1, 115200) ----
+# ---- BLE: module AT-09/HM-10 cắm ở header J10 (USART1, 9600) ----
 BLE_MAC = "D9:B1:C3:D6:3F:DA"          # địa chỉ của module trên xe
 BLE_NAME_HINTS = ("HC-05", "AT-09", "HMSoft", "MLT-BT05", "JDY-31", "BLE")  # khi quét theo tên
 SERVICE_UUID = "ffe0"                  # 0xFFE0 chuẩn HM-10 (chuỗi ngắn, Bleak tự chuẩn hoá)

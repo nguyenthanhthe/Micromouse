@@ -1,4 +1,4 @@
-/* Binary framing protocol over the BLE module on J10 (USART1, 115200 8N1).
+/* Binary framing protocol over the BLE module on J10 (USART1, 9600 8N1).
  *
  * Downlink 8 bytes @<=30 Hz   [AA 55 | CMD SL SR FLAGS SEQ | CRC8]
  *   CRC8 poly 0x07 over the 5 bytes CMD..SEQ. SL/SR are int8 percent

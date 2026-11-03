@@ -10,7 +10,7 @@ Used during initial PCB assembly and bring-up to verify:
   7. Bluetooth HC-05 Ground Station Telemetry throughput
 
 Usage:
-  python firmware/tools/hardware_bringup.py [--port COM4] [--baud 115200]
+  python firmware/tools/hardware_bringup.py [--port COM4] [--baud 9600]
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ def scan_ports() -> list[str]:
 
 
 class HardwareBringup:
-    def __init__(self, port: str = "", baud: int = 115200):
+    def __init__(self, port: str = "", baud: int = 9600):
         self.port = port
         self.baud = baud
         self.ser: Optional[serial.Serial] = None
@@ -103,7 +103,7 @@ class HardwareBringup:
         print("=" * 65)
         st = self.query_status()
         if not st:
-            print("[FAIL] No response from robot. Ensure firmware is flashed and baud is 115200.")
+            print("[FAIL] No response from robot. Ensure firmware is flashed and baud is 9600.")
             return
 
         vbat_mv = int(st.get("vbat", "0mV").replace("mV", ""))
@@ -270,7 +270,7 @@ class HardwareBringup:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Micromouse Hardware Bring-up Suite")
     parser.add_argument("--port", default="", help="Serial port (auto-detected if empty)")
-    parser.add_argument("--baud", type=int, default=115200, help="Baud rate (default 115200)")
+    parser.add_argument("--baud", type=int, default=9600, help="Baud rate (default 9600)")
     args = parser.parse_args(argv)
 
     suite = HardwareBringup(port=args.port, baud=args.baud)

@@ -120,7 +120,7 @@ void bsp_init(void)
     bsp_encoder_init();
     bsp_adc_init();
     bsp_i2c_init();
-    bsp_uart_init(115200U); /* the BT module must be set to 115200 too: its factory default is 9600 */
+    bsp_uart_init(9600U);   /* HM-10 factory default. The hub is the main control link: stability over speed, and 30 Hz commands + 10 Hz telemetry use under 30 % of it */
 }
 
 bool bsp_clock_is_hse(void) { return s_hse_ok; }

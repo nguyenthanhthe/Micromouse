@@ -1,6 +1,6 @@
 """Mircomouse ground-station link protocol - the PC side of firmware/app/link.c.
 
-NMEA-style ASCII over the HC-05 (115200 8N1), one sentence per line:
+NMEA-style ASCII over the BLE HM-10 (9600 8N1), one sentence per line:
 
     $<TAG>[,<field>...]*<CS>\\n     CS = XOR of the bytes between '$' and '*', 2 hex digits
 

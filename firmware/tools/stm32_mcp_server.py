@@ -326,7 +326,7 @@ def serial_list_ports() -> list[dict]:
 
 
 @mcp.tool()
-def serial_connect(port: str, baudrate: int = 115200) -> dict:
+def serial_connect(port: str, baudrate: int = 9600) -> dict:
     """Open a serial port (closing any port this server already has open)."""
     _serial.open(port, baudrate)
     return {"ok": True, "port": port, "baudrate": baudrate}

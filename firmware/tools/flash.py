@@ -118,7 +118,7 @@ def flash_firmware(bin_path: str):
         pass  # Expected: MCU resets and drops USB connection
 
     print("\n=======================================================")
-    print("SUCCESS! Firmware (115200 baud) is now active and running!")
+    print("SUCCESS! Firmware (9600 baud) is now active and running!")
     print("=======================================================")
 
 if __name__ == "__main__":

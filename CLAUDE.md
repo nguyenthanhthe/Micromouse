@@ -10,7 +10,7 @@ This repository contains the complete firmware, digital-twin simulator, desktop 
 - **MCU**: WeAct Blackpill V3.1 with STM32F411CEU6 (100 MHz, ARM Cortex-M4F, Single-Precision FPU FPv4-SP-D16, 512 KB Flash, 128 KB SRAM).
 - **Actuators**: DRV8833 dual H-bridge MOSFET driver + 2x N20 500 RPM gearmotors with magnetic quadrature encoders (840 ticks/wheel rev).
 - **Sensors**: 4x VL53L0X Time-of-Flight (ToF) Laser rangefinders (I2C 400 kHz), MPU-6050 6-DoF IMU (Yaw gyro), 2x ITR1502 infrared reflectance line sensors (ADC Analog Watchdog active brake).
-- **Comms**: HC-05 / HM-10 Bluetooth module (USART1 115200 baud).
+- **Comms**: HM-10 BLE module (USART1 9600 baud, stability over speed).
 
 ### Software Stack (Hybrid Architecture)
 - **Real-Time Core (C99 Bare-Metal)**: Hardware drivers (`bsp/`, `drivers/`), 1 kHz control timer ISR (`control_task.c`), Odometry (`odom.c`), Pure Pursuit path tracker (`pure_pursuit.c`), Safety Guard (`safety_guard.c`), Finite State Machine (`app_fsm.c`).

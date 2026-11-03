@@ -5,7 +5,7 @@ PC side: `firmware/tools/mm_link.py`, used by every tool and by the `stm32` MCP 
 
 ## Framing
 
-115200 8N1, ASCII, one item per line (`\n`):
+9600 8N1, ASCII, one item per line (`\n`):
 
 | Line | Meaning |
 |---|---|
