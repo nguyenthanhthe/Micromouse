@@ -61,6 +61,7 @@ Nhật ký dự án Micromouse, cập nhật 03/11/2026. Chỉ ghi kết quả �
   - **Lệch hướng 90°:** vào MANUAL hoặc RUN, `odom.th` là 90° nhưng telemetry gửi thẳng số đó, nên dashboard vẽ xe quay ngang. Giờ `yaw` tính từ hướng xuất phát, và đặt đúng ngay từ lúc khởi động.
   - **Đã kiểm tra:** `test_binlink` 28/28, test Hub 64/64, `check_firmware` khớp, build ARM sạch (ROM 54,4 KB, RAM 45,3 KB, không heap). Trên Hub mock: dashboard báo 28,0 cm/s, đi −28,01 cm và +14,00 cm so với mô phỏng −28 cm và +14 cm. Đã nạp lên xe và khởi động lại Hub (04/11/2026, 02:07): telemetry 10,0 Hz, `crc err` 0, `yaw` = 0,0 lúc khởi động. Lái thật 60 s (02:24, pin 8,2 V): encoder đạt 508 xung/100 ms (mức tối đa của khung, 60,8 cm/s), 244/254 khung đẩy cần đúng dấu. 10 khung sai dấu có thể do trễ khi đổi chiều, chưa kiểm chứng. Chưa đo đẩy xe đúng 1 m, nên độ chính xác quãng đường trên xe thật chưa được xác nhận.
   - **Phải đổi cùng lúc:** nạp firmware rồi khởi động lại Hub. Nếu chỉ đổi một bên, encoder hiển thị sai 4 lần.
+- Kế hoạch: thêm đề xuất lái mẫu ở Lượt 1 (lái tay, ghi đường, làm mượt rồi xe tự chạy lại ở Lượt 2). Mới là đề xuất, chưa có code.
 - `docs/KE_HOACH_CAC_GIAI_DOAN.md` (mới): kế hoạch từ giai đoạn 2 đến ngày thi, có cổng qua từng giai đoạn và bảng chức năng nút pad. Chỉ là tài liệu, chưa đổi code; `check_firmware` và `sim.main --quick` 4/4 vẫn đạt.
 
 ## Đang làm

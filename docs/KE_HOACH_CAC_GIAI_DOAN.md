@@ -101,6 +101,30 @@ Chỉ lên bậc sau khi bậc hiện tại đạt 3 lần liên tiếp không c
 
 **Cổng sang 2D:** bậc 15 cm/s đạt 3 lần liên tiếp, sai lệch vị trí cuối đường ≤ 3 cm.
 
+## Đề xuất: lái mẫu ở Lượt 1 (ý tưởng của chủ dự án, chưa làm)
+
+Lái tay qua map ở Lượt 1, xe ghi lại đường đi, Hub làm mượt và sinh đường cho Lượt 2. Luật ghi rõ Lượt 1 là lái tay và được chạy nhiều lần, va chạm không bị phạt, nên cách này đúng luật; Lượt 2 xe vẫn tự chạy.
+
+| Tiêu chí | Tự dò ở Lượt 1 | Golden path từ tọa độ luật (hiện có) | Lái mẫu |
+|---|---|---|---|
+| Làm được với phần cứng hiện tại | Không: chưa lắp ITR1502, xe không thấy băng dính | Có | Có |
+| Khối đặt lệch so với tọa độ | Thấy được một phần | Không biết | Người lái né theo thực tế |
+| Sai số bán kính bánh, độ rộng trục | Có | Có, phải hiệu chuẩn kỹ | Phần lớn tự triệt tiêu vì đo và chạy cùng một odometry |
+| Lệch vị trí đặt xe, gyro trôi | Có | Có | Vẫn có |
+| Né vật ngẫu nhiên | Phải làm riêng | Có sẵn | Dùng lại `plan_bypass()` trên đường đã ghi |
+| Độ mượt và khe hở | Phụ thuộc thuật toán | Tốt nhất, bộ giải tối ưu | Phụ thuộc tay lái, phải kiểm tra trước khi dùng |
+
+**Khuyến nghị:** làm lái mẫu, nhưng giữ golden path làm phương án dự phòng, và chỉ dùng đường đã ghi khi nó qua được cổng kiểm tra.
+
+Các bước:
+1. Firmware: lệnh ghi và xuất đường. Khi MANUAL, cứ 2 cm lưu `x, y` của odometry vào mảng tĩnh, vì tín hiệu BLE có thể mất khung. Không ghi vào flash của xe.
+2. Công cụ PC: thêm đầu vào đường đã ghi cho `gen_golden_path.py`, dùng lại `smooth()`, `resample()`, `plan_bypass()` và các kiểm tra khe hở. Đường không đạt thì không sinh file.
+3. Kiểm tra trong `sim` với đúng đường đã ghi, cả 4 vị trí ngẫu nhiên.
+4. **Cổng thử ở nhà:** ghi một đường rồi chạy lại 5 lần ở 10 cm/s, không chạm khối, sai lệch cuối đường ≤ 3 cm. Nếu không đạt, dùng golden path.
+5. Ngày thi: lái mẫu và đo 4 dấu trong Lượt 1, sinh đường, kiểm tra và nạp trong lúc chờ Lượt 2. Sau khi khóa xe thì không nạp được nữa, nên phải nạp xong trước đó.
+
+Rủi ro còn lại: đặt xe lệch 2° sẽ thành lệch khoảng 3,5 cm sau 1 m, gần bằng khe hở 3,9 cm trong mô phỏng. Cần đồ gá hoặc vạch để đặt xe lặp lại được.
+
 ## Giai đoạn 2D: vật ngẫu nhiên và chỉnh xe
 
 - Thử cả 4 vị trí bốc thăm, mỗi vị trí 3 lần. Tọa độ hiện tại là **giả định**, vì PDF luật không cho số (`random_candidates_measured = false`).
