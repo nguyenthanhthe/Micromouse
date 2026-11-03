@@ -56,9 +56,12 @@ def _s8(v: int) -> int:
 
 
 def build_command(cmd: int, speed_l: int = 0, speed_r: int = 0, flags: int = 0, seq: int = 0) -> bytes:
-    """Đóng khung lệnh 8 byte; speed ±100 %, tự kẹp trong khoảng int8."""
-    sl = max(-100, min(100, int(speed_l)))
-    sr = max(-100, min(100, int(speed_r)))
+    """Đóng khung lệnh 8 byte. Chỉ DRIVE mới là tốc độ ±100 %; lệnh khác mang byte
+    thô (token MODE 1..127, hệ số PID 0..255), kẹp ở đây sẽ làm hỏng giá trị."""
+    sl, sr = int(speed_l), int(speed_r)
+    if cmd == CMD_DRIVE:
+        sl = max(-100, min(100, sl))
+        sr = max(-100, min(100, sr))
     body = bytes((cmd, sl & 0xFF, sr & 0xFF, flags & 0xFF, seq & 0xFF))
     return DN_SYNC + body + bytes((crc8(body),))
 

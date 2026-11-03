@@ -27,6 +27,8 @@ Nhật ký dự án Micromouse, cập nhật 03/11/2026. Chỉ ghi kết quả �
 ### Desktop Hub
 - Tay cầm Xbox 360 60 Hz, lệnh 30 Hz khung 8 byte có CRC-8, telemetry 17 byte qua BLE HM-10.
 - Trọng tài lệnh: B dừng khẩn, A nhả, Y/START đổi ARMED và MANUAL, `$RUN` qua `/api/cmd` và CLI.
+- Token lệnh MODE trên 100 bị `build_command` kẹp về 100 như tốc độ. Xe chạy lệnh đầu rồi trả ACK 100, Hub không khớp token nên báo `timeout`, và các lệnh sau (Y, START, X) bị xe coi là bản lặp nên mất hết đến khi token quay vòng về 1. Token khởi đầu ngẫu nhiên nên khoảng 21 % số lần mở Hub gặp lỗi này ngay từ đầu. Hệ số PID trên 100 bị kẹp theo cùng cách. Trên xe đã đo được `ack` = 100, 5 timeout, 0 ok; chưa thử lại trên xe sau khi sửa.
+- Đã xác nhận trên xe (03/11/2026, sau khi khởi động lại Hub): pygame đọc cần ổn định, encoder hai bánh chạy theo cần (tiến, lùi, xoay tại chỗ), mất khung xuống xe khoảng 2 %.
 - Tay cầm rút ra hoặc ngủ giờ được phát hiện và tự gắn lại (`xbox_engine.py`). Trước đây đối tượng cũ đọc ra 0 mãi ở 60 Hz, Hub vẫn báo đã kết nối; với ưu tiên pygame, lỗi này khiến cần lái chết hẳn đến khi khởi động lại Hub. Có test mô phỏng rút/cắm (60/60 đạt); chưa thử rút/cắm thật trên xe.
 - `$RUN`, `$ARM`, `$MAN`, `$RESUME[,n]`, `$CAL,GYRO` đi qua hàng đợi MODE (`ModeChannel`): gửi lại cùng token mỗi 150 ms đến khi có ACK, tối đa 3 s, kết quả hiện ở chip log (`# hub: RUN ok/refused/timeout`).
 - Dashboard web và Qt hiện số khung mất ↑ (uplink) / ↓ (downlink), số lệnh ok, số lần gửi lại, số lần hết giờ.

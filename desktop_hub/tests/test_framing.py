@@ -545,3 +545,30 @@ def test_pygame_pad_lost_hands_over_to_web():
     arb._pygame_seen -= 1.0
     arb.set_xbox(_xs(ly=-1.0), source="web")
     assert arb.input == "web" and arb.tick().speed_l > 0
+
+
+def test_mode_token_above_100_survives_the_wire():
+    """Token bị kẹp về 100: xe ACK 100, Hub chờ token thật và báo timeout dù xe đã chạy lệnh."""
+    for tok in range(1, 128):
+        (f,) = _parse_all(F.build_command(F.CMD_MODE, F.MODE_MANUAL, tok, 0xFF, 0))
+        assert f["speed_r"] & 0x7F == tok
+
+
+def test_mode_channel_gets_ack_across_token_100_through_real_frames():
+    """Mô hình handle_mode() trên byte thật: mọi lệnh đều chạy và được ACK khi token đi qua 100."""
+    ch = ModeChannel(F.CMD_MODE, seed_token=98)
+    ack = 0
+    for i in range(6):
+        ch.request(F.MODE_ARM)
+        c = ch.due(float(i))
+        (f,) = _parse_all(F.build_command(c.cmd, c.speed_l, c.speed_r, c.flags, i))
+        tok = f["speed_r"] & 0x7F
+        assert tok != ack & 0x7F                  # xe không coi lệnh mới là bản lặp
+        ack = tok
+        assert ch.on_ack(ack, float(i)) == (str(F.MODE_ARM), "ok")
+    assert ch.ok == 6 and ch.timeouts == 0
+
+
+def test_pid_bytes_above_100_are_not_clamped():
+    (f,) = _parse_all(F.build_command(F.CMD_SET_PID, 200, 150, 250, 0))
+    assert (f["speed_l"] & 0xFF, f["speed_r"] & 0xFF, f["flags"]) == (200, 150, 250)

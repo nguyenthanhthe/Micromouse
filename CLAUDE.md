@@ -117,10 +117,10 @@ Stick = drive (ARMED/RECOVERY/FINISHED auto-enter MANUAL) · B/A = E-STOP latch/
 
 ### Logs and tools
 - Hub log: console + `desktop_hub/logs/hub_<date>.log` (chip `#` lines, MODE results, FSM transitions, E-STOP). Ask the owner for this file when debugging the car.
-- Python changes need a Hub restart: a `git pull` does not touch a running `server.py`. Check its start time against the last pull before trusting what it shows. Live state without touching the link: read `ws://127.0.0.1:8080/ws`.
+- Python changes need a Hub restart: a `git pull` does not touch a running `server.py`. Check its start time against the last pull before trusting what it shows. Live state without touching the link: read `ws://127.0.0.1:8080/ws`. Stop the Hub with Ctrl+C: after one force-kill the HM-10 stopped advertising until the car was power-cycled.
 - Flash from the Windows laptop: `.\firmware\tools\flash.ps1` (STM32CubeProgrammer + ST-Link). A cloud session cannot reach the ST-Link; it needs Remote Control on the laptop.
 - Cloud/Linux setup: `apt-get install gcc-arm-none-eabi libnewlib-arm-none-eabi`, then `cmake -S firmware -B <dir> -DCMAKE_TOOLCHAIN_FILE=cmake/arm-none-eabi.cmake -DCMAKE_BUILD_TYPE=Release`. Hub tests need `pip install pytest pygame fastapi PyQt6` plus `libegl1 libgl1 libxkbcommon0`, run with `QT_QPA_PLATFORM=offscreen python -m pytest desktop_hub/tests -q`.
-- Last verified (03/11/2026): ARM build clean (ROM 54.3 KB, RAM 45.3 KB, no heap), hub tests 60/60, `test_binlink` 21/21, `test_link` 82/82, host matrix 12/12, `sim.main --quick` 4/4, A* all pass, `check_firmware` in sync.
+- Last verified (03/11/2026): ARM build clean (ROM 54.3 KB, RAM 45.3 KB, no heap), hub tests 63/63, `test_binlink` 21/21, `test_link` 82/82, host matrix 12/12, `sim.main --quick` 4/4, A* all pass, `check_firmware` in sync.
 
 ### Open items / next steps
 1. On the car: confirm SW3 hold → run with the new logs; confirm the pad flow and the hint bar; note the ↑/↓ loss counters after ~5 min of driving.
