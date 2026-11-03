@@ -25,6 +25,7 @@ static uint8_t s_tlm_seq;           /* uplink frame counter */
 static uint8_t s_ack;               /* last MODE token handled, bit7 = refused */
 static uint8_t s_rx_seq;            /* SEQ of the last valid downlink frame */
 static bool s_rx_seq_ok;            /* s_rx_seq is meaningful (session alive) */
+static bool s_seen;                 /* a valid frame arrived since boot */
 static uint8_t s_rx_lost;           /* downlink frames lost, wrapping */
 
 #define BINLINK_SEQ_RESYNC 64U      /* a bigger jump is a hub restart, not a loss */
@@ -68,6 +69,8 @@ bool binlink_active(uint32_t now_ms)
     return s_last_frame_ms != 0U && now_ms - s_last_frame_ms <= BINLINK_SESSION_MS;
 }
 
+bool binlink_seen(void) { return s_seen; }
+
 bool binlink_failsafe(void) { return s_failsafe; }
 
 bool binlink_estop_active(uint32_t now_ms)
@@ -106,6 +109,7 @@ static void handle_frame(uint32_t now_ms)
     s_rx_seq = seq;
     s_rx_seq_ok = true;
     s_last_frame_ms = now_ms;
+    s_seen = true;
     if (cmd == BINLINK_CMD_BRAKE) {
         s_brake_ms = now_ms != 0U ? now_ms : 1U;
     }

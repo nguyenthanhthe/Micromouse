@@ -1266,8 +1266,11 @@ static void service_link(uint32_t now)
             on_link_command(&cmd);
             continue;
         }
-        if (binlink_active(now)) {
-            continue;                /* binary session owns the line: no single-byte ASCII mixing */
+        /* Once a hub has talked to us it owns the line until the next boot.
+         * Single-byte keys need no framing, so a gap in the session would let
+         * stray bytes drive the car: a burst of them arrives when BLE connects. */
+        if (binlink_seen()) {
+            continue;
         }
         if (c == '?') {
             print_status();

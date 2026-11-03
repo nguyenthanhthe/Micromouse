@@ -92,6 +92,7 @@ bool binlink_rx_byte(uint8_t c, uint32_t now_ms);
 void binlink_service(uint32_t now_ms, uint8_t fsm_state);
 
 bool binlink_active(uint32_t now_ms);   /* valid frame within the last second */
+bool binlink_seen(void);                /* valid frame at any time since boot */
 bool binlink_failsafe(void);
 bool binlink_estop_active(uint32_t now_ms);   /* hub is streaming BRAKE (E-STOP latched) */
 uint8_t binlink_rx_lost(void);                /* downlink frames lost (wrapping) */

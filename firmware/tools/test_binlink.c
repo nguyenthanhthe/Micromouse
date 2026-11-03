@@ -80,6 +80,7 @@ int main(void)
 
     binlink_init();
     binlink_set_hooks(&k_hooks);
+    CHECK(!binlink_seen());
 
     /* CRC-8 poly 0x07 check value, same as framing.crc8. */
     CHECK(binlink_crc8((const uint8_t *)"123456789", 9U) == 0xF4U);
@@ -144,6 +145,9 @@ int main(void)
     CHECK(s_lost_calls == 1 && s_brakes == 1 && binlink_failsafe());
     send(BINLINK_CMD_DRIVE, 0U, 0U, 0U, t + 2000U);
     CHECK(!binlink_failsafe());
+
+    /* Keys stay locked out after the session has gone quiet. */
+    CHECK(binlink_seen() && !binlink_active(t + 300U + BINLINK_FAILSAFE_MS + 1000U));
 
     /* ASCII '$' at a frame boundary is handed to the text parser. */
     CHECK(!binlink_rx_byte('$', t + 2010U));
