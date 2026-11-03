@@ -104,11 +104,11 @@
       inset: 6pt,
       width: 100%,
     )[
-      #text(size: 8.8pt, weight: "bold", fill: rgb("047857"))[3. Cặp Mắt Dò Vạch ITR1502 (Span 6.54 cm): Phanh khẩn cấp (chưa hàn)]
+      #text(size: 8.8pt, weight: "bold", fill: rgb("047857"))[3. Cặp Mắt Dò Vạch ITR1502 (Span 6.54 cm): Phanh khẩn cấp (chưa lắp)]
       #v(2pt)
       #text(size: 7.8pt, fill: rgb("1e293b"))[
         • *Tầng bảo vệ an toàn (Safety Guard):* Đặt cách mặt sàn 4.0 mm, đọc phản xạ quang học mép ngoài bằng ADC1 (2.4 MSPS).\
-        • *Phanh khẩn cấp tích cực:* Khi xe chớm lẹm ra vạch biên đen $->$ ngắt xung PWM, hãm động cơ. Sẽ bật trong firmware sau khi hàn và hiệu chuẩn.\
+        • *Phanh khẩn cấp tích cực:* Khi xe chớm lẹm ra vạch biên đen $->$ ngắt xung PWM, hãm động cơ. Firmware đã có, chưa bật vì chưa lắp cảm biến.\
         • *Bảo toàn điểm số:* Triệt tiêu nguy cơ bị trừ điểm đè vạch (-5đ/lần) và bảo vệ xe không rơi khỏi sàn.
       ]
     ],

@@ -39,13 +39,14 @@ Nhật ký dự án Micromouse, cập nhật 03/11/2026. Chỉ ghi kết quả �
 - Tìm nguyên nhân SW3 không phản hồi trên xe (xem Vấn đề mở).
 
 ## Sắp tới
-- Hàn 2 ITR1502, hiệu chuẩn, đặt `LINE_GUARD_ENABLE = 1`, thử phanh chạm vạch trên sa bàn.
+- Đo odometry trên sa bàn thật (chạy thẳng 1 m, quay 360°, gyro đứng yên), rồi quyết định có mua lại ITR1502 không.
 - Thêm lệnh Hub để chạy tiếp sau RECOVERY (hiện chỉ có nút SW3 làm được).
-- Đo trên xe: sai số odometry, thời gian ngắt, thời gian phanh, độ ổn định BLE.
+- Đo trên xe: thời gian ngắt, thời gian phanh, độ ổn định BLE.
 - Đo 4 vị trí ngẫu nhiên ở Lượt 1 rồi sinh lại đường.
 
 ## Vấn đề mở
 - **SW3 không đổi ARMED/MANUAL, giữ 1,5 s không chạy:** chưa xác định trên xe. 3,14 V mới chỉ xác nhận trạng thái nhả nút. Cần đo PB5 khi đang bấm (phải gần 0 V) hoặc gửi `$TEST,BTN` khi giữ nút (đúng là `BTN,0,1`).
+- **ITR1502:** 2 cảm biến bị mất nên chưa lắp, `LINE_GUARD_ENABLE = 0`. Đặt lại mất khoảng 1 tuần. Mô phỏng 100 lượt mỗi mức sai số: ×1 chênh 0 điểm, ×2 chênh −0,3, ×3 chênh +8,3, ×4 chênh +6,1, nên tạm chưa mua; chỉ cân nhắc nếu đã chỉnh odometry mà sai số vẫn ở mức ×3.
 - **SW4 (PA15):** chân đọc 0 V, nghi chập xuống GND, firmware đang bỏ qua nút này.
 - **Khởi động Lượt 2 từ Hub:** chưa xác nhận luật có cho phép không; cần hỏi giảng viên.
 - **Giữ `LINK_BENCH_MODE = 1`** chừng nào còn khởi động bằng `$RUN`: đặt về 0 thì lệnh này bị khóa.

@@ -167,7 +167,7 @@ Xếp hạng dựa trên **tổng điểm đạt được ở Lượt 2**.
 ---
 
 ## ĐIỀU 8: CÁC QUY ĐỊNH KỸ THUẬT CHUNG
-1. **Kích thước xe:** Khung tối đa $15\text{ cm} \times 15\text{ cm}$, đo bằng khung dưỡng khi xe lên sân ở Giai đoạn 1.
+1. **Kích thước xe:** Khung tối đa $15\text{ cm} \times 10\text{ cm}$, đo bằng khung dưỡng khi xe lên sân ở Giai đoạn 1.
 2. **Điều khiển không dây:** Cho phép sử dụng SPI, I2C hoặc UART (Bluetooth) cho quét map hoặc truyền telemetry.
 3. **Thứ tự thi:** Bốc thăm công khai trước buổi thi, dùng chung cho cả 2 giai đoạn.
 4. **Khiếu nại:** Lượt 2 được ban tổ chức ghi hình video. Quyết định của thầy là quyết định cuối cùng.
