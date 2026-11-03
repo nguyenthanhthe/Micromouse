@@ -1,8 +1,8 @@
 """Cấu hình trung tâm của Micromouse Control Hub (sửa ở đây, không sửa code)."""
 
 # ---- BLE: module AT-09/HM-10 cắm ở header J10 (USART1, 9600) ----
-BLE_MAC = "D9:B1:C3:D6:3F:DA"          # địa chỉ của module trên xe
-BLE_NAME_HINTS = ("HC-05", "AT-09", "HMSoft", "MLT-BT05", "JDY-31", "BLE")  # khi quét theo tên
+BLE_MAC = "00:35:FF:19:73:FE"          # địa chỉ của module trên xe (BT05 / HM-10)
+BLE_NAME_HINTS = ("BT05", "HC-05", "AT-09", "HMSoft", "MLT-BT05", "JDY-31", "BLE")  # khi quét theo tên
 SERVICE_UUID = "ffe0"                  # 0xFFE0 chuẩn HM-10 (chuỗi ngắn, Bleak tự chuẩn hoá)
 CHAR_UUID = "ffe1"                     # 0xFFE1: write + notify
 # Các cặp UUID thay thế của firmware clone AT-09 (thử lần lượt khi connect)
@@ -11,7 +11,7 @@ BLE_CONNECT_TIMEOUT = 10.0
 
 # ---- Tốc độ luồng ----
 DOWNLINK_HZ = 30                       # 33.3 ms / khung lệnh 8 byte
-UPLINK_TIMEOUT_MS = 400                # quá lâu không có telemetry -> coi là mất liên kết
+UPLINK_TIMEOUT_MS = 1500               # quá lâu không có telemetry -> coi là mất liên kết
 HEARTBEAT_IDLE = True                  # vẫn gửi DRIVE 0,0 khi nhàn rỗi (nuôi failsafe 500 ms)
 
 # ---- Tự kết nối lại: Exponential Backoff (giây) ----

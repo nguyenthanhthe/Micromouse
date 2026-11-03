@@ -358,6 +358,8 @@ class BleEngine:
                 self._ascii_buf = ""
 
     def _on_notify(self, _sender, data: bytearray) -> None:
+        if data:
+            self.last_rx = time.monotonic()
         self._scan_ascii(bytes(data))
         frames = self.parser.feed(bytes(data))
         if frames:
@@ -514,8 +516,8 @@ class BleEngine:
                 except Exception:
                     pass
                 if (self.last_rx is not None
-                        and time.monotonic() - self.last_rx > config.UPLINK_TIMEOUT_MS / 1000 + 2.0
-                        and time.monotonic() - self.connected_since > 6.0):
+                        and time.monotonic() - self.last_rx > max(config.UPLINK_TIMEOUT_MS / 1000 + 6.0, 8.0)
+                        and time.monotonic() - self.connected_since > 10.0):
                     log.warning("telemetry im lặng quá lâu — nối lại chủ động")
                     break
 
@@ -593,11 +595,16 @@ class BleEngine:
             self.tx_dropped += 1
             return
         try:
-            # ponytail: adapt response based on characteristic properties
-            resp = "write-without-response" not in char.properties
+            # ponytail: HM-10/BT05 0xFFE1 accepts write-without-response reliably without blocking Windows ATT queue
             await asyncio.wait_for(
-                client.write_gatt_char(char, frame, response=resp), timeout=0.25)
+                client.write_gatt_char(char, frame, response=False), timeout=0.25)
             self.tx += 1
-        except Exception as e:
-            self.tx_dropped += 1
-            log.warning("ghi GATT thất bại: %r", e)
+        except Exception:
+            try:
+                resp = "write-without-response" not in char.properties
+                await asyncio.wait_for(
+                    client.write_gatt_char(char, frame, response=resp), timeout=0.25)
+                self.tx += 1
+            except Exception as e:
+                self.tx_dropped += 1
+                log.warning("ghi GATT thất bại: %r", e)
