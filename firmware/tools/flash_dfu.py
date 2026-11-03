@@ -124,7 +124,7 @@ def flash_file(bin_path: str):
     except Exception:
         pass  # Expected: MCU resets and drops USB connection
 
-    print("SUCCESS! Firmware (9600 baud) is now active and running on the robot!")
+    print("SUCCESS! Firmware (115200 baud) is now active and running on the robot!")
 
 if __name__ == "__main__":
     # No argv override: this tool flashes the standard build artifact only.

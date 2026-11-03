@@ -264,7 +264,7 @@ static void enter_armed(void)
     ui_led_pattern(LED_PATTERN_SOLID);
     s_tlm_s_cm = s_tlm_xte_cm = 0.0f;
     set_state(ST_ARMED);
-    hc05_printf("# ARMED: SW4 tap = MANUAL, SW4 hold = calibrate, START = run\n");
+    hc05_printf("# ARMED: SW3 hold 1.5 s = run, SW3 tap = %s\n", LINK_BENCH_MODE ? "MANUAL" : "part line");
 }
 
 static void enter_manual(void)
@@ -282,7 +282,7 @@ static void enter_manual(void)
     ui_led_pattern(LED_PATTERN_HEARTBEAT);
     ui_clear_events();
     set_state(ST_MANUAL);
-    hc05_printf("# MANUAL: SW4 tap = ARMED, W/A/S/D drive, Space stop, 1-9 speed\n");
+    hc05_printf("# MANUAL: SW3 tap = ARMED, W/A/S/D drive, Space stop, 1-9 speed\n");
 }
 
 /* On-site calibration: the car learns its gyro bias and the line threshold
@@ -655,7 +655,7 @@ static void step_recovery(void)
         ui_led_count_once((uint8_t)(s_ckpt + 1U));   /* the error strobe resumes after */
         hc05_printf("# part line %u\n", s_ckpt);
     }
-    /* SW4 held: resume from the selected part line (SW3/START is dead). */
+    /* SW3 held: resume from the selected part line (SW4/START is dead). */
     if (ui_click(BTN_START) || ui_long_press(BTN_MODE)) {
         begin_run(true, s_ckpt);
     }
@@ -1270,7 +1270,7 @@ void app_loop(void)
     }
 
     service_link(now);
-    binlink_service(now, (uint8_t)s_state);   /* failsafe + 20 Hz binary telemetry */
+    binlink_service(now, (uint8_t)s_state);   /* failsafe + 10 Hz binary telemetry */
 
     if (s_tlm_period_ms != 0U && !binlink_active(now) && now - s_tlm_ms >= s_tlm_period_ms) {
         s_tlm_ms = now;

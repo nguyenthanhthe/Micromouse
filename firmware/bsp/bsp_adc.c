@@ -3,7 +3,7 @@
  *   injected group: IN8 (PB0, line left), IN9 (PB1, line right), auto-injected
  *                   after every regular conversion.
  * The analog watchdog guards the injected group only, so a line sensor
- * crossing the tape threshold raises an interrupt within one scan (~40 us)
+ * crossing the tape threshold raises an interrupt within one scan (~27 us)
  * without the battery channel ever tripping it.
  */
 #include "bsp.h"
@@ -20,7 +20,7 @@ void bsp_adc_init(void)
     g.Pin = GPIO_PIN_0 | GPIO_PIN_1;
     HAL_GPIO_Init(GPIOB, &g);
 
-    ADC->CCR = (ADC->CCR & ~ADC_CCR_ADCPRE) | ADC_CCR_ADCPRE_0;   /* PCLK2 / 4 = 21 MHz */
+    ADC->CCR = (ADC->CCR & ~ADC_CCR_ADCPRE) | ADC_CCR_ADCPRE_0;   /* PCLK2 / 4 = 25 MHz */
 
     /* Sample times: 480 cycles for the high-impedance battery divider,
      * 84 cycles for the line sensors. */
