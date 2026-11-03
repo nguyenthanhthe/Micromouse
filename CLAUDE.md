@@ -9,8 +9,8 @@ This repository contains the complete firmware, digital-twin simulator, desktop 
 ### Target System
 - **MCU**: WeAct Blackpill V3.1 with STM32F411CEU6 (100 MHz, ARM Cortex-M4F, Single-Precision FPU FPv4-SP-D16, 512 KB Flash, 128 KB SRAM).
 - **Actuators**: DRV8833 dual H-bridge MOSFET driver + 2x N20 500 RPM gearmotors with magnetic quadrature encoders (840 ticks/wheel rev).
-- **Sensors**: 4x VL53L0X Time-of-Flight (ToF) Laser rangefinders (I2C 400 kHz), MPU-6050 6-DoF IMU (Yaw gyro), 2x ITR1502 infrared reflectance line sensors (ADC Analog Watchdog active brake).
-- **Comms**: HM-10 BLE module (USART1 9600 baud, stability over speed).
+- **Sensors**: 4x VL53L0X Time-of-Flight (ToF) Laser rangefinders (I2C 400 kHz), MPU-6050 6-DoF IMU (Yaw gyro), 2x ITR1502 infrared reflectance line sensors (ADC Analog Watchdog active brake) — **not fitted** (lost), `LINE_GUARD_ENABLE = 0`.
+- **Comms**: HM-10 / BT05 BLE module (USART1 9600 baud, stability over speed), MAC `00:35:FF:19:73:FE`. The laptop connects to it directly with Bleak; the Android bridge is optional (`server.py --bridge`).
 
 ### Software Stack (Hybrid Architecture)
 - **Real-Time Core (C99 Bare-Metal)**: Hardware drivers (`bsp/`, `drivers/`), 1 kHz control timer ISR (`control_task.c`), Odometry (`odom.c`), Pure Pursuit path tracker (`pure_pursuit.c`), Safety Guard (`safety_guard.c`), Finite State Machine (`app_fsm.c`).
@@ -23,6 +23,7 @@ This repository contains the complete firmware, digital-twin simulator, desktop 
 
 1. **Always Use CodeGraph Before Reading/Editing Code**:
    - Run `codegraph explore "<symbol>"` in terminal or use the `codegraph_explore` MCP tool to inspect call graphs, definitions, and Blast Radius with minimal token usage.
+   - If `codegraph` is not installed (cloud sessions), fall back to `grep`/`rg` for callers and definitions before editing.
 2. **Apply Ponytail Principles**:
    - Shortest working diff wins. No unnecessary boilerplate or abstractions. Tag deliberate shortcuts with `// ponytail:`.
 3. **Single-Precision Hardware FPU Discipline**:
@@ -36,6 +37,11 @@ This repository contains the complete firmware, digital-twin simulator, desktop 
    - NO blocking delays (`bsp_delay_ms`), NO wire polling transactions in ISR.
 6. **Bounded Loops with Timeout**:
    - Every peripheral register polling loop (`while (!FLAG)`) MUST enforce a millisecond timeout.
+7. **Git: one branch, commit and push every change**:
+   - `main` is the only branch. Do not create feature branches or pull requests.
+   - After each finished change: run the relevant tests, `git commit`, then `git push origin main`.
+   - Pull first (`git pull --ff-only origin main`): the owner also commits from the Windows laptop.
+   - Record what changed and what was verified in `CHANGELOG.md` (Vietnamese) in the same commit.
 
 ---
 
@@ -74,7 +80,7 @@ python firmware/tools/gen_golden_path.py
 # 3. Fast arena simulation (Tests Run-2 across all 4 random obstacle cases):
 python -m sim.main --quick
 
-# 4. Host C-level plant simulation (12/12 fault scenarios):
+# 4. Host C-level plant simulation (12/12 fault scenarios; on Linux add `-include stddef.h`):
 clang -O2 -I firmware/app -I firmware/control -I firmware/navigation -I firmware/drivers firmware/tools/host_sim.c firmware/tools/test_matrix.c firmware/navigation/golden_path.c firmware/navigation/golden_path_data.c firmware/navigation/tof_ray.c firmware/control/pure_pursuit.c firmware/control/vel_profile.c firmware/control/params.c -o host_sim.exe; .\host_sim.exe matrix
 
 # 5. A* Replanner test suite:
@@ -86,3 +92,38 @@ gcc -std=gnu11 -O2 -Wall -Wextra -Werror -Wdouble-promotion -I firmware/app -I f
 # 7. Interactive Cockpit GUI (Virtual U-arena, keyboard W/A/S/D driving):
 python desktop_hub/main.py --mock
 ```
+
+---
+
+## 6. Project Memory (session handoff, updated 03/11/2026)
+
+Read this first in a new session; details and measured numbers live in `CHANGELOG.md`.
+
+### Where things stand
+- Hardware works on the bench: motors, encoders, 4 ToF, MPU-6050, HM-10. Xbox 360 manual driving through the hub works on the car.
+- SW3 (PB5) is electrically fine: 3.27 V released, 0 V pressed (active-low). SW4 (PA15) is shorted to GND and ignored in firmware (`bsp_btn_start_down()` returns false). The rules require pressing a button on the car to start Lượt 2, so SW3 must work; the hub start is a backup.
+- "Hold SW3 1.5 s does not run" is still unconfirmed on the car with the latest firmware. Firmware now logs `# SW3 down`, `# RUN request from SW3`, `# RUN refused (...)` or `# RECOVERY (<why>)`, which should name the cause.
+- Test map at home: U-track of black tape with opaque wood/cardboard obstacles (glass cups removed, VL53L0X cannot see clear glass). No walls, so the ToF wall re-localization never fires; odometry + gyro only.
+
+### Hub ↔ car protocol (`firmware/app/binlink.c` ↔ `desktop_hub/core/framing.py`)
+- Downlink 8 B @30 Hz `[AA 55 | CMD SL SR FLAGS SEQ | CRC8]`; CMD 6 = MODE (SL 1 RUN, 2 ARM, 3 MANUAL, 4 RESUME, 5 CAL_GYRO; SR = token 1..127; FLAGS = arg).
+- Uplink 20 B @10 Hz, ends with TS (uplink counter), AK (last MODE token, bit7 = refused), LO (downlink frames lost).
+- State commands go through `ModeChannel` (`core/link_policy.py`): resent with the same token every 150 ms until ACK, 3 s timeout; the car runs each token once. `$RUN/$ARM/$MAN/$RESUME[,n]/$CAL,GYRO` typed anywhere are routed there.
+- Failsafe 500 ms stops MANUAL only; an autonomous run survives BLE drops. A latched hub E-STOP (BRAKE stream) refuses every run start, SW3 included.
+- `HUB_START_ENABLE = 1` (hub may start/resume runs, independent of `LINK_BENCH_MODE`).
+
+### Pad map (`core/arbitrator.py`, the only place buttons are handled)
+Stick = drive (ARMED/RECOVERY/FINISHED auto-enter MANUAL) · B/A = E-STOP latch/release · Y = ARMED ⇄ MANUAL (other states → ARMED) · START = run (ARMED) / resume (RECOVERY) · X = gyro cal · LB/RB/RT = speed −5 %/+5 %/turbo. pygame input wins over the browser Gamepad API; input older than 0.5 s counts as released. The dashboard hint bar says why the car ignores the pad.
+
+### Logs and tools
+- Hub log: console + `desktop_hub/logs/hub_<date>.log` (chip `#` lines, MODE results, FSM transitions, E-STOP). Ask the owner for this file when debugging the car.
+- Flash from the Windows laptop: `.\firmware\tools\flash.ps1` (STM32CubeProgrammer + ST-Link). A cloud session cannot reach the ST-Link; it needs Remote Control on the laptop.
+- Cloud/Linux setup: `apt-get install gcc-arm-none-eabi libnewlib-arm-none-eabi`, then `cmake -S firmware -B <dir> -DCMAKE_TOOLCHAIN_FILE=cmake/arm-none-eabi.cmake -DCMAKE_BUILD_TYPE=Release`. Hub tests need `pip install pytest pygame fastapi PyQt6` plus `libegl1 libgl1 libxkbcommon0`, run with `QT_QPA_PLATFORM=offscreen python -m pytest desktop_hub/tests -q`.
+- Last verified (03/11/2026): ARM build clean (ROM 54.3 KB, RAM 45.3 KB, no heap), hub tests 58/58, `test_binlink` 21/21, `test_link` 82/82, host matrix 12/12, `sim.main --quick` 4/4, A* all pass, `check_firmware` in sync.
+
+### Open items / next steps
+1. On the car: confirm SW3 hold → run with the new logs; confirm the pad flow and the hint bar; note the ↑/↓ loss counters after ~5 min of driving.
+2. Floor calibration: 1 m straight, 360° turn, gyro drift at rest; tune the speed PI. Then decide on re-buying the ITR1502 (only if odometry error stays at ×3).
+3. Golden path on the test map without, then with, the random obstacle at all 4 positions; measure Lượt 1 positions and regenerate the path (`gen_golden_path.py`).
+4. Ask the lecturer whether a hub start is allowed in Lượt 2; set `LINK_BENCH_MODE = 0` (and `HUB_START_ENABLE` per the answer) for competition.
+
