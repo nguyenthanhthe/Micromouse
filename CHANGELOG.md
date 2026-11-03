@@ -32,7 +32,8 @@ Nhật ký dự án Micromouse, cập nhật 03/11/2026. Chỉ ghi kết quả �
 - Firmware báo nguyên nhân mỗi lần reset: khi Hub đã nối, xe gửi `# boot: reset=IWDG|BROWNOUT|POWER-ON|NRST|SOFT` ba lần rồi xóa cờ từ lúc khởi động, nên mỗi dòng chỉ nói về đúng lần reset đó. Đã nạp lên xe; ngay sau khi nạp, Hub ghi `reset=SOFT`.
 - Sau khi đã nhận khung nhị phân hợp lệ, xe không nhận phím ASCII một byte nữa cho đến lần khởi động sau (`binlink_seen`). Trước đây khi phiên nhị phân tạm ngắt, byte rác lúc BLE vừa nối lọt thành phím lái: log có 51 và 58 dòng `# MAPPING DONE` (byte `X`), các phím W/A/S/D cũng có thể bị kích hoạt theo cách đó. Còn hở: byte rác trước khung đầu tiên sau khi khởi động, xe đang ở ARMED nên chỉ có `m`/`M` tác dụng. Công cụ bàn thử dùng phím (`hardware_bringup.py`) vẫn chạy khi chưa có Hub nối vào. Đã nạp lên xe; một lần restart Hub khi xe ở MANUAL không còn dòng này. Nguồn của byte rác chưa rõ.
 - Đo trên xe: nạp firmware (chỉ reset vi điều khiển) lúc Hub đang nối thì BLE không ngắt và telemetry quay lại sau khoảng 2 s, khác với các lần lỗi khi lái (im 10-18 s, BLE mất theo).
-- Kết quả 04/11/2026, 00:20: khi đang lái có pin, không dây ST-Link, xe mất telemetry và báo `# boot: reset=POWER-ON` (boot khoảng 00:20:11, đúng lúc telemetry dừng). Lần 00:21:52 cũng báo `POWER-ON`, và người lái xác nhận không gạt công tắc. Vậy không phải watchdog hay HardFault: điện áp 3,3 V của vi điều khiển đã tụt xuống dưới ngưỡng cấp nguồn lại. Đây là lỗi nguồn phần cứng, chưa tìm ra điểm hỏng; nghi vấn gồm SW1, jack pin, Q1, buck 5 V và pin sụt khi động cơ kẹt.
+- Kết quả 04/11/2026, 00:20: khi đang lái có pin, không dây ST-Link, xe mất telemetry và báo `# boot: reset=POWER-ON` (boot khoảng 00:20:11, đúng lúc telemetry dừng). Lần 00:21:52 cũng báo `POWER-ON`, và người lái xác nhận không gạt công tắc. Vậy không phải watchdog hay HardFault: điện áp 3,3 V của vi điều khiển đã tụt xuống dưới ngưỡng cấp nguồn lại. Đây là lỗi nguồn phần cứng; nghi vấn ban đầu gồm SW1, jack pin, Q1, buck 5 V và pin sụt khi động cơ kẹt.
+- Nguyên nhân mất nguồn (04/11/2026, người lái xác định): đuôi xe bị lật khi chạy làm pin lỏng. Đã chèn xốp để giữ pin. Log Hub không còn `reset=POWER-ON` từ 01:02 đến khi mất kết nối lúc 01:36 (khoảng 34 phút), trước đó có 17 lần trong 45 phút. Telemetry cuối báo 5,7 V, chưa đo lại bằng đồng hồ.
 - Thanh cảnh báo mất telemetry không còn khuyên tắt/bật nguồn, vì Hub tự nối lại và tắt nguồn làm mất dấu vết.
 - Đã xác nhận trên xe (03/11/2026, sau khi khởi động lại Hub): pygame đọc cần ổn định, encoder hai bánh chạy theo cần (tiến, lùi, xoay tại chỗ), mất khung xuống xe khoảng 2 %.
 - Tay cầm rút ra hoặc ngủ giờ được phát hiện và tự gắn lại (`xbox_engine.py`). Trước đây đối tượng cũ đọc ra 0 mãi ở 60 Hz, Hub vẫn báo đã kết nối; với ưu tiên pygame, lỗi này khiến cần lái chết hẳn đến khi khởi động lại Hub. Có test mô phỏng rút/cắm (60/60 đạt); chưa thử rút/cắm thật trên xe.
@@ -54,22 +55,15 @@ Nhật ký dự án Micromouse, cập nhật 03/11/2026. Chỉ ghi kết quả �
 
 ### Tài liệu
 - Slide giữa kỳ: thêm kiến trúc hệ thống, phần mềm 5 tầng, nhịp thời gian, hiện trạng; cập nhật số liệu theo firmware.
+- `docs/KE_HOACH_CAC_GIAI_DOAN.md` (mới): kế hoạch từ giai đoạn 2 đến ngày thi, có cổng qua từng giai đoạn và bảng chức năng nút pad. Chỉ là tài liệu, chưa đổi code; `check_firmware` và `sim.main --quick` 4/4 vẫn đạt.
 
 ## Đang làm
-- Lái tay bằng tay cầm Xbox 360 qua Desktop Hub và BLE HM-10.
-- Chỉnh PI tốc độ và odometry trên sàn thật.
-- Chạy tự động theo golden path.
-- Né vật ngẫu nhiên ở cả 4 vị trí.
-- Nạp firmware mới, kiểm tra trên xe: lệnh MODE từ Hub, bộ đếm mất gói, giữ SW3 kèm log.
-- Map test: đã thay vật trong suốt bằng hộp gỗ và bìa các-tông (ToF đo được, gần với khối xốp của luật).
-
-## Sắp tới
-- Đo odometry trên sa bàn thật (chạy thẳng 1 m, quay 360°, gyro đứng yên), rồi quyết định có mua lại ITR1502 không.
-- Thêm lệnh Hub để chạy tiếp sau RECOVERY (hiện chỉ có nút SW3 làm được).
-- Đo trên xe: thời gian ngắt, thời gian phanh, độ ổn định BLE.
-- Đo 4 vị trí ngẫu nhiên ở Lượt 1 rồi sinh lại đường.
+- Lái tay bằng tay cầm đã hoạt động trên xe. Việc tiếp theo theo `docs/KE_HOACH_CAC_GIAI_DOAN.md`, bắt đầu từ Giai đoạn 2A.
+- Map test đã dựng băng dính chữ U. Đồ vật hiện có chưa đúng hình dạng và vị trí trong luật.
 
 ## Vấn đề mở
+- **Telemetry encoder tràn:** trường `int8` chỉ chứa ±127 xung/100 ms (±15,2 cm/s). Ở trần 70 % (28 cm/s), đẩy cần tới cho ra khoảng −22, đúng với số −23 trên dashboard. Vòng điều khiển trên xe dùng tổng `int32` nên không bị ảnh hưởng; chỉ số hiển thị sai. Chưa sửa.
+- **Dashboard tính đôi tốc độ và quãng đường:** `integrate()` chạy theo khung `/ws` 20 Hz trên telemetry 10 Hz. Chưa sửa.
 - **SW3 giữ 1,5 s không chạy:** điện áp nút đúng (3,27 V / 0 V), nên lỗi nằm ở firmware hoặc Hub. Nghi vấn: firmware trên xe là bản cũ, Hub đang chốt E-STOP, hoặc failsafe khi gửi `$RUN` (hai lỗi sau đã sửa). Firmware mới in `# SW3 down`, `# RUN request from SW3` hoặc `# RECOVERY (<lý do>)` nên lần thử tới sẽ chỉ ra nguyên nhân. Luật yêu cầu bấm nút trên xe khi có hiệu lệnh, nên SW3 vẫn phải chạy được; Hub là đường dự phòng.
 - **ITR1502:** 2 cảm biến bị mất nên chưa lắp, `LINE_GUARD_ENABLE = 0`. Đặt lại mất khoảng 1 tuần. Mô phỏng 100 lượt mỗi mức sai số: ×1 chênh 0 điểm, ×2 chênh −0,3, ×3 chênh +8,3, ×4 chênh +6,1, nên tạm chưa mua; chỉ cân nhắc nếu đã chỉnh odometry mà sai số vẫn ở mức ×3.
 - **SW4 (PA15):** chân đọc 0 V, nghi chập xuống GND, firmware đang bỏ qua nút này.

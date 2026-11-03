@@ -1,0 +1,134 @@
+# Kế hoạch các giai đoạn tiếp theo
+
+Lập ngày 04/11/2026. Chưa có ngày thi trong repo, nên kế hoạch xếp theo thứ tự và điều kiện qua cổng, không theo lịch. Mỗi việc xong thì chạy test liên quan, ghi `CHANGELOG.md`, commit và push lên `main`.
+
+## Nguyên tắc chọn việc
+
+Golden path dài 272 cm. Điểm tốc độ là (240 − t) ÷ 6, nên chênh lệch giữa các tốc độ rất nhỏ so với một lỗi:
+
+| CRUISE | Thời gian ước tính (chỉ tính quãng đường) | Điểm tốc độ |
+|---|---|---:|
+| 28 cm/s | 10 s | 38,3 |
+| 15 cm/s | 18 s | 37,0 |
+| 10 cm/s | 27 s | 35,5 |
+
+Một bánh ra vạch mất 5 điểm và mất luôn 10 điểm chạy sạch, tức 15 điểm. Con số này lớn hơn 5 lần toàn bộ khoảng chênh giữa 10 và 28 cm/s. Vì vậy, xe chạy chậm và chắc: bắt đầu ở 10 cm/s, và không cần vượt 15–20 cm/s chỉ để lấy điểm tốc độ.
+
+Khe hở nhỏ nhất trong mô phỏng là 3,9 cm, và sa bàn không có tường để hiệu chỉnh lại vị trí. Sai số tích lũy trên cả đường phải nằm trong khe này, tương đương khoảng 1,4 % quãng đường. Vì thế đo đạc và hiệu chuẩn là việc quan trọng nhất của giai đoạn 2.
+
+## Giai đoạn 1: lái tay (xong)
+
+- Pad lái được trên xe thật, `crc err` = 0, `mất ↑` = 0.
+- Lỗi tự mất nguồn: đuôi xe bị lật làm pin lỏng. Sau khi chèn xốp, log không còn `reset=POWER-ON` từ 01:02 đến khi mất kết nối lúc 01:36, khoảng 34 phút.
+
+### Chức năng các nút pad
+
+| Nút | Tác dụng |
+|---|---|
+| Cần trái, cần phải | Lái; xe ở ARMED, RECOVERY hoặc FINISHED sẽ tự vào MANUAL |
+| B / A | Chốt E-STOP / nhả E-STOP |
+| Y | ARMED ⇄ MANUAL; từ trạng thái khác thì về ARMED |
+| START | Chạy tự động (ARMED), chạy tiếp (RECOVERY) |
+| X | Hiệu chuẩn gyro (ARMED) |
+| LB / RB | Giảm / tăng trần tốc độ 5 %, trong khoảng 15–80 %. Tốc độ tối đa = 40 cm/s × trần. Mặc định 70 % = 28 cm/s, và về lại 70 % khi khởi động lại Hub |
+| RT (bóp quá 25 %) | Turbo: trần × 1,6 (tối đa 80 %), gốc tăng lên 60 cm/s. Ở trần 70 %, xe chạy tới 48 cm/s |
+| BACK | Bật cờ AUTO, nhưng firmware bỏ qua cờ này nên không có tác dụng trên xe |
+| LT, bấm LS/RS, GUIDE, D-pad | Chưa dùng |
+
+Dashboard chưa hiện trần tốc độ, nên bấm LB/RB không thấy phản hồi gì ngoài tốc độ xe. Mục 2A sẽ sửa điểm này.
+
+## Giai đoạn 2A: dọn nền trước khi chạy tự động
+
+| # | Việc | Nơi làm | Xong khi |
+|---|---|---|---|
+| 1 | Đo pin bằng đồng hồ rồi sạc. Telemetry cuối lúc 01:36 báo 5,7 V, dưới mức 3,0 V/cell | Xe | Pin đạt 8,4 V sau sạc; nếu đo dưới 6,0 V thì kiểm tra cell trước khi dùng tiếp |
+| 2 | Sửa tràn encoder trong telemetry: trường `int8` chỉ chứa ±127 xung/100 ms, tức ±15,2 cm/s | `binlink.c`, `framing.py`, test | Chạy trên 15,2 cm/s vẫn đúng dấu và đúng độ lớn |
+| 3 | Sửa dashboard tính đôi: `integrate()` chạy theo khung `/ws` 20 Hz thay vì khung telemetry 10 Hz, nên `v` và quãng đường gấp đôi | `index.html` | Đẩy xe 1 m, dashboard báo 1 m ± 2 cm |
+| 4 | Hiện trần tốc độ trên dashboard; bỏ hoặc đổi chức năng nút BACK | `index.html`, `arbitrator.py` | Bấm LB/RB thấy số đổi |
+| 5 | Thêm lệnh đo `$TEST,MOVE,<cm>` và `$TEST,TURN,<độ>` cho vòng kín, vì hiện chưa có lệnh nào chạy một quãng hoặc quay một góc định sẵn | `app_fsm.c`, test | Lệnh tự dừng, phanh được bằng E-STOP |
+| 6 | Cố định pin bằng dây dán thay miếng xốp; kiểm tra vì sao đuôi xe bị lật | Xe | Lắc xe và chạy đề-pa không làm pin xê dịch; `pitch` đề-pa dưới 35° |
+| 7 | Đo lại khung xe sau khi chèn xốp | Xe | Nằm gọn trong khung dưỡng 15 × 10 cm; cập nhật `BODY_REAR` trong `sim/params.py` nếu đổi |
+
+Mục 6 quan trọng cho cả chạy tự động: trong RUN, xe nghiêng quá 35° trong 150 ms sẽ vào RECOVERY với lý do `picked up`.
+
+## Giai đoạn 2B: hiệu chuẩn trên sàn thật
+
+Mỗi phép đo làm ít nhất 3 lần, cả hai chiều, và ghi số đo vào `CHANGELOG.md`. Các ngưỡng dưới đây là mục tiêu đề xuất, suy ra từ khe hở 3,9 cm, chưa phải số đã đo.
+
+| Phép đo | Cách làm | Mục tiêu | Tham số chỉnh |
+|---|---|---|---|
+| Gyro đứng yên | Để yên 60 s, đọc `yaw` | Trôi ≤ 0,1°/s | Bias, `IMU_GYRO_Z_SIGN` |
+| Quãng đường | `$TEST,MOVE,100`, đo bằng thước | Sai ≤ 1 cm | `WHEEL_RADIUS_CM` |
+| Đi thẳng | Như trên, đo độ lệch ngang | Lệch ≤ 1,5 cm | PI tốc độ, cân bằng hai bánh |
+| Quay | `$TEST,TURN,360` | Sai ≤ 2° | `WHEEL_TRACK_CM`, tỉ lệ gyro |
+| PI tốc độ | Theo Chương 3 của `FIELD_BRINGUP_AND_TUNING_GUIDE.md` | `v` bám lệnh, không rung, vượt dưới 10 % | `KP`, `KI`, `SLEW` |
+| ToF | Đặt khối 10 cm ở 10, 20, 30, 50 cm, đo cả 4 cảm biến | Sai ≤ 1,5 cm đến 30 cm | Gá cảm biến, ngưỡng |
+
+Các đồ vật hiện có trên map dùng tốt cho phép đo ToF: so sánh khối hộp với chai tròn, ấm kim loại và cuộn băng dính thấp để biết vật nào cảm biến khó thấy.
+
+**Cổng sang 2C:** đạt các mục tiêu trên, hoặc đã ghi rõ mức đo được và đánh giá khe hở còn lại. Nếu sai số vẫn vượt ngân sách, quyết định mua lại ITR1502 (đặt hàng khoảng 1 tuần) hoặc dùng ToF so với khối đã biết để hiệu chỉnh vị trí.
+
+## Giai đoạn 2C: chạy golden path, chưa có vật ngẫu nhiên
+
+### Dựng map
+
+Map hiện tại có khoảng 10 đồ vật khác hình dạng và không nằm ở vị trí trong luật, trong khi firmware đã nạp đúng 17 tọa độ chính thức. Khuyến nghị thay bằng 18 khối hộp 10 × 10 × 10 cm đặt đúng tọa độ: không phải sinh lại đường, và thử đúng dữ liệu sẽ dùng khi thi. Nếu muốn giữ đồ vật hiện có, phải đo tâm từng vật, tạo layout riêng trong `sim/layouts/`, chạy `gen_golden_path.py --layout`, và nhớ sinh lại bản chính thức trước khi thi.
+
+Trước tiên đo lại băng dính: sân 180 × 120 cm, mép trong tính từ gốc, khối cấm giữa x 60–120, y 0–60. Sai lệch thì chỉnh map, không chỉnh firmware.
+
+Tâm 17 khối (cm), gốc ở góc dưới-trái mép trong băng dính, nguồn `sim/layouts/official_2026-10-12.json`:
+
+| Ô | Tọa độ tâm |
+|---|---|
+| Ô 1, nhánh trái | (5, 15), (55, 25), (30, 35), (55, 45), (5, 55) |
+| Ô 2, góc trái | (5, 75), (35, 90), (45, 115) |
+| Ô 3, giữa | (65, 75), (75, 65), (85, 100), (95, 65), (115, 115) |
+| Ô 4, góc phải | (125, 85) |
+| Ô 5, đích | (145, 45), (175, 25), (145, 15) |
+
+Đặt xe: tâm trục cách mép trái làn 19,5 cm, mũi xe sau vạch xuất phát 0,7 cm, thẳng theo chiều làn.
+
+### Thang tốc độ
+
+Chỉ lên bậc sau khi bậc hiện tại đạt 3 lần liên tiếp không chạm khối, không ra vạch, không vào RECOVERY.
+
+| Bậc | CRUISE | Ghi lại mỗi lần |
+|---|---|---|
+| 1 | 10 cm/s | Thời gian, lý do dừng trong log Hub, sai lệch vị trí cuối đường so với điểm cuối golden path |
+| 2 | 15 cm/s | Như trên |
+| 3 | 20 cm/s, chỉ khi cần | Như trên |
+
+**Cổng sang 2D:** bậc 15 cm/s đạt 3 lần liên tiếp, sai lệch vị trí cuối đường ≤ 3 cm.
+
+## Giai đoạn 2D: vật ngẫu nhiên và chỉnh xe
+
+- Thử cả 4 vị trí bốc thăm, mỗi vị trí 3 lần. Tọa độ hiện tại là **giả định**, vì PDF luật không cho số (`random_candidates_measured = false`).
+- Thử vật đặt lệch ±2 cm và vật tĩnh lệch ±2 cm, như ma trận host sim.
+- Tập thủ tục Điều 5: nhấc xe, đặt sau vạch chia phần, chọn vạch trên xe, bấm chạy tiếp. Thử trong đồng hồ thật.
+- Đọc mọi `# RECOVERY (<lý do>)` trong log, xử lý từng lý do thay vì tăng ngưỡng.
+
+**Cổng sang 3:** cả 4 vị trí đều đạt, ít nhất 10 lần chạy liên tiếp trong đó tối đa 1 lần phải chỉnh xe.
+
+## Giai đoạn 3: cấu hình thi
+
+| # | Việc | Xong khi |
+|---|---|---|
+| 1 | Xác nhận giữ SW3 1,5 s khởi động được xe trên pin. Luật bắt buộc bấm nút trên xe; SW4 đang chập GND | 10/10 lần chạy bằng SW3 |
+| 2 | Hỏi giảng viên: Hub có được phép khởi động Lượt 2 không | Có câu trả lời, đặt `HUB_START_ENABLE` theo đó |
+| 3 | Hỏi giảng viên: điểm tốc độ có trần 30 không. Bảng luật ghi t ≤ 60 s được +30, nhưng ví dụ Nhóm B 48 s lại được +32 | Có câu trả lời |
+| 4 | Đặt `LINK_BENCH_MODE = 0`, chạy lại toàn bộ kiểm thử, kiểm tra SW3 chọn vạch chia phần | Bản build thi đã gắn tag |
+| 5 | Diễn tập đủ quy trình: 3 phút lái tay, khóa xe, bốc thăm, 4 phút tự chạy, không chạm xe, tắt laptop | 3 lần liên tiếp đạt |
+| 6 | Chuẩn bị đồ: pin dự phòng đã sạc, ST-Link, thước, dao, băng dính | Có danh sách đánh dấu sẵn |
+
+## Giai đoạn 4: ngày thi
+
+1. Đo khung xe, kiểm tra pin từ 8,0 V trở lên.
+2. Lượt 1, dưới 3 phút: lái tay với trần 35 %, đo lại quãng đường và góc quay trên sàn thi, đo tọa độ 4 dấu vật ngẫu nhiên. Xong sớm thì thời gian dư được cộng vào Lượt 2.
+3. Giữa hai lượt: sửa `random_candidates` và đặt `random_candidates_measured = true`, chạy `gen_golden_path.py`, `check_firmware.py`, `sim.main --quick`, build rồi nạp.
+4. Lượt 2: đặt xe, khóa xe, bốc thăm, bấm nút theo hiệu lệnh, không chạm xe trừ khi kẹt.
+
+## Câu hỏi còn mở
+
+- Ngày thi là khi nào, để xếp lịch ngược từ đó.
+- Có mua lại ITR1502 hay không, quyết định sau 2B.
+- Hai câu hỏi cho giảng viên ở Giai đoạn 3.

@@ -51,6 +51,8 @@ The repository root defines `.mcp.json` providing native MCP tools across Claude
 - **`stm32`**: Firmware build (`stm32_build`), flash (`stm32_flash`), and serial communication.
 - **`codegraph`**: AST knowledge graph exploration (`codegraph serve --mcp`).
 
+Shared memory is mandatory: use agentmemory at `http://localhost:3113` (`AGENTMEMORY_URL` in the user-level MCP config and in `~/.claude/settings.json` for hooks). Save durable findings there so later sessions can reuse them. Port 3113 serves the same API and data as the engine on 3111.
+
 ---
 
 ## 4. Available Skills & Slash Commands
@@ -95,15 +97,15 @@ python desktop_hub/main.py --mock
 
 ---
 
-## 6. Project Memory (session handoff, updated 03/11/2026)
+## 6. Project Memory (session handoff, updated 04/11/2026)
 
-Read this first in a new session; details and measured numbers live in `CHANGELOG.md`.
+Read this first in a new session; details and measured numbers live in `CHANGELOG.md`. The phase plan and its gates live in `docs/KE_HOACH_CAC_GIAI_DOAN.md`.
 
 ### Where things stand
-- Hardware works on the bench: motors, encoders, 4 ToF, MPU-6050, HM-10. Xbox 360 manual driving through the hub works on the car.
+- Phase 1 (manual driving) is done: Xbox 360 driving through the hub works on the car. Motors, encoders, 4 ToF, MPU-6050 and HM-10 all work. Next is phase 2A in the plan.
 - SW3 (PB5) is electrically fine: 3.27 V released, 0 V pressed (active-low). SW4 (PA15) is shorted to GND and ignored in firmware (`bsp_btn_start_down()` returns false). The rules require pressing a button on the car to start Lượt 2, so SW3 must work; the hub start is a backup.
 - "Hold SW3 1.5 s does not run" is still unconfirmed on the car with the latest firmware. Firmware now logs `# SW3 down`, `# RUN request from SW3`, `# RUN refused (...)` or `# RECOVERY (<why>)`, which should name the cause.
-- Test map at home: U-track of black tape with opaque wood/cardboard obstacles (glass cups removed, VL53L0X cannot see clear glass). No walls, so the ToF wall re-localization never fires; odometry + gyro only.
+- Test map at home: U-track of black tape with about 10 household objects, not at the official positions. The plan recommends 18 boxes of 10 cm at the official coordinates, because the firmware already holds that layout. VL53L0X cannot see clear glass. No walls, so the ToF wall re-localization never fires; odometry + gyro only.
 
 ### Hub ↔ car protocol (`firmware/app/binlink.c` ↔ `desktop_hub/core/framing.py`)
 - Downlink 8 B @30 Hz `[AA 55 | CMD SL SR FLAGS SEQ | CRC8]`; CMD 6 = MODE (SL 1 RUN, 2 ARM, 3 MANUAL, 4 RESUME, 5 CAL_GYRO; SR = token 1..127; FLAGS = arg).
@@ -113,7 +115,7 @@ Read this first in a new session; details and measured numbers live in `CHANGELO
 - `HUB_START_ENABLE = 1` (hub may start/resume runs, independent of `LINK_BENCH_MODE`).
 
 ### Pad map (`core/arbitrator.py`, the only place buttons are handled)
-Stick = drive (ARMED/RECOVERY/FINISHED auto-enter MANUAL) · B/A = E-STOP latch/release · Y = ARMED ⇄ MANUAL (other states → ARMED) · START = run (ARMED) / resume (RECOVERY) · X = gyro cal · LB/RB/RT = speed −5 %/+5 %/turbo. pygame input wins over the browser Gamepad API; input older than 0.5 s counts as released. The dashboard hint bar says why the car ignores the pad.
+Stick = drive (ARMED/RECOVERY/FINISHED auto-enter MANUAL) · B/A = E-STOP latch/release · Y = ARMED ⇄ MANUAL (other states → ARMED) · START = run (ARMED) / resume (RECOVERY) · X = gyro cal · LB/RB = speed cap −5 %/+5 % (15–80 %, default 70 % of 40 cm/s, not shown on the dashboard yet) · RT = turbo (cap × 1.6 up to 80 %, base 60 cm/s) · BACK sets a flag the firmware ignores. pygame input wins over the browser Gamepad API; input older than 0.5 s counts as released. The dashboard hint bar says why the car ignores the pad.
 
 ### Logs and tools
 - Hub log: console + `desktop_hub/logs/hub_<date>.log` (chip `#` lines, MODE results, FSM transitions, E-STOP). Ask the owner for this file when debugging the car.
@@ -123,9 +125,8 @@ Stick = drive (ARMED/RECOVERY/FINISHED auto-enter MANUAL) · B/A = E-STOP latch/
 - Last verified (03-04/11/2026): ARM build clean (ROM 54.2 KB, RAM 45.3 KB, no heap), hub tests 63/63, `test_binlink` 23/23, `test_link` 82/82, host matrix 12/12, `sim.main --quick` 4/4, A* all pass, `check_firmware` in sync.
 
 ### Open items / next steps
-0. Power loss while driving (hardware, not firmware): telemetry goes silent 10-18 s, then the car is ARMED with `ack` = 0, and the hub log shows `# boot: reset=POWER-ON` (measured 04/11/2026, see `CHANGELOG.md`). Motors, HM-10 and MCU all share SW1, Q1 and the 5 V buck; the failing part is not found yet. Each reset reports itself: `IWDG` = firmware hang or fault (`fault_stop` stops feeding the watchdog). Reseating the ST-Link can itself reset the car, and a stuck probe shows `DEV_CONNECT_ERR` even when listing probes (replug its USB).
-1. On the car: confirm SW3 hold → run with the new logs; confirm the pad flow and the hint bar; note the ↑/↓ loss counters after ~5 min of driving.
-2. Floor calibration: 1 m straight, 360° turn, gyro drift at rest; tune the speed PI. Then decide on re-buying the ITR1502 (only if odometry error stays at ×3).
-3. Golden path on the test map without, then with, the random obstacle at all 4 positions; measure Lượt 1 positions and regenerate the path (`gen_golden_path.py`).
-4. Ask the lecturer whether a hub start is allowed in Lượt 2; set `LINK_BENCH_MODE = 0` (and `HUB_START_ENABLE` per the answer) for competition.
+0. Power loss while driving was the battery working loose when the rear of the car tips up (owner's finding, 04/11/2026). A foam shim stopped it: no `reset=POWER-ON` for about 34 min, after 17 in the previous 45 min. Replace the foam with a strap and find out why the rear tips. Telemetry `# boot: reset=...` still names every reset: `POWER-ON` = supply loss, `IWDG` = firmware hang or fault (`fault_stop` stops feeding the watchdog). Reseating the ST-Link can itself reset the car, and a stuck probe shows `DEV_CONNECT_ERR` even when listing probes (replug its USB).
+1. The last telemetry on 04/11/2026 read 5.7 V: measure the pack with a meter and charge it before the next drive.
+2. Telemetry encoder bytes wrap above 15.2 cm/s (`int8`, ±127 counts per 100 ms), and the web dashboard integrates each frame twice. Display only: the control loop uses `int32` totals. Phase 2A fixes both.
+3. Follow `docs/KE_HOACH_CAC_GIAI_DOAN.md` from phase 2A: calibration, golden path at 10 then 15 cm/s, the 4 random positions, then competition setup (SW3 start, `LINK_BENCH_MODE = 0`, questions for the lecturer).
 
