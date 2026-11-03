@@ -41,7 +41,8 @@ Dashboard chưa hiện trần tốc độ, nên bấm LB/RB không thấy phản
 
 | # | Việc | Nơi làm | Xong khi |
 |---|---|---|---|
-| 1 | Đo pin bằng đồng hồ rồi sạc. Telemetry cuối lúc 01:36 báo 5,7 V, dưới mức 3,0 V/cell | Xe | Pin đạt 8,4 V sau sạc; nếu đo dưới 6,0 V thì kiểm tra cell trước khi dùng tiếp |
+| 0 | **Ưu tiên cao nhất:** sửa dấu hướng trái với thực tế: `yaw` và encoder đang ngược dấu, nên `$RUN` quay qua lại tại chỗ | Xe, firmware, `arbitrator.py` | Xoay tay trái thì `yaw` tăng; lái tay vẫn đúng chiều; `yaw` và encoder cùng dấu |
+| 1 | Đo pin bằng đồng hồ rồi sạc. Telemetry cuối lúc 01:36 báo 5,7 V, dưới mức 3,0 V/cell. Telemetry sau đó báo 8,2 V sau khi thay pin | Xe | Pin đạt 8,4 V sau sạc; nếu đo dưới 6,0 V thì kiểm tra cell trước khi dùng tiếp |
 | 2 | Đã sửa trong code, chờ nạp: tràn encoder trong telemetry trên 15,2 cm/s | `binlink.c`, `framing.py`, test | Chạy trên 15,2 cm/s vẫn đúng dấu và đúng độ lớn |
 | 3 | Đã sửa trong code, chờ nạp: dashboard tính đôi `v` và quãng đường, lệch hướng 90° | `index.html`, `binlink.c` | Đẩy xe 1 m, dashboard báo 1 m ± 2 cm, đúng hướng |
 | 4 | Hiện trần tốc độ trên dashboard; bỏ hoặc đổi chức năng nút BACK | `index.html`, `arbitrator.py` | Bấm LB/RB thấy số đổi |
