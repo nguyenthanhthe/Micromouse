@@ -128,8 +128,8 @@ static void pid_stop(void)
 
 static void control_tick(void)
 {
-    int32_t dl = ENC_LEFT_SIGN * (int32_t)bsp_encoder_left_delta();
-    int32_t dr = ENC_RIGHT_SIGN * (int32_t)bsp_encoder_right_delta();
+    int32_t dl = ENC_RIGHT_SIGN * (int32_t)bsp_encoder_right_delta();   /* channels crossed, see robot_config.h */
+    int32_t dr = ENC_LEFT_SIGN * (int32_t)bsp_encoder_left_delta();
 
     odom_update_wheels((float)dl * CM_PER_COUNT, (float)dr * CM_PER_COUNT);
     s_acc_l += dl;

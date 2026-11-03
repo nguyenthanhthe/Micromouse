@@ -18,7 +18,11 @@
 /* MEASURE: +1/-1 so that "forward" drives both wheels forward and both
  * encoders count up. Check with the bench sketch (bench/bench.ino).
  * Hardware note: DRV8833 left channel AO1/AO2 polarity is inverted relative to right.
- * Setting MOTOR_LEFT_SIGN = -1 makes both wheels spin FORWARD together. */
+ * Setting MOTOR_LEFT_SIGN = -1 makes both wheels spin FORWARD together.
+ * LEFT in these four signs is the channel the PCB labels left (MOT_IN1/2,
+ * TIM3). It drives the car's RIGHT wheel: on the car, a CCW turn raised the
+ * yaw while the "right minus left" encoder rate fell. drv8833_set() and
+ * control_tick() cross the channels, so everything above them is true left. */
 #define MOTOR_LEFT_SIGN          (-1)
 #define MOTOR_RIGHT_SIGN         (+1)
 #define ENC_LEFT_SIGN            (+1)

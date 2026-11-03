@@ -229,6 +229,27 @@ def test_arb_turbo_flag_on_rt():
     assert c.flags & F.FLAG_TURBO
 
 
+def test_stick_left_makes_the_right_wheel_faster():
+    """Xe thật và xe ảo cùng một quy ước: rẽ trái thì bánh phải nhanh hơn."""
+    import math
+
+    from core.arena_sim import ArenaSim
+
+    arb = Arbitrator(speed_limit=50)
+    arb.set_xbox(_xb(ly=-1.0, lx=-1.0))
+    c = arb.tick()
+    assert c.speed_r > c.speed_l > 0
+    arb.set_xbox(_xb(lx=-1.0))               # xoay tại chỗ
+    c = arb.tick()
+    assert c.speed_r > 0 > c.speed_l
+    sim = ArenaSim()
+    th0 = sim.pose.th
+    sim.command(c.speed_l, c.speed_r)
+    for _ in range(25):
+        sim.step(0.02)
+    assert math.pi > sim.pose.th - th0 > 0.0   # ngược chiều kim đồng hồ
+
+
 # ---- STRESS: 50 lần bấm liên tục — hàng đợi ghi đè không rớt kết nối --------
 def test_stress_50_burst_presses_single_slot_never_grows():
     """Mô phỏng 50 lần bấm/nhả trong ~1.7 s: slot không phình, mọi lệnh đều hợp lệ,

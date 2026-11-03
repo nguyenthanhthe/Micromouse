@@ -33,8 +33,8 @@ static void channel(float duty, uint16_t *in_a, uint16_t *in_b)
 void drv8833_set(float left, float right)
 {
     uint16_t in1, in2, in3, in4;
-    channel(left * (float)MOTOR_LEFT_SIGN, &in1, &in2);
-    channel(right * (float)MOTOR_RIGHT_SIGN, &in3, &in4);
+    channel(right * (float)MOTOR_LEFT_SIGN, &in1, &in2);   /* channels crossed, see robot_config.h */
+    channel(left * (float)MOTOR_RIGHT_SIGN, &in3, &in4);
     bsp_pwm_set(in1, in2, in3, in4);
 }
 

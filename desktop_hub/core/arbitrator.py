@@ -181,13 +181,13 @@ class Arbitrator:
             k_steer = 0.40  # 40% hệ số quẹo êm: chống văng, chống xoay vòng tròn đột ngột
             if abs(thr) > 0.05:
                 # Khi xe đang chạy: bo cua mềm mại, bánh trong giảm nhẹ, bánh ngoài giữ đà tiến
-                vl = thr * (1.0 - steer * k_steer)
-                vr = thr * (1.0 + steer * k_steer)
+                vl = thr * (1.0 + steer * k_steer)
+                vr = thr * (1.0 - steer * k_steer)
             else:
                 # Khi xe dừng tại chỗ: xoay góc nhẹ nhàng có kiểm soát
                 spin_rate = 0.35
-                vl = -steer * spin_rate
-                vr = steer * spin_rate
+                vl = steer * spin_rate
+                vr = -steer * spin_rate
 
             flags = ((FLAG_TURBO if xb.rt > 0.25 else 0)
                      | (FLAG_AUTO if self.auto_mode else 0)
