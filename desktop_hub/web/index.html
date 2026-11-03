@@ -120,6 +120,7 @@ canvas{display:block; width:100%; height:100%}
   <button id="btn-cal-gyro" style="background:#1e293b; color:var(--cyan); border:1px solid #06b6d4; border-radius:4px; padding:4px 10px; font-weight:700; font-size:11px; cursor:pointer" title="Hiệu chuẩn MPU-6050 & Khóa góc Yaw 0° trên vạch xuất phát">🎯 CAL GYRO</button>
   <button id="estop">E-STOP</button>
 </div>
+<div id="hints" style="display:none; padding:4px 12px; font-size:12px; color:var(--amber); border-bottom:1px solid var(--border); background:#F59E0B14"></div>
 
 <!-- ============ MAIN ============ -->
 <div id="main">
@@ -195,7 +196,7 @@ canvas{display:block; width:100%; height:100%}
 <!-- ============ PANEL 4: TERMINAL ============ -->
 <div id="term" class="panel">
   <div class="ptitle"><b>PANEL 4 // CLI ANYTHING</b>
-    <span class="val">$RUN · $RESUME[,n] · $STOP · $ARM · $MAN · $CAL,GYRO · $TEST,TOF · estop · release · ↑↓ history</span></div>
+    <span class="val">$RUN · $RESUME[,n] · $STOP · $ARM · $MAN · $CAL,GYRO · tay cầm: cần = lái, B/A = E-STOP/nhả, Y = ARMED⇄MANUAL, START = chạy, X = gyro · $TEST,TOF · estop · release · ↑↓ history</span></div>
   <div id="termlog"></div>
   <div id="termrow"><span>&gt;_</span><input id="termin" autocomplete="off" spellcheck="false" placeholder="$RUN"></div>
 </div>
@@ -312,8 +313,12 @@ function onStatus(d){
     if (sw3) sw3.classList.toggle("down", !!t.btn_sw3);
     integrate(t);
   }
+  const hintEl = document.getElementById("hints");
+  const hs = d.hints || [];
+  hintEl.style.display = hs.length ? "block" : "none";
+  hintEl.textContent = hs.map(h => "⚠ " + h).join("   ·   ");
   document.getElementById("arb-src").textContent = d.arbitrator.source +
-    (d.arbitrator.estop ? " ⛔E-STOP" : "");
+    " · " + (d.arbitrator.input || "none") + (d.arbitrator.estop ? " ⛔E-STOP" : "");
   document.getElementById("estop").classList.toggle("latched", !!d.arbitrator.estop);
 
   /* --- gauges --- */
@@ -530,19 +535,9 @@ function pollWebGamepad() {
     "START": !!(gp.buttons && gp.buttons[9] && gp.buttons[9].pressed),
   };
 
-  // Button actions on press edge
-  if ((btns.START && !prevGpBtns.START) || (btns.Y && !prevGpBtns.Y)) {
-    toggleFsm();
-  }
-  if (btns.B && !prevGpBtns.B) {
-    sendCmd("estop");
-  }
-  if (btns.A && !prevGpBtns.A) {
-    sendCmd("release");
-  }
-  if (btns.X && !prevGpBtns.X) {
-    sendCmd("$CAL,GYRO");
-  }
+  // Nút KHÔNG xử lý ở đây: server (core/arbitrator.py) làm việc đó một lần duy
+  // nhất. Trước đây mỗi lần bấm Y bị xử lý hai lần (đây + server) nên xe đổi
+  // ARMED/MANUAL rồi đổi ngược lại ngay.
   prevGpBtns = btns;
 
   const knob = document.getElementById("stk");

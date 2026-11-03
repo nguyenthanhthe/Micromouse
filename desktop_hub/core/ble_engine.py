@@ -183,6 +183,7 @@ class BleEngine:
         t = self.telemetry
         why = "" if verdict == "ok" or t is None else f" (xe đang {t.state})"
         self.ascii_lines.append(f"# hub: {name} {verdict}{why}")
+        (log.info if verdict == "ok" else log.warning)("lệnh %s: %s%s", name, verdict, why)
 
     @classmethod
     def mode_of(cls, text: str) -> tuple[int, int] | None:
@@ -307,8 +308,34 @@ class BleEngine:
             "recorder": self.logger.status(),
             "arena": self.sim.snapshot() if self.sim is not None else None,
             "chip_log": list(self.ascii_lines)[-20:],
+            "hints": self.hints(),
             "hub_time": time.strftime("%Y-%m-%dT%H:%M:%S"),
         }
+
+    def hints(self) -> list[str]:
+        """Vì sao xe có thể không theo tay cầm lúc này (hiện trên dashboard)."""
+        out: list[str] = []
+        t, arb = self.telemetry, self.arb
+        if self.state != "connected":
+            out.append(f"BLE chưa kết nối ({self.state}): đợi Hub tự nối lại, kiểm tra nguồn xe")
+        elif self.last_rx is None or time.monotonic() - self.last_rx > 1.0:
+            out.append("Đã kết nối BLE nhưng không nhận telemetry: tắt/bật nguồn xe")
+        if arb.estop_latched:
+            out.append("E-STOP đang chốt: nhấn A để nhả")
+        if arb.input == "none":
+            out.append("Không thấy tay cầm: cắm lại USB, hoặc bấm một nút khi tab dashboard đang được chọn")
+        elif arb.input == "web":
+            out.append("Tay cầm đọc qua trình duyệt: giữ tab dashboard được chọn, nếu không xe sẽ không nhận lệnh")
+        if t is not None:
+            if t.state in ("RUN", "START_DELAY"):
+                out.append("Xe đang tự chạy: cần lái bị bỏ qua, B để dừng")
+            elif t.state == "CALIBRATE":
+                out.append("Xe đang hiệu chuẩn: chờ vài giây")
+            if t.failsafe:
+                out.append("Xe báo failsafe: không nhận được khung lệnh từ Hub")
+            if t.vbat_low:
+                out.append(f"Pin yếu ({t.vbat_v:.1f} V)")
+        return out
 
     # ---- nhiệm vụ nền ------------------------------------------------------
     async def _sleep(self, seconds: float) -> None:
@@ -350,6 +377,7 @@ class BleEngine:
                 line, self._ascii_buf = self._ascii_buf.strip(), ""
                 if len(line) >= 3 and (line[0] in "#$" or line[:4] in ("ACK,", "NAK,")):
                     self.ascii_lines.append(line)
+                    log.info("xe: %s", line)
             elif 32 <= c < 127:
                 self._ascii_buf += ch
                 if len(self._ascii_buf) > 200:
@@ -367,6 +395,11 @@ class BleEngine:
 
     def _ingest_telemetry(self, t: framing.Telemetry) -> None:
         """Đường dẫn telemetry chung cho BLE thật và robot ảo (thread-safe đủ dùng)."""
+        prev = self.telemetry
+        if prev is None or prev.state != t.state:
+            log.info("FSM %s -> %s", prev.state if prev else "?", t.state)
+        if prev is not None and prev.failsafe != t.failsafe:
+            log.warning("xe báo failsafe %s", "BẬT (không nhận khung từ Hub)" if t.failsafe else "tắt")
         self.telemetry = t
         self.rx_count += 1                 # đếm cả mock (parser chỉ thấy BLE thật)
         self.last_rx = time.monotonic()
@@ -554,7 +587,18 @@ class BleEngine:
             if self.arb.toggle_mode_requested:
                 self.arb.toggle_mode_requested = False
                 cur = self.telemetry.state if self.telemetry else "ARMED"
-                self.send_mode(framing.MODE_ARM if cur == "MANUAL" else framing.MODE_MANUAL)
+                # ARMED -> MANUAL; MANUAL, RECOVERY, FINISHED, CALIBRATE -> ARMED
+                self.send_mode(framing.MODE_MANUAL if cur == "ARMED" else framing.MODE_ARM)
+            if self.arb.run_requested:
+                self.arb.run_requested = False
+                cur = self.telemetry.state if self.telemetry else "?"
+                if cur == "RECOVERY":
+                    self.send_mode(framing.MODE_RESUME)
+                elif cur == "ARMED":
+                    self.send_mode(framing.MODE_RUN)
+                else:
+                    self.ascii_lines.append(f"# hub: START bỏ qua (xe đang {cur}, cần ARMED hoặc RECOVERY; Y = về ARMED)")
+                    log.warning("START bỏ qua: xe đang %s", cur)
             if self.arb.calib_gyro_requested:
                 self.arb.calib_gyro_requested = False
                 self.send_mode(framing.MODE_CAL_GYRO)

@@ -93,6 +93,25 @@ Slate, zero dependency): bản đồ U-Arena 180×120 với 17 khối tĩnh + 4 
 ±40°/±10°, avatar 3D 1:1 theo MPU-6050, gauges cảm biến/động cơ/tay cầm, CLI
 terminal có history ↑↓.
 
+**Tay cầm Xbox 360** (xử lý một lần duy nhất ở `core/arbitrator.py`):
+
+| Nút | Tác dụng |
+|---|---|
+| Cần trái / cần phải | Lái. Xe đang ARMED, RECOVERY hoặc FINISHED tự vào MANUAL |
+| B / A | E-STOP (chốt, xe từ chối mọi lệnh chạy) / nhả |
+| Y | ARMED ⇄ MANUAL; ở trạng thái khác thì về ARMED |
+| START | Chạy tự động (từ ARMED) / chạy tiếp (từ RECOVERY) |
+| X | Hiệu chuẩn gyro, yaw = 0 (từ ARMED) |
+| LB / RB / RT | Trần tốc độ −5 % / +5 % / turbo |
+
+Tay cầm đọc bằng pygame (chạy cả khi cửa sổ trình duyệt không được chọn). Chỉ
+khi pygame không thấy tay cầm mới dùng Web Gamepad API của trình duyệt, lúc đó
+phải giữ tab dashboard được chọn. Không có cập nhật trong 0,5 s thì coi như
+thả cần. Thanh vàng dưới HUD ghi lý do xe không theo tay cầm (E-STOP chốt,
+BLE mất, xe đang tự chạy...). Log server ghi cả ra
+`desktop_hub/logs/hub_<ngày>.log`, gồm các dòng `#` của xe, kết quả lệnh và
+mỗi lần FSM đổi trạng thái.
+
 CLI-Anything cho AI agent (tự mở kết nối BLE riêng, tắt server/GUI trước khi chạy):
 
 ```bash

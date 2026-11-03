@@ -154,7 +154,7 @@ async def ws(sock: WebSocket) -> None:
                         buttons=dict(data.get("buttons", {})),
                         ts=time.monotonic()
                     )
-                    engine.arb.set_xbox(xb)
+                    engine.arb.set_xbox(xb, source="web")
             except Exception:
                 pass
     except WebSocketDisconnect:
@@ -219,8 +219,17 @@ def main() -> None:
     ap.add_argument("--verbose", action="store_true")
     args = ap.parse_args()
 
+    # Log ra màn hình và ra file desktop_hub/logs/hub_<ngày>.log (gửi file này khi cần chẩn đoán).
+    log_dir = HERE / "logs"
+    log_dir.mkdir(exist_ok=True)
+    log_file = log_dir / time.strftime("hub_%Y%m%d.log")
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
-                        format="%(asctime)s %(levelname)-5s %(name)s: %(message)s")
+                        format="%(asctime)s %(levelname)-5s %(name)s: %(message)s",
+                        handlers=[logging.StreamHandler(),
+                                  logging.FileHandler(log_file, encoding="utf-8")])
+    log.info("Hub khởi động: %s, log ghi vào %s",
+             "MOCK" if args.mock else (f"bridge {args.bridge}" if args.bridge else f"BLE trực tiếp {config.BLE_MAC}"),
+             log_file)
 
     bridge_target = None if (args.mock or args.use_ble) else args.bridge
     arb = Arbitrator(speed_limit=config.DEFAULT_SPEED_LIMIT,

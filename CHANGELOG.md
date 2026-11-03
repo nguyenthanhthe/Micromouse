@@ -30,6 +30,9 @@ Nhật ký dự án Micromouse, cập nhật 03/11/2026. Chỉ ghi kết quả �
 - `$RUN`, `$ARM`, `$MAN`, `$RESUME[,n]`, `$CAL,GYRO` đi qua hàng đợi MODE (`ModeChannel`): gửi lại cùng token mỗi 150 ms đến khi có ACK, tối đa 3 s, kết quả hiện ở chip log (`# hub: RUN ok/refused/timeout`).
 - Dashboard web và Qt hiện số khung mất ↑ (uplink) / ↓ (downlink), số lệnh ok, số lần gửi lại, số lần hết giờ.
 - Android bridge khi nghẽn chỉ bỏ khung DRIVE cũ, không bỏ lệnh MODE, BRAKE hay ASCII.
+- Tay cầm: trước đây mỗi lần bấm được xử lý hai lần (trình duyệt và server), nên Y đổi ARMED/MANUAL rồi đổi ngược lại ngay; cùng tay cầm còn được đọc qua cả pygame lẫn trình duyệt, nên cần lái nhảy giữa hai giá trị. Giờ chỉ server xử lý nút và chỉ dùng một nguồn (ưu tiên pygame); tay cầm im lặng quá 0,5 s thì coi như thả cần.
+- Nút gọn lại: Y = ARMED ⇄ MANUAL (trạng thái khác về ARMED), START = chạy / chạy tiếp, cần lái kéo xe từ RECOVERY sang MANUAL (trước đây bị bỏ qua, tay cầm trông như chết sau mỗi lần dừng lượt chạy).
+- Dashboard có thanh gợi ý lý do xe không theo tay cầm; log server ghi ra `desktop_hub/logs/hub_<ngày>.log`, gồm dòng `#` của xe, kết quả lệnh và đổi trạng thái FSM.
 - `server.py` mặc định nối thẳng HM-10 từ laptop (Bleak). Android bridge chỉ còn là tùy chọn `--bridge`, vì nó chỉ cần cho module HC-05 clone cũ.
 
 ### Kiểm thử trên PC

@@ -178,9 +178,10 @@ class MainWindow(QMainWindow):
 
     def _poll_input(self) -> None:
         st = self.xbox.poll()
+        src = "pygame"
         if not st.connected:
-            st = self._virtual_state()
-        self.engine.arb.set_xbox(st)
+            st, src = self._virtual_state(), "gui"
+        self.engine.arb.set_xbox(st, source=src)
         self.hud.set_state(st)
 
     def _toggle_record(self) -> None:

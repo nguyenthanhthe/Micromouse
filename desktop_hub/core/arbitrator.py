@@ -6,16 +6,33 @@ Thứ tự ưu tiên (cao -> thấp):
   3. Lệnh drive của Agent (từ CLI/IPC) — chỉ sống trong duration, hết hạn tự phanh.
   4. Nhàn rỗi — heartbeat DRIVE 0,0 để nuôi failsafe 500 ms phía STM32.
 
+Nút tay cầm (một nơi xử lý duy nhất, trình duyệt chỉ chuyển trạng thái):
+  cần trái / cần phải  lái; xe đang ARMED/RECOVERY/FINISHED tự vào MANUAL
+  B / A                E-STOP (chốt) / nhả
+  Y                    ARMED <-> MANUAL (từ mọi trạng thái khác: về ARMED)
+  START                chạy tự động (ARMED) / chạy tiếp (RECOVERY)
+  X                    hiệu chuẩn gyro (ARMED)
+  LB / RB / RT         trần tốc độ -5 % / +5 % / turbo
+  BACK                 cờ AUTO
+
+Nguồn tay cầm: pygame (đọc thẳng, chạy cả khi trình duyệt không được chọn)
+thắng Web Gamepad API; trạng thái cũ hơn XBOX_STALE_S coi như đã rút tay cầm.
+
 Thuần logic, không I/O: GUI và IPC chỉ nạp trạng thái vào, engine gọi tick().
 """
 from __future__ import annotations
 
+import logging
 import time
 from dataclasses import dataclass
 
 from core.framing import CMD_BRAKE, CMD_DRIVE, FLAG_AUTO, FLAG_REV, FLAG_TURBO
 from core.link_policy import Command
 from core.xbox_engine import XboxState, expo
+
+log = logging.getLogger("micromouse.arb")
+
+XBOX_STALE_S = 0.5          # không có cập nhật mới hơn: coi như mất tay cầm (thả cần)
 
 
 @dataclass(slots=True)
@@ -39,7 +56,10 @@ class Arbitrator:
         self.estop_latched = False
         self.source = "IDLE"
         self.toggle_mode_requested = False
+        self.run_requested = False
         self.calib_gyro_requested = False
+        self.input = "none"                   # pygame | web | gui | none: nguồn tay cầm đang dùng
+        self._pygame_seen = 0.0               # lần cuối pygame thấy tay cầm
         self.xbox: XboxState | None = None
         self.agent: AgentCmd | None = None
         self.agent_revs = 0                   # số lệnh Agent đã nhận (để IPC trả về)
@@ -47,14 +67,33 @@ class Arbitrator:
         self._last_active_xbox: float = 0.0
 
     # ---- đầu vào (gọi từ luồng GUI / luồng IPC / WebSocket) -------------
-    def set_xbox(self, st: XboxState | None) -> None:
+    def set_xbox(self, st: XboxState | None, source: str = "pygame") -> None:
+        """Nạp trạng thái tay cầm. Cùng một tay cầm đọc qua pygame và qua trình
+        duyệt trước đây được xử lý HAI lần (nút Y đổi chế độ hai lần = như không
+        bấm, cần lái nhảy giữa hai giá trị). Giờ chỉ một nguồn được dùng."""
         if st is None:
             self.xbox = None
             return
+        now = time.monotonic()
+        if source == "pygame" and st.connected:
+            self._pygame_seen = now
+        elif source == "web" and now - self._pygame_seen < XBOX_STALE_S:
+            return                            # pygame đang đọc chính tay cầm này
         # Nếu gamepad gửi tới không connected, chỉ nhận nếu hiện tại chưa có gamepad connected nào
-        if not st.connected and self.xbox is not None and self.xbox.connected:
+        if not st.connected and self.xbox is not None and self.xbox.connected \
+                and self._fresh(self.xbox, now):
             return
+        if st.connected and source != self.input:
+            log.info("tay cầm: dùng nguồn %s (%s)", source, getattr(st, "name", ""))
+            if self.input != "none":
+                self._prev_btn = dict(st.buttons)  # đổi nguồn: nút đang giữ không thành cạnh giả
+            self.input = source
         self.xbox = st
+
+    @staticmethod
+    def _fresh(xb, now: float) -> bool:
+        ts = getattr(xb, "ts", 0.0)
+        return not ts or now - ts < XBOX_STALE_S
 
     def set_tuning(self, speed_limit: int | None = None, steer_expo: float | None = None) -> None:
         if speed_limit is not None:
@@ -74,10 +113,14 @@ class Arbitrator:
 
     def estop(self) -> None:
         """E-Stop từ bất kỳ nguồn nào (nút B, CLI, UI) — chốt."""
+        if not self.estop_latched:
+            log.info("E-STOP chốt (nhấn A để nhả)")
         self.estop_latched = True
         self.agent = None
 
     def release(self) -> None:
+        if self.estop_latched:
+            log.info("E-STOP nhả")
         self.estop_latched = False
 
     # ---- một tick của bộ trọng tài --------------------------------------
@@ -90,6 +133,11 @@ class Arbitrator:
     def tick(self, now: float | None = None) -> Command:
         now = time.monotonic() if now is None else now
         xb = self.xbox
+        if xb is not None and xb.connected and not self._fresh(xb, time.monotonic()):
+            xb = None                         # tay cầm im lặng: thả cần, không lái theo giá trị cũ
+            if self.input != "none":
+                log.warning("tay cầm %s im lặng > %.1f s: coi như đã rút", self.input, XBOX_STALE_S)
+                self.input = "none"
 
         if xb is not None and xb.connected:
             for name, edge in self._edges(xb.buttons).items():
@@ -101,8 +149,10 @@ class Arbitrator:
                     self.release()
                 elif name == "BACK":          # bật/tắt cờ AUTO
                     self.auto_mode = not self.auto_mode
-                elif name in ("START", "Y"):  # START / Y nút chuyển đổi ARMED <-> MANUAL
+                elif name == "Y":             # ARMED <-> MANUAL, trạng thái khác -> ARMED
                     self.toggle_mode_requested = True
+                elif name == "START":         # chạy tự động / chạy tiếp sau RECOVERY
+                    self.run_requested = True
                 elif name == "X":             # X nút Calibrate Gyro MPU-6050 trên vạch xuất phát
                     self.calib_gyro_requested = True
                 elif name == "LB":            # Giảm tốc độ trần 5%
@@ -167,5 +217,6 @@ class Arbitrator:
             "agent": None if ag is None else {
                 "speed": ag.speed, "remaining_ms": round(max(0.0, ag.deadline - now) * 1000)},
             "agent_revs": self.agent_revs,
-            "xbox_connected": bool(self.xbox and self.xbox.connected),
+            "xbox_connected": bool(self.xbox and self.xbox.connected) and self.input != "none",
+            "input": self.input,
         }

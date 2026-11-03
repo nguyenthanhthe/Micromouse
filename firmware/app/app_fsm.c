@@ -1121,10 +1121,12 @@ static void on_link_command(const link_cmd_t *c)
  * only, behind the safety guard. */
 static void hub_drive(int8_t sl, int8_t sr, uint8_t flags)
 {
-    if (s_state == ST_RUN || s_state == ST_START_DELAY || s_state == ST_RECOVERY ||
-        s_state == ST_CALIBRATE) {
+    if (s_state == ST_RUN || s_state == ST_START_DELAY || s_state == ST_CALIBRATE) {
         return;                      /* the tracker owns the wheels */
     }
+    /* RECOVERY and FINISHED: the run is over, a stick push takes the car
+     * back to MANUAL like from ARMED (it used to be ignored in RECOVERY, so
+     * the pad looked dead after any aborted run). */
     if (sl == 0 && sr == 0) {
         /* Idle heartbeat: feed the dead-man while in MANUAL, never drag the
          * car out of ARMED - the operator must be able to toggle SW3. */

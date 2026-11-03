@@ -440,3 +440,62 @@ def test_mode_channel_survives_30pct_loss_both_ways():
     assert ch.timeouts == 0 and ch.ok == 300
     assert executed == [i & 0x7F for i in range(300)]      # đủ, đúng thứ tự, không lặp
     assert ch.retries > 0
+
+
+# ---- một nguồn tay cầm, trạng thái cũ, nút START/Y ---------------------------
+def _xs(ts=None, **kw):
+    from core.xbox_engine import BTN_NAMES, XboxState
+    b = {n: False for n in BTN_NAMES}
+    b.update(kw.pop("buttons", {}))
+    return XboxState(connected=True, name="pad", buttons=b,
+                     ts=time.monotonic() if ts is None else ts, **kw)
+
+
+def test_web_gamepad_ignored_while_pygame_reads_the_pad():
+    arb = Arbitrator(speed_limit=50)
+    arb.set_xbox(_xs(ly=-1.0), source="pygame")
+    arb.set_xbox(_xs(ly=0.0), source="web")      # bản sao của cùng tay cầm từ trình duyệt
+    c = arb.tick()
+    assert arb.input == "pygame" and c.cmd == F.CMD_DRIVE and c.speed_l > 0
+
+
+def test_y_pressed_once_toggles_once_with_two_sources():
+    """Trước đây Y được xử lý ở trình duyệt VÀ server: đổi chế độ hai lần."""
+    arb = Arbitrator()
+    for src in ("pygame", "web", "pygame", "web"):
+        arb.set_xbox(_xs(buttons={"Y": True}), source=src)
+        arb.tick()
+        if arb.toggle_mode_requested:
+            arb.toggle_mode_requested = False
+            arb.agent_revs += 1000              # đếm số lần đổi chế độ
+    assert arb.agent_revs == 1000
+
+
+def test_stale_pad_stops_driving():
+    arb = Arbitrator(speed_limit=50)
+    arb.set_xbox(_xs(ly=-1.0, ts=time.monotonic() - 2.0), source="web")
+    c = arb.tick()
+    assert c.cmd == F.CMD_DRIVE and (c.speed_l, c.speed_r) == (0, 0)
+    assert arb.input == "none"
+
+
+def test_start_requests_run_and_y_toggles():
+    arb = Arbitrator()
+    arb.set_xbox(_xs(buttons={"START": True}))
+    arb.tick()
+    assert arb.run_requested and not arb.toggle_mode_requested
+    arb.set_xbox(_xs(buttons={"START": False, "Y": True}))
+    arb.tick()
+    assert arb.toggle_mode_requested
+
+
+def test_hints_explain_dead_pad():
+    from core.ble_engine import BleEngine
+    e = BleEngine()
+    e.state = "connected"
+    e.last_rx = time.monotonic()
+    e.arb.estop()
+    e._ingest_telemetry(F.Telemetry(time.monotonic(), 0, 0, 0, 0, 0, 0, 0, 0, 0, 7.4,
+                                    (3 << 4) | F.ST_LINK))          # RECOVERY
+    h = " | ".join(e.hints())
+    assert "E-STOP" in h and "tay cầm" in h
