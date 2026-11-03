@@ -96,6 +96,7 @@ async def api_cmd(req: dict) -> JSONResponse:
     - "$..."            : passthrough ASCII xuống STM32 (ACK của chip trả qua notify)
     - "estop"/"release" : phanh khẩn cấp / nhả E-Stop cục bộ
     - "record start|stop": hộp đen CSV
+    - "path pull"       : kéo đường lái mẫu ($REC) từ xe về logs/taught_*.json
     """
     assert engine is not None
     cmd = str(req.get("cmd", "")).strip()
@@ -110,6 +111,10 @@ async def api_cmd(req: dict) -> JSONResponse:
     if low == "release":
         engine.arb.release()
         return JSONResponse({"ok": True, "sent": "RELEASE", "reply": ["# E-STOP released"]})
+    if low == "path pull":
+        loop = asyncio.get_running_loop()
+        ok, text = await loop.run_in_executor(None, engine.pull_taught, HERE / "logs")
+        return JSONResponse({"ok": ok, "sent": cmd, "reply": [f"# {text}"]})
     if low.startswith("record"):
         action = low.split()[-1]
         data = engine.record_start() if action == "start" else engine.record_stop()
@@ -117,7 +122,7 @@ async def api_cmd(req: dict) -> JSONResponse:
 
     if not cmd.startswith("$"):
         return JSONResponse({"ok": False,
-                             "error": "lệnh phải bắt đầu bằng $ (vd $RUN) hoặc estop|release|record"},
+                             "error": "lệnh phải bắt đầu bằng $ (vd $RUN) hoặc estop|release|record|path pull"},
                             status_code=400)
 
     before = len(engine.ascii_lines)

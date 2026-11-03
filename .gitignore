@@ -45,6 +45,7 @@ venv/
 .ipynb_checkpoints/
 desktop_hub/logs/*.csv
 desktop_hub/logs/*.log
+desktop_hub/logs/*.json
 
 # ===== Android bridge build outputs =====
 desktop_hub/android_bridge/bin/

@@ -9,11 +9,17 @@ pressed, +Y straight ahead. The script prints where on the start line that is.
     python firmware/tools/gen_golden_path.py [--layout sim/layouts/official_2026-10-12.json]
 
 Re-run it (then rebuild and flash) whenever the layout or sim/params.py changes.
+
+With --taught FILE the route comes from a path driven by pad in lap 1 (hub command
+`path pull`) instead of the solver. It passes the same clearance checks and must
+also finish in the simulator, otherwise no file is written. Run the script again
+without --taught to go back to the solver's path.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import sys
 from pathlib import Path
@@ -25,12 +31,15 @@ from sim import arena as A  # noqa: E402
 from sim import params as P  # noqa: E402
 from sim.planner import plan_route, resample  # noqa: E402
 from sim.robot import Pose, body_corners  # noqa: E402
-from sim.solver import golden_route  # noqa: E402
+from sim.solver import RunConfig, golden_route, simulate  # noqa: E402
 
 STEP_CM = 2.0            # spacing of the stored path points
 V_TABLE_MAX = 45.0       # cm/s, cap of the stored curvature speed limit
 BRANCH_CM = 25.0         # bypass leaves the golden path this far before the cube
 BRANCH_MAX_APPROACH_CM = 12.0   # spot further than this from the path never blocks it
+TAUGHT_RADIUS_CM = 8.5   # clearance the detours around a random cube aim for
+TAUGHT_REVERSE_DEG = 120.0      # a sharper corner between 2 cm steps means the car backed up
+TAUGHT_SIM_CMS = 15.0    # the taught path must finish in the simulator at this speed
 
 
 def smooth(pts, half_window, passes=2):
@@ -118,6 +127,22 @@ def plan_bypass(layout, k, golden_pts, radius):
     return None, None
 
 
+def taught_route(path, start):
+    """Route from a recording in the START frame. Returns (route, None) or (None, why)."""
+    raw = [(x * 0.1 + start[0], y * 0.1 + start[1])
+           for x, y in json.loads(Path(path).read_text(encoding="utf-8"))["points_mm"]]
+    if len(raw) < 3:
+        return None, "too few points"
+    for i, (a, b, c) in enumerate(zip(raw, raw[1:], raw[2:])):
+        turn = math.atan2(c[1] - b[1], c[0] - b[0]) - math.atan2(b[1] - a[1], b[0] - a[0])
+        if abs(math.atan2(math.sin(turn), math.cos(turn))) > math.radians(TAUGHT_REVERSE_DEG):
+            return None, f"the car backed up near ({b[0]:.0f},{b[1]:.0f}) cm: drive it again without reversing"
+    end = Pose(*raw[-1], math.atan2(raw[-1][1] - raw[-2][1], raw[-1][0] - raw[-2][0]))
+    if min(A.progress(x, y) for x, y in body_corners(end)) < P.N_PARTS:
+        return None, f"it stops at ({end.x:.0f},{end.y:.0f}) cm: drive the whole car past the finish line"
+    return {"path": resample(raw, 1.0), "radius": TAUGHT_RADIUS_CM}, None
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--layout", default=str(A.OFFICIAL_LAYOUT))
@@ -126,13 +151,22 @@ def main(argv=None) -> int:
                     help="cm, path centreline to cube face; below this the script fails")
     ap.add_argument("--min-tape-clearance", type=float, default=6.0,
                     help="cm, path centreline to the lane edge; below this the script fails")
+    ap.add_argument("--taught", help="JSON from the hub command `path pull`, instead of the solver's route")
+    ap.add_argument("--start", type=float, nargs=2, default=(19.5, -7.0), metavar=("X", "Y"),
+                    help="arena cm of the axle where the recording started (--taught only)")
     args = ap.parse_args(argv)
 
     layout = A.Layout.load(args.layout)
-    route, table = golden_route(layout, "vote")
-    if route is None:
-        print("NO PATH through the static cubes:", table)
-        return 1
+    if args.taught:
+        route, why = taught_route(args.taught, args.start)
+        if route is None:
+            print("FAILED: taught path rejected:", why)
+            return 1
+    else:
+        route, table = golden_route(layout, "vote")
+        if route is None:
+            print("NO PATH through the static cubes:", table)
+            return 1
 
     pts = resample(smooth(route["path"], half_window=4), STEP_CM)
     x0, y0 = pts[0]
@@ -148,6 +182,17 @@ def main(argv=None) -> int:
     if cube < args.min_cube_clearance or tape < args.min_tape_clearance:
         print("FAILED: too tight; no file written.")
         return 1
+    if args.taught:
+        # Same tracker and scoring as sim.main, once per possible random cube.
+        cfg = RunConfig(v_cruise=TAUGHT_SIM_CMS, line_guard=False)
+        sim_route = {"path": resample(pts, 1.0), "radius": route["radius"]}
+        for k in [None, *range(len(layout.random_candidates))]:
+            r = simulate(layout.with_random(k), sim_route, cfg)
+            print(f"  sim random cube {k}: finished {r['finished']}, displaced {r['displaced']}, "
+                  f"wheel faults {r['wheel_faults']}")
+            if not r["finished"] or r["displaced"] or r["wheel_faults"]:
+                print("FAILED: the taught path does not run clean in the simulator; no file written.")
+                return 1
     print(f"  PLACE THE CAR: axle centre {x0:.1f} cm from the left lane edge, nose "
           f"{-y0 - P.BODY_FRONT:.1f} cm behind the start line, pointing straight up the lane.")
     print(f"  -> that spot is (0, 0); arena = start frame + ({x0:.1f}, {y0:.1f}) cm")

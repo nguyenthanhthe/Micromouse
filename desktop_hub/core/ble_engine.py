@@ -16,6 +16,7 @@ import config
 from core import framing
 from core.arbitrator import Arbitrator
 from core.link_policy import Backoff, Command, DropTailSlot, ModeChannel, RateLimiter
+from core.taught import TaughtCollector
 from core.telemetry_logger import FlightCSVRecorder
 
 log = logging.getLogger("micromouse.ble")
@@ -63,6 +64,7 @@ class BleEngine:
         self.parser = framing.TelemetryParser()
         self.rx_count = 0                     # tổng khung telemetry (BLE thật + mock)
         self.ascii_lines: deque[str] = deque(maxlen=100)   # các dòng ACK / '#...' từ chip
+        self.taught = TaughtCollector()       # đường lái mẫu đang kéo về từ xe
         self._ascii_buf = ""
         self._ascii_busy = False              #True: ticker ngưng heartbeat cho lệnh ASCII đi trọn
         self._gatt_broken = False             #lần connect trước gặp bảng GATT rỗng (module sập)
@@ -264,6 +266,34 @@ class BleEngine:
             time.sleep(0.05)
         return []
 
+    def pull_taught(self, out_dir, attempts: int = 6, quiet_s: float = 3.0) -> tuple[bool, str]:
+        """Kéo đường lái mẫu về file JSON (đồng bộ, chạy ngoài vòng asyncio).
+        Mỗi lần xin từ điểm thiếu đầu tiên, đợi đến khi xe im lặng quiet_s."""
+        if self.state != "connected":
+            return False, "chưa kết nối xe"
+        t = self.taught
+        t.reset()
+        for _ in range(attempts):
+            miss = t.missing()
+            self.send_ascii(f"$REC,DUMP,{miss[0] if miss else 0}")
+            seen, last = -1, time.monotonic()
+            while time.monotonic() - last < quiet_s:
+                time.sleep(0.1)
+                if len(t.points) != seen or t.complete:
+                    seen, last = len(t.points), time.monotonic()
+                if t.complete:
+                    break
+            if t.complete:
+                break
+        if not t.complete:
+            return False, f"chưa đủ điểm: có {len(t.points)}/{t.total if t.total is not None else '?'}, hãy thử lại"
+        if t.total == 0:
+            return False, "xe chưa ghi điểm nào: gửi $REC,START rồi lái trước"
+        path = out_dir / time.strftime("taught_%Y%m%d_%H%M%S.json")
+        t.save(path)
+        log.info("đường lái mẫu: %d điểm -> %s", t.total, path)
+        return True, f"đã lưu {t.total} điểm vào {path}"
+
     def drain_ascii(self) -> list[str]:
         """Lấy (và xoá) các dòng ASCII ACK / printf gần nhất từ chip."""
         out = list(self.ascii_lines)
@@ -375,6 +405,8 @@ class BleEngine:
             ch = chr(c)
             if ch in "\r\n":
                 line, self._ascii_buf = self._ascii_buf.strip(), ""
+                if self.taught.feed(line):
+                    continue
                 if len(line) >= 3 and (line[0] in "#$" or line[:4] in ("ACK,", "NAK,")):
                     self.ascii_lines.append(line)
                     log.info("xe: %s", line)

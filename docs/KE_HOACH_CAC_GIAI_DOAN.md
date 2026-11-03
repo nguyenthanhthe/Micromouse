@@ -101,7 +101,15 @@ Chỉ lên bậc sau khi bậc hiện tại đạt 3 lần liên tiếp không c
 
 **Cổng sang 2D:** bậc 15 cm/s đạt 3 lần liên tiếp, sai lệch vị trí cuối đường ≤ 3 cm.
 
-## Đề xuất: lái mẫu ở Lượt 1 (ý tưởng của chủ dự án, chưa làm)
+## Lái mẫu ở Lượt 1 (ý tưởng của chủ dự án, bước 1–3 đã có code, chờ thử ở bước 4)
+
+Cách dùng:
+1. Đặt xe ở vạch xuất phát, ARMED, gõ `$CAL,GYRO`, giữ yên khoảng 5 giây.
+2. Gõ `$REC,START`, lái tay qua hẳn vạch đích, không lùi, rồi gõ `$REC,STOP`.
+3. Gõ `path pull`, chờ dòng báo tên file trong `desktop_hub/logs/`.
+4. Trên máy tính, chạy `python firmware/tools/gen_golden_path.py --taught desktop_hub/logs/taught_<giờ>.json`, rồi `.\firmware\tools\flash.ps1`.
+5. Đặt lại xe đúng chỗ cũ, `$SET,CRUISE,10`, `$CAL,GYRO`, `$RUN`.
+6. Muốn quay về đường của bộ giải: chạy lại `gen_golden_path.py` không có `--taught`, rồi nạp. Đừng commit `golden_path_data.c` của đường đã ghi.
 
 Lái tay qua map ở Lượt 1, xe ghi lại đường đi, Hub làm mượt và sinh đường cho Lượt 2. Luật ghi rõ Lượt 1 là lái tay và được chạy nhiều lần, va chạm không bị phạt, nên cách này đúng luật; Lượt 2 xe vẫn tự chạy.
 

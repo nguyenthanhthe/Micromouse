@@ -14,6 +14,7 @@
 #include "nav_bridge.h"
 #include "odometry.h"
 #include "params.h"
+#include "path_rec.h"
 #include "path_smooth.h"
 #include "pure_pursuit.h"
 #include "robot_config.h"
@@ -114,6 +115,12 @@ static uint32_t s_win_ms, s_win_busy_us, s_win_tof;
 static uint8_t s_binlink_speed_pct = 100U; /* remote limit applied to hub DRIVE frames */
 
 static uint32_t s_last_ms, s_last_step_ms, s_slow_ms;
+
+/* Taught path */
+#define REC_START_REPEAT_MS 1000U
+#define REC_DUMP_PERIOD_MS  40U     /* ~500 B/s, with the 200 B/s telemetry under the 960 B/s of 9600 baud */
+static uint32_t s_rec_start_ms, s_dump_ms, s_dump_i;
+static bool s_dump_on;
 
 static int mm(float cm) { return (int)lroundf(cm * 10.0f); }
 static int cdeg(float rad) { return (int)lroundf(rad * 5729.578f); }
@@ -275,6 +282,7 @@ static void enter_manual(void)
 {
     const pose_t pose = { 0.0f, 0.0f, START_HEADING_RAD };   /* origin = where the car stands now */
 
+    path_rec_stop();             /* a recording never spans two odometry origins */
     odom_reset(&pose);
     sensor_hub_set_stationary(false);
     safety_guard_arm(false, false);
@@ -693,6 +701,13 @@ static void step_manual(void)
 {
     uint32_t now = bsp_millis();
 
+    if (path_rec_active()) {
+        pose_t pose;
+
+        odom_get(&pose);
+        path_rec_feed(pose.x, pose.y);
+    }
+
     /* SW3/PB5 click or hold goes back to ARMED: a hold must not look dead, and
      * the run starts from ARMED because the gyro bias is learned there.
      * Discard clicks during transition window (< 300ms) */
@@ -1077,6 +1092,59 @@ static void cmd_run(const link_cmd_t *c)
     }
 }
 
+/* Taught path: $REC,START (car on the start line, enters MANUAL), $REC,STOP,
+ * $REC,DUMP[,from]. The dump is paced by rec_dump_service(), because the UART
+ * ring drops whatever does not fit. */
+static void cmd_rec(const link_cmd_t *c)
+{
+    if (c->argc >= 2U && link_streq(c->argv[1], "START")) {
+        /* The hub repeats a text command for ~0.6 s: a repeat must not move
+         * the origin under a car that is already driving away. */
+        if (!path_rec_active() || bsp_millis() - s_rec_start_ms > REC_START_REPEAT_MS) {
+            enter_manual();
+            path_rec_start();
+            s_rec_start_ms = bsp_millis();
+        }
+        link_send("ACK,REC,START");
+    } else if (c->argc >= 2U && link_streq(c->argv[1], "STOP")) {
+        path_rec_stop();
+        link_send("ACK,REC,STOP,%u", (unsigned)path_rec_count());
+    } else if (c->argc >= 2U && link_streq(c->argv[1], "DUMP")) {
+        uint32_t from = 0U;
+
+        if (c->argc >= 3U && !link_parse_uint(c->argv[2], &from)) {
+            link_send("NAK,REC,ARG");
+            return;
+        }
+        path_rec_stop();
+        s_dump_i = from;
+        s_dump_on = true;
+    } else {
+        link_send("NAK,REC,ARG");
+    }
+}
+
+static void rec_dump_service(uint32_t now)
+{
+    if (!s_dump_on || now - s_dump_ms < REC_DUMP_PERIOD_MS) {
+        return;
+    }
+    s_dump_ms = now;
+    if (s_state == ST_RUN || s_state == ST_START_DELAY) {
+        s_dump_on = false;
+        return;
+    }
+    uint16_t n = path_rec_count();
+    if (s_dump_i >= n) {
+        s_dump_on = false;
+        link_send("ACK,REC,DUMP,%u", (unsigned)n);
+        return;
+    }
+    const path_pt_t *p = &path_rec_points()[s_dump_i];
+    link_send("RP,%lu,%u,%d,%d", UL(s_dump_i), (unsigned)n, (int)p->x_mm, (int)p->y_mm);
+    s_dump_i++;
+}
+
 static const command_t k_commands[] = {
     { "STOP", CMD_ANY_STATE | CMD_NO_CSUM, cmd_stop },
     { "PING", CMD_ANY_STATE, cmd_ping },
@@ -1086,6 +1154,7 @@ static const command_t k_commands[] = {
     { "TEST", CMD_NO_CSUM, cmd_test },
     { "MAN",  CMD_NO_CSUM, cmd_man },
     { "ARM",  CMD_NO_CSUM, cmd_arm },
+    { "REC",  0U, cmd_rec },
     { "SET",  CMD_BENCH, cmd_set },
     { "DEF",  CMD_BENCH, cmd_def },
     { "CAL",  CMD_BENCH | CMD_NO_CSUM, cmd_cal },
@@ -1372,6 +1441,7 @@ void app_loop(void)
     service_link(now);
     binlink_service(now, (uint8_t)s_state);   /* failsafe + 10 Hz binary telemetry */
     report_boot(now);
+    rec_dump_service(now);
 
     if (s_tlm_period_ms != 0U && !binlink_active(now) && now - s_tlm_ms >= s_tlm_period_ms) {
         s_tlm_ms = now;
