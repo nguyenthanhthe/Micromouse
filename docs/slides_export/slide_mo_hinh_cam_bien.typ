@@ -51,9 +51,9 @@
         columns: (1fr, 1fr, 1fr, 1fr),
         align: center,
         [#text(size: 7.8pt, weight: "bold", fill: rgb("b91c1c"))[ToF mũi: ±10°]],
-        [#text(size: 7.8pt, weight: "bold", fill: rgb("0369a1"))[ToF hông: ±45°]],
+        [#text(size: 7.8pt, weight: "bold", fill: rgb("0369a1"))[ToF hông: ±40°]],
         [#text(size: 7.8pt, weight: "bold", fill: rgb("047857"))[Dò vạch: 6.54 cm]],
-        [#text(size: 7.8pt, weight: "bold", fill: rgb("4338ca"))[Chu kỳ: 50 Hz]],
+        [#text(size: 7.8pt, weight: "bold", fill: rgb("4338ca"))[ToF: ≈ 50 mẫu/s]],
       )
     ]
   ],
@@ -74,7 +74,7 @@
       #v(2pt)
       #text(size: 7.8pt, fill: rgb("1e293b"))[
         • *Tia Laser hồng ngoại 940 nm:* Dải đo 30 – 1200 mm, góc chụm ±10° tập trung chùm tia thẳng về phía trước mũi xe.\
-        • *Bỏ phiếu đa giả thuyết (Multi-Hypothesis):* Đối chiếu dữ liệu khoảng cách với 4 vị trí R1..R4, lọc nhiễu 6 chu kỳ liên tiếp (120 ms) để xác thực vật cản.\
+        • *Bỏ phiếu đa giả thuyết (Multi-Hypothesis):* Đối chiếu khoảng cách với 4 vị trí R1..R4, cần 3 mẫu liên tiếp ở 15–25 cm để xác thực vật cản.\
         • *Kích hoạt né tránh:* Nếu có khối ngẫu nhiên cản đường $->$ Ra lệnh rẽ nhánh kịp thời.
       ]
     ],
@@ -87,11 +87,11 @@
       inset: 6pt,
       width: 100%,
     )[
-      #text(size: 8.8pt, weight: "bold", fill: rgb("0369a1"))[2. Cặp ToF Chéo Hai Bên (±45°, FoV 25°): Cân tâm hành lang]
+      #text(size: 8.8pt, weight: "bold", fill: rgb("0369a1"))[2. Cặp ToF Chéo Hai Bên (±40°, FoV 25°): Cân tâm hành lang]
       #v(2pt)
       #text(size: 7.8pt, fill: rgb("1e293b"))[
         • *Đo cự ly vách chữ U:* Đo đồng thời khoảng cách tới vách trái (dL) và vách phải (dR).\
-        • *Vòng lặp Re-alignment (50 Hz):* Tính độ lệch tâm $Delta d = d_L - d_R$ và bù trừ góc lái $Delta theta$, giữ xe luôn chạy chính giữa hành lang an toàn.\
+        • *Vòng lặp Re-alignment (100 Hz):* Tính độ lệch tâm $Delta d = d_L - d_R$ và bù trừ góc lái $Delta theta$, giữ xe luôn chạy chính giữa hành lang an toàn.\
         • *Triệt tiêu trôi Odometry:* Bù sai số trượt vi sai tích lũy từ bánh xe cơ học.
       ]
     ],
@@ -104,11 +104,11 @@
       inset: 6pt,
       width: 100%,
     )[
-      #text(size: 8.8pt, weight: "bold", fill: rgb("047857"))[3. Cặp Mắt Dò Vạch ITR1502 (Span 6.54 cm): Phanh khẩn cấp]
+      #text(size: 8.8pt, weight: "bold", fill: rgb("047857"))[3. Cặp Mắt Dò Vạch ITR1502 (Span 6.54 cm): Phanh khẩn cấp (chưa hàn)]
       #v(2pt)
       #text(size: 7.8pt, fill: rgb("1e293b"))[
         • *Tầng bảo vệ an toàn (Safety Guard):* Đặt cách mặt sàn 4.0 mm, đọc phản xạ quang học mép ngoài bằng ADC1 (2.4 MSPS).\
-        • *Phanh khẩn cấp tích cực (< 80 ms):* Khi xe chớm lẹm ra vạch biên đen $->$ ngắt xung PWM, đảo cực hãm động cơ tức thời.\
+        • *Phanh khẩn cấp tích cực:* Khi xe chớm lẹm ra vạch biên đen $->$ ngắt xung PWM, hãm động cơ. Sẽ bật trong firmware sau khi hàn và hiệu chuẩn.\
         • *Bảo toàn điểm số:* Triệt tiêu nguy cơ bị trừ điểm đè vạch (-5đ/lần) và bảo vệ xe không rơi khỏi sàn.
       ]
     ],

@@ -2,7 +2,7 @@
 """
 Sơ đồ mô hình hóa hình học và bố trí cảm biến Robot Micromouse (Nhóm 16).
 Tuân thủ thông số thực tế trong firmware/app/robot_config.h và docs/GPIO_MAP.md:
-- 4x ToF VL53L0X (+45°, +10°, -10°, -45°, FoV 25°)
+- 4x ToF VL53L0X (+40°, +10°, -10°, -40°, FoV 25°)
 - 2x ITR1502SR40A (x = +4.87 cm, y = ±3.27 cm, span 6.54 cm, cách sàn 4.0 mm)
 - Differential drive: Track 7.2 cm, Wheel radius 1.6 cm (Ø3.2 cm), Chassis 9.3 x 8.2 cm
 - Gốc O (0, 0) tại tâm trục dẫn động 2 bánh.
@@ -161,9 +161,9 @@ ax.annotate('Mắt dò vạch Phải (ITR1502SR40A)\nPB1 (ADC1_IN9, 12-bit SAR)\
 # -------------------------------------------------------------
 tofs = [
     {
-        'id': 1, 'name': 'ToF 1: VL53L0X Diag-L (+45°)',
+        'id': 1, 'name': 'ToF 1: VL53L0X Diag-L (+40°)',
         'addr': '0x30 (XSHUT_1)',
-        'x': 4.95, 'y': 3.86, 'angle_deg': 45.0,
+        'x': 4.95, 'y': 3.86, 'angle_deg': 40.0,
         'color': '#ea580c', 'beam_len': 14.0,
         'role': 'Đo khoảng cách vách bên (Pose Re-alignment)',
         'text_pos': (13.0, 8.8)
@@ -185,9 +185,9 @@ tofs = [
         'text_pos': (23.5, -4.2)
     },
     {
-        'id': 4, 'name': 'ToF 4: VL53L0X Diag-R (-45°)',
+        'id': 4, 'name': 'ToF 4: VL53L0X Diag-R (-40°)',
         'addr': '0x33 (XSHUT_4)',
-        'x': 5.84, 'y': -3.00, 'angle_deg': -45.0,
+        'x': 5.84, 'y': -3.00, 'angle_deg': -40.0,
         'color': '#ea580c', 'beam_len': 14.0,
         'role': 'Đo khoảng cách vách bên (Pose Re-alignment)',
         'text_pos': (13.0, -8.8)

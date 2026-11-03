@@ -15,7 +15,7 @@
 #align(center)[
   #text(size: 14.5pt, weight: "bold", fill: rgb("0f172a"))[BÀI TOÁN SA BÀN & QUỸ ĐẠO VÀNG (GOLDEN PATH)]
   #v(1pt)
-  #text(size: 8.8pt, style: "italic", fill: rgb("475569"))[Quy hoạch đường chạy tối ưu cho 17 vật cản tĩnh bằng thuật toán Dijkstra + String-Pulling trên sa bàn 180 × 120 cm]
+  #text(size: 8.8pt, style: "italic", fill: rgb("475569"))[Quy hoạch đường chạy tối ưu cho 17 vật cản tĩnh bằng thuật toán Floodfill + String-Pulling trên sa bàn 180 × 120 cm]
 ]
 
 #v(4pt)
@@ -50,10 +50,10 @@
       #grid(
         columns: (1fr, 1fr, 1fr, 1fr),
         align: center,
-        [#text(size: 7.8pt, weight: "bold", fill: rgb("0369a1"))[Chiều dài: ~420 cm]],
+        [#text(size: 7.8pt, weight: "bold", fill: rgb("0369a1"))[Chiều dài: ~272 cm]],
         [#text(size: 7.8pt, weight: "bold", fill: rgb("047857"))[Vận tốc: 28 cm/s]],
-        [#text(size: 7.8pt, weight: "bold", fill: rgb("b91c1c"))[Thời gian: ~15 s]],
-        [#text(size: 7.8pt, weight: "bold", fill: rgb("d97706"))[Tốc độ: +37.5đ]],
+        [#text(size: 7.8pt, weight: "bold", fill: rgb("b91c1c"))[Thời gian: ~10 s]],
+        [#text(size: 7.8pt, weight: "bold", fill: rgb("d97706"))[Tốc độ: +38đ]],
       )
     ]
   ],
@@ -70,12 +70,12 @@
       inset: 6pt,
       width: 100%,
     )[
-      #text(size: 8.8pt, weight: "bold", fill: rgb("0369a1"))[1. Quy hoạch quỹ đạo tĩnh (Dijkstra + String-Pulling)]
+      #text(size: 8.8pt, weight: "bold", fill: rgb("0369a1"))[1. Quy hoạch quỹ đạo tĩnh (Floodfill + String-Pulling)]
       #v(2pt)
       #text(size: 7.8pt, fill: rgb("1e293b"))[
-        • *Biết trước 17 vật cản tĩnh:* Quỹ đạo vàng được giải toán tối ưu trên máy tính trước giờ thi, nạp sẵn mảng tọa độ Waypoints ($1" cm"$/điểm) vào Flash STM32F411.\
-        • *Biên an toàn hình học:* Bán kính né vật cản $R_(s a f e) = 6.5" cm"$ (thân xe rộng $8.2" cm"$).\
-        • *Bo mượt góc cua:* Bán kính cua tối thiểu $R_c = 12" cm"$ phù hợp vi sai, chống giật khựng.
+        • *Biết trước 17 vật cản tĩnh:* Quỹ đạo vàng được giải toán tối ưu trên máy tính trước giờ thi, nạp sẵn mảng tọa độ Waypoints ($2" cm"$/điểm) vào Flash STM32F411.\
+        • *Biên an toàn hình học:* Bán kính né vật cản $R_(s a f e) = 8.5" cm"$ (thân xe rộng $8.2" cm"$).\
+        • *Bo mượt góc cua:* Bo tròn mỗi góc (cắt 6 cm) rồi làm mượt, phù hợp vi sai, chống giật khựng.
       ]
     ],
 
@@ -90,9 +90,9 @@
       #text(size: 8.8pt, weight: "bold", fill: rgb("047857"))[2. Tối ưu vận tốc hành trình ($v = 28" cm/s"$)]
       #v(2pt)
       #text(size: 7.8pt, fill: rgb("1e293b"))[
-        • *Động cơ N20 1:30:* Tốc độ tối đa $83.8" cm/s"$ ($600" RPM"$). Nhóm chọn chạy ở $33\%$ công suất ($v = 28" cm/s"$) để triệt tiêu trượt bánh cao su khi cua gấp.\
-        • *Gia tốc ly tâm:* Khống chế $a_n = v^2 / R_c approx 0.65" m/s"^2$, giữ tâm xe luôn bám chính xác.\
-        • *Thời gian chạy:* $t approx 15" giây" arrow.r$ Đoạt tối đa điểm thưởng tốc độ ($+37.5" điểm"$).
+        • *Động cơ N20 1:30:* Tốc độ tối đa $83.8" cm/s"$ ($500" RPM"$). Nhóm chọn chạy ở $33\%$ công suất ($v = 28" cm/s"$) để triệt tiêu trượt bánh cao su khi cua gấp.\
+        • *Gia tốc ly tâm:* Giảm tốc theo độ cong, giữ $a_n = v^2 / R$ dưới $3.5" m/s"^2$.\
+        • *Thời gian chạy:* $t approx 10" giây"$ trong mô phỏng, điểm tốc độ $(240 - t)/6 approx 38$.
       ]
     ],
 
@@ -107,7 +107,7 @@
       #text(size: 8.8pt, weight: "bold", fill: rgb("b45309"))[3. Xử lý bất định: 4 Kịch bản ngẫu nhiên ($R_1..R_4$)]
       #v(2pt)
       #text(size: 7.8pt, fill: rgb("1e293b"))[
-        • *Vật cản thứ 18:* Bốc thăm 1 trong 4 vị trí ($R_1..R_4$). Nếu khối rơi vào quỹ đạo vàng, ToF mũi trước sẽ phát hiện ở cự ly $25" cm"$.\
+        • *Vật cản thứ 18:* Bốc thăm 1 trong 4 vị trí ($R_1..R_4$). Nếu khối rơi vào quỹ đạo vàng, ToF mũi trước sẽ phát hiện ở cự ly $15"–"25" cm"$.\
         • *Nhánh rẽ dự phòng (Sub-branch):* Vi điều khiển tự động chuyển sang đường né phụ tính sẵn, không cần giải toán lại từ đầu, bảo toàn tài nguyên CPU.
       ]
     ],
@@ -125,7 +125,7 @@
   inset: (x: 6pt, y: 3.5pt),
 )[
   #align(center)[
-    #text(size: 8pt, weight: "bold", fill: rgb("3730a3"))[MỤC TIÊU THANG ĐIỂM KỊCH KHUNG (272.5 / 275 ĐIỂM): ]
-    #text(size: 7.8pt, fill: rgb("1e1b4b"))[Vượt 17 khối tĩnh (+170đ) + Khối ngẫu nhiên (+15đ) + Về đích (+40đ) + Chạy sạch (+10đ) + Tốc độ 15s (+37.5đ)]
+    #text(size: 8pt, weight: "bold", fill: rgb("3730a3"))[ĐIỂM MÔ PHỎNG ≈ 273: ]
+    #text(size: 7.8pt, fill: rgb("1e1b4b"))[Vượt 17 khối tĩnh (+170đ) + Khối ngẫu nhiên (+15đ) + Về đích (+40đ) + Chạy sạch (+10đ) + Tốc độ 10 s (+38đ)]
   ]
 ]

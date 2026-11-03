@@ -31,7 +31,7 @@ By hand: `cmake -S firmware -B firmware/build/Release -G Ninja -DARM_TOOLCHAIN_B
 | **FINISHED** | solid | MODE = back to ARMED |
 | **MANUAL** (Run 1) – also entered by holding MODE at power-up | short flash every second | MODE = back to ARMED |
 
-Bluetooth (HC-05, 115200 8N1; the module must be set to that baud with `AT+UART=115200,0,0`):
+Bluetooth (BLE HM-10, 9600 8N1, the module factory default):
 
 - any state: `?` prints a status line (battery, sensors present, raw line/ToF readings).
 - MANUAL: `W` `A` `S` `D` (`Q` `E` `Z` `C` arcs) drive, space stop, `1`–`9` speed, `X` print elapsed
@@ -105,7 +105,7 @@ no `*_SIGN`, PID or guard in the way. **Wheels off the ground.**
 Board manager URL `https://raw.githubusercontent.com/stm32duino/BoardManagerFiles/master/STM32/package_stm_index.json`
 → install *STM32 MCU based boards*. Tools: *Generic STM32F4 series* / *Generic F411CEUx* (hoặc *BlackPill F411CE*), USB support
 *CDC (generic 'Serial' supersede U(S)ART)*, upload method *STM32CubeProgrammer (DFU)* (needs
-STM32CubeProgrammer installed; hold BOOT0, tap NRST). The console is on USB-C and on the HC-05, 115200.
+STM32CubeProgrammer installed; hold BOOT0, tap NRST). The console is on USB-C and on the HM-10, 9600.
 
 | Key | Checks |
 |---|---|

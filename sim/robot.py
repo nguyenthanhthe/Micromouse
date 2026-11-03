@@ -88,9 +88,10 @@ class Robot:
     def _target(self, path: list[tuple[float, float]]) -> tuple[float, float]:
         ex, ey = self.est.x, self.est.y
         n = len(path)
-        i = self.i
-        while i < n - 1 and math.dist((ex, ey), path[i + 1]) <= math.dist((ex, ey), path[i]):
-            i += 1
+        # Nearest point in a forward window, like the firmware's path_project():
+        # a greedy walk would stay pinned at a local minimum, e.g. the hook of a
+        # re-plan whose first free cell lies behind the car.
+        i = min(range(self.i, min(self.i + 25, n)), key=lambda k: math.dist((ex, ey), path[k]))
         self.i = i
         j = i
         while j < n - 1 and math.dist((ex, ey), path[j]) < self.p.lookahead:

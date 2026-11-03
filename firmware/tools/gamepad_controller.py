@@ -23,7 +23,7 @@ Firmware mapping:
   - ?           : Robot health query
 
 Usage:
-  python firmware/tools/gamepad_controller.py [--port COM4] [--baud 115200] [--cli]
+  python firmware/tools/gamepad_controller.py [--port COM4] [--baud 9600] [--cli]
 """
 
 from __future__ import annotations
@@ -73,7 +73,7 @@ class TelemetryData:
 
 
 class GamepadController:
-    def __init__(self, port: str, baud: int = 115200, cli_only: bool = False):
+    def __init__(self, port: str, baud: int = 9600, cli_only: bool = False):
         self.port = port
         self.baud = baud
         self.cli_only = cli_only
@@ -539,7 +539,7 @@ class GamepadController:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Mircomouse Xbox 360 / USB Gamepad Controller")
     parser.add_argument("--port", default="", help="Serial/Bluetooth COM port (e.g. COM4). Auto-detected if empty.")
-    parser.add_argument("--baud", type=int, default=115200, help="Baud rate (default: 115200)")
+    parser.add_argument("--baud", type=int, default=9600, help="Baud rate (default: 9600)")
     parser.add_argument("--cli", action="store_true", help="Run in headless terminal mode without GUI window")
     args = parser.parse_args(argv)
 

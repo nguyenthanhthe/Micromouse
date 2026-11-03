@@ -34,10 +34,10 @@ float wrap_pi(float a)
 
 void odom_reset(const pose_t *pose)
 {
-    __disable_irq();
+    uint32_t pm = bsp_irq_save();
     s_pose = *pose;
     s_gyro_w = 0.0f;
-    __enable_irq();
+    bsp_irq_restore(pm);
 }
 
 void odom_use_gyro(bool on)
@@ -83,9 +83,9 @@ void odom_add_gyro(float d_theta_rad)
     if (!s_use_gyro) {
         return;
     }
-    __disable_irq();
+    uint32_t pm = bsp_irq_save();
     s_pose.th = wrap_pi(s_pose.th + d_theta_rad);
-    __enable_irq();
+    bsp_irq_restore(pm);
 }
 
 void odom_set_gyro_rate(float gyro_z_rads)
@@ -95,18 +95,18 @@ void odom_set_gyro_rate(float gyro_z_rads)
 
 void odom_get(pose_t *out)
 {
-    __disable_irq();
+    uint32_t pm = bsp_irq_save();
     *out = s_pose;
-    __enable_irq();
+    bsp_irq_restore(pm);
 }
 
 /* Wall re-localization: shift the pose estimate by d_lat_cm along the car's
  * left axis (+ = left). Persistent: every later odom_get() sees it. */
 void odom_shift_lat(float d_lat_cm)
 {
-    __disable_irq();
+    uint32_t pm = bsp_irq_save();
     float c = cosf(s_pose.th), s = sinf(s_pose.th);
     s_pose.x -= d_lat_cm * s;
     s_pose.y += d_lat_cm * c;
-    __enable_irq();
+    bsp_irq_restore(pm);
 }

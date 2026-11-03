@@ -115,8 +115,8 @@ static void led_update(uint32_t now)
 void ui_update(void)
 {
 #if BUTTONS_ENABLE
-    /* SW3/PA15 net is shorted to GND ($TEST,BTN verdict) - its logical input
-     * is dead. SW4/PB5 is electrically healthy and carries the button
+    /* SW4/PA15 net is shorted to GND ($TEST,BTN verdict) - its logical input
+     * is dead. SW3/PB5 is electrically healthy and carries the button
      * functions instead (see app_fsm.c). */
     const bool raw[BTN_COUNT] = { false, bsp_btn_mode_down() };
 #else

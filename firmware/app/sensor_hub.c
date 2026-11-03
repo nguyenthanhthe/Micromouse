@@ -16,6 +16,7 @@
  * carries ~1-3 one-byte status probes per sample instead of a poll every 4 ms. */
 #define TOF_PERIOD_US      TOF_TIMING_BUDGET_US
 #define TOF_EARLY_US       2000U
+#define TOF_I2C_BACKOFF_US 50000U   /* a failing sensor must not stall app_loop on back-to-back I2C timeouts */
 #define IMU_FALLBACK_US    4000U    /* poll anyway if MPU_INT never fires */
 #define IMU_STALE_US       100000U  /* 100 ms without a gyro sample -> encoders only */
 #define IMU_MAX_DT_S       0.02f
@@ -148,6 +149,9 @@ static void tof_service(void)
             continue;
         }
         s_tof_next = (uint8_t)((i + 1U) % TOF_COUNT);
+        /* poll() is also false for "sample not ready": only a real bus error,
+         * seen as a new I2C error count, may back the sensor off. */
+        uint32_t i2c_errors = bsp_i2c_error_count();
         if (vl53l0x_poll(&s_tof[i], &mm)) {
             s_range[i] = mm;
             s_range_ms[i] = now_ms;
@@ -156,8 +160,13 @@ static void tof_service(void)
             if (s_tof_cb) {
                 s_tof_cb(i, mm);
             }
-        } else if (now_ms - s_range_ms[i] > TOF_STALE_MS) {
-            s_range[i] = VL53L0X_OUT_OF_RANGE;
+        } else {
+            if (bsp_i2c_error_count() != i2c_errors) {
+                s_tof_due_us[i] = now_us + TOF_I2C_BACKOFF_US;
+            }
+            if (now_ms - s_range_ms[i] > TOF_STALE_MS) {
+                s_range[i] = VL53L0X_OUT_OF_RANGE;
+            }
         }
         break;
     }

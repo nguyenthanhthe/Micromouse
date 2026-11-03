@@ -70,7 +70,7 @@ float motor_pid_step(motor_pid_t *pid, float target, float measured, float vbat,
 
     /* Back-calculation anti-windup: bound the integral by the headroom that is
      * left after feed-forward, P and D, not by the raw actuator limit. */
-    float base = ff + kp * err + d;
+    float base = ff + kp * err - d;
     float head = limit - fabsf(base);
     float i_max = (head > 0.0f) ? head : 0.0f;
 

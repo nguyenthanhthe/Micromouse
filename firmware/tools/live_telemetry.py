@@ -16,7 +16,7 @@ Type at the prompt while it streams (sent with checksum):
   w / a / s / d / space ... single characters are sent raw as manual-drive keys
 
 Usage:
-  python -X utf8 firmware/tools/live_telemetry.py [--port COM5] [--baud 115200] [--tlm 50] [--quiet]
+  python -X utf8 firmware/tools/live_telemetry.py [--port COM5] [--baud 9600] [--tlm 50] [--quiet]
 Output: sim/out/telemetry_<stamp>_T.csv (one row per $T) and _events.log (everything else).
 """
 
@@ -77,7 +77,7 @@ def command_prompt(link: mm_link.Link, stop: threading.Event) -> None:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Mircomouse Live Telemetry Ground Station")
     ap.add_argument("--port", default="", help="COM port (e.g. COM4, COM5). Auto-detected if empty.")
-    ap.add_argument("--baud", type=int, default=115200, help="Baud rate (default 115200)")
+    ap.add_argument("--baud", type=int, default=9600, help="Baud rate (default 9600)")
     ap.add_argument("--tlm", type=int, default=-1, help="set the $T rate on connect (0..100 Hz)")
     ap.add_argument("--out", default="", help="output file stem (default sim/out/telemetry_<stamp>)")
     ap.add_argument("--quiet", action="store_true", help="do not print $T frames, only events")

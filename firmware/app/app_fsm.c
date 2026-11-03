@@ -264,7 +264,7 @@ static void enter_armed(void)
     ui_led_pattern(LED_PATTERN_SOLID);
     s_tlm_s_cm = s_tlm_xte_cm = 0.0f;
     set_state(ST_ARMED);
-    hc05_printf("# ARMED: SW4 tap = MANUAL, SW4 hold = calibrate, START = run\n");
+    hc05_printf("# ARMED: SW3 hold 1.5 s = run, SW3 tap = %s\n", LINK_BENCH_MODE ? "MANUAL" : "part line");
 }
 
 static void enter_manual(void)
@@ -282,7 +282,7 @@ static void enter_manual(void)
     ui_led_pattern(LED_PATTERN_HEARTBEAT);
     ui_clear_events();
     set_state(ST_MANUAL);
-    hc05_printf("# MANUAL: SW4 tap = ARMED, W/A/S/D drive, Space stop, 1-9 speed\n");
+    hc05_printf("# MANUAL: SW3 tap = ARMED, W/A/S/D drive, Space stop, 1-9 speed\n");
 }
 
 /* On-site calibration: the car learns its gyro bias and the line threshold
@@ -515,7 +515,8 @@ static void step_run(void)
 {
     /* Dead-man: if the path tracker stops refreshing, stop the wheels. */
     static uint32_t s_last_tracker_ms;
-    if (s_last_tracker_ms != 0 && bsp_millis() - s_last_tracker_ms > 200U) {
+    /* The first tick of a run has no valid stamp: this one is from the last run. */
+    if (s_state_ms > STEP_MS && s_last_tracker_ms != 0 && bsp_millis() - s_last_tracker_ms > 200U) {
         control_task_set_twist(0.0f, 0.0f);
         control_task_set_mode(CONTROL_BRAKE);
         enter_recovery("tracker stalled");
@@ -655,7 +656,7 @@ static void step_recovery(void)
         ui_led_count_once((uint8_t)(s_ckpt + 1U));   /* the error strobe resumes after */
         hc05_printf("# part line %u\n", s_ckpt);
     }
-    /* SW4 held: resume from the selected part line (SW3/START is dead). */
+    /* SW3 held: resume from the selected part line (SW4/START is dead). */
     if (ui_click(BTN_START) || ui_long_press(BTN_MODE)) {
         begin_run(true, s_ckpt);
     }
@@ -675,11 +676,13 @@ static void step_manual(void)
 {
     uint32_t now = bsp_millis();
 
-    /* SW3/PB5 click toggles back to ARMED. Discard clicks during transition window (< 300ms) */
+    /* SW3/PB5 click or hold goes back to ARMED: a hold must not look dead, and
+     * the run starts from ARMED because the gyro bias is learned there.
+     * Discard clicks during transition window (< 300ms) */
     if (s_state_ms < 300U) {
         (void)ui_click(BTN_START);
         (void)ui_click(BTN_MODE);
-    } else if (ui_click(BTN_START) || ui_click(BTN_MODE)) {
+    } else if (ui_click(BTN_START) || ui_click(BTN_MODE) || ui_long_press(BTN_MODE)) {
         enter_armed();
         return;
     }
@@ -1270,7 +1273,7 @@ void app_loop(void)
     }
 
     service_link(now);
-    binlink_service(now, (uint8_t)s_state);   /* failsafe + 20 Hz binary telemetry */
+    binlink_service(now, (uint8_t)s_state);   /* failsafe + 10 Hz binary telemetry */
 
     if (s_tlm_period_ms != 0U && !binlink_active(now) && now - s_tlm_ms >= s_tlm_period_ms) {
         s_tlm_ms = now;
