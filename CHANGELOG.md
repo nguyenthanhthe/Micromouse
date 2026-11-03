@@ -30,6 +30,7 @@ Nhật ký dự án Micromouse, cập nhật 03/11/2026. Chỉ ghi kết quả �
 - `$RUN`, `$ARM`, `$MAN`, `$RESUME[,n]`, `$CAL,GYRO` đi qua hàng đợi MODE (`ModeChannel`): gửi lại cùng token mỗi 150 ms đến khi có ACK, tối đa 3 s, kết quả hiện ở chip log (`# hub: RUN ok/refused/timeout`).
 - Dashboard web và Qt hiện số khung mất ↑ (uplink) / ↓ (downlink), số lệnh ok, số lần gửi lại, số lần hết giờ.
 - Android bridge khi nghẽn chỉ bỏ khung DRIVE cũ, không bỏ lệnh MODE, BRAKE hay ASCII.
+- `server.py` mặc định nối thẳng HM-10 từ laptop (Bleak). Android bridge chỉ còn là tùy chọn `--bridge`, vì nó chỉ cần cho module HC-05 clone cũ.
 
 ### Kiểm thử trên PC
 - `check_firmware`: tham số firmware và mô phỏng khớp nhau.

@@ -81,8 +81,9 @@ Agent khác có thể nói thẳng với hub qua TCP `127.0.0.1:7742`: một dò
 
 ```bash
 cd desktop_hub
-python server.py            # http://localhost:8080 — BLE thật (MAC trong config.py)
+python server.py            # http://localhost:8080 — laptop nối thẳng HM-10 (MAC trong config.py)
 python server.py --mock     # xe ảo trong sa bàn sim/ — không cần phần cứng
+python server.py --bridge   # qua Android BLE bridge (chỉ khi laptop không nối thẳng được HM-10)
 ```
 
 Một backend duy nhất (`server.py`): BLE nền (BleEngine) + tay cầm Xbox 60 Hz
