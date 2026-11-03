@@ -172,6 +172,35 @@ void bsp_iwdg_feed(void)
     IWDG->KR = 0xAAAAU;          /* Reload counter */
 }
 
+/* The flags pile up until cleared, and every reset also sets PIN (a power-on
+ * sets BOR and PIN too), so the most specific flag wins. A fault shows up as
+ * IWDG: fault_stop() stops feeding the watchdog. */
+const char *bsp_reset_cause_take(void)
+{
+    uint32_t csr = RCC->CSR;
+
+    RCC->CSR |= RCC_CSR_RMVF;
+    if (csr & RCC_CSR_IWDGRSTF) {
+        return "IWDG";
+    }
+    if (csr & RCC_CSR_WWDGRSTF) {
+        return "WWDG";
+    }
+    if (csr & RCC_CSR_LPWRRSTF) {
+        return "LPWR";
+    }
+    if (csr & RCC_CSR_SFTRSTF) {
+        return "SOFT";
+    }
+    if (csr & RCC_CSR_PORRSTF) {
+        return "POWER-ON";
+    }
+    if (csr & RCC_CSR_BORRSTF) {
+        return "BROWNOUT";
+    }
+    return (csr & RCC_CSR_PINRSTF) ? "NRST" : "?";
+}
+
 /* Called at the end of the tick: the update flag set again means the
  * callback ran for a full period and the next tick is already late. */
 bool bsp_control_tick_overrun(void) { return (TIM10->SR & TIM_SR_UIF) != 0U; }

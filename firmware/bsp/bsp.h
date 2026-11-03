@@ -18,6 +18,7 @@ uint32_t bsp_micros(void);            /* free-running, wraps after ~71 min */
 void     bsp_delay_ms(uint32_t ms);
 void     bsp_iwdg_start(void);        /* Independent Watchdog ~200ms */
 void     bsp_iwdg_feed(void);
+const char *bsp_reset_cause_take(void); /* why we restarted; clears the flags, call once */
 
 /* DWT cycle counter (100 MHz core clock): for loop-budget measurement. */
 static inline uint32_t bsp_cycles(void) { return DWT->CYCCNT; }

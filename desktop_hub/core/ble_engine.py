@@ -319,7 +319,7 @@ class BleEngine:
         if self.state != "connected":
             out.append(f"BLE chưa kết nối ({self.state}): đợi Hub tự nối lại, kiểm tra nguồn xe")
         elif self.last_rx is None or time.monotonic() - self.last_rx > 1.0:
-            out.append("Đã kết nối BLE nhưng không nhận telemetry: tắt/bật nguồn xe")
+            out.append("Đã kết nối BLE nhưng không nhận telemetry: Hub tự nối lại sau vài giây, đừng tắt nguồn xe")
         if arb.estop_latched:
             out.append("E-STOP đang chốt: nhấn A để nhả")
         if arb.input == "none":

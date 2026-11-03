@@ -97,6 +97,10 @@ static uint8_t s_manual_gear = 5;    /* 1..9, speed = MAN_V * gear / 5 */
 static uint32_t s_manual_t0_ms, s_manual_cmd_ms;
 static bool s_manual_moving;
 
+static const char *s_reset_cause = "?";
+static uint8_t s_boot_reports = 3U;
+static uint32_t s_boot_report_ms;
+
 /* Bench motor test ($TEST,MOTOR): raw PWM with a 1500 ms dead-man. */
 static bool s_test_mot_on;
 static uint32_t s_test_mot_t0_ms;
@@ -1299,6 +1303,7 @@ void app_init(void)
     safety_guard_init();
     ui_led_pattern(LED_PATTERN_SOLID);
     bsp_led_set(true);
+    s_reset_cause = bsp_reset_cause_take();
     hc05_printf("\n# Mircomouse firmware (" __DATE__ " " __TIME__ ")\n");
     if (LINK_BENCH_MODE) {
         hc05_printf("# BENCH MODE: $SET/$DEF/$CAL/$RUN accepted (LINK_BENCH_MODE 0 for competition)\n");
@@ -1327,6 +1332,18 @@ void app_init(void)
     bsp_iwdg_start();            /* Start IWDG after all sensors/ToF boot successfully */
 }
 
+/* Why the MCU restarted, repeated a few times once the hub is listening: the
+ * BLE module drops whatever is sent before a central connects. */
+static void report_boot(uint32_t now)
+{
+    if (s_boot_reports == 0U || !binlink_active(now) || now - s_boot_report_ms < 1000U) {
+        return;
+    }
+    s_boot_report_ms = now;
+    s_boot_reports--;
+    hc05_printf("# boot: reset=%s, up %lu s\n", s_reset_cause, UL(now / 1000U));
+}
+
 void app_loop(void)
 {
     bsp_iwdg_feed();
@@ -1347,6 +1364,7 @@ void app_loop(void)
 
     service_link(now);
     binlink_service(now, (uint8_t)s_state);   /* failsafe + 10 Hz binary telemetry */
+    report_boot(now);
 
     if (s_tlm_period_ms != 0U && !binlink_active(now) && now - s_tlm_ms >= s_tlm_period_ms) {
         s_tlm_ms = now;
