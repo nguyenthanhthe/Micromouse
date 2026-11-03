@@ -42,8 +42,8 @@ Dashboard chưa hiện trần tốc độ, nên bấm LB/RB không thấy phản
 | # | Việc | Nơi làm | Xong khi |
 |---|---|---|---|
 | 1 | Đo pin bằng đồng hồ rồi sạc. Telemetry cuối lúc 01:36 báo 5,7 V, dưới mức 3,0 V/cell | Xe | Pin đạt 8,4 V sau sạc; nếu đo dưới 6,0 V thì kiểm tra cell trước khi dùng tiếp |
-| 2 | Sửa tràn encoder trong telemetry: trường `int8` chỉ chứa ±127 xung/100 ms, tức ±15,2 cm/s | `binlink.c`, `framing.py`, test | Chạy trên 15,2 cm/s vẫn đúng dấu và đúng độ lớn |
-| 3 | Sửa dashboard tính đôi: `integrate()` chạy theo khung `/ws` 20 Hz thay vì khung telemetry 10 Hz, nên `v` và quãng đường gấp đôi | `index.html` | Đẩy xe 1 m, dashboard báo 1 m ± 2 cm |
+| 2 | Đã sửa trong code, chờ nạp: tràn encoder trong telemetry trên 15,2 cm/s | `binlink.c`, `framing.py`, test | Chạy trên 15,2 cm/s vẫn đúng dấu và đúng độ lớn |
+| 3 | Đã sửa trong code, chờ nạp: dashboard tính đôi `v` và quãng đường, lệch hướng 90° | `index.html`, `binlink.c` | Đẩy xe 1 m, dashboard báo 1 m ± 2 cm, đúng hướng |
 | 4 | Hiện trần tốc độ trên dashboard; bỏ hoặc đổi chức năng nút BACK | `index.html`, `arbitrator.py` | Bấm LB/RB thấy số đổi |
 | 5 | Thêm lệnh đo `$TEST,MOVE,<cm>` và `$TEST,TURN,<độ>` cho vòng kín, vì hiện chưa có lệnh nào chạy một quãng hoặc quay một góc định sẵn | `app_fsm.c`, test | Lệnh tự dừng, phanh được bằng E-STOP |
 | 6 | Cố định pin bằng dây dán thay miếng xốp; kiểm tra vì sao đuôi xe bị lật | Xe | Lắc xe và chạy đề-pa không làm pin xê dịch; `pitch` đề-pa dưới 35° |

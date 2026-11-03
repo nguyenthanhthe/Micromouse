@@ -120,6 +120,14 @@ def test_telemetry_roundtrip():
     assert out.state == "MANUAL"          # bits 4-6 = 5
 
 
+def test_telemetry_encoder_keeps_sign_above_15_cms():
+    """28 cm/s = 234 xung/100 ms: byte int8 thô từng tràn thành -22, cần tới thành số âm."""
+    pkt = F.pack_telemetry(_sample_tlm(enc_l=232, enc_r=-232))
+    assert pkt[6:8] == bytes((58, 256 - 58))
+    (out,) = F.TelemetryParser().feed(pkt)
+    assert (out.enc_l, out.enc_r) == (232, -232)
+
+
 def test_telemetry_bad_crc_then_resync():
     good1 = F.pack_telemetry(_sample_tlm(pitch_deg=1.0))
     good2 = F.pack_telemetry(_sample_tlm(pitch_deg=2.0))

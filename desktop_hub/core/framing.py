@@ -5,7 +5,8 @@ Uplink   20 byte @10 Hz:  [55 AA | PH PH RL RL EL ER T0 T1 T2 T3 VB ST YW YW TS 
                           CRC8 trên 17 byte dữ liệu. CRC-8 poly 0x07, init 0x00.
                           TS = bộ đếm khung uplink (hở số = mất gói uplink),
                           AK = token MODE vừa xử lý (bit7 = bị từ chối),
-                          LO = số khung downlink xe đếm là mất (đếm vòng 0..255).
+                          LO = số khung downlink xe đếm là mất (đếm vòng 0..255),
+                          EL/ER = xung trong 100 ms, đơn vị ENC_SCALE xung.
 
 Lệnh MODE (CMD 6): SL = MODE_*, SR = token 1..127, FLAGS = tham số. Hub lặp lại
 cùng token đến khi thấy AK trả về; xe chạy mỗi token đúng một lần.
@@ -33,6 +34,7 @@ FLAG_TURBO, FLAG_AUTO, FLAG_REV = 0x01, 0x02, 0x04
 UP_SYNC = b"\x55\xAA"
 UP_LEN = 20
 SEQ_RESYNC = 64          # nhảy số >= 64 là xe/hub khởi động lại, không tính là mất gói
+ENC_SCALE = 4            # BINLINK_ENC_SCALE: int8 ±127 ứng với 60 cm/s
 ST_FAILSAFE, ST_LINK, ST_AUTO, ST_VBAT_LOW, ST_BTN_SW3 = 0x01, 0x02, 0x04, 0x08, 0x80
 FSM_STATES = ("ARMED", "START_DELAY", "RUN", "RECOVERY", "FINISHED", "MANUAL", "CALIBRATE")
 
@@ -79,7 +81,7 @@ class Telemetry:
     pitch_deg: float                #Pitch (°)
     roll_deg: float                 #Roll
     yaw_deg: float                  #Heading thật (MPU-6050 qua odometry), ±180°
-    enc_l: int                      # xung encoder / chu kỳ 50 ms
+    enc_l: int                      # xung encoder trong một khung (100 ms trên xe)
     enc_r: int
     tof0_cm: int                    # TOF0 = Diag-L  +40°, TOF1 = Front-L +10°,
     tof1_cm: int                    # TOF2 = Front-R -10°, TOF3 = Diag-R -40° (cm, 255 = mất mục tiêu)
@@ -169,7 +171,8 @@ class TelemetryParser:
             if crc8(frame[2:19]) == frame[19]:
                 ph, rl, el, er, t0, t1, t2, t3, vb, st, yw, ts, ak, lo = _UP_BODY.unpack(frame[2:19])
                 out.append(Telemetry(time.monotonic(), ph / 10.0, rl / 10.0, yw / 10.0,
-                                      el, er, t0, t1, t2, t3, vb / 10.0, st, ts, ak, lo))
+                                      el * ENC_SCALE, er * ENC_SCALE, t0, t1, t2, t3,
+                                      vb / 10.0, st, ts, ak, lo))
                 self.frames += 1
                 if self._last_tseq is not None:
                     gap = (ts - self._last_tseq - 1) & 0xFF
@@ -187,7 +190,8 @@ def pack_telemetry(t: Telemetry, status: int | None = None) -> bytes:
     """Đóng khung 20 byte từ một Telemetry (dùng cho test và loopback)."""
     st = t.status if status is None else status
     body = _UP_BODY.pack(int(round(t.pitch_deg * 10)), int(round(t.roll_deg * 10)),
-                         _s8(t.enc_l), _s8(t.enc_r), t.tof0_cm & 0xFF, t.tof1_cm & 0xFF,
+                         _s8(t.enc_l / ENC_SCALE), _s8(t.enc_r / ENC_SCALE),
+                         t.tof0_cm & 0xFF, t.tof1_cm & 0xFF,
                          t.tof2_cm & 0xFF, t.tof3_cm & 0xFF,
                          int(round(t.vbat_v * 10)) & 0xFF, st & 0xFF,
                          int(round(t.yaw_deg * 10)), t.tseq & 0xFF, t.ack & 0xFF,

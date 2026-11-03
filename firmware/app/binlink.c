@@ -173,6 +173,22 @@ bool binlink_rx_byte(uint8_t c, uint32_t now_ms)
     return true;
 }
 
+/* Counts since the last frame, in EL/ER units. What the byte can not carry
+ * (the fraction, or a burst over the range) stays for the next frame, so the
+ * sum of the bytes never drifts from the wheel total. */
+static int8_t enc_step(int32_t total, int32_t *last)
+{
+    int32_t d = (total - *last) / BINLINK_ENC_SCALE;
+
+    if (d > 127) {
+        d = 127;
+    } else if (d < -127) {
+        d = -127;
+    }
+    *last += d * BINLINK_ENC_SCALE;
+    return (int8_t)d;
+}
+
 static void push_tlm(uint32_t now_ms, uint8_t fsm_state)
 {
     const uint16_t *tof = sensor_hub_tof_ranges();
@@ -190,7 +206,7 @@ static void push_tlm(uint32_t now_ms, uint8_t fsm_state)
     /* Real heading: odometry fuses the MPU-6050 gyro when it is healthy. */
     pose_t odom;
     odom_get(&odom);
-    float yaw_deg = odom.th * 57.29578f;
+    float yaw_deg = (odom.th - START_HEADING_RAD) * 57.29578f;   /* 0 = start heading, + = left */
     while (yaw_deg > 180.0f) {
         yaw_deg -= 360.0f;
     }
@@ -200,10 +216,8 @@ static void push_tlm(uint32_t now_ms, uint8_t fsm_state)
     yw = (int16_t)lroundf(yaw_deg * 10.0f);
 
     control_task_get_enc_totals(&enc_l, &enc_r);
-    el = (int8_t)(enc_l - s_enc_last_l);
-    er = (int8_t)(enc_r - s_enc_last_r);
-    s_enc_last_l = enc_l;
-    s_enc_last_r = enc_r;
+    el = enc_step(enc_l, &s_enc_last_l);
+    er = enc_step(enc_r, &s_enc_last_r);
 
     vbat = sensor_hub_vbat();
     if (vbat < BINLINK_VBAT_LOW_V) {

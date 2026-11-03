@@ -222,7 +222,7 @@ const START_HEADING = Math.PI / 2;
 // mũi xe hướng +Y (90°) — khớp vị trí đặt xe trên vạch xuất phát.
 let pose = {x:19.5, y:-7.0, th:START_HEADING};
 let trail = [];
-let tPrev = null;
+let tseqPrev = null;
 let wheelV = {l:0, r:0};
 let hist = [], histIdx = -1;
 let framesPrev = 0, framesT = performance.now();
@@ -311,7 +311,7 @@ function onStatus(d){
     chip.textContent = t.state; chip.className = "s-" + t.state;
     const sw3 = document.getElementById("sw3-chip");
     if (sw3) sw3.classList.toggle("down", !!t.btn_sw3);
-    integrate(t);
+    integrate(t, ble.mock ? 0.05 : 0.1);   // xe gửi 10 Hz, mock 20 Hz
   }
   const hintEl = document.getElementById("hints");
   const hs = d.hints || [];
@@ -342,27 +342,24 @@ function onStatus(d){
 }
 
 /* --- pose: vị trí dead-reckon từ encoder, HEADING = yaw thật từ MPU-6050 --- */
-function integrate(t){
-  const now = performance.now();
-  const dt = Math.min(0.1, (now - (tPrev ?? now)) / 1000);
-  tPrev = now;
-  if (dt > 0){
-    const wl = Math.max(-80, Math.min(80, t.enc_l * CM_PER_COUNT / dt));
-    const wr = Math.max(-80, Math.min(80, t.enc_r * CM_PER_COUNT / dt));
-    wheelV = {l: wl, r: wr};
-    // Yaw từ MPU-6050 (0 lúc boot trên vạch xuất phát, + rẽ trái, - rẽ phải) quy về hệ sa bàn (+Y = 90°)
-    if (typeof t.yaw_deg === "number"){
-      pose.th = START_HEADING + (t.yaw_deg * Math.PI / 180);
-    } else {
-      pose.th += ((wr - wl) / WHEEL_TRACK) * dt;
-    }
-    const v = (wl + wr) / 2;
-    pose.x += v * Math.cos(pose.th) * dt;
-    pose.y += v * Math.sin(pose.th) * dt;
-    if (trail.length === 0 || Math.hypot(pose.x - trail[trail.length-1][0], pose.y - trail[trail.length-1][1]) > 1)
-      trail.push([pose.x, pose.y]);
-    if (trail.length > 2000) trail.shift();
+function integrate(t, dt){
+  // /ws 20 Hz gửi lại cùng một khung telemetry: mỗi khung chỉ được cộng một lần.
+  if (t.tseq === tseqPrev) return;
+  tseqPrev = t.tseq;
+  const dl = t.enc_l * CM_PER_COUNT, dr = t.enc_r * CM_PER_COUNT;
+  wheelV = {l: dl / dt, r: dr / dt};
+  // Yaw từ MPU-6050 (0 = hướng xuất phát, + rẽ trái, - rẽ phải) quy về hệ sa bàn (+Y = 90°)
+  if (typeof t.yaw_deg === "number"){
+    pose.th = START_HEADING + (t.yaw_deg * Math.PI / 180);
+  } else {
+    pose.th += (dr - dl) / WHEEL_TRACK;
   }
+  const ds = (dl + dr) / 2;
+  pose.x += ds * Math.cos(pose.th);
+  pose.y += ds * Math.sin(pose.th);
+  if (trail.length === 0 || Math.hypot(pose.x - trail[trail.length-1][0], pose.y - trail[trail.length-1][1]) > 1)
+    trail.push([pose.x, pose.y]);
+  if (trail.length > 2000) trail.shift();
 }
 
 /* ================= Panel 1: vẽ bản đồ ================= */

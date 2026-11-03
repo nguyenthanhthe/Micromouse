@@ -119,7 +119,7 @@ def test_arena_sim_telemetry_fields_shape():
     sim.command(80, 80)
     _run(sim, 1.0)
     f = sim.telemetry_fields(DT)
-    assert -127 <= f["enc_l"] <= 127 and f["enc_l"] > 0
+    assert 0 < f["enc_l"] <= 508
     assert len(f["tof"]) == 4 and all(3 <= t <= 255 for t in f["tof"])
     assert -180.0 <= f["yaw"] <= 180.0
     assert f["vbat"] == 7.4 and f["status"] & F.ST_LINK

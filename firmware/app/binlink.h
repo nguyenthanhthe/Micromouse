@@ -14,7 +14,8 @@
  *
  * Uplink 20 bytes @10 Hz      [55 AA | PH PH RL RL EL ER T0 T1 T2 T3 VB ST YW YW TS AK LO | CRC8]
  *   CRC8 over the 17 data bytes. Pitch/roll/yaw int16 in 0.1 deg (yaw wrapped
- *   to +-180), encoders int8 counts per 100 ms, ToF uint8 cm for all four
+ *   to +-180, 0 = start heading), encoders int8 in BINLINK_ENC_SCALE counts per
+ *   100 ms, ToF uint8 cm for all four
  *   sensors (0xFF = no target), VBAT uint8 0.1 V,
  *   STATUS: bit0 failsafe, bit1 link, bit2 auto, bit3 vbat low, bits4..6 FSM,
  *   bit7 SW3 held. TS = uplink frame counter (a gap is a lost uplink frame),
@@ -38,6 +39,7 @@
 #define BINLINK_TLM_LEN         20U
 #define BINLINK_SYNC0           0xAAU
 #define BINLINK_SYNC1           0x55U
+#define BINLINK_ENC_SCALE       4     /* counts per EL/ER unit: +-127 reaches 60 cm/s, mirrored by framing.py */
 
 #define BINLINK_CMD_DRIVE       0x01U
 #define BINLINK_CMD_BRAKE       0x02U

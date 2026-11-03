@@ -34,15 +34,15 @@ class TelemetryPlot(pg.GraphicsLayoutWidget):
         self.cur_pitch = p1.plot(pen=pg.mkPen(NEON_C, width=2), name="Pitch")
         self.cur_roll = p1.plot(pen=pg.mkPen(NEON_M, width=2), name="Roll")
 
-        p2 = self.addPlot(row=1, col=0, title="Encoder (xung / 50 ms)  •  VBAT")
+        p2 = self.addPlot(row=1, col=0, title="Encoder (xung / khung)  •  VBAT")
         p2.showGrid(x=True, y=True, alpha=0.15)
         self.bars = pg.BarGraphItem(x=[0, 1], height=[0, 0], width=0.55,
                                     brushes=[NEON_G, NEON_Y])
         p2.addItem(self.bars)
         p2.getAxis("bottom").setTicks([[(0, "ENC L"), (1, "ENC R")]])
-        p2.setRange(yRange=[-127, 127], padding=0.05)
+        p2.setRange(yRange=[-508, 508], padding=0.05)
         self.txt_vbat = pg.TextItem("", anchor=(1, 0), color="#eaffff")
-        self.txt_vbat.setPos(1.6, 120)
+        self.txt_vbat.setPos(1.6, 480)
         p2.addItem(self.txt_vbat)
         p2.setXRange(-0.6, 2.4)
 

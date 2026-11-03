@@ -109,8 +109,8 @@ class ArenaSim:
         """Số liệu cho khung telemetry 15 byte (ToF thật từ sim.sensors)."""
         tof = sensors.tof_readings(self.pose, self.layout.obstacles())
         vals = [tof["L40"], tof["L10"], tof["R10"], tof["R40"]]
-        el = max(-127, min(127, int(round(self.vl * dt / CM_PER_COUNT))))
-        er = max(-127, min(127, int(round(self.vr * dt / CM_PER_COUNT))))
+        el = max(-508, min(508, int(round(self.vl * dt / CM_PER_COUNT))))
+        er = max(-508, min(508, int(round(self.vr * dt / CM_PER_COUNT))))
         v = (self.vl + self.vr) * 0.5
         frac = min(1.0, abs(v) / V_MAX_CMS)
         pitch = 1.2 * math.sin(2 * math.pi * 0.6 * self.t) * (0.3 + 0.7 * frac)

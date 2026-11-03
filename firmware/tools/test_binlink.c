@@ -26,8 +26,9 @@ static uint16_t s_tof[4] = { 123U, 2549U, 2550U, 0xFFFFU };
 const uint16_t *sensor_hub_tof_ranges(void) { return s_tof; }
 float sensor_hub_vbat(void) { return 7.4f; }
 bool sensor_hub_tilt_deg(float *p, float *r) { *p = -12.3f; *r = 45.6f; return true; }
-void control_task_get_enc_totals(int32_t *l, int32_t *r) { *l = 0; *r = 0; }
-void odom_get(pose_t *out) { out->x = 0.0f; out->y = 0.0f; out->th = 1.5708f; }
+static int32_t s_enc_l, s_enc_r;
+void control_task_get_enc_totals(int32_t *l, int32_t *r) { *l = s_enc_l; *r = s_enc_r; }
+void odom_get(pose_t *out) { out->x = 0.0f; out->y = 0.0f; out->th = 3.1416f; }
 
 static uint8_t s_tx[64];
 static size_t s_tx_len;
@@ -151,6 +152,25 @@ int main(void)
 
     /* ASCII '$' at a frame boundary is handed to the text parser. */
     CHECK(!binlink_rx_byte('$', t + 2010U));
+
+    /* Yaw is relative to the start heading: odometry at 180 deg reads +90.0. */
+    tlm(t + 2150U);
+    CHECK(s_tx[14] == 0x03U && s_tx[15] == 0x84U);
+
+    /* 28 cm/s is 234 counts per frame: it used to wrap to -22 in an int8. */
+    s_enc_l += 234; s_enc_r -= 234;
+    tlm(t + 2200U);
+    CHECK((int8_t)s_tx[6] == 58 && (int8_t)s_tx[7] == -58);
+    /* The 2 counts that did not fit arrive with the next frame. */
+    s_enc_l += 2; s_enc_r -= 2;
+    tlm(t + 2300U);
+    CHECK((int8_t)s_tx[6] == 1 && (int8_t)s_tx[7] == -1);
+    /* A burst over the range saturates and is paid back, never wraps. */
+    s_enc_l += 600; s_enc_r -= 600;
+    tlm(t + 2400U);
+    CHECK((int8_t)s_tx[6] == 127 && (int8_t)s_tx[7] == -127);
+    tlm(t + 2500U);
+    CHECK((int8_t)s_tx[6] == 23 && (int8_t)s_tx[7] == -23);
 
     /* Print one frame so framing.py can be checked against it. */
     tlm(t + 2100U);

@@ -1315,6 +1315,10 @@ void app_init(void)
     sensor_hub_init();
     sensor_hub_on_tof_sample(on_tof_sample);
     control_task_init();
+    {
+        const pose_t zero_pose = { 0.0f, 0.0f, START_HEADING_RAD };
+        odom_reset(&zero_pose);      /* telemetry yaw reads 0 from boot */
+    }
     binlink_init();
     binlink_set_hooks(&s_binlink_hooks);
     drv8833_enable(true);
