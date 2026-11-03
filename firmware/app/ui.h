@@ -47,6 +47,7 @@ typedef enum {
     LED_PATTERN_HEARTBEAT,    /* 100 ms on / 900 ms off: running */
     LED_PATTERN_STROBE,       /* 100 / 100 ms (5 Hz): calibrating */
     LED_PATTERN_FAST_STROBE,  /* 50 / 50 ms (10 Hz): error */
+    LED_PATTERN_COUNTDOWN,    /* 400 / 100 ms: start delay, mostly on */
 } led_pattern_t;
 
 #define UI_LED_COUNT_MAX 24U   /* the arena has 24 part lines */

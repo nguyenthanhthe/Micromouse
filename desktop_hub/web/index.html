@@ -195,7 +195,7 @@ canvas{display:block; width:100%; height:100%}
 <!-- ============ PANEL 4: TERMINAL ============ -->
 <div id="term" class="panel">
   <div class="ptitle"><b>PANEL 4 // CLI ANYTHING</b>
-    <span class="val">$RUN · $STOP · $ARM · $MAN · $CAL,GYRO · $TEST,TOF · estop · release · ↑↓ history</span></div>
+    <span class="val">$RUN · $RESUME[,n] · $STOP · $ARM · $MAN · $CAL,GYRO · $TEST,TOF · estop · release · ↑↓ history</span></div>
   <div id="termlog"></div>
   <div id="termrow"><span>&gt;_</span><input id="termin" autocomplete="off" spellcheck="false" placeholder="$RUN"></div>
 </div>
@@ -328,7 +328,9 @@ function onStatus(d){
     document.getElementById("el").textContent = t.enc_l;
     document.getElementById("er").textContent = t.enc_r;
     document.getElementById("rx-stat").textContent =
-      "rx " + ble.rx_frames + " · crc err " + ble.rx_crc_errors;
+      "rx " + ble.rx_frames + " · crc err " + ble.rx_crc_errors +
+      " · mất ↑" + ble.up_lost + " ↓" + ble.dn_lost +
+      " · lệnh ok " + ble.mode.ok + " lặp " + ble.mode.retries + " hết giờ " + ble.mode.timeouts;
   }
   const xb = d.arbitrator;
   document.getElementById("xbs").textContent = xb.xbox_connected ? "connected" : "--";

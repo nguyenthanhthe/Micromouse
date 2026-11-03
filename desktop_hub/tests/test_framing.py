@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from core import framing as F                                   # noqa: E402
 from core.arbitrator import Arbitrator                          # noqa: E402
 from core.ipc import dispatch                                   # noqa: E402
-from core.link_policy import Backoff, Command, DropTailSlot, RateLimiter  # noqa: E402
+from core.link_policy import Backoff, Command, DropTailSlot, ModeChannel, RateLimiter  # noqa: E402
 
 
 # ---- bản sao Python của state machine C trong firmware/app/binlink.c -------
@@ -98,7 +98,7 @@ def test_text_protocol_bytes_pass_through():
     assert all(p.feed(b) == "pass" for b in line)
 
 
-# ---- uplink 17 byte ---------------------------------------------------------
+# ---- uplink 20 byte ---------------------------------------------------------
 def _sample_tlm(**kw):
     d = dict(ts=time.monotonic(), pitch_deg=-12.3, roll_deg=45.6, yaw_deg=-91.9,
              enc_l=-12, enc_r=100, tof0_cm=25, tof1_cm=18, tof2_cm=0, tof3_cm=255,
@@ -109,7 +109,7 @@ def _sample_tlm(**kw):
 
 def test_telemetry_roundtrip():
     pkt = F.pack_telemetry(_sample_tlm())
-    assert len(pkt) == 17 and pkt[:2] == b"\x55\xAA"
+    assert len(pkt) == 20 and pkt[:2] == b"\x55\xAA"
     (out,) = F.TelemetryParser().feed(pkt)
     assert out.pitch_deg == -12.3 and out.roll_deg == 45.6 and out.yaw_deg == -91.9
     assert (out.enc_l, out.enc_r) == (-12, 100)
@@ -325,3 +325,118 @@ if __name__ == "__main__":
     import pytest
 
     sys.exit(pytest.main([__file__, "-v"]))
+
+
+# ---- khung 20 byte do firmware C (tools/test_binlink.c) đóng --------------
+def test_frame_from_firmware_c():
+    """Khung in ra bởi firmware/tools/test_binlink.c: C và Python phải khớp từng byte."""
+    fr = bytes.fromhex("55AAFF8501C800000CFEFFFF4A8203840486045F")
+    (t,) = F.TelemetryParser().feed(fr)
+    assert (t.pitch_deg, t.roll_deg, t.yaw_deg) == (-12.3, 45.6, 90.0)
+    assert t.tof_cm == [12, 254, 255, 255] and t.vbat_v == 7.4
+    assert t.btn_sw3 and t.state == "ARMED"
+    assert (t.tseq, t.ack, t.dn_lost) == (4, 0x86, 4)
+    assert F.pack_telemetry(t) == fr
+
+
+def test_uplink_loss_counted_from_tseq():
+    p = F.TelemetryParser()
+    stream = b"".join(F.pack_telemetry(_sample_tlm(tseq=n)) for n in (250, 251, 254, 255, 0, 3))
+    assert len(p.feed(stream)) == 6
+    assert p.lost == 2 + 2                 # 252,253 và 1,2 (qua mốc 255 -> 0)
+    p.feed(F.pack_telemetry(_sample_tlm(tseq=200)))
+    assert p.lost == 4                     # nhảy lớn = xe khởi động lại, không tính
+
+
+# ---- kênh MODE tin cậy -----------------------------------------------------
+def test_mode_channel_retries_until_ack():
+    done = []
+    ch = ModeChannel(F.CMD_MODE, seed_token=10, on_done=lambda n, v: done.append((n, v)))
+    ch.request(F.MODE_RUN, name="RUN")
+    c1 = ch.due(0.0)
+    assert (c1.cmd, c1.speed_l, c1.speed_r, c1.flags) == (F.CMD_MODE, F.MODE_RUN, 11, 0xFF)
+    assert ch.due(0.05) is None            # chưa tới RETRY_S
+    c2 = ch.due(0.2)                       # mất ACK: gửi lại CÙNG token
+    assert c2.speed_r == 11 and ch.retries == 1
+    assert ch.on_ack(10, 0.25) is None     # ACK cũ không khớp
+    assert ch.on_ack(11, 0.3) == ("RUN", "ok")
+    assert done == [("RUN", "ok")] and ch.pending == 0 and ch.due(0.4) is None
+
+
+def test_mode_channel_refused_fifo_and_timeout():
+    done = []
+    ch = ModeChannel(F.CMD_MODE, seed_token=126, on_done=lambda n, v: done.append((n, v)))
+    ch.request(F.MODE_ARM, name="ARM")
+    ch.request(F.MODE_RESUME, 3, name="RESUME")
+    a = ch.due(0.0)
+    assert a.speed_l == F.MODE_ARM and a.speed_r == 127
+    ch.on_ack(127 | F.ACK_REFUSED, 0.1)    # bit7: bị từ chối
+    b = ch.due(0.1)
+    assert b.speed_l == F.MODE_RESUME and b.flags == 3
+    assert b.speed_r == 1                  # token vòng 127 -> 1, không bao giờ 0
+    t = 0.1
+    while ch.pending:
+        t += 0.05
+        ch.due(t)
+    assert done == [("ARM", "refused"), ("RESUME", "timeout")]
+    assert ch.refused == 1 and ch.timeouts == 1
+
+
+def test_mode_token_skips_last_ack():
+    """Token mới không được trùng ACK xe đang giữ, nếu không xe coi là bản lặp và bỏ."""
+    ch = ModeChannel(F.CMD_MODE, seed_token=4)
+    ch.on_ack(5, 0.0)                      # xe còn nhớ token 5 từ phiên Hub trước
+    ch.request(F.MODE_RUN)
+    assert ch.due(0.0).speed_r == 6
+
+
+def test_firmware_token_dedup_model():
+    """Mô hình handle_mode() của binlink.c: một token chạy đúng một lần dù gửi lại 5 lần."""
+    runs, ack = [], 0
+    ch = ModeChannel(F.CMD_MODE, seed_token=1)
+    ch.request(F.MODE_RUN)
+    t = 0.0
+    for _ in range(5):
+        c = ch.due(t) or Command(F.CMD_MODE, F.MODE_RUN, ch.cur.token, 0xFF)
+        tok = c.speed_r & 0x7F
+        if tok and tok != (ack & 0x7F):
+            runs.append(tok)
+            ack = tok
+        t += 0.2
+    assert runs == [2]
+
+
+def test_engine_routes_state_commands_to_mode_channel():
+    from core.ble_engine import BleEngine
+    assert BleEngine.mode_of("$RUN") == (F.MODE_RUN, 0xFF)
+    assert BleEngine.mode_of("$run*12") == (F.MODE_RUN, 0xFF)
+    assert BleEngine.mode_of("$RESUME,3") == (F.MODE_RESUME, 3)
+    assert BleEngine.mode_of("$CAL,GYRO") == (F.MODE_CAL_GYRO, 0xFF)
+    assert BleEngine.mode_of("$SET,KP,0.05") is None
+    assert BleEngine.mode_of("$STOP") is None
+
+
+def test_mode_channel_survives_30pct_loss_both_ways():
+    """BLE mất 30 % gói CẢ hai chiều: 300 lệnh vẫn tới xe, mỗi lệnh chạy đúng một lần."""
+    import random
+    rng = random.Random(7)
+    ch = ModeChannel(F.CMD_MODE, seed_token=rng.randint(1, 127))
+    executed, fw_ack = [], 0
+    for i in range(300):
+        ch.request(F.MODE_RUN, arg=i & 0x7F)
+    t, next_tlm = 0.0, 0.0
+    while ch.pending and t < 600.0:
+        c = ch.due(t)
+        if c is not None and rng.random() > 0.30:          # downlink tới xe
+            tok = c.speed_r & 0x7F
+            if tok and tok != (fw_ack & 0x7F):             # binlink.c handle_mode()
+                executed.append(c.flags)
+                fw_ack = tok
+        if t >= next_tlm:                                  # telemetry 10 Hz
+            next_tlm += 0.1
+            if rng.random() > 0.30:                        # uplink tới Hub
+                ch.on_ack(fw_ack, t)
+        t += 1 / 30
+    assert ch.timeouts == 0 and ch.ok == 300
+    assert executed == [i & 0x7F for i in range(300)]      # đủ, đúng thứ tự, không lặp
+    assert ch.retries > 0

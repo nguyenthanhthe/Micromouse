@@ -148,15 +148,20 @@
  * $STOP/$PING/$GET/$TLM/$STAT is accepted while the car is running.
  * Set LINK_BENCH_MODE to 0 for competition.
  * Binary hub protocol (app/binlink.c, desktop_hub/): drive frames @30 Hz,
- * telemetry @50 Hz, and a 500 ms dead-man that brakes the car when the
- * laptop goes silent. DRIVE is allowed like the ASCII W/A/S/D keys: manual
- * drive only, the safety guard still owns ToF/tilt overrides. */
+ * telemetry @10 Hz, and a 500 ms dead-man that stops MANUAL driving when
+ * the laptop goes silent (an autonomous run keeps going). DRIVE is allowed
+ * like the ASCII W/A/S/D keys: manual drive only, the safety guard still
+ * owns ToF/tilt overrides. */
 #define LINK_BENCH_MODE          1
+/* Binary MODE RUN/RESUME from the hub (the reliable, acknowledged start).
+ * Independent of LINK_BENCH_MODE so a competition build can still start
+ * from the hub if the jury allows it; 0 = SW3 is the only start. */
+#define HUB_START_ENABLE         1
 #define LINK_TLM_DEFAULT_HZ      0U        /* 0: clean binary binlink only. Set >0 via $TLM command if needed */
 #define LINK_TLM_MAX_HZ          100U
 
 /* ---- Binary hub protocol (binlink.c) ------------------------------------ */
-#define BINLINK_FAILSAFE_MS      500U      /* no valid frame -> hook_brake() */
+#define BINLINK_FAILSAFE_MS      500U      /* no valid frame -> hook_link_lost() */
 #define BINLINK_DRIVE_MAX_CMS    40.0f     /* 100% wheel command at 200 Hz loop input */
 #define BINLINK_TURBO_CMS        60.0f     /* 100% with the turbo flag set */
 #define BINLINK_TURN_MAX_RADS    3.0f      /* full differential steering */

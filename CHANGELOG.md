@@ -7,7 +7,7 @@ Nhật ký dự án Micromouse, cập nhật 03/11/2026. Chỉ ghi kết quả �
 ### Phần cứng
 - PCB 2 lớp, nguồn tách động lực và logic, DRV8833, 2 động cơ N20 có encoder, Black Pill STM32F411 đã lắp.
 - 4 ToF VL53L0X (±10°, ±40°) và IMU MPU-6050 đọc ổn định trên xe.
-- SW3 (PB5): mạch kéo lên đo được 3,14 V khi nhả nút, đúng thiết kế.
+- SW3 (PB5): đo 3,27 V khi nhả, 0,0 V khi bấm. Mạch nút hoạt động đúng (active-low), phần cứng không hỏng.
 
 ### Firmware
 - Sửa dấu thành phần D trong `motor_pid.c`, khóa ngắt lồng được trong `odometry.c`.
@@ -16,15 +16,27 @@ Nhật ký dự án Micromouse, cập nhật 03/11/2026. Chỉ ghi kết quả �
 - Lần chạy thứ hai trở đi trong cùng một lần bật nguồn không còn rơi ngay vào RECOVERY với lý do `tracker stalled` (`step_run`).
 - Giữ SW3 trong MANUAL giờ quay về ARMED, trước đây không có phản hồi nào (`step_manual`).
 - Đã build ARM; chưa nạp hai sửa đổi SW3 và 9600 baud lên xe tại thời điểm ghi mục này.
+- Lệnh MODE nhị phân (CMD 6) cho RUN/ARM/MANUAL/RESUME/CAL_GYRO: có token, xe trả ACK trong telemetry, mỗi token chạy đúng một lần (`binlink.c`). `HUB_START_ENABLE = 1` cho phép bắt đầu và chạy tiếp từ Hub, không phụ thuộc `LINK_BENCH_MODE`.
+- Telemetry 17 → 20 byte: thêm bộ đếm khung uplink, ACK lệnh MODE, số khung downlink bị mất (xe đếm theo SEQ).
+- Failsafe 500 ms chỉ dừng xe ở MANUAL. Trước đây Hub gửi `$RUN` thì ngưng heartbeat khoảng 0,66 s, failsafe phanh, xe vào RECOVERY với lý do `remote brake` ngay trong lúc đếm ngược.
+- Khi Hub đang chốt E-STOP (gửi BRAKE liên tục), xe từ chối mọi lệnh chạy, kể cả giữ SW3, và báo `# RUN refused`. Trước đây xe vào START_DELAY rồi rơi ngay vào RECOVERY.
+- LED đếm ngược (400/100 ms) khác LED lỗi RECOVERY (50/50 ms); log `# SW3 down` khi bấm và `# RUN request from <nguồn>`.
+- ToF trong telemetry: sửa ngưỡng 254 mm thành 255 cm (trước đây vật xa hơn 25 cm hiện 255 = không có mục tiêu).
+- Build ARM sạch (ROM 54,3 KB, RAM 45,3 KB, không heap); chưa nạp lên xe.
 
 ### Desktop Hub
 - Tay cầm Xbox 360 60 Hz, lệnh 30 Hz khung 8 byte có CRC-8, telemetry 17 byte qua BLE HM-10.
 - Trọng tài lệnh: B dừng khẩn, A nhả, Y/START đổi ARMED và MANUAL, `$RUN` qua `/api/cmd` và CLI.
+- `$RUN`, `$ARM`, `$MAN`, `$RESUME[,n]`, `$CAL,GYRO` đi qua hàng đợi MODE (`ModeChannel`): gửi lại cùng token mỗi 150 ms đến khi có ACK, tối đa 3 s, kết quả hiện ở chip log (`# hub: RUN ok/refused/timeout`).
+- Dashboard web và Qt hiện số khung mất ↑ (uplink) / ↓ (downlink), số lệnh ok, số lần gửi lại, số lần hết giờ.
+- Android bridge khi nghẽn chỉ bỏ khung DRIVE cũ, không bỏ lệnh MODE, BRAKE hay ASCII.
+- `server.py` mặc định nối thẳng HM-10 từ laptop (Bleak). Android bridge chỉ còn là tùy chọn `--bridge`, vì nó chỉ cần cho module HC-05 clone cũ.
 
 ### Kiểm thử trên PC
 - `check_firmware`: tham số firmware và mô phỏng khớp nhau.
 - Test matrix `host_sim` 12/12: 10 kịch bản về đích, 2 kịch bản dừng an toàn bằng ToF.
-- `test_a_star` đạt toàn bộ; test Desktop Hub 45/45.
+- `test_a_star` đạt toàn bộ; test Desktop Hub 53/53 (thêm khung C ↔ Python, đếm mất gói, kênh MODE mất 30 % gói cả hai chiều: 300/300 lệnh tới đúng một lần).
+- `test_binlink` (mới) 21/21; `test_link` 82/82.
 - `sim.main --quick` 4/4 vị trí về đích, sau khi sửa bộ bám đường bị kẹt ở vị trí 4 `(125,35)`.
 - Monte Carlo 40 lượt mỗi vị trí: 158/160 về đích, 143/160 chạy sạch.
 
@@ -36,7 +48,8 @@ Nhật ký dự án Micromouse, cập nhật 03/11/2026. Chỉ ghi kết quả �
 - Chỉnh PI tốc độ và odometry trên sàn thật.
 - Chạy tự động theo golden path.
 - Né vật ngẫu nhiên ở cả 4 vị trí.
-- Tìm nguyên nhân SW3 không phản hồi trên xe (xem Vấn đề mở).
+- Nạp firmware mới, kiểm tra trên xe: lệnh MODE từ Hub, bộ đếm mất gói, giữ SW3 kèm log.
+- Map test: đã thay vật trong suốt bằng hộp gỗ và bìa các-tông (ToF đo được, gần với khối xốp của luật).
 
 ## Sắp tới
 - Đo odometry trên sa bàn thật (chạy thẳng 1 m, quay 360°, gyro đứng yên), rồi quyết định có mua lại ITR1502 không.
@@ -45,8 +58,9 @@ Nhật ký dự án Micromouse, cập nhật 03/11/2026. Chỉ ghi kết quả �
 - Đo 4 vị trí ngẫu nhiên ở Lượt 1 rồi sinh lại đường.
 
 ## Vấn đề mở
-- **SW3 không đổi ARMED/MANUAL, giữ 1,5 s không chạy:** chưa xác định trên xe. 3,14 V mới chỉ xác nhận trạng thái nhả nút. Cần đo PB5 khi đang bấm (phải gần 0 V) hoặc gửi `$TEST,BTN` khi giữ nút (đúng là `BTN,0,1`).
+- **SW3 giữ 1,5 s không chạy:** điện áp nút đúng (3,27 V / 0 V), nên lỗi nằm ở firmware hoặc Hub. Nghi vấn: firmware trên xe là bản cũ, Hub đang chốt E-STOP, hoặc failsafe khi gửi `$RUN` (hai lỗi sau đã sửa). Firmware mới in `# SW3 down`, `# RUN request from SW3` hoặc `# RECOVERY (<lý do>)` nên lần thử tới sẽ chỉ ra nguyên nhân. Luật yêu cầu bấm nút trên xe khi có hiệu lệnh, nên SW3 vẫn phải chạy được; Hub là đường dự phòng.
 - **ITR1502:** 2 cảm biến bị mất nên chưa lắp, `LINE_GUARD_ENABLE = 0`. Đặt lại mất khoảng 1 tuần. Mô phỏng 100 lượt mỗi mức sai số: ×1 chênh 0 điểm, ×2 chênh −0,3, ×3 chênh +8,3, ×4 chênh +6,1, nên tạm chưa mua; chỉ cân nhắc nếu đã chỉnh odometry mà sai số vẫn ở mức ×3.
 - **SW4 (PA15):** chân đọc 0 V, nghi chập xuống GND, firmware đang bỏ qua nút này.
 - **Khởi động Lượt 2 từ Hub:** chưa xác nhận luật có cho phép không; cần hỏi giảng viên.
-- **Giữ `LINK_BENCH_MODE = 1`** chừng nào còn khởi động bằng `$RUN`: đặt về 0 thì lệnh này bị khóa.
+- **`LINK_BENCH_MODE`:** khởi động từ Hub giờ dùng lệnh MODE theo `HUB_START_ENABLE`, nên có thể đặt `LINK_BENCH_MODE = 0` khi thi mà Hub vẫn khởi động được. Chỉ `$RUN` dạng ASCII còn bị khóa.
+- **Host sim trên Linux:** `golden_path.c` và `tof_ray.c` dùng `NULL` mà không include `<stddef.h>`. Build trên Linux phải thêm `-include stddef.h`.

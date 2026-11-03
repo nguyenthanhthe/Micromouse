@@ -20,6 +20,14 @@ static uint32_t s_last_frame_ms;
 static bool s_failsafe;
 static int32_t s_enc_last_l, s_enc_last_r;
 static uint32_t s_tlm_last_ms;
+static uint32_t s_brake_ms;         /* last BRAKE frame (0 = none) */
+static uint8_t s_tlm_seq;           /* uplink frame counter */
+static uint8_t s_ack;               /* last MODE token handled, bit7 = refused */
+static uint8_t s_rx_seq;            /* SEQ of the last valid downlink frame */
+static bool s_rx_seq_ok;            /* s_rx_seq is meaningful (session alive) */
+static uint8_t s_rx_lost;           /* downlink frames lost, wrapping */
+
+#define BINLINK_SEQ_RESYNC 64U      /* a bigger jump is a hub restart, not a loss */
 
 uint8_t binlink_crc8(const uint8_t *data, uint32_t len)
 {
@@ -48,6 +56,8 @@ void binlink_reset(void)
     s_idx = 0;
     s_last_frame_ms = 0;
     s_failsafe = false;
+    s_brake_ms = 0;
+    s_rx_seq_ok = false;
     control_task_get_enc_totals(&s_enc_last_l, &s_enc_last_r);
 }
 
@@ -60,14 +70,45 @@ bool binlink_active(uint32_t now_ms)
 
 bool binlink_failsafe(void) { return s_failsafe; }
 
+bool binlink_estop_active(uint32_t now_ms)
+{
+    return s_brake_ms != 0U && now_ms - s_brake_ms < BINLINK_ESTOP_HOLD_MS;
+}
+
+uint8_t binlink_rx_lost(void) { return s_rx_lost; }
+
+/* MODE: run each token once; a retransmission only refreshes the ACK. */
+static void handle_mode(uint8_t req, uint8_t token, uint8_t arg)
+{
+    token &= 0x7FU;
+    if (token == 0U || token == (s_ack & 0x7FU) || s_hooks == NULL || s_hooks->mode == NULL) {
+        return;
+    }
+    s_ack = s_hooks->mode(req, arg) ? token : (uint8_t)(token | BINLINK_ACK_REFUSED);
+}
+
 static void handle_frame(uint32_t now_ms)
 {
     const uint8_t cmd = s_buf[2];
     const int8_t sl = (int8_t)s_buf[3];
     const int8_t sr = (int8_t)s_buf[4];
     const uint8_t flags = s_buf[5];
+    const uint8_t seq = s_buf[6];
 
+    /* A jump of BINLINK_SEQ_RESYNC or more (about 2 s at 30 Hz) is a hub
+     * restart with a fresh SEQ, not a loss. */
+    if (s_rx_seq_ok) {
+        uint8_t gap = (uint8_t)(seq - s_rx_seq - 1U);
+        if (gap < BINLINK_SEQ_RESYNC) {
+            s_rx_lost = (uint8_t)(s_rx_lost + gap);
+        }
+    }
+    s_rx_seq = seq;
+    s_rx_seq_ok = true;
     s_last_frame_ms = now_ms;
+    if (cmd == BINLINK_CMD_BRAKE) {
+        s_brake_ms = now_ms != 0U ? now_ms : 1U;
+    }
     if (s_failsafe) {
         s_failsafe = false;           /* a valid frame revives the link */
     }
@@ -80,6 +121,7 @@ static void handle_frame(uint32_t now_ms)
     case BINLINK_CMD_SET_SPEED: s_hooks->set_speed((uint8_t)sl); break;
     case BINLINK_CMD_CALIB_IMU: s_hooks->calib(); break;
     case BINLINK_CMD_SET_PID:   s_hooks->set_pid((uint8_t)sl, (uint8_t)sr, flags); break;
+    case BINLINK_CMD_MODE:      handle_mode((uint8_t)sl, (uint8_t)sr, flags); break;
     default:
         break;                        /* unknown CMD: frame counted, ignored */
     }
@@ -182,30 +224,32 @@ static void push_tlm(uint32_t now_ms, uint8_t fsm_state)
     frame[5] = (uint8_t)(rl & 0xFFU);
     frame[6] = (uint8_t)el;
     frame[7] = (uint8_t)er;
-    /* ToF cm, all four sensors: 0xFFFF (no target) and everything >= 254 mm
+    /* ToF cm, all four sensors: 0xFFFF (no target) and everything >= 255 cm
      * collapses to 0xFF. Order follows XSHUT_1..4: Diag-L +40, Front-L +10,
      * Front-R -10, Diag-R -40 deg. */
-    frame[8] = tof[0] >= 254U ? 0xFFU : (uint8_t)(tof[0] / 10U);
-    frame[9] = tof[1] >= 254U ? 0xFFU : (uint8_t)(tof[1] / 10U);
-    frame[10] = tof[2] >= 254U ? 0xFFU : (uint8_t)(tof[2] / 10U);
-    frame[11] = tof[3] >= 254U ? 0xFFU : (uint8_t)(tof[3] / 10U);
+    for (int i = 0; i < 4; i++) {
+        frame[8 + i] = tof[i] >= 2550U ? 0xFFU : (uint8_t)(tof[i] / 10U);
+    }
     frame[12] = (uint8_t)lroundf(vbat * 10.0f);
     frame[13] = status;
     frame[14] = (uint8_t)(yw >> 8);
     frame[15] = (uint8_t)(yw & 0xFFU);
-    frame[16] = binlink_crc8(&frame[2], 14U);
+    frame[16] = s_tlm_seq++;
+    frame[17] = s_ack;
+    frame[18] = s_rx_lost;
+    frame[19] = binlink_crc8(&frame[2], 17U);
     (void)now_ms;
     hc05_write((const char *)frame, BINLINK_TLM_LEN);
 }
 
 void binlink_service(uint32_t now_ms, uint8_t fsm_state)
 {
-    /* Failsafe: the laptop went silent while we were driving -> brake now. */
+    /* Failsafe: the laptop went silent -> tell the app once (it stops MANUAL). */
     if (!s_failsafe && s_last_frame_ms != 0U &&
         now_ms - s_last_frame_ms > BINLINK_FAILSAFE_MS) {
         s_failsafe = true;
-        if (s_hooks != NULL) {
-            s_hooks->brake();
+        if (s_hooks != NULL && s_hooks->link_lost != NULL) {
+            s_hooks->link_lost();
         }
     }
 

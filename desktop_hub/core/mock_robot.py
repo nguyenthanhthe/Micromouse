@@ -24,6 +24,8 @@ class MockRobot:
         self.on_telemetry = on_telemetry
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
+        self.ack = 0                     # token MODE vừa nhận (xe ảo nhận mọi yêu cầu)
+        self.tseq = 0
 
     # ---- downlink -----------------------------------------------------------
     def feed(self, frame: bytes) -> bool:
@@ -38,6 +40,8 @@ class MockRobot:
             self.sim.command(sl, sr, frame[5])
         elif cmd == framing.CMD_BRAKE:
             self.sim.command(0, 0, 0)
+        elif cmd == framing.CMD_MODE and frame[4] & 0x7F:
+            self.ack = frame[4] & 0x7F
         return True
 
     # ---- vòng đời -----------------------------------------------------------
@@ -71,6 +75,7 @@ class MockRobot:
         for _ in range(PHYS_SUBSTEPS):
             self.sim.step(dt / PHYS_SUBSTEPS)
         f = self.sim.telemetry_fields(dt)
+        self.tseq = (self.tseq + 1) & 0xFF
         return Telemetry(t_now, f["pitch"], f["roll"], f["yaw"], f["enc_l"], f["enc_r"],
                          f["tof"][0], f["tof"][1], f["tof"][2], f["tof"][3],
-                         f["vbat"], f["status"])
+                         f["vbat"], f["status"], self.tseq, self.ack, 0)

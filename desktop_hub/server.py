@@ -1,6 +1,7 @@
 """Micromouse Web Dashboard — một backend duy nhất phục vụ localhost:8080.
 
-  python server.py            # BLE thật (MAC trong config.py)
+  python server.py            # BLE thật: laptop nối thẳng HM-10 (MAC trong config.py)
+  python server.py --bridge   # qua Android BLE bridge (chỉ cần với module clone cũ)
   python server.py --mock     # xe ảo trong sa bàn sim/ (không cần phần cứng)
 
 Thành phần:
@@ -209,10 +210,11 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Micromouse Web Dashboard (localhost:8080)")
     ap.add_argument("--mock", "--sim", dest="mock", action="store_true",
                     help="xe ảo trong sa bàn sim/ (không cần BLE/xe thật)")
-    ap.add_argument("--bridge", nargs="?", const="127.0.0.1:8889", default="127.0.0.1:8889",
-                    help="TCP bridge host:port (mặc định 127.0.0.1:8889 từ Android qua ADB forward)")
+    ap.add_argument("--bridge", nargs="?", const="127.0.0.1:8889", default=None,
+                    help="đi qua Android TCP bridge host:port (mặc định 127.0.0.1:8889 qua ADB "
+                         "forward). Bỏ trống = laptop nối thẳng HM-10 bằng Bleak")
     ap.add_argument("--ble", dest="use_ble", action="store_true",
-                    help="dùng Bleak kết nối BLE trực tiếp trên laptop thay vì TCP bridge")
+                    help="(mặc định) BLE trực tiếp trên laptop; giữ để tương thích lệnh cũ")
     ap.add_argument("--port", type=int, default=8080)
     ap.add_argument("--verbose", action="store_true")
     args = ap.parse_args()

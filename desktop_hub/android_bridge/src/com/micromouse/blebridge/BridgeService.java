@@ -187,11 +187,22 @@ public class BridgeService extends Service {
         }
     }
 
+    private static boolean isDriveFrame(byte[] d) {
+        return d != null && d.length == 8 && (d[0] & 0xFF) == 0xAA && (d[1] & 0xFF) == 0x55 && d[2] == 0x01;
+    }
+
     private synchronized void writeToBle(byte[] data) {
         if (data == null || data.length == 0) return;
-        // Keep queue small for low latency: drop older binary drive frames (0xAA 0x55) if backed up
-        if (mWriteQueue.size() >= 2 && (data[0] & 0xFF) == 0xAA) {
-            mWriteQueue.poll();
+        // Keep queue small for low latency: when backed up, a new DRIVE frame
+        // replaces the oldest queued DRIVE frame. MODE/BRAKE/ASCII are never
+        // dropped here (the hub only retries MODE until it is acknowledged).
+        if (mWriteQueue.size() >= 2 && isDriveFrame(data)) {
+            for (java.util.Iterator<byte[]> it = mWriteQueue.iterator(); it.hasNext(); ) {
+                if (isDriveFrame(it.next())) {
+                    it.remove();
+                    break;
+                }
+            }
         }
         mWriteQueue.offer(data);
         mHandler.post(new Runnable() {

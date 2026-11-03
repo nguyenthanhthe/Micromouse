@@ -1,8 +1,14 @@
 """Giao thức đóng gói nhị phân giữa Hub và STM32 (đối xứng với firmware/app/binlink.c).
 
 Downlink 8 byte  @30 Hz:  [AA 55 | CMD SL SR FLAGS SEQ | CRC8]   CRC8 trên 5 byte CMD..SEQ
-Uplink   17 byte @20 Hz:  [55 AA | PH PH RL RL EL ER T0 T1 T2 T3 VB ST YW YW | CRC8]
-                          CRC8 trên 14 byte dữ liệu. CRC-8 poly 0x07, init 0x00.
+Uplink   20 byte @10 Hz:  [55 AA | PH PH RL RL EL ER T0 T1 T2 T3 VB ST YW YW TS AK LO | CRC8]
+                          CRC8 trên 17 byte dữ liệu. CRC-8 poly 0x07, init 0x00.
+                          TS = bộ đếm khung uplink (hở số = mất gói uplink),
+                          AK = token MODE vừa xử lý (bit7 = bị từ chối),
+                          LO = số khung downlink xe đếm là mất (đếm vòng 0..255).
+
+Lệnh MODE (CMD 6): SL = MODE_*, SR = token 1..127, FLAGS = tham số. Hub lặp lại
+cùng token đến khi thấy AK trả về; xe chạy mỗi token đúng một lần.
 
 Thanh ghi SPEED_L/SPEED_R/FLAGS được tái dùng làm 3 byte dữ liệu cho SET_PID:
     raw_kp = round(kp / 0.005), raw_ki = round(ki / 0.05), raw_kd = round(kd / 0.005)
@@ -16,19 +22,24 @@ from dataclasses import dataclass, field
 # ---- Downlink ----
 DN_SYNC = b"\xAA\x55"
 DN_LEN = 8
-CMD_DRIVE, CMD_BRAKE, CMD_SET_SPEED, CMD_CALIB_IMU, CMD_SET_PID = 1, 2, 3, 4, 5
+CMD_DRIVE, CMD_BRAKE, CMD_SET_SPEED, CMD_CALIB_IMU, CMD_SET_PID, CMD_MODE = 1, 2, 3, 4, 5, 6
+MODE_RUN, MODE_ARM, MODE_MANUAL, MODE_RESUME, MODE_CAL_GYRO = 1, 2, 3, 4, 5
+MODE_NAMES = {MODE_RUN: "RUN", MODE_ARM: "ARM", MODE_MANUAL: "MANUAL",
+              MODE_RESUME: "RESUME", MODE_CAL_GYRO: "CAL_GYRO"}
+ACK_REFUSED = 0x80
 FLAG_TURBO, FLAG_AUTO, FLAG_REV = 0x01, 0x02, 0x04
 
 # ---- Uplink ----
 UP_SYNC = b"\x55\xAA"
-UP_LEN = 17
+UP_LEN = 20
+SEQ_RESYNC = 64          # nhảy số >= 64 là xe/hub khởi động lại, không tính là mất gói
 ST_FAILSAFE, ST_LINK, ST_AUTO, ST_VBAT_LOW, ST_BTN_SW3 = 0x01, 0x02, 0x04, 0x08, 0x80
 FSM_STATES = ("ARMED", "START_DELAY", "RUN", "RECOVERY", "FINISHED", "MANUAL", "CALIBRATE")
 
 # ---- Thang đo SET_PID (khớm params KP/KI/KD bên firmware) ----
 KP_SCALE, KI_SCALE, KD_SCALE = 0.005, 0.05, 0.005
 
-_UP_BODY = struct.Struct(">hhbbBBBBBBh")  # pitch, roll, yaw, enc_l, enc_r, tof0..3, vbat, status = 14 byte
+_UP_BODY = struct.Struct(">hhbbBBBBBBhBBB")  # pitch, roll, enc_l, enc_r, tof0..3, vbat, status, yaw, tseq, ack, dn_lost = 17 byte
 
 
 def crc8(data: bytes, crc: int = 0) -> int:
@@ -73,6 +84,9 @@ class Telemetry:
     tof3_cm: int
     vbat_v: float
     status: int
+    tseq: int = 0                   # bộ đếm khung uplink của xe
+    ack: int = 0                    # token MODE vừa xử lý, bit7 = từ chối
+    dn_lost: int = 0                # khung downlink xe đếm là mất (đếm vòng)
 
     @property
     def tof_cm(self) -> list[int]:
@@ -114,6 +128,7 @@ class Telemetry:
             "failsafe": self.failsafe, "link": self.link,
             "auto_mode": self.auto_mode, "vbat_low": self.vbat_low,
             "btn_sw3": self.btn_sw3,
+            "tseq": self.tseq, "ack": self.ack, "dn_lost": self.dn_lost,
         }
 
 
@@ -129,6 +144,8 @@ class TelemetryParser:
         self._buf = bytearray()
         self.crc_errors = 0
         self.frames = 0
+        self.lost = 0                      # khung uplink mất (hở số TS)
+        self._last_tseq: int | None = None
 
     def feed(self, data: bytes) -> list[Telemetry]:
         self._buf += data
@@ -146,11 +163,16 @@ class TelemetryParser:
             if len(self._buf) < UP_LEN:
                 break
             frame = bytes(self._buf[:UP_LEN])
-            if crc8(frame[2:16]) == frame[16]:
-                ph, rl, el, er, t0, t1, t2, t3, vb, st, yw = _UP_BODY.unpack(frame[2:16])
+            if crc8(frame[2:19]) == frame[19]:
+                ph, rl, el, er, t0, t1, t2, t3, vb, st, yw, ts, ak, lo = _UP_BODY.unpack(frame[2:19])
                 out.append(Telemetry(time.monotonic(), ph / 10.0, rl / 10.0, yw / 10.0,
-                                      el, er, t0, t1, t2, t3, vb / 10.0, st))
+                                      el, er, t0, t1, t2, t3, vb / 10.0, st, ts, ak, lo))
                 self.frames += 1
+                if self._last_tseq is not None:
+                    gap = (ts - self._last_tseq - 1) & 0xFF
+                    if gap < SEQ_RESYNC:
+                        self.lost += gap
+                self._last_tseq = ts
                 del self._buf[:UP_LEN]
             else:
                 self.crc_errors += 1
@@ -159,11 +181,12 @@ class TelemetryParser:
 
 
 def pack_telemetry(t: Telemetry, status: int | None = None) -> bytes:
-    """Đóng khung 17 byte từ một Telemetry (dùng cho test và loopback)."""
+    """Đóng khung 20 byte từ một Telemetry (dùng cho test và loopback)."""
     st = t.status if status is None else status
     body = _UP_BODY.pack(int(round(t.pitch_deg * 10)), int(round(t.roll_deg * 10)),
                          _s8(t.enc_l), _s8(t.enc_r), t.tof0_cm & 0xFF, t.tof1_cm & 0xFF,
                          t.tof2_cm & 0xFF, t.tof3_cm & 0xFF,
                          int(round(t.vbat_v * 10)) & 0xFF, st & 0xFF,
-                         int(round(t.yaw_deg * 10)))
+                         int(round(t.yaw_deg * 10)), t.tseq & 0xFF, t.ack & 0xFF,
+                         t.dn_lost & 0xFF)
     return UP_SYNC + body + bytes((crc8(body),))
