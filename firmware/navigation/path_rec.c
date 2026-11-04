@@ -10,13 +10,13 @@
 #define REVERSE_COS        (-0.5f) /* sharper than 120 deg: the car backed up */
 #define VMAX_TABLE_CMS     45U     /* path_vmax_at() adds the live lateral limit on top */
 
-/* ToF fix. Close returns only: the sensor is accurate there, and the stretch
- * that needs it is the one where something stands close. */
+/* ToF fix. The window applies to what was taught: a car that drifted away from
+ * the object reads further than that, which is exactly the case to correct. */
 #define FIX_MIN_MM         30
-#define FIX_MAX_MM         300
+#define FIX_MAX_MM         500     /* replay 3 had one usable stretch with 300: too late to help */
 #define FIX_MAX_DIFF_MM    60      /* more than this is a different object, not an offset */
 #define FIX_SPAN           2       /* +-4 cm along the path */
-#define FIX_MAX_SLOPE_MM   96      /* steeper is an edge: a small error along the path looks like a big offset */
+#define FIX_MAX_SLOPE_MM   140     /* steeper is an edge; the approach to the box measured about 130 */
 #define FIX_SIN_RAY        0.64f   /* sin 40 deg: a surface square to the ray, the smallest offset that fits */
 #define FIX_GAIN           0.03f   /* per sample, about 50 samples/s per sensor (20 ms budget): settles in 1-2 s */
 #define FIX_MAX_STEP_CM    0.2f
@@ -199,7 +199,7 @@ void path_rec_clear(void) { s_valid = false; }
 
 float path_rec_tof_fix(uint8_t side, float s_cm, uint16_t range_mm)
 {
-    if (!s_valid || side > 1U || s_cm < 0.0f || range_mm < FIX_MIN_MM || range_mm > FIX_MAX_MM) {
+    if (!s_valid || side > 1U || s_cm < 0.0f || range_mm < FIX_MIN_MM || range_mm >= 8190U) {
         return 0.0f;
     }
     int i = (int)lroundf(s_cm * 10.0f / (float)BUILD_STEP_MM);

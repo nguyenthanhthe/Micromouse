@@ -78,6 +78,27 @@ static void test_tof_fix(void)
     CHECK(path_rec_tof_fix(0U, 60.0f, 100U) == 0.0f);
     CHECK(path_rec_tof_fix(0U, 110.0f, 100U) == 0.0f);
 
+    /* Further from the object than when taught, past the taught window: still corrected. */
+    path_rec_start();
+    for (int i = 0; i <= 2000; i++) {
+        path_rec_set_tof(270U, 65535U);
+        path_rec_feed(0.0f, 0.1f * (float)i);
+    }
+    path_rec_stop();
+    CHECK(path_rec_build() == NULL);
+    CHECK(path_rec_tof_fix(0U, 80.0f, 330U) < 0.0f);     /* reads long on the left: the car is right of the path */
+    CHECK(path_rec_tof_fix(0U, 80.0f, 400U) == 0.0f);    /* too far off to be an offset */
+    /* Nothing near when taught stays unusable, whatever is read now. */
+    path_rec_start();
+    for (int i = 0; i <= 2000; i++) {
+        path_rec_set_tof(600U, 65535U);
+        path_rec_feed(0.0f, 0.1f * (float)i);
+    }
+    path_rec_stop();
+    CHECK(path_rec_build() == NULL);
+    CHECK(path_rec_tof_fix(0U, 80.0f, 450U) == 0.0f);
+
+    teach_straight();
     /* A 3 cm start error shrinks while the car passes the box, either way, and
      * the loop does not ring on the steeper wall geometry. */
     for (float k = 6.4f; k < 20.0f; k += 9.2f) {
