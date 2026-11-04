@@ -2,12 +2,14 @@
  *
  *   gcc -std=gnu11 -O2 -Wall -Wextra -Werror -Wdouble-promotion -Ifirmware/navigation -Ifirmware/app
  *       firmware/tools/test_path_rec.c firmware/navigation/path_rec.c firmware/navigation/golden_path.c
+ *       firmware/navigation/path_smooth.c
  *       -lm -o test_path_rec.exe
  */
 #include <math.h>
 #include <stdio.h>
 
 #include "path_rec.h"
+#include "path_smooth.h"
 
 static int s_fail, s_pass;
 #define CHECK(c) do { if (c) { s_pass++; } else { s_fail++; printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); } } while (0)
@@ -109,6 +111,70 @@ static void test_tof_fix(void)
         CHECK(fabsf(end) < 1.0f);
         CHECK(worst <= 3.0f);
     }
+}
+
+/* Taught along x = 0, with something 15 cm to the left and 15 cm to the right
+ * around y = 50, as beside a bottle and a box. */
+static void test_detour(void)
+{
+    static path_smooth_t out;
+    path_pt_t line[PATH_REC_DETOUR_WP];
+    float rejoin;
+
+    path_rec_start();
+    for (int i = 0; i <= 2000; i++) {
+        float y = 0.1f * (float)i;
+        uint16_t near = (y > 40.0f && y < 60.0f) ? 150U : 65535U;
+
+        path_rec_set_tof(near, near);
+        path_rec_feed(0.0f, y);
+    }
+    path_rec_stop();
+    CHECK(path_rec_build() == NULL);
+
+    /* As taught, with room on the left only or the right only. */
+    CHECK(path_rec_detour_side(50.0f, 160U, 140U) == 1);
+    CHECK(path_rec_detour_side(50.0f, 140U, 160U) == -1);
+    /* Replay 2: lost the left object, sees nothing on the right. It reads further
+     * from the left than taught, so it is right of the path: back to the left,
+     * though the right looks just as open. */
+    CHECK(path_rec_detour_side(50.0f, 550U, 150U) == 1);
+    CHECK(path_rec_detour_side(50.0f, 150U, 550U) == -1);
+    /* Nothing was taught here: a new cube, take the side with more room. */
+    CHECK(path_rec_detour_side(120.0f, 500U, 200U) == 1);
+    CHECK(path_rec_detour_side(120.0f, 200U, 500U) == -1);
+    /* The side it has to take is too tight. */
+    CHECK(path_rec_detour_side(120.0f, 100U, 90U) == 0);
+    CHECK(path_rec_detour_side(50.0f, 100U, 90U) == 0);
+
+    /* Around a cube on the path: stays clear of it, ends on the taught path. */
+    for (int side = -1; side <= 1; side += 2) {
+        const float hx = 0.0f, hy = 100.0f;      /* near face of a cube 5 cm either side, 10 deep */
+
+        CHECK(path_rec_detour_line(0.0f, 88.0f, 1.5707963f, hx, hy, side, line, &rejoin));
+        CHECK(path_smooth_build(&out, line, PATH_REC_DETOUR_WP, 20U, 8.0f, NULL, 0));
+        float clear = 1e9f;
+        for (uint16_t i = 0U; i < out.path.n; i++) {
+            float x = 0.1f * (float)out.path.pts[i].x_mm, y = 0.1f * (float)out.path.pts[i].y_mm;
+            float dx = fabsf(x) - 5.0f, dy = y < 100.0f ? 100.0f - y : (y > 110.0f ? y - 110.0f : 0.0f);
+            float d = hypotf(dx > 0.0f ? dx : 0.0f, dy);
+
+            CHECK(-(float)side * x > -0.5f);   /* heading +Y, so left is -X: never swings to the other side */
+            if (d < clear) {
+                clear = d;
+            }
+        }
+        printf("detour side %d: clearance to the cube %.1f cm, %u points, rejoin %.0f cm\n", side, (double)clear, (unsigned)out.path.n, (double)rejoin);
+        CHECK(clear >= 5.0f);                    /* half the car 4.1 + a margin */
+        const path_pt_t *end = &out.path.pts[out.path.n - 1U];
+        float ex, ey;
+        path_point_at(path_rec_path(), rejoin, &ex, &ey);
+        CHECK(hypotf(0.1f * (float)end->x_mm - ex, 0.1f * (float)end->y_mm - ey) < 2.5f);
+        CHECK(rejoin > 110.0f);
+    }
+    /* Too near the end of the path to come back. */
+    CHECK(!path_rec_detour_line(0.0f, 180.0f, 1.5707963f, 0.0f, 192.0f, 1, line, &rejoin));
+    CHECK(!path_rec_detour_line(0.0f, 88.0f, 1.5707963f, 0.0f, 100.0f, 0, line, &rejoin));
 }
 
 int main(void)
@@ -244,6 +310,7 @@ int main(void)
     CHECK(path_rec_build() == NULL);
 
     test_tof_fix();
+    test_detour();
 
     printf("%d passed, %d failed\n", s_pass, s_fail);
     return s_fail != 0;

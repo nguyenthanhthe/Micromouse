@@ -46,4 +46,17 @@ void path_rec_clear(void);
  * was driven. 0 when the taught and live readings can not be trusted. */
 float path_rec_tof_fix(uint8_t side, float s_cm, uint16_t range_mm);
 
+/* Blocked straight ahead on the taught path at arc length s. Which way around:
+ * +1 left, -1 right, 0 no room. A car that reads further from what it saw while
+ * being taught has drifted the other way, so it goes back toward the path;
+ * otherwise it takes the side with more room. */
+int path_rec_detour_side(float s_cm, uint16_t left_mm, uint16_t right_mm);
+
+/* Polyline around a hit at (hx, hy) for a car at (x, y, th): to the side of the
+ * hit, past it, back onto the taught path. Writes PATH_REC_DETOUR_WP points in
+ * mm and the arc length to resume from. false: no taught path left to join. */
+#define PATH_REC_DETOUR_WP 4U
+bool path_rec_detour_line(float x, float y, float th, float hx, float hy, int side,
+                          path_pt_t line[PATH_REC_DETOUR_WP], float *s_rejoin_cm);
+
 #endif

@@ -120,7 +120,7 @@ Sửa vị trí theo ToF: lúc lái, xe ghi số đo 2 cảm biến chéo tại 
 Chạy lại bằng máy tính (`car.py`) cần Hub đang mở. Mỗi lần chạy ghi `desktop_hub/logs/run_<giờ>.csv` và in tổng kết JSON: trạng thái, quãng đường, khoảng cách ToF nhỏ nhất, pin, mất khung, dòng `# FINISH` có `xte_max` (lệch đường lớn nhất) và `end` (vị trí cuối theo odometry).
 
 Còn thiếu:
-- Né vật ngẫu nhiên: xe dừng trước vật rồi vào RECOVERY `blocked`. Trước mắt lái mẫu tránh cả 4 dấu bốc thăm. Đường vòng tại chỗ là bước sau, khi đã qua cổng thử 5 lần ở dưới.
+- Đường vòng khi bị chặn: xe dừng, lùi thử như cũ (khoảng 7 giây), rồi vòng lệch ngang 12 cm và nhập lại đường đã lái, tối đa 2 lần mỗi lượt. Phía vòng: nếu số đo chéo đang đọc khác rõ số đã ghi thì đi về phía đường đã lái, nếu không thì đi phía trống hơn; phía đó phải có ít nhất 15 cm. Log có `# DETOUR`. Có code và test trên máy tính, chưa thử trên xe. Xe không thấy vạch nên đường vòng có thể vượt vạch; chưa rõ 7 giây chờ có chấp nhận được khi thi không.
 - Điều 5 (đặt lại xe sau vạch chia phần): đường đã lái không biết vạch nằm đâu, nên `$RESUME` chỉ chạy tiếp từ chỗ xe đang đứng. Cần hỏi giảng viên có được đặt lại về vạch xuất phát không.
 
 Vẫn dùng được cách cũ khi có đúng map chính thức: `path pull`, `gen_golden_path.py --taught <file>`, nạp lại. Cách này có kiểm tra khe hở và mô phỏng, nhưng từ chối mọi đường không khớp map luật.

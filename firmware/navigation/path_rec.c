@@ -21,6 +21,18 @@
 #define FIX_GAIN           0.03f   /* per sample, about 50 samples/s per sensor (20 ms budget): settles in 1-2 s */
 #define FIX_MAX_STEP_CM    0.2f
 
+/* Detour. The side offset covers half a 10 cm cube, half the car and a margin;
+ * nothing bigger fits a 60 cm lane anyway, and the car can not see the tape. */
+#define DETOUR_SIDE_CM       12.0f
+#define DETOUR_PAST_CM       13.0f   /* the hit is the near face: clear a 10 cm cube and the tail */
+#define DETOUR_LEAD_CM       3.0f    /* be out wide before the near face: the corner fillet cuts inward */
+#define DETOUR_REJOIN_MIN_CM 20.0f
+#define DETOUR_REJOIN_GAP_CM 8.0f    /* the rejoin point must lie this far past the side leg */
+#define DETOUR_MIN_ROOM_MM   150U
+#define DETOUR_NONE_MM       600     /* what "sees nothing" counts as */
+#define DETOUR_DRIFT_MM      30      /* below this the car is where it was taught */
+#define DETOUR_LOOK_CM       8       /* taught readings around s, either way */
+
 static path_pt_t s_pts[PATH_REC_MAX];
 static uint8_t s_raw_tof[2][PATH_REC_MAX];
 static uint8_t s_tof_now[2] = { PATH_REC_TOF_NONE, PATH_REC_TOF_NONE };
@@ -196,6 +208,87 @@ bool path_rec_load(const path_rec_image_t *img, uint16_t n, uint32_t crc)
 }
 
 void path_rec_clear(void) { s_valid = false; }
+
+static int live_mm(uint16_t mm) { return mm >= DETOUR_NONE_MM ? DETOUR_NONE_MM : (int)mm; }
+
+/* Nearest thing taught on this side around s, in mm. */
+static int taught_near_mm(uint8_t side, float s_cm)
+{
+    int i0 = (int)lroundf((s_cm - (float)DETOUR_LOOK_CM) * 10.0f / (float)BUILD_STEP_MM);
+    int i1 = (int)lroundf((s_cm + (float)DETOUR_LOOK_CM) * 10.0f / (float)BUILD_STEP_MM);
+    int best = DETOUR_NONE_MM;
+
+    if (i0 < 0) {
+        i0 = 0;
+    }
+    if (i1 > (int)s_view.n - 1) {
+        i1 = (int)s_view.n - 1;
+    }
+    for (int i = i0; i <= i1; i++) {
+        if (s_img.tof[side][i] != PATH_REC_TOF_NONE && 2 * (int)s_img.tof[side][i] < best) {
+            best = 2 * (int)s_img.tof[side][i];
+        }
+    }
+    return best;
+}
+
+int path_rec_detour_side(float s_cm, uint16_t left_mm, uint16_t right_mm)
+{
+    int side;
+
+    if (!s_valid) {
+        return 0;
+    }
+    int l = live_mm(left_mm), r = live_mm(right_mm);
+    int drift = (l - taught_near_mm(0U, s_cm)) - (r - taught_near_mm(1U, s_cm));
+
+    if (drift > DETOUR_DRIFT_MM) {
+        side = 1;                       /* further from the left than taught: the car is right of the path */
+    } else if (drift < -DETOUR_DRIFT_MM) {
+        side = -1;
+    } else if (l == r) {
+        side = 1;
+    } else {
+        side = l > r ? 1 : -1;
+    }
+    return (side > 0 ? l : r) >= (int)DETOUR_MIN_ROOM_MM ? side : 0;
+}
+
+bool path_rec_detour_line(float x, float y, float th, float hx, float hy, int side,
+                          path_pt_t line[PATH_REC_DETOUR_WP], float *s_rejoin_cm)
+{
+    if (!s_valid || (side != 1 && side != -1)) {
+        return false;
+    }
+    float c = cosf(th), s = sinf(th);
+    float ax = hx - s * DETOUR_SIDE_CM * (float)side - c * DETOUR_LEAD_CM;
+    float ay = hy + c * DETOUR_SIDE_CM * (float)side - s * DETOUR_LEAD_CM;
+    float bx = ax + c * (DETOUR_LEAD_CM + DETOUR_PAST_CM), by = ay + s * (DETOUR_LEAD_CM + DETOUR_PAST_CM);
+    float len = path_length_cm(&s_view);
+    float rs = path_project(&s_view, hx, hy, 0.0f, len, NULL) + DETOUR_REJOIN_MIN_CM;
+    float px_along = bx * c + by * s + DETOUR_REJOIN_GAP_CM;
+
+    for (;; rs += 2.0f) {
+        float rx, ry;
+
+        if (rs > len) {
+            return false;
+        }
+        path_point_at(&s_view, rs, &rx, &ry);
+        if (rx * c + ry * s >= px_along) {
+            line[0].x_mm = (int16_t)lroundf(x * 10.0f);
+            line[0].y_mm = (int16_t)lroundf(y * 10.0f);
+            line[1].x_mm = (int16_t)lroundf(ax * 10.0f);
+            line[1].y_mm = (int16_t)lroundf(ay * 10.0f);
+            line[2].x_mm = (int16_t)lroundf(bx * 10.0f);
+            line[2].y_mm = (int16_t)lroundf(by * 10.0f);
+            line[3].x_mm = (int16_t)lroundf(rx * 10.0f);
+            line[3].y_mm = (int16_t)lroundf(ry * 10.0f);
+            *s_rejoin_cm = rs;
+            return true;
+        }
+    }
+}
 
 float path_rec_tof_fix(uint8_t side, float s_cm, uint16_t range_mm)
 {

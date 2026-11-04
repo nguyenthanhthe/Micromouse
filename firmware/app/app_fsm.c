@@ -125,6 +125,12 @@ static bool s_rec_saved;            /* the recording is built and in flash: a re
 static float s_xte_max_cm;          /* worst cross-track of this run, for the FINISH line */
 static float s_tof_fix_cm;          /* total ToF shift of this run */
 static uint16_t s_tof_fix_n;
+static bool s_run_taught;           /* this run follows the taught path, or a detour off it */
+static float s_block_hx, s_block_hy; /* what the fronts last saw on the path ahead */
+static bool s_block_valid;
+static float s_detour_rejoin_cm;
+static uint8_t s_detour_n;
+#define DETOUR_MAX          2U
 #define REC_STORE_MAGIC     0x54415548U   /* changes with path_rec_image_t: an old image must not load */
 #define TOF_FIX_MAX_CM      4.0f    /* the most a start error can be; more means the readings are wrong */
 #define TOF_FIX_MAX_HEADING 0.26f   /* rad; further off the path the rays land elsewhere */
@@ -150,7 +156,7 @@ static void arena_origin_cm(float *ox_cm, float *oy_cm)
 
 /* A taught path replaces the map: the published cubes mean nothing on this
  * floor, so the wall nudge, the bypass and the A* replan are all off. */
-static bool run_is_taught(void) { return s_pp.path == path_rec_path(); }
+static bool run_is_taught(void) { return s_run_taught; }
 
 /* The path was driven clear, so whatever stands beside it may stay there. Only
  * a return on the stretch still ahead, inside the corridor the car sweeps, is
@@ -167,15 +173,22 @@ static bool taught_blocked(const pose_t *pose, uint8_t sensor, uint16_t range_mm
     }
     tof_ray_hit(pose, sensor, range_mm, &hx, &hy);
     (void)path_project(s_pp.path, hx, hy, s_pp.s, s_pp.s + TAUGHT_AHEAD_CM, &d);
-    return d <= TAUGHT_CORRIDOR_CM;
+    if (d > TAUGHT_CORRIDOR_CM) {
+        return false;
+    }
+    s_block_hx = hx;
+    s_block_hy = hy;
+    s_block_valid = true;
+    return true;
 }
 
 /* The floor, not the map, says where the car is: agree with what the diagonal
  * sensors read at this spot when the path was driven. */
 static void taught_tof_fix(const pose_t *pose, uint8_t sensor, uint16_t range_mm)
 {
-    if ((sensor != TOF_DIAG_LEFT && sensor != TOF_DIAG_RIGHT) || s_v_cmd < TOF_FIX_MIN_CMS || safety_guard_active()) {
-        return;
+    if ((sensor != TOF_DIAG_LEFT && sensor != TOF_DIAG_RIGHT) || s_v_cmd < TOF_FIX_MIN_CMS || safety_guard_active() ||
+        s_pp.path != path_rec_path()) {
+        return;                      /* the readings belong to the taught path, not to a detour */
     }
     float err = pose->th - path_heading_at(s_pp.path, s_pp.s);
 
@@ -190,6 +203,48 @@ static void taught_tof_fix(const pose_t *pose, uint8_t sensor, uint16_t range_mm
         s_tof_fix_n++;
         odom_shift_lat(step);
     }
+}
+
+/* Blocked for good on a taught run: go around, then pick the taught path up
+ * again behind the obstacle. Main loop only. */
+static bool taught_detour(void)
+{
+    pose_t pose;
+    path_pt_t line[PATH_REC_DETOUR_WP];
+    const path_t *taught = path_rec_path();
+    const uint16_t *rng = sensor_hub_tof_ranges();
+    float rejoin;
+
+    if (s_detour_n >= DETOUR_MAX || !s_block_valid || taught == NULL) {
+        return false;
+    }
+    odom_get(&pose);
+    float s = s_pp.path == taught ? s_pp.s : path_project(taught, pose.x, pose.y, 0.0f, path_length_cm(taught), NULL);
+    int side = path_rec_detour_side(s, rng[TOF_DIAG_LEFT], rng[TOF_DIAG_RIGHT]);
+
+    if (side == 0) {
+        hc05_printf("# DETOUR: no room, left %u right %u mm\n", rng[TOF_DIAG_LEFT], rng[TOF_DIAG_RIGHT]);
+        return false;
+    }
+    if (!path_rec_detour_line(pose.x, pose.y, pose.th, s_block_hx, s_block_hy, side, line, &rejoin) ||
+        !path_smooth_build(&s_replan, line, PATH_REC_DETOUR_WP, 20U, 8.0f, NULL, 0)) {
+        hc05_printf("# DETOUR: no route back to the path\n");
+        return false;
+    }
+    uint32_t pm = bsp_irq_save();
+    control_task_set_twist(0.0f, 0.0f);
+    control_task_set_mode(CONTROL_VELOCITY);
+    bsp_irq_restore(pm);
+    safety_guard_reset();
+    s_pp.path = &s_replan.path;
+    s_pp.s = 0.0f;
+    s_v_cmd = 0.0f;
+    s_detour_rejoin_cm = rejoin;
+    s_block_valid = false;
+    s_detour_n++;
+    hc05_printf("# DETOUR %u %s at %d cm, joins at %d cm, left %u right %u mm\n", (unsigned)s_detour_n,
+                side > 0 ? "left" : "right", (int)s, (int)rejoin, rng[TOF_DIAG_LEFT], rng[TOF_DIAG_RIGHT]);
+    return true;
 }
 
 /* Rasterize the 17 published static cubes into the A* grid. */
@@ -389,6 +444,7 @@ static bool begin_run(bool resume, uint8_t ckpt, const char *src)
 {
     const path_t *path = path_rec_path() != NULL ? path_rec_path() : &g_golden_path;
     bool taught = path != &g_golden_path;
+    bool was_detour = s_pp.path == &s_replan.path;
 
     if (binlink_estop_active(bsp_millis())) {
         hc05_printf("# RUN refused (%s): hub E-STOP latched, press A on the pad\n", src);
@@ -402,6 +458,7 @@ static bool begin_run(bool resume, uint8_t ckpt, const char *src)
     }
     hc05_printf("# path: %s, %d cm%s\n", taught ? "TAUGHT" : "golden", (int)path_length_cm(path), resume ? ", resume" : "");
     s_resume = resume;
+    s_run_taught = taught;
     s_pp.path = path;
     memset(s_bypass_streak, 0, sizeof s_bypass_streak);
     s_bypass_done = false;          /* a resume gets its own chance to see the cube */
@@ -421,8 +478,13 @@ static bool begin_run(bool resume, uint8_t ckpt, const char *src)
         s_xte_max_cm = 0.0f;
         s_tof_fix_cm = 0.0f;
         s_tof_fix_n = 0U;
+        s_detour_n = 0U;
+        s_block_valid = false;
     } else if (taught) {
         odom_get(&s_start_pose);     /* s_pp.s still says where it stopped */
+        if (was_detour) {            /* unless it was counting along a detour */
+            s_pp.s = path_project(path, s_start_pose.x, s_start_pose.y, 0.0f, path_length_cm(path), NULL);
+        }
     } else {
         float s = 0.1f * (float)path->ckpt_s_mm[ckpt], ox, oy;
 
@@ -667,7 +729,7 @@ static void step_run(void)
     if (safety_guard_tof_gave_up()) {
         /* Blocked after all retries: try to route around it on-chip before
          * giving the run up to the operator. */
-        if (!nav_try_replan()) {
+        if (run_is_taught() ? !taught_detour() : !nav_try_replan()) {
             enter_recovery("blocked");
             return;
         }
@@ -721,6 +783,12 @@ static void step_run(void)
         s_xte_max_cm = out.cross_track;
     }
 
+    if (out.done && run_is_taught() && s_pp.path != path_rec_path()) {
+        s_pp.path = path_rec_path();
+        s_pp.s = s_detour_rejoin_cm;
+        hc05_printf("# DETOUR done, back on the taught path at %d cm\n", (int)s_pp.s);
+        return;
+    }
     if (out.done) {
         uint32_t t = bsp_millis() - s_run_t0_ms;
         control_task_set_mode(CONTROL_BRAKE);
@@ -1277,6 +1345,7 @@ static void cmd_rec(const link_cmd_t *c)
         path_rec_clear();
         s_rec_saved = false;
         s_pp.path = &g_golden_path;
+        s_run_taught = false;
         if (bsp_store_read()[0] == REC_STORE_MAGIC) {
             (void)bsp_store_write(0U, 0U, 0U, NULL, 0U);
         }
