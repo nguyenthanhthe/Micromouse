@@ -113,7 +113,7 @@ Chỉ lên bậc sau khi bậc hiện tại đạt 3 lần liên tiếp không c
 | 4. Đặt xe lại đúng chỗ cũ rồi chạy | CHẠY | `car.py run --cruise 10` | `$SET,CRUISE,10`, `$RUN` |
 | 5. Nếu xe vào RECOVERY: dọn vật cản, chạy tiếp từ chỗ đang đứng | CHẠY TIẾP | `car.py send '$RESUME'` | `$RESUME` |
 
-`$REC,STOP` dựng đường và lưu vào flash (xe đứng im 1-2 s): mất điện vẫn còn, lần bật sau log có `# taught path loaded`. Lùi xe khi lái thì đường bị từ chối, đường cũ giữ nguyên. Khi chạy đường này, xe chỉ dừng vì vật nằm trên dải rộng 13 cm dọc đường phía trước; vật bên cạnh đường được bỏ qua, nên không cần biết đồ vật ở đâu.
+`$REC,STOP` dựng đường và lưu vào flash (xe đứng im 1-2 s): mất điện vẫn còn, lần bật sau log có `# taught path loaded`. Lùi xe khi lái thì đường bị từ chối, đường cũ giữ nguyên. Khi chạy đường này, xe chỉ dừng khi 2 cảm biến phía trước thấy vật nằm trên dải rộng 10 cm dọc đường phía trước; vật bên cạnh đường được bỏ qua, nên không cần biết đồ vật ở đâu. Cảm biến chéo chỉ còn ngưỡng 28 mm.
 
 Chạy lại bằng máy tính (`car.py`) cần Hub đang mở. Mỗi lần chạy ghi `desktop_hub/logs/run_<giờ>.csv` và in tổng kết JSON: trạng thái, quãng đường, khoảng cách ToF nhỏ nhất, pin, mất khung, dòng `# FINISH` có `xte_max` (lệch đường lớn nhất) và `end` (vị trí cuối theo odometry).
 

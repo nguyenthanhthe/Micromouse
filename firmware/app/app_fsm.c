@@ -124,7 +124,7 @@ static bool s_dump_on;
 static bool s_rec_saved;            /* the recording is built and in flash: a repeated $REC,STOP is a no-op */
 static float s_xte_max_cm;          /* worst cross-track of this run, for the FINISH line */
 #define REC_STORE_MAGIC     0x54415547U
-#define TAUGHT_CORRIDOR_CM  6.5f    /* half the car plus a margin: what the car would actually hit */
+#define TAUGHT_CORRIDOR_CM  5.0f    /* half the car (4.1) plus a little: 6.5 stopped the car beside a box it had driven past */
 #define TAUGHT_AHEAD_CM     30.0f
 
 static int mm(float cm) { return (int)lroundf(cm * 10.0f); }
@@ -149,11 +149,17 @@ static bool run_is_taught(void) { return s_pp.path == path_rec_path(); }
 
 /* The path was driven clear, so whatever stands beside it may stay there. Only
  * a return on the stretch still ahead, inside the corridor the car sweeps, is
- * in the way. */
+ * in the way. The diagonals look at what the car is passing: in a bend their
+ * rays land on the path ahead even when the object is beside the car. The
+ * fronts swing onto a real obstacle soon enough, and TOF_HALT_MM still covers
+ * a diagonal that gets really close. */
 static bool taught_blocked(const pose_t *pose, uint8_t sensor, uint16_t range_mm)
 {
     float hx, hy, d;
 
+    if (sensor != TOF_FRONT_LEFT && sensor != TOF_FRONT_RIGHT) {
+        return false;
+    }
     tof_ray_hit(pose, sensor, range_mm, &hx, &hy);
     (void)path_project(s_pp.path, hx, hy, s_pp.s, s_pp.s + TAUGHT_AHEAD_CM, &d);
     return d <= TAUGHT_CORRIDOR_CM;
