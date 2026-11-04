@@ -130,13 +130,16 @@ static float s_block_hx, s_block_hy; /* what the fronts last saw on the path ahe
 static bool s_block_valid;
 static float s_detour_rejoin_cm;
 static uint8_t s_detour_n;
+static bool s_early_detour, s_early_off; /* a new object seen in time / an early detour already failed */
 #define DETOUR_MAX          2U
-#define REC_STORE_MAGIC     0x54415548U   /* changes with path_rec_image_t: an old image must not load */
+#define TAUGHT_FENCE_RUN_CM 18.0f   /* PATH_REC_FENCE_CM plus what the tracker may swing wide */
+#define REC_MAX_CMS         15.0f   /* close to the replay speed: same wheel slip, same ToF lag */
+#define REC_STORE_MAGIC     0x54415549U   /* changes with path_rec_image_t: an old image must not load */
 #define TOF_FIX_MAX_CM      4.0f    /* the most a start error can be; more means the readings are wrong */
 #define TOF_FIX_MAX_HEADING 0.26f   /* rad; further off the path the rays land elsewhere */
 #define TOF_FIX_MIN_CMS     3.0f
 #define TAUGHT_CORRIDOR_CM  5.0f    /* half the car (4.1) plus a little: 6.5 stopped the car beside a box it had driven past */
-#define TAUGHT_AHEAD_CM     30.0f
+#define TAUGHT_AHEAD_CM     40.0f
 
 static int mm(float cm) { return (int)lroundf(cm * 10.0f); }
 static int cdeg(float rad) { return (int)lroundf(rad * 5729.578f); }
@@ -205,9 +208,33 @@ static void taught_tof_fix(const pose_t *pose, uint8_t sensor, uint16_t range_mm
     }
 }
 
+/* Something new on the path, seen while there is still room to steer around it
+ * without stopping: from 25 cm the car turns gently, from the guard's 11 cm it
+ * has to swing nearly square to the lane. Only what the taught run did not see:
+ * at this range the ray is uncertain by 5 cm, and a known object beside the path
+ * would look like it stands on it. */
+static void taught_early_detect(const pose_t *pose, uint8_t sensor, uint16_t range_mm)
+{
+    if (s_early_off || s_detour_n >= DETOUR_MAX || s_pp.path != path_rec_path() ||
+        (sensor != TOF_FRONT_LEFT && sensor != TOF_FRONT_RIGHT)) {
+        return;
+    }
+    uint8_t front = sensor == TOF_FRONT_LEFT ? PATH_REC_TOF_FRONT_L : PATH_REC_TOF_FRONT_R;
+
+    if (range_mm < BYPASS_MIN_MM || range_mm > BYPASS_MAX_MM ||
+        !path_rec_front_unexpected(front, s_pp.s, range_mm) || !taught_blocked(pose, sensor, range_mm)) {
+        s_bypass_streak[sensor] = 0;
+        return;
+    }
+    if (++s_bypass_streak[sensor] >= BYPASS_CONFIRM_SAMPLES) {
+        s_bypass_streak[sensor] = 0;
+        s_early_detour = true;
+    }
+}
+
 /* Blocked for good on a taught run: go around, then pick the taught path up
  * again behind the obstacle. Main loop only. */
-static bool taught_detour(void)
+static bool taught_detour(bool rolling)
 {
     pose_t pose;
     path_pt_t line[PATH_REC_DETOUR_WP];
@@ -228,22 +255,24 @@ static bool taught_detour(void)
     }
     if (!path_rec_detour_line(pose.x, pose.y, pose.th, s_block_hx, s_block_hy, side, line, &rejoin) ||
         !path_smooth_build(&s_replan, line, PATH_REC_DETOUR_WP, 20U, 8.0f, NULL, 0)) {
-        hc05_printf("# DETOUR: no route back to the path\n");
+        hc05_printf("# DETOUR: no route back to the path inside the fence\n");
         return false;
     }
-    uint32_t pm = bsp_irq_save();
-    control_task_set_twist(0.0f, 0.0f);
-    control_task_set_mode(CONTROL_VELOCITY);
-    bsp_irq_restore(pm);
-    safety_guard_reset();
+    if (!rolling) {
+        uint32_t pm = bsp_irq_save();
+        control_task_set_twist(0.0f, 0.0f);
+        control_task_set_mode(CONTROL_VELOCITY);
+        bsp_irq_restore(pm);
+        safety_guard_reset();
+        s_v_cmd = 0.0f;
+    }
     s_pp.path = &s_replan.path;
     s_pp.s = 0.0f;
-    s_v_cmd = 0.0f;
     s_detour_rejoin_cm = rejoin;
     s_block_valid = false;
     s_detour_n++;
-    hc05_printf("# DETOUR %u %s at %d cm, joins at %d cm, left %u right %u mm\n", (unsigned)s_detour_n,
-                side > 0 ? "left" : "right", (int)s, (int)rejoin, rng[TOF_DIAG_LEFT], rng[TOF_DIAG_RIGHT]);
+    hc05_printf("# DETOUR %u %s%s at %d cm, joins at %d cm, left %u right %u mm\n", (unsigned)s_detour_n,
+                side > 0 ? "left" : "right", rolling ? " rolling" : "", (int)s, (int)rejoin, rng[TOF_DIAG_LEFT], rng[TOF_DIAG_RIGHT]);
     return true;
 }
 
@@ -480,6 +509,7 @@ static bool begin_run(bool resume, uint8_t ckpt, const char *src)
         s_tof_fix_n = 0U;
         s_detour_n = 0U;
         s_block_valid = false;
+        s_early_detour = s_early_off = false;
     } else if (taught) {
         odom_get(&s_start_pose);     /* s_pp.s still says where it stopped */
         if (was_detour) {            /* unless it was counting along a detour */
@@ -729,9 +759,15 @@ static void step_run(void)
     if (safety_guard_tof_gave_up()) {
         /* Blocked after all retries: try to route around it on-chip before
          * giving the run up to the operator. */
-        if (run_is_taught() ? !taught_detour() : !nav_try_replan()) {
+        if (run_is_taught() ? !taught_detour(false) : !nav_try_replan()) {
             enter_recovery("blocked");
             return;
+        }
+    }
+    if (s_early_detour) {
+        s_early_detour = false;
+        if (run_is_taught() && s_pp.path == path_rec_path() && !safety_guard_active() && !taught_detour(true)) {
+            s_early_off = true;      /* the guard still stops the car if it gets close */
         }
     }
     if (safety_guard_line_gave_up()) {
@@ -781,6 +817,20 @@ static void step_run(void)
     s_tlm_xte_cm = out.cross_track;
     if (out.cross_track > s_xte_max_cm) {
         s_xte_max_cm = out.cross_track;
+    }
+    if (run_is_taught()) {
+        /* The fence in place of the tape: the car can not see tape, but it does
+         * know how far it has strayed from where it was driven. */
+        const path_t *tp = path_rec_path();
+        float off = out.cross_track;
+
+        if (s_pp.path != tp) {
+            (void)path_project(tp, pose.x, pose.y, 0.0f, path_length_cm(tp), &off);
+        }
+        if (off > TAUGHT_FENCE_RUN_CM) {
+            enter_recovery("fence");
+            return;
+        }
     }
 
     if (out.done && run_is_taught() && s_pp.path != path_rec_path()) {
@@ -883,7 +933,7 @@ static void step_manual(void)
         const uint16_t *rng = sensor_hub_tof_ranges();
 
         odom_get(&pose);
-        path_rec_set_tof(rng[TOF_DIAG_LEFT], rng[TOF_DIAG_RIGHT]);
+        path_rec_set_tof(rng[TOF_DIAG_LEFT], rng[TOF_DIAG_RIGHT], rng[TOF_FRONT_LEFT], rng[TOF_FRONT_RIGHT]);
         path_rec_feed(pose.x, pose.y);
     }
 
@@ -973,6 +1023,7 @@ static void on_tof_sample(uint8_t sensor, uint16_t range_mm)
         safety_guard_tof_unknown(sensor, unknown);
         if (taught) {
             taught_tof_fix(&pose, sensor, range_mm);
+            taught_early_detect(&pose, sensor, range_mm);
         }
         if (unknown && !taught) {
             float hx, hy, ox, oy;
@@ -1460,6 +1511,14 @@ static void hub_drive(int8_t sl, int8_t sr, uint8_t flags)
     float pct = (float)s_binlink_speed_pct / 100.0f;
     float vl = (float)sl / 100.0f * max_v * pct;
     float vr = (float)sr / 100.0f * max_v * pct;
+    if (path_rec_active()) {
+        float top = fabsf(vl) > fabsf(vr) ? fabsf(vl) : fabsf(vr);
+
+        if (top > REC_MAX_CMS) {
+            vl *= REC_MAX_CMS / top;
+            vr *= REC_MAX_CMS / top;
+        }
+    }
     float v = (vl + vr) * 0.5f;
     float w = (vr - vl) / WHEEL_TRACK_CM;
 

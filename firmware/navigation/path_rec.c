@@ -33,10 +33,13 @@
 #define DETOUR_NONE_MM       600     /* what "sees nothing" counts as */
 #define DETOUR_DRIFT_MM      30      /* below this the car is where it was taught */
 #define DETOUR_LOOK_CM       8       /* taught readings around s, either way */
+#define FRONT_LOOK_PTS       3       /* +-6 cm along the path */
+#define FRONT_SAME_MM        60      /* a taught reading this close is the same object */
+#define FENCE_WINDOW_CM      40.0f   /* never measure against the far side of a U */
 
 static path_pt_t s_pts[PATH_REC_MAX];
-static uint8_t s_raw_tof[2][PATH_REC_MAX];
-static uint8_t s_tof_now[2] = { PATH_REC_TOF_NONE, PATH_REC_TOF_NONE };
+static uint8_t s_raw_tof[4][PATH_REC_MAX];
+static uint8_t s_tof_now[4] = { PATH_REC_TOF_NONE, PATH_REC_TOF_NONE, PATH_REC_TOF_NONE, PATH_REC_TOF_NONE };
 static uint16_t s_n;
 static bool s_on;
 static float s_last_x, s_last_y;
@@ -53,16 +56,20 @@ static uint8_t tof_code(uint16_t mm)
     return (mm < FIX_MIN_MM || mm > FIX_MAX_MM) ? PATH_REC_TOF_NONE : (uint8_t)(mm / 2U);
 }
 
-void path_rec_set_tof(uint16_t left_mm, uint16_t right_mm)
+void path_rec_set_tof(uint16_t left_mm, uint16_t right_mm, uint16_t front_l_mm, uint16_t front_r_mm)
 {
     s_tof_now[0] = tof_code(left_mm);
     s_tof_now[1] = tof_code(right_mm);
+    s_tof_now[PATH_REC_TOF_FRONT_L] = tof_code(front_l_mm);
+    s_tof_now[PATH_REC_TOF_FRONT_R] = tof_code(front_r_mm);
 }
 
 void path_rec_start(void)
 {
     s_n = 0U;
-    s_tof_now[0] = s_tof_now[1] = PATH_REC_TOF_NONE;
+    for (unsigned k = 0U; k < 4U; k++) {
+        s_tof_now[k] = PATH_REC_TOF_NONE;
+    }
     s_on = true;
 }
 
@@ -85,8 +92,9 @@ void path_rec_feed(float x_cm, float y_cm)
     }
     s_pts[s_n].x_mm = (int16_t)lroundf(x_cm * 10.0f);
     s_pts[s_n].y_mm = (int16_t)lroundf(y_cm * 10.0f);
-    s_raw_tof[0][s_n] = s_tof_now[0];
-    s_raw_tof[1][s_n] = s_tof_now[1];
+    for (unsigned k = 0U; k < 4U; k++) {
+        s_raw_tof[k][s_n] = s_tof_now[k];
+    }
     s_n++;
     s_last_x = x_cm;
     s_last_y = y_cm;
@@ -168,8 +176,9 @@ const char *path_rec_build(void)
 
             s_img.pts[n].x_mm = (int16_t)lroundf(ax + t * ex);
             s_img.pts[n].y_mm = (int16_t)lroundf(ay + t * ey);
-            s_img.tof[0][n] = s_raw_tof[0][near];
-            s_img.tof[1][n] = s_raw_tof[1][near];
+            for (unsigned k = 0U; k < 4U; k++) {
+                s_img.tof[k][n] = s_raw_tof[k][near];
+            }
             n++;
             next += (float)BUILD_STEP_MM;
         }
@@ -233,6 +242,35 @@ static int taught_near_mm(uint8_t side, float s_cm)
     return best;
 }
 
+bool path_rec_front_unexpected(uint8_t front, float s_cm, uint16_t range_mm)
+{
+    if (!s_valid || (front != PATH_REC_TOF_FRONT_L && front != PATH_REC_TOF_FRONT_R)) {
+        return false;
+    }
+    int c = (int)lroundf(s_cm * 10.0f / (float)BUILD_STEP_MM);
+
+    for (int i = c - FRONT_LOOK_PTS; i <= c + FRONT_LOOK_PTS; i++) {
+        if (i < 0 || i >= (int)s_view.n || s_img.tof[front][i] == PATH_REC_TOF_NONE) {
+            continue;
+        }
+        int d = (int)range_mm - 2 * (int)s_img.tof[front][i];
+
+        if (d >= -FRONT_SAME_MM && d <= FRONT_SAME_MM) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* How far a point lies from the stretch of taught path around s. */
+static float fence_dist(float x, float y, float s_cm)
+{
+    float d;
+
+    (void)path_project(&s_view, x, y, s_cm - FENCE_WINDOW_CM, s_cm + FENCE_WINDOW_CM, &d);
+    return d;
+}
+
 int path_rec_detour_side(float s_cm, uint16_t left_mm, uint16_t right_mm)
 {
     int side;
@@ -267,6 +305,10 @@ bool path_rec_detour_line(float x, float y, float th, float hx, float hy, int si
     float bx = ax + c * (DETOUR_LEAD_CM + DETOUR_PAST_CM), by = ay + s * (DETOUR_LEAD_CM + DETOUR_PAST_CM);
     float len = path_length_cm(&s_view);
     float s_hit = path_project(&s_view, hx, hy, 0.0f, len, NULL);
+
+    if (fence_dist(ax, ay, s_hit) > PATH_REC_FENCE_CM || fence_dist(bx, by, s_hit) > PATH_REC_FENCE_CM) {
+        return false;
+    }
     /* Along the path, not along the car: on an S a car pointing 40 deg off finds
      * "past the obstacle" 70 cm further on, across stretches never driven. */
     float tan = path_heading_at(&s_view, s_hit);

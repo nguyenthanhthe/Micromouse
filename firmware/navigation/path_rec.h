@@ -16,17 +16,20 @@
 #define PATH_REC_STEP_CM 2.0f
 #define PATH_REC_TOF_NONE 255U   /* 2 mm units in path_rec_image_t.tof; nothing near enough to use */
 
-/* What survives a power loss: the built path and what the diagonal ToF sensors
- * read at each of its points. */
+/* What survives a power loss: the built path and what the ToF sensors read at
+ * each of its points. */
+#define PATH_REC_TOF_FRONT_L 2U
+#define PATH_REC_TOF_FRONT_R 3U
 typedef struct {
     path_pt_t pts[PATH_REC_MAX];
-    uint8_t   tof[2][PATH_REC_MAX];  /* 0 = left diagonal, 1 = right diagonal */
+    uint8_t   tof[4][PATH_REC_MAX];  /* left diagonal, right diagonal, front left, front right */
 } path_rec_image_t;
 
 void path_rec_start(void);       /* forget the recording, not the last built path */
 void path_rec_stop(void);
 bool path_rec_active(void);
-void path_rec_set_tof(uint16_t left_mm, uint16_t right_mm);   /* kept with the next point fed */
+/* Kept with the next point fed. */
+void path_rec_set_tof(uint16_t left_mm, uint16_t right_mm, uint16_t front_l_mm, uint16_t front_r_mm);
 void path_rec_feed(float x_cm, float y_cm);
 uint16_t path_rec_count(void);
 const path_pt_t *path_rec_points(void);
@@ -46,6 +49,10 @@ void path_rec_clear(void);
  * was driven. 0 when the taught and live readings can not be trusted. */
 float path_rec_tof_fix(uint8_t side, float s_cm, uint16_t range_mm);
 
+/* A front sensor reads this at arc length s: true when the taught run saw nothing
+ * like it around here, so it is something new and not what the path passed by. */
+bool path_rec_front_unexpected(uint8_t front, float s_cm, uint16_t range_mm);
+
 /* Blocked straight ahead on the taught path at arc length s. Which way around:
  * +1 left, -1 right, 0 no room. A car that reads further from what it saw while
  * being taught has drifted the other way, so it goes back toward the path;
@@ -54,7 +61,9 @@ int path_rec_detour_side(float s_cm, uint16_t left_mm, uint16_t right_mm);
 
 /* Polyline around a hit at (hx, hy) for a car at (x, y, th): to the side of the
  * hit, past it, back onto the taught path. Writes PATH_REC_DETOUR_WP points in
- * mm and the arc length to resume from. false: no taught path left to join. */
+ * mm and the arc length to resume from. false: no taught path left to join, or
+ * the detour would stray further from the taught path than the fence allows. */
+#define PATH_REC_FENCE_CM 15.0f
 #define PATH_REC_DETOUR_WP 4U
 bool path_rec_detour_line(float x, float y, float th, float hx, float hy, int side,
                           path_pt_t line[PATH_REC_DETOUR_WP], float *s_rejoin_cm);

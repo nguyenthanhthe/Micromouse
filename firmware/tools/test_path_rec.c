@@ -24,7 +24,7 @@ static void teach_straight(void)
     for (int i = 0; i <= 2000; i++) {
         float y = 0.1f * (float)i;
 
-        path_rec_set_tof(taught_range(y), 65535U);
+        path_rec_set_tof(taught_range(y), 65535U, 65535U, 65535U);
         path_rec_feed(0.0f, y);
     }
     path_rec_stop();
@@ -83,7 +83,7 @@ static void test_tof_fix(void)
     /* Further from the object than when taught, past the taught window: still corrected. */
     path_rec_start();
     for (int i = 0; i <= 2000; i++) {
-        path_rec_set_tof(270U, 65535U);
+        path_rec_set_tof(270U, 65535U, 65535U, 65535U);
         path_rec_feed(0.0f, 0.1f * (float)i);
     }
     path_rec_stop();
@@ -93,7 +93,7 @@ static void test_tof_fix(void)
     /* Nothing near when taught stays unusable, whatever is read now. */
     path_rec_start();
     for (int i = 0; i <= 2000; i++) {
-        path_rec_set_tof(600U, 65535U);
+        path_rec_set_tof(600U, 65535U, 65535U, 65535U);
         path_rec_feed(0.0f, 0.1f * (float)i);
     }
     path_rec_stop();
@@ -126,7 +126,7 @@ static void test_detour(void)
         float y = 0.1f * (float)i;
         uint16_t near = (y > 40.0f && y < 60.0f) ? 150U : 65535U;
 
-        path_rec_set_tof(near, near);
+        path_rec_set_tof(near, near, 65535U, 65535U);
         path_rec_feed(0.0f, y);
     }
     path_rec_stop();
@@ -186,6 +186,28 @@ static void test_detour(void)
     CHECK(path_rec_detour_line(4.0f, 50.0f, 1.5707963f + 0.7f, 8.0f, 60.0f, 1, line, &rejoin));
     CHECK(rejoin - s_at >= 20.0f && rejoin - s_at <= 35.0f);
     teach_straight();
+    /* The fence: a car swung well off the path may not detour further out. */
+    CHECK(!path_rec_detour_line(0.0f, 88.0f, 1.5707963f, 8.0f, 100.0f, -1, line, &rejoin));
+    /* Heading +Y: side -1 is right, +X. From a hit 8 cm right, right goes to x = 20. */
+    CHECK(path_rec_detour_line(0.0f, 88.0f, 1.5707963f, 8.0f, 100.0f, 1, line, &rejoin));
+
+    /* Something new ahead, or what the taught run saw at this spot too. */
+    path_rec_start();
+    for (int i = 0; i <= 2000; i++) {
+        float y = 0.1f * (float)i;
+
+        path_rec_set_tof(65535U, 65535U, (y > 50.0f && y < 70.0f) ? 200U : 65535U, 65535U);
+        path_rec_feed(0.0f, y);
+    }
+    path_rec_stop();
+    CHECK(path_rec_build() == NULL);
+    CHECK(!path_rec_front_unexpected(PATH_REC_TOF_FRONT_L, 60.0f, 220U));
+    CHECK(path_rec_front_unexpected(PATH_REC_TOF_FRONT_R, 60.0f, 220U));
+    CHECK(path_rec_front_unexpected(PATH_REC_TOF_FRONT_L, 60.0f, 120U));   /* much nearer than taught */
+    CHECK(path_rec_front_unexpected(PATH_REC_TOF_FRONT_L, 120.0f, 220U));  /* nothing taught here */
+    CHECK(!path_rec_front_unexpected(0U, 60.0f, 220U));                    /* not a front sensor */
+    teach_straight();
+
     /* Too near the end of the path to come back. */
     CHECK(!path_rec_detour_line(0.0f, 180.0f, 1.5707963f, 0.0f, 192.0f, 1, line, &rejoin));
     CHECK(!path_rec_detour_line(0.0f, 88.0f, 1.5707963f, 0.0f, 100.0f, 0, line, &rejoin));
