@@ -170,6 +170,11 @@ static bool taught_blocked(const pose_t *pose, uint8_t sensor, uint16_t range_mm
     if (sensor != TOF_FRONT_LEFT && sensor != TOF_FRONT_RIGHT) {
         return false;
     }
+    /* What the taught run saw here too was driven past: it is no obstacle. */
+    if (s_pp.path == path_rec_path() &&
+        !path_rec_front_unexpected(sensor == TOF_FRONT_LEFT ? PATH_REC_TOF_FRONT_L : PATH_REC_TOF_FRONT_R, s_pp.s, range_mm)) {
+        return false;
+    }
     tof_ray_hit(pose, sensor, range_mm, &hx, &hy);
     (void)path_project(s_pp.path, hx, hy, s_pp.s, s_pp.s + TAUGHT_AHEAD_CM, &d);
     if (d > params()->corridor_cm) {
@@ -215,10 +220,8 @@ static void taught_early_detect(const pose_t *pose, uint8_t sensor, uint16_t ran
         (sensor != TOF_FRONT_LEFT && sensor != TOF_FRONT_RIGHT)) {
         return;
     }
-    uint8_t front = sensor == TOF_FRONT_LEFT ? PATH_REC_TOF_FRONT_L : PATH_REC_TOF_FRONT_R;
-
     if ((float)range_mm < params()->early_min_mm || (float)range_mm > params()->early_max_mm ||
-        !path_rec_front_unexpected(front, s_pp.s, range_mm) || !taught_blocked(pose, sensor, range_mm)) {
+        !taught_blocked(pose, sensor, range_mm)) {
         s_bypass_streak[sensor] = 0;
         return;
     }

@@ -113,7 +113,7 @@ Chỉ lên bậc sau khi bậc hiện tại đạt 3 lần liên tiếp không c
 | 4. Đặt xe lại đúng chỗ cũ rồi chạy | CHẠY | `car.py run --cruise 10` | `$SET,CRUISE,10`, `$RUN` |
 | 5. Nếu xe vào RECOVERY: dọn vật cản, chạy tiếp từ chỗ đang đứng | CHẠY TIẾP | `car.py send '$RESUME'` | `$RESUME` |
 
-`$REC,STOP` dựng đường và lưu vào flash (xe đứng im 1-2 s): mất điện vẫn còn, lần bật sau log có `# taught path loaded`. Lùi xe khi lái thì đường bị từ chối, đường cũ giữ nguyên. Khi chạy đường này, xe chỉ dừng khi 2 cảm biến phía trước thấy vật nằm trên dải rộng 10 cm dọc đường phía trước; vật bên cạnh đường được bỏ qua, nên không cần biết đồ vật ở đâu. Cảm biến chéo chỉ còn ngưỡng 15 mm (golden path vẫn 28 mm).
+`$REC,STOP` dựng đường và lưu vào flash (xe đứng im 1-2 s): mất điện vẫn còn, lần bật sau log có `# taught path loaded`. Lùi xe khi lái thì đường bị từ chối, đường cũ giữ nguyên. Khi chạy đường này, xe chỉ dừng khi 2 cảm biến phía trước thấy vật nằm trên dải rộng 10 cm dọc đường phía trước; vật bên cạnh đường và vật lúc lái mẫu đã thấy ở cùng chỗ (chênh dưới 6 cm) được bỏ qua, nên không cần biết đồ vật ở đâu. Cảm biến chéo chỉ còn ngưỡng 15 mm (golden path vẫn 28 mm).
 
 Sửa vị trí theo ToF: lúc lái, xe ghi số đo 2 cảm biến chéo tại từng điểm trên đường (chỉ các số trong khoảng 3-50 cm). Lúc chạy lại, chênh lệch so với số đã ghi cho biết xe lệch ngang bao nhiêu, và xe chỉnh dần odometry theo đó. Bỏ qua khi chênh trên 6 cm (có thể là vật khác), ở mép vật, khi xe lệch hướng quá 15° hoặc đang đứng; tổng mức sửa tối đa 4 cm mỗi lượt. Dòng `# FINISH` và `# RECOVERY` báo `tof_fix` (tổng mức sửa) và `n` (số lần sửa). Đường cũ không còn đọc được sau khi đổi định dạng flash: phải lái mẫu lại, nếu không `$RUN` sẽ chạy golden path.
 

@@ -241,12 +241,16 @@ void safety_guard_tof_update(const uint16_t range_mm[], uint8_t count)
     bool close = false, all_clear = true;
 
     for (uint8_t i = 0; i < count && i < TOF_COUNT; i++) {
-        uint16_t halt = (s_diag_halt_mm != 0U && (i == 0U || i == TOF_COUNT - 1U)) ? s_diag_halt_mm : k_halt_mm[i];
+        bool taught_diag = s_diag_halt_mm != 0U && (i == 0U || i == TOF_COUNT - 1U);
+        uint16_t halt = taught_diag ? s_diag_halt_mm : k_halt_mm[i];
+        /* A taught run passes close beside things on purpose: waiting for a
+         * diagonal to read 3 cm further held the car 11 s next to a bottle. */
+        uint16_t clear = taught_diag ? halt : (uint16_t)(halt + TOF_HALT_CLEAR_EXTRA_MM);
 
         if (range_mm[i] < halt || s_unknown_close[i]) {
             close = true;
         }
-        if (range_mm[i] < halt + TOF_HALT_CLEAR_EXTRA_MM || s_unknown_close[i]) {
+        if (range_mm[i] < clear || s_unknown_close[i]) {
             all_clear = false;
         }
     }
