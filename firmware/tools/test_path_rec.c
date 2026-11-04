@@ -172,6 +172,20 @@ static void test_detour(void)
         CHECK(hypotf(0.1f * (float)end->x_mm - ex, 0.1f * (float)end->y_mm - ey) < 2.5f);
         CHECK(rejoin > 110.0f);
     }
+    /* On a bend with the car pointing 40 deg off the path, as in the first detour
+     * on the car: it must not rejoin 70 cm further on. */
+    path_rec_start();
+    for (int i = 0; i <= 3000; i++) {
+        float y = 0.1f * (float)i;
+
+        path_rec_feed(15.0f * sinf(y * 0.05f), y);
+    }
+    path_rec_stop();
+    CHECK(path_rec_build() == NULL);
+    float s_at = path_project(path_rec_path(), 8.0f, 60.0f, 0.0f, path_length_cm(path_rec_path()), NULL);
+    CHECK(path_rec_detour_line(4.0f, 50.0f, 1.5707963f + 0.7f, 8.0f, 60.0f, 1, line, &rejoin));
+    CHECK(rejoin - s_at >= 20.0f && rejoin - s_at <= 35.0f);
+    teach_straight();
     /* Too near the end of the path to come back. */
     CHECK(!path_rec_detour_line(0.0f, 180.0f, 1.5707963f, 0.0f, 192.0f, 1, line, &rejoin));
     CHECK(!path_rec_detour_line(0.0f, 88.0f, 1.5707963f, 0.0f, 100.0f, 0, line, &rejoin));

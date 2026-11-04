@@ -28,6 +28,7 @@
 #define DETOUR_LEAD_CM       3.0f    /* be out wide before the near face: the corner fillet cuts inward */
 #define DETOUR_REJOIN_MIN_CM 20.0f
 #define DETOUR_REJOIN_GAP_CM 8.0f    /* the rejoin point must lie this far past the side leg */
+#define DETOUR_REJOIN_MAX_CM 35.0f   /* further than this skips stretches nobody drove: give up instead */
 #define DETOUR_MIN_ROOM_MM   150U
 #define DETOUR_NONE_MM       600     /* what "sees nothing" counts as */
 #define DETOUR_DRIFT_MM      30      /* below this the car is where it was taught */
@@ -265,17 +266,21 @@ bool path_rec_detour_line(float x, float y, float th, float hx, float hy, int si
     float ay = hy + c * DETOUR_SIDE_CM * (float)side - s * DETOUR_LEAD_CM;
     float bx = ax + c * (DETOUR_LEAD_CM + DETOUR_PAST_CM), by = ay + s * (DETOUR_LEAD_CM + DETOUR_PAST_CM);
     float len = path_length_cm(&s_view);
-    float rs = path_project(&s_view, hx, hy, 0.0f, len, NULL) + DETOUR_REJOIN_MIN_CM;
-    float px_along = bx * c + by * s + DETOUR_REJOIN_GAP_CM;
+    float s_hit = path_project(&s_view, hx, hy, 0.0f, len, NULL);
+    /* Along the path, not along the car: on an S a car pointing 40 deg off finds
+     * "past the obstacle" 70 cm further on, across stretches never driven. */
+    float tan = path_heading_at(&s_view, s_hit);
+    float tc = cosf(tan), ts = sinf(tan);
+    float past = bx * tc + by * ts + DETOUR_REJOIN_GAP_CM;
 
-    for (;; rs += 2.0f) {
+    for (float rs = s_hit + DETOUR_REJOIN_MIN_CM;; rs += 2.0f) {
         float rx, ry;
 
-        if (rs > len) {
+        if (rs > len || rs > s_hit + DETOUR_REJOIN_MAX_CM) {
             return false;
         }
         path_point_at(&s_view, rs, &rx, &ry);
-        if (rx * c + ry * s >= px_along) {
+        if (rx * tc + ry * ts >= past) {
             line[0].x_mm = (int16_t)lroundf(x * 10.0f);
             line[0].y_mm = (int16_t)lroundf(y * 10.0f);
             line[1].x_mm = (int16_t)lroundf(ax * 10.0f);

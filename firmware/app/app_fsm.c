@@ -805,9 +805,11 @@ static void step_run(void)
      * finish lines; everywhere else any tape under a sensor is a boundary. */
 #if LINE_GUARD_ENABLE
     safety_guard_arm(out.s > LINE_GUARD_OFF_START_CM && out.remaining > LINE_GUARD_OFF_END_CM,
-                     out.remaining > 10.0f);
+                     run_is_taught() || out.remaining > 10.0f);
 #else
-    safety_guard_arm(false, out.remaining > 10.0f);
+    /* A taught path may end anywhere, even right in front of something: the first
+     * detour run drove up to a kettle with the guard off for the last 10 cm. */
+    safety_guard_arm(false, run_is_taught() || out.remaining > 10.0f);
 #endif
 
     if (safety_guard_active()) {
