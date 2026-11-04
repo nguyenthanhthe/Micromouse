@@ -157,6 +157,19 @@
  * like the ASCII W/A/S/D keys: manual drive only, the safety guard still
  * owns ToF/tilt overrides. */
 #define LINK_BENCH_MODE          1
+
+/* Taught run defaults: all of them can be changed from the hub ($SET, $SAVE). */
+#define TAUGHT_REC_MAX_CMS       15.0f     /* teaching speed cap: near the replay speed, same slip and ToF lag */
+#define TAUGHT_CORRIDOR_CM       5.0f      /* half corridor a front ToF return blocks; half the car is 4.1 */
+#define TAUGHT_DIAG_HALT_MM      15.0f     /* diagonal halt: 28 mm is still 1.7 cm clear of the body */
+#define TAUGHT_FENCE_CM          15.0f     /* a detour may not plan further from the taught path */
+#define TAUGHT_FENCE_RUN_CM      18.0f     /* a run straying further stops: the software stand-in for tape */
+#define TAUGHT_DETOUR_SIDE_CM    12.0f     /* half a 10 cm cube, half the car and a margin */
+#define TAUGHT_DETOUR_MAX        2.0f      /* per run */
+#define TAUGHT_EARLY_MIN_MM      150.0f    /* front return seen in time to steer without stopping */
+#define TAUGHT_EARLY_MAX_MM      250.0f
+#define TAUGHT_FIX_GAIN          0.03f     /* ToF correction per sample, about 50 samples/s per sensor */
+#define TAUGHT_FIX_MAX_CM        4.0f      /* the most a start error can be; more means bad readings */
 /* Binary MODE RUN/RESUME from the hub (the reliable, acknowledged start).
  * Independent of LINK_BENCH_MODE so a competition build can still start
  * from the hub if the jury allows it; 0 = SW3 is the only start. */

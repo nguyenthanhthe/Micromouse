@@ -63,7 +63,6 @@ int path_rec_detour_side(float s_cm, uint16_t left_mm, uint16_t right_mm);
  * hit, past it, back onto the taught path. Writes PATH_REC_DETOUR_WP points in
  * mm and the arc length to resume from. false: no taught path left to join, or
  * the detour would stray further from the taught path than the fence allows. */
-#define PATH_REC_FENCE_CM 15.0f
 #define PATH_REC_DETOUR_WP 4U
 bool path_rec_detour_line(float x, float y, float th, float hx, float hy, int side,
                           path_pt_t line[PATH_REC_DETOUR_WP], float *s_rejoin_cm);

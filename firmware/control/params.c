@@ -31,6 +31,17 @@ static const param_def_t k_defs[] = {
     P("XTEK",      xte_k,            PP_XTE_GAIN,              0.0f,  1.5f),
     P("MAN_V",     manual_speed_cms, MANUAL_SPEED_CMS,         0.0f,  80.0f),
     P("MAN_W",     manual_turn_rads, MANUAL_TURN_RADS,         0.0f,  10.0f),
+    P("REC_V",     rec_max_cms,      TAUGHT_REC_MAX_CMS,       3.0f,  80.0f),
+    P("CORRIDOR",  corridor_cm,      TAUGHT_CORRIDOR_CM,       0.0f,  20.0f),
+    P("DIAG_HALT", diag_halt_mm,     TAUGHT_DIAG_HALT_MM,      10.0f, 100.0f),
+    P("FENCE",     fence_cm,         TAUGHT_FENCE_CM,          5.0f,  60.0f),
+    P("FENCE_RUN", fence_run_cm,     TAUGHT_FENCE_RUN_CM,      5.0f,  100.0f),
+    P("DET_SIDE",  detour_side_cm,   TAUGHT_DETOUR_SIDE_CM,    6.0f,  30.0f),
+    P("DET_MAX",   detour_max,       TAUGHT_DETOUR_MAX,        0.0f,  5.0f),
+    P("EARLY_MIN", early_min_mm,     TAUGHT_EARLY_MIN_MM,      110.0f, 500.0f),
+    P("EARLY_MAX", early_max_mm,     TAUGHT_EARLY_MAX_MM,      110.0f, 500.0f),
+    P("FIX_GAIN",  fix_gain,         TAUGHT_FIX_GAIN,          0.0f,  0.2f),
+    P("FIX_MAX",   fix_max_cm,       TAUGHT_FIX_MAX_CM,        0.0f,  15.0f),
 };
 
 #define N_PARAMS ((uint8_t)(sizeof k_defs / sizeof k_defs[0]))
@@ -130,6 +141,41 @@ bool params_range(const char *name, float *lo, float *hi)
     }
     *lo = k_defs[i].lo;
     *hi = k_defs[i].hi;
+    return true;
+}
+
+void params_export(float *out)
+{
+    for (uint8_t i = 0; i < N_PARAMS; i++) {
+        out[i] = params_value(i);
+    }
+}
+
+uint32_t params_crc(const float *in, uint32_t count)
+{
+    uint32_t h = 2166136261U;            /* FNV-1a */
+    const uint8_t *b = (const uint8_t *)in;
+
+    for (uint32_t i = 0U; i < count * (uint32_t)sizeof(float); i++) {
+        h = (h ^ b[i]) * 16777619U;
+    }
+    return h;
+}
+
+bool params_import(const float *in, uint32_t count, uint32_t crc)
+{
+    /* A count that differs is a firmware with another table: order means nothing then. */
+    if (count != N_PARAMS || params_crc(in, count) != crc) {
+        return false;
+    }
+    for (uint8_t i = 0; i < N_PARAMS; i++) {
+        if (!(in[i] >= k_defs[i].lo && in[i] <= k_defs[i].hi)) {
+            return false;
+        }
+    }
+    for (uint8_t i = 0; i < N_PARAMS; i++) {
+        (void)params_set(k_defs[i].name, in[i]);
+    }
     return true;
 }
 

@@ -1,7 +1,7 @@
 /* Run-time tunable parameters.
  *
- * Defaults come from robot_config.h; the ground station changes them over the
- * link ($SET) without reflashing. RAM only: a reset restores the defaults.
+ * Defaults come from robot_config.h; the hub changes them over the link ($SET)
+ * without reflashing, and $SAVE keeps them across a power loss.
  *
  * Writer: the main loop, through params_set(). Readers: any context,
  * including the 1 kHz ISR. Every field is one aligned 32-bit float, so each
@@ -22,6 +22,10 @@ typedef struct {
     float a_lat_cms2;                       /* lateral accel limit: v_corner = sqrt(a_lat * R) */
     float xte_k;                            /* cross-track pull-in gain, 0 = plain pure pursuit */
     float manual_speed_cms, manual_turn_rads;
+    float rec_max_cms, corridor_cm, diag_halt_mm;   /* taught run, robot_config.h */
+    float fence_cm, fence_run_cm;
+    float detour_side_cm, detour_max, early_min_mm, early_max_mm;
+    float fix_gain, fix_max_cm;
 } params_t;
 
 const params_t *params(void);
@@ -34,5 +38,10 @@ bool params_range(const char *name, float *lo, float *hi);
 uint8_t     params_count(void);
 const char *params_name(uint8_t index);
 float       params_value(uint8_t index);
+
+/* Flash image: params_count() floats in table order. */
+void     params_export(float *out);
+bool     params_import(const float *in, uint32_t count, uint32_t crc);   /* false: left at the defaults */
+uint32_t params_crc(const float *in, uint32_t count);
 
 #endif

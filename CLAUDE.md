@@ -92,7 +92,7 @@ clang++ -std=c++17 -Wno-deprecated -I firmware/navigation -I firmware/app firmwa
 gcc -std=gnu11 -O2 -Wall -Wextra -Werror -Wdouble-promotion -I firmware/app -I firmware/bsp -I firmware/control -I firmware/drivers firmware/tools/test_binlink.c -lm -o test_binlink.exe; .\test_binlink.exe
 
 # 6b. Taught path recorder (lap 1 teach and repeat):
-gcc -std=gnu11 -O2 -Wall -Wextra -Werror -Wdouble-promotion -I firmware/navigation -I firmware/app firmware/tools/test_path_rec.c firmware/navigation/path_rec.c firmware/navigation/golden_path.c firmware/navigation/path_smooth.c -lm -o test_path_rec.exe; .\test_path_rec.exe
+gcc -std=gnu11 -O2 -Wall -Wextra -Werror -Wdouble-promotion -I firmware/navigation -I firmware/app -I firmware/control firmware/tools/test_path_rec.c firmware/navigation/path_rec.c firmware/navigation/golden_path.c firmware/navigation/path_smooth.c firmware/control/params.c -lm -o test_path_rec.exe; .\test_path_rec.exe
 
 # 7. Interactive Cockpit GUI (Virtual U-arena, keyboard W/A/S/D driving):
 python desktop_hub/main.py --mock
@@ -121,6 +121,7 @@ Read this first in a new session; details and measured numbers live in `CHANGELO
 Stick = drive (ARMED/RECOVERY/FINISHED auto-enter MANUAL) · B/A = E-STOP latch/release · Y = ARMED ⇄ MANUAL (other states → ARMED) · START = run (ARMED) / resume (RECOVERY) · X = gyro cal · LB/RB = speed cap −5 %/+5 % (15–80 %, default 70 % of 40 cm/s, not shown on the dashboard yet) · RT = turbo (cap × 1.6 up to 80 %, base 60 cm/s) · BACK sets a flag the firmware ignores. pygame input wins over the browser Gamepad API; input older than 0.5 s counts as released. The dashboard hint bar says why the car ignores the pad.
 
 ### Logs and tools
+- Tunable values belong in `firmware/control/params.c` and on the dashboard (THAM SO button, `core/params_meta.py`; a test checks both tables match), not as constants. `$SAVE` keeps them in flash sector 6, the taught path is in sector 7, and code must stay under 256 KB. Saved params survive a reflash; adding or removing a param changes the count and falls back to the defaults.
 - Agents drive and read the car through the running Hub with `desktop_hub/cli/car.py` (`status`, `send`, `teach start|stop`, `run --cruise N`, `watch`, `stop`). `run` and `watch` write `logs/run_<time>.csv` and print a JSON summary. Someone must be at the car: it moves. The old `cli/hub_cli.py` opens its own BLE link and cannot run beside the Hub.
 - Hub log: console + `desktop_hub/logs/hub_<date>.log` (chip `#` lines, MODE results, FSM transitions, E-STOP). Ask the owner for this file when debugging the car.
 - Python changes need a Hub restart: a `git pull` does not touch a running `server.py`. Check its start time against the last pull before trusting what it shows. Live state without touching the link: read `ws://127.0.0.1:8080/ws`. After a Hub restart the HM-10 can take 20 s or more to reappear; once it stayed away until the car was power-cycled.

@@ -131,18 +131,10 @@ static bool s_block_valid;
 static float s_detour_rejoin_cm;
 static uint8_t s_detour_n;
 static bool s_early_detour, s_early_off; /* a new object seen in time / an early detour already failed */
-#define DETOUR_MAX          2U
-/* A diagonal sits 3.9 cm off the centre and looks out at 40 deg: 28 mm is still
- * 1.7 cm clear of the body, and a taught run stopped there beside a box it would
- * have passed. 15 mm is about the edge of the board. */
-#define TAUGHT_DIAG_HALT_MM 15U
-#define TAUGHT_FENCE_RUN_CM 18.0f   /* PATH_REC_FENCE_CM plus what the tracker may swing wide */
-#define REC_MAX_CMS         15.0f   /* close to the replay speed: same wheel slip, same ToF lag */
+#define PARAM_STORE_MAGIC   0x50415231U
 #define REC_STORE_MAGIC     0x54415549U   /* changes with path_rec_image_t: an old image must not load */
-#define TOF_FIX_MAX_CM      4.0f    /* the most a start error can be; more means the readings are wrong */
 #define TOF_FIX_MAX_HEADING 0.26f   /* rad; further off the path the rays land elsewhere */
 #define TOF_FIX_MIN_CMS     3.0f
-#define TAUGHT_CORRIDOR_CM  5.0f    /* half the car (4.1) plus a little: 6.5 stopped the car beside a box it had driven past */
 #define TAUGHT_AHEAD_CM     40.0f
 
 static int mm(float cm) { return (int)lroundf(cm * 10.0f); }
@@ -180,7 +172,7 @@ static bool taught_blocked(const pose_t *pose, uint8_t sensor, uint16_t range_mm
     }
     tof_ray_hit(pose, sensor, range_mm, &hx, &hy);
     (void)path_project(s_pp.path, hx, hy, s_pp.s, s_pp.s + TAUGHT_AHEAD_CM, &d);
-    if (d > TAUGHT_CORRIDOR_CM) {
+    if (d > params()->corridor_cm) {
         return false;
     }
     s_block_hx = hx;
@@ -205,7 +197,7 @@ static void taught_tof_fix(const pose_t *pose, uint8_t sensor, uint16_t range_mm
     }
     float step = path_rec_tof_fix(sensor == TOF_DIAG_LEFT ? 0U : 1U, s_pp.s, range_mm);
 
-    if (step != 0.0f && fabsf(s_tof_fix_cm + step) <= TOF_FIX_MAX_CM) {
+    if (step != 0.0f && fabsf(s_tof_fix_cm + step) <= params()->fix_max_cm) {
         s_tof_fix_cm += step;
         s_tof_fix_n++;
         odom_shift_lat(step);
@@ -219,13 +211,13 @@ static void taught_tof_fix(const pose_t *pose, uint8_t sensor, uint16_t range_mm
  * would look like it stands on it. */
 static void taught_early_detect(const pose_t *pose, uint8_t sensor, uint16_t range_mm)
 {
-    if (s_early_off || s_detour_n >= DETOUR_MAX || s_pp.path != path_rec_path() ||
+    if (s_early_off || (float)s_detour_n >= params()->detour_max || s_pp.path != path_rec_path() ||
         (sensor != TOF_FRONT_LEFT && sensor != TOF_FRONT_RIGHT)) {
         return;
     }
     uint8_t front = sensor == TOF_FRONT_LEFT ? PATH_REC_TOF_FRONT_L : PATH_REC_TOF_FRONT_R;
 
-    if (range_mm < BYPASS_MIN_MM || range_mm > BYPASS_MAX_MM ||
+    if ((float)range_mm < params()->early_min_mm || (float)range_mm > params()->early_max_mm ||
         !path_rec_front_unexpected(front, s_pp.s, range_mm) || !taught_blocked(pose, sensor, range_mm)) {
         s_bypass_streak[sensor] = 0;
         return;
@@ -246,7 +238,7 @@ static bool taught_detour(bool rolling)
     const uint16_t *rng = sensor_hub_tof_ranges();
     float rejoin;
 
-    if (s_detour_n >= DETOUR_MAX || !s_block_valid || taught == NULL) {
+    if ((float)s_detour_n >= params()->detour_max || !s_block_valid || taught == NULL) {
         return false;
     }
     odom_get(&pose);
@@ -492,7 +484,7 @@ static bool begin_run(bool resume, uint8_t ckpt, const char *src)
     hc05_printf("# path: %s, %d cm%s\n", taught ? "TAUGHT" : "golden", (int)path_length_cm(path), resume ? ", resume" : "");
     s_resume = resume;
     s_run_taught = taught;
-    safety_guard_set_diag_halt(taught ? TAUGHT_DIAG_HALT_MM : 0U);
+    safety_guard_set_diag_halt(taught ? (uint16_t)params()->diag_halt_mm : 0U);
     s_pp.path = path;
     memset(s_bypass_streak, 0, sizeof s_bypass_streak);
     s_bypass_done = false;          /* a resume gets its own chance to see the cube */
@@ -832,7 +824,7 @@ static void step_run(void)
         if (s_pp.path != tp) {
             (void)path_project(tp, pose.x, pose.y, 0.0f, path_length_cm(tp), &off);
         }
-        if (off > TAUGHT_FENCE_RUN_CM) {
+        if (off > params()->fence_run_cm) {
             enter_recovery("fence");
             return;
         }
@@ -1179,6 +1171,31 @@ static void cmd_def(const link_cmd_t *c)
     link_send("ACK,DEF");
 }
 
+/* Keep the $SET values across a power loss, in their own flash sector: saving
+ * must never put the taught path at risk. A write freezes the speed loop, so
+ * only from ARMED, where the wheels are off. */
+static void cmd_save(const link_cmd_t *c)
+{
+    static float v[32];
+    uint32_t n = params_count();
+
+    (void)c;
+    if (s_state != ST_ARMED || n > sizeof v / sizeof v[0]) {
+        link_send("NAK,SAVE,STATE");
+        return;
+    }
+    params_export(v);
+    const uint32_t *st = bsp_store_read(BSP_STORE_PARAMS);
+
+    /* The hub repeats a text command: an unchanged set does not wear the flash. */
+    if ((st[0] == PARAM_STORE_MAGIC && st[1] == n && memcmp(&st[3], v, n * sizeof(float)) == 0) ||
+        bsp_store_write(BSP_STORE_PARAMS, PARAM_STORE_MAGIC, n, params_crc(v, n), v, n * (uint32_t)sizeof(float))) {
+        link_send("ACK,SAVE,%lu", UL(n));
+    } else {
+        link_send("NAK,SAVE,FLASH");
+    }
+}
+
 static void cmd_tlm(const link_cmd_t *c)
 {
     uint32_t hz;
@@ -1367,7 +1384,7 @@ static void rec_finish(void)
     }
     const path_t *p = path_rec_path();
     const path_rec_image_t *img = path_rec_image();
-    bool stored = bsp_store_write(REC_STORE_MAGIC, p->n, path_rec_crc(img), img, (uint32_t)sizeof(*img));
+    bool stored = bsp_store_write(BSP_STORE_PATH, REC_STORE_MAGIC, p->n, path_rec_crc(img), img, (uint32_t)sizeof(*img));
 
     s_rec_saved = true;
     hc05_printf("# REC: taught path %u points, %d cm, flash %s. Put the car back on the same spot, $RUN replays it\n",
@@ -1397,15 +1414,15 @@ static void cmd_rec(const link_cmd_t *c)
         const path_t *p = path_rec_path();
 
         link_send("ACK,REC,INFO,%u,%d,%d", p != NULL ? (unsigned)p->n : 0U, p != NULL ? (int)path_length_cm(p) : 0,
-                  bsp_store_read()[0] == REC_STORE_MAGIC);
+                  bsp_store_read(BSP_STORE_PATH)[0] == REC_STORE_MAGIC);
     } else if (c->argc >= 2U && link_streq(c->argv[1], "CLEAR")) {
         rec_park_wheels();
         path_rec_clear();
         s_rec_saved = false;
         s_pp.path = &g_golden_path;
         s_run_taught = false;
-        if (bsp_store_read()[0] == REC_STORE_MAGIC) {
-            (void)bsp_store_write(0U, 0U, 0U, NULL, 0U);
+        if (bsp_store_read(BSP_STORE_PATH)[0] == REC_STORE_MAGIC) {
+            (void)bsp_store_write(BSP_STORE_PATH, 0U, 0U, 0U, NULL, 0U);
         }
         link_send("ACK,REC,CLEAR");
     } else if (c->argc >= 2U && link_streq(c->argv[1], "DUMP")) {
@@ -1456,6 +1473,7 @@ static const command_t k_commands[] = {
     { "REC",  0U, cmd_rec },
     { "SET",  CMD_BENCH, cmd_set },
     { "DEF",  CMD_BENCH, cmd_def },
+    { "SAVE", CMD_BENCH, cmd_save },
     { "CAL",  CMD_BENCH | CMD_NO_CSUM, cmd_cal },
     { "RUN",  CMD_BENCH | CMD_NO_CSUM, cmd_run },
 };
@@ -1519,9 +1537,9 @@ static void hub_drive(int8_t sl, int8_t sr, uint8_t flags)
     if (path_rec_active()) {
         float top = fabsf(vl) > fabsf(vr) ? fabsf(vl) : fabsf(vr);
 
-        if (top > REC_MAX_CMS) {
-            vl *= REC_MAX_CMS / top;
-            vr *= REC_MAX_CMS / top;
+        if (top > params()->rec_max_cms) {
+            vl *= params()->rec_max_cms / top;
+            vr *= params()->rec_max_cms / top;
         }
     }
     float v = (vl + vr) * 0.5f;
@@ -1700,8 +1718,12 @@ void app_init(void)
     drv8833_enable(true);
     print_status();
     {
-        const uint32_t *st = bsp_store_read();
+        const uint32_t *st = bsp_store_read(BSP_STORE_PARAMS);
 
+        if (st[0] == PARAM_STORE_MAGIC && params_import((const float *)&st[3], st[1], st[2])) {
+            hc05_printf("# saved params loaded\n");
+        }
+        st = bsp_store_read(BSP_STORE_PATH);
         if (st[0] == REC_STORE_MAGIC && path_rec_load((const path_rec_image_t *)&st[3], (uint16_t)st[1], st[2])) {
             hc05_printf("# taught path loaded: %d cm\n", (int)path_length_cm(path_rec_path()));
         }

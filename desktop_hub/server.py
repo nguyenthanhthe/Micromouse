@@ -37,6 +37,7 @@ import config
 from core import framing
 from core.arbitrator import Arbitrator
 from core.ble_engine import BleEngine
+from core import params_meta
 from core.link_policy import Command
 
 log = logging.getLogger("micromouse.server")
@@ -94,6 +95,26 @@ async def api_status() -> JSONResponse:
     """Như một khung /ws, cho CLI và coding agent."""
     assert engine is not None
     return JSONResponse(_finite(engine.status_dict()))
+
+
+@app.get("/api/params")
+async def api_params(refresh: int = 1) -> JSONResponse:
+    """Tham số trên xe kèm mô tả, đọc lại từ xe khi refresh=1."""
+    assert engine is not None
+    if refresh and engine.state == "connected":
+        await asyncio.get_running_loop().run_in_executor(None, engine.pull_params)
+    return JSONResponse({"values": engine.params, "groups": params_meta.GROUPS,
+                         "profiles": params_meta.load_profiles(HERE / "logs" / params_meta.PROFILE_FILE)})
+
+
+@app.post("/api/profiles")
+async def api_profiles(req: dict) -> JSONResponse:
+    """{"name": ..., "values": {...}} lưu hồ sơ, values = null thì xoá."""
+    name = str(req.get("name", "")).strip()
+    if not name:
+        return JSONResponse({"ok": False, "error": "thiếu tên hồ sơ"}, status_code=400)
+    profiles = params_meta.save_profile(HERE / "logs" / params_meta.PROFILE_FILE, name, req.get("values"))
+    return JSONResponse({"ok": True, "profiles": profiles})
 
 
 @app.post("/api/cmd")

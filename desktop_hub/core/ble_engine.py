@@ -69,6 +69,8 @@ class BleEngine:
         self.ascii_lines: deque[str] = deque(maxlen=100)   # các dòng ACK / '#...' từ chip
         self.ascii_total = 0                  # số dòng đã nhận từ đầu: deque đầy thì len() không tăng nữa
         self.taught = TaughtCollector()       # đường lái mẫu đang kéo về từ xe
+        self.params: dict[str, float] = {}    # tham số xe đã báo ($P), mới nhất
+        self._params_total: int | None = None  # số tham số trong $ACK,GET gần nhất
         self._ascii_buf = ""
         self._ascii_busy = False              #True: ticker ngưng heartbeat cho lệnh ASCII đi trọn
         self._gatt_broken = False             #lần connect trước gặp bảng GATT rỗng (module sập)
@@ -201,7 +203,7 @@ class BleEngine:
             return framing.MODE_RESUME, int(t[8:])
         return None
 
-    def send_ascii(self, text: str) -> None:
+    def send_ascii(self, text: str, repeats: int = 3) -> None:
         """Gửi một dòng ASCII ($SET, $STOP, ...) qua passthrough '$' của binlink.
 
         $RUN/$ARM/$MAN/$RESUME/$CAL,GYRO được chuyển sang kênh MODE tin cậy.
@@ -226,7 +228,7 @@ class BleEngine:
             self._ascii_busy = True
             try:
                 await asyncio.sleep(0.12)          # heartbeat đang bay rơi hết
-                for _ in range(3):
+                for _ in range(repeats):
                     if self._tcp_writer is not None:
                         try:
                             self._tcp_writer.write(payload)
@@ -304,6 +306,23 @@ class BleEngine:
         log.info("đường lái mẫu: %d điểm -> %s", t.total, path)
         return True, f"đã lưu {t.total} điểm vào {path}"
 
+    def pull_params(self, attempts: int = 3, quiet_s: float = 1.2) -> dict[str, float]:
+        """Đọc toàn bộ tham số từ xe. Gửi một lần mỗi lượt: gửi lặp thì câu trả lời
+        dài gấp ba và tràn hàng đợi UART 9600 baud của xe."""
+        for _ in range(attempts):
+            self._params_total = None
+            self.send_ascii("$GET", repeats=1)
+            seen, last = -1, time.monotonic()
+            while time.monotonic() - last < quiet_s:
+                time.sleep(0.05)
+                if len(self.params) != seen or self._params_total is None and seen < 0:
+                    seen, last = len(self.params), time.monotonic()
+                if self._params_total is not None:
+                    break
+            if self._params_total is not None and len(self.params) >= self._params_total:
+                break
+        return dict(self.params)
+
     def drain_ascii(self) -> list[str]:
         """Lấy (và xoá) các dòng ASCII ACK / printf gần nhất từ chip."""
         out = list(self.ascii_lines)
@@ -349,6 +368,7 @@ class BleEngine:
             "arena": self.sim.snapshot() if self.sim is not None else None,
             "chip_log": list(self.ascii_lines)[-20:],
             "chip_total": self.ascii_total,
+            "params": dict(self.params),
             "hints": self.hints(),
             "hub_time": time.strftime("%Y-%m-%dT%H:%M:%S"),
         }
@@ -421,6 +441,8 @@ class BleEngine:
                     line = line[m.start():]
                 if self.taught.feed(line):
                     continue
+                if self._feed_param(line):
+                    continue
                 if len(line) >= 3 and (line[0] in "#$" or line[:4] in ("ACK,", "NAK,")):
                     self._chip_line(line)
                     log.info("xe: %s", line)
@@ -430,6 +452,30 @@ class BleEngine:
                     self._ascii_buf = ""
             else:
                 self._ascii_buf = ""
+
+    def _feed_param(self, line: str) -> bool:
+        """$P,NAME,VALUE*CS và $ACK,GET,n. True: không cần hiện trong log chip."""
+        body, _, cs = line.partition("*")
+        if not cs or not body.startswith("$"):
+            return False
+        check = 0
+        for b in body[1:].encode("ascii", "replace"):
+            check ^= b
+        try:
+            if int(cs[:2], 16) != check:
+                return False
+        except ValueError:
+            return False
+        parts = body[1:].split(",")
+        if parts[0] == "P" and len(parts) == 3:
+            try:
+                self.params[parts[1]] = float(parts[2])
+            except ValueError:
+                return False
+            return True
+        if parts[:2] == ["ACK", "GET"] and len(parts) == 3 and parts[2].isdigit():
+            self._params_total = int(parts[2])
+        return False
 
     def _on_notify(self, _sender, data: bytearray) -> None:
         if data:

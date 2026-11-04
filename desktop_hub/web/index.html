@@ -123,6 +123,7 @@ canvas{display:block; width:100%; height:100%}
   <button class="teach" data-cmd="$RUN" title="Đặt xe lại đúng chỗ cũ rồi bấm: xe tự chạy lại đường đã lái (lúc ARMED)">▶ CHẠY</button>
   <button class="teach" data-cmd="$RESUME" title="Sau RECOVERY: dọn vật cản rồi bấm, xe chạy tiếp từ chỗ đang đứng">⏯ CHẠY TIẾP</button>
   <button class="teach" data-cmd="$ARM" title="Về ARMED">ARMED</button>
+  <button id="btn-params" title="Chỉnh tốc độ, ngưỡng và lưu hồ sơ, không cần nạp lại firmware">⚙ THAM SỐ</button>
   <button id="estop">E-STOP</button>
 </div>
 <div id="hints" style="display:none; padding:4px 12px; font-size:12px; color:var(--amber); border-bottom:1px solid var(--border); background:#F59E0B14"></div>
@@ -198,6 +199,22 @@ canvas{display:block; width:100%; height:100%}
   </div>
 </div>
 
+<dialog id="params-dlg" style="background:#0f172a; color:#e2e8f0; border:1px solid #334155; border-radius:8px; width:min(720px,94vw); max-height:88vh; padding:0">
+  <div style="position:sticky; top:0; background:#0f172a; padding:10px 14px; border-bottom:1px solid #334155; display:flex; flex-wrap:wrap; gap:6px; align-items:center">
+    <b style="margin-right:auto">THAM SỐ XE</b>
+    <select id="pf-list" aria-label="Hồ sơ"></select>
+    <button id="pf-apply">Áp dụng</button>
+    <button id="pf-save">Lưu thành hồ sơ</button>
+    <button id="pf-del">Xoá</button>
+    <button id="pr-read">Đọc từ xe</button>
+    <button id="pr-save" title="Giữ qua lần tắt nguồn. Xe phải ở ARMED">Lưu vào xe</button>
+    <button id="pr-def" title="Về giá trị trong firmware (chưa xoá bản đã lưu)">Mặc định</button>
+    <button id="pr-close">Đóng</button>
+  </div>
+  <div id="pr-note" style="padding:6px 14px; font-size:12px; color:var(--amber)"></div>
+  <div id="pr-body" style="padding:0 14px 14px"></div>
+</dialog>
+
 <!-- ============ PANEL 4: TERMINAL ============ -->
 <div id="term" class="panel">
   <div class="ptitle"><b>PANEL 4 // CLI ANYTHING</b>
@@ -257,6 +274,113 @@ async function sendCmd(cmd){
 document.querySelectorAll("button.teach").forEach(b => {
   b.style.cssText = "background:#1e293b; color:var(--cyan); border:1px solid #06b6d4; border-radius:4px; padding:4px 8px; font-weight:700; font-size:11px; cursor:pointer";
   b.addEventListener("click", () => sendCmd(b.dataset.cmd));
+});
+/* --- bảng tham số: mọi giá trị đi qua $SET, xe mới là nơi giữ giá trị thật --- */
+const prDlg = document.getElementById("params-dlg"), prBody = document.getElementById("pr-body");
+const prNote = document.getElementById("pr-note"), pfList = document.getElementById("pf-list");
+let prValues = {}, prProfiles = {};
+function prSay(t){ prNote.textContent = t; }
+async function prCmd(cmd){
+  const r = await fetch("/api/cmd", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({cmd})});
+  const j = await r.json();
+  tprint("> " + cmd, "in");
+  (j.reply || []).forEach(l => tprint("< " + l, /NAK/.test(l) ? "err" : "ack"));
+  return j;
+}
+function prProfilesShow(){
+  pfList.innerHTML = "";
+  Object.keys(prProfiles).sort().forEach(n => pfList.add(new Option(n, n)));
+}
+async function prSet(name, value, input){
+  prSay("Đang gửi " + name + " ...");
+  const j = await prCmd("$SET," + name + "," + value);
+  const bad = (j.reply || []).find(l => /NAK,SET/.test(l));
+  if (bad || !j.ok){
+    prSay(name + ": xe từ chối (" + (bad || j.error) + "). Xe phải dừng và giá trị trong khoảng cho phép.");
+    if (input && prValues[name] !== undefined) input.value = prValues[name];
+    return false;
+  }
+  prValues[name] = value;
+  prSay(name + " = " + value + " trên xe. Chưa lưu: tắt nguồn sẽ mất, bấm Lưu vào xe để giữ.");
+  return true;
+}
+function prRender(groups){
+  prBody.innerHTML = "";
+  const known = new Set();
+  const row = (p, parent) => {
+    known.add(p.name);
+    const w = document.createElement("label");
+    w.style.cssText = "display:grid; grid-template-columns:1fr 92px 54px; gap:8px; align-items:center; padding:4px 0; font-size:13px";
+    const t = document.createElement("span");
+    t.textContent = p.label; t.title = p.help || p.name;
+    const i = document.createElement("input");
+    i.type = "number"; i.step = p.step || "any"; i.value = prValues[p.name] ?? ""; i.style.width = "88px";
+    if (p.min !== undefined) i.min = p.min;
+    if (p.max !== undefined) i.max = p.max;
+    i.dataset.name = p.name;
+    i.addEventListener("change", () => { if (i.value !== "") prSet(p.name, parseFloat(i.value), i); });
+    const u = document.createElement("span");
+    u.textContent = p.unit || ""; u.style.color = "#94a3b8";
+    w.append(t, i, u);
+    parent.append(w);
+  };
+  groups.forEach(g => {
+    const h = document.createElement("h4");
+    h.textContent = g.title; h.style.cssText = "margin:12px 0 2px; color:var(--cyan); font-size:12px";
+    prBody.append(h);
+    g.params.forEach(p => row(p, prBody));
+  });
+  const extra = Object.keys(prValues).filter(n => !known.has(n));
+  if (extra.length){
+    const h = document.createElement("h4");
+    h.textContent = "Khác"; h.style.cssText = "margin:12px 0 2px; color:var(--cyan); font-size:12px";
+    prBody.append(h);
+    extra.forEach(n => row({name:n, label:n}, prBody));
+  }
+}
+async function prLoad(){
+  prSay("Đang đọc từ xe ...");
+  const r = await (await fetch("/api/params")).json();
+  prValues = r.values; prProfiles = r.profiles;
+  prRender(r.groups); prProfilesShow();
+  prSay(Object.keys(prValues).length ? "" : "Chưa đọc được tham số: kiểm tra kết nối xe rồi bấm Đọc từ xe.");
+}
+document.getElementById("btn-params").style.cssText = "background:#1e293b; color:var(--cyan); border:1px solid #06b6d4; border-radius:4px; padding:4px 8px; font-weight:700; font-size:11px; cursor:pointer";
+document.getElementById("btn-params").addEventListener("click", () => { prDlg.showModal(); prLoad(); });
+document.getElementById("pr-close").addEventListener("click", () => prDlg.close());
+document.getElementById("pr-read").addEventListener("click", prLoad);
+document.getElementById("pr-save").addEventListener("click", async () => {
+  const j = await prCmd("$SAVE");
+  const ok = (j.reply || []).some(l => /ACK,SAVE/.test(l));
+  prSay(ok ? "Đã lưu trên xe, tắt nguồn vẫn còn." : "Chưa thấy xác nhận lưu: xe phải ở ARMED. Xem log, thử lại.");
+});
+document.getElementById("pr-def").addEventListener("click", async () => {
+  await prCmd("$DEF"); await prLoad();
+  prSay("Đã về giá trị trong firmware. Bản đã lưu vẫn còn cho tới khi bấm Lưu vào xe.");
+});
+document.getElementById("pf-save").addEventListener("click", async () => {
+  const name = prompt("Tên hồ sơ", pfList.value || "");
+  if (!name) return;
+  const r = await (await fetch("/api/profiles", {method:"POST", headers:{"Content-Type":"application/json"},
+                                                 body: JSON.stringify({name, values: prValues})})).json();
+  prProfiles = r.profiles; prProfilesShow(); pfList.value = name;
+  prSay("Đã lưu hồ sơ " + name + " trên máy tính.");
+});
+document.getElementById("pf-del").addEventListener("click", async () => {
+  if (!pfList.value || !confirm("Xoá hồ sơ " + pfList.value + "?")) return;
+  const r = await (await fetch("/api/profiles", {method:"POST", headers:{"Content-Type":"application/json"},
+                                                 body: JSON.stringify({name: pfList.value, values: null})})).json();
+  prProfiles = r.profiles; prProfilesShow();
+});
+document.getElementById("pf-apply").addEventListener("click", async () => {
+  const want = prProfiles[pfList.value];
+  if (!want) return;
+  const changed = Object.keys(want).filter(n => n in prValues && want[n] !== prValues[n]);
+  for (const n of changed){
+    if (!await prSet(n, want[n], null)) break;
+  }
+  await prLoad();
+  prSay(changed.length ? "Đã áp dụng " + changed.length + " giá trị. Bấm Lưu vào xe để giữ." : "Xe đã đúng với hồ sơ này.");
 });
 const tin = document.getElementById("termin");
 tin.addEventListener("keydown", e => {

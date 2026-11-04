@@ -1,13 +1,14 @@
 /* Host unit test for the taught path recorder (navigation/path_rec.c).
  *
- *   gcc -std=gnu11 -O2 -Wall -Wextra -Werror -Wdouble-promotion -Ifirmware/navigation -Ifirmware/app
+ *   gcc -std=gnu11 -O2 -Wall -Wextra -Werror -Wdouble-promotion -Ifirmware/navigation -Ifirmware/app -Ifirmware/control
  *       firmware/tools/test_path_rec.c firmware/navigation/path_rec.c firmware/navigation/golden_path.c
- *       firmware/navigation/path_smooth.c
+ *       firmware/navigation/path_smooth.c firmware/control/params.c
  *       -lm -o test_path_rec.exe
  */
 #include <math.h>
 #include <stdio.h>
 
+#include "params.h"
 #include "path_rec.h"
 #include "path_smooth.h"
 
@@ -111,6 +112,34 @@ static void test_tof_fix(void)
         CHECK(fabsf(end) < 1.0f);
         CHECK(worst <= 3.0f);
     }
+}
+
+static void test_params_image(void)
+{
+    static float v[32];
+    uint32_t n = params_count();
+    float got = 0.0f;
+
+    CHECK(n <= 32U);                                  /* cmd_save has room for the whole table */
+    params_reset();
+    CHECK(params_set("FENCE", 22.0f));
+    params_export(v);
+    uint32_t crc = params_crc(v, n);
+    params_reset();
+    CHECK(params_get("FENCE", &got) && got == 15.0f);
+    CHECK(params_import(v, n, crc) && params_get("FENCE", &got) && got == 22.0f);
+
+    /* A damaged image, another firmware's table or a wild value leave the defaults. */
+    params_reset();
+    CHECK(!params_import(v, n, crc + 1U));
+    CHECK(!params_import(v, n - 1U, params_crc(v, n - 1U)));
+    v[0] = 1e9f;
+    CHECK(!params_import(v, n, params_crc(v, n)));
+    CHECK(params_get("FENCE", &got) && got == 15.0f);
+
+    /* The side offset really comes from the table. */
+    CHECK(params_set("DET_SIDE", 20.0f));
+    params_reset();
 }
 
 /* Taught along x = 0, with something 15 cm to the left and 15 cm to the right
@@ -345,6 +374,7 @@ int main(void)
     path_rec_stop();
     CHECK(path_rec_build() == NULL);
 
+    test_params_image();
     test_tof_fix();
     test_detour();
 

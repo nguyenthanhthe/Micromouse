@@ -117,6 +117,8 @@ Chỉ lên bậc sau khi bậc hiện tại đạt 3 lần liên tiếp không c
 
 Sửa vị trí theo ToF: lúc lái, xe ghi số đo 2 cảm biến chéo tại từng điểm trên đường (chỉ các số trong khoảng 3-50 cm). Lúc chạy lại, chênh lệch so với số đã ghi cho biết xe lệch ngang bao nhiêu, và xe chỉnh dần odometry theo đó. Bỏ qua khi chênh trên 6 cm (có thể là vật khác), ở mép vật, khi xe lệch hướng quá 15° hoặc đang đứng; tổng mức sửa tối đa 4 cm mỗi lượt. Dòng `# FINISH` và `# RECOVERY` báo `tof_fix` (tổng mức sửa) và `n` (số lần sửa). Đường cũ không còn đọc được sau khi đổi định dạng flash: phải lái mẫu lại, nếu không `$RUN` sẽ chạy golden path.
 
+Các giá trị trong phần này chỉnh được bằng nút THAM SỐ trên Hub, không cần nạp lại: đổi xong là có tác dụng ngay ở lượt sau, bấm Lưu vào xe để giữ qua lần tắt nguồn, hoặc lưu thành hồ sơ trên máy tính để đổi qua lại. Xe phải dừng thì mới đổi được; bản thi `LINK_BENCH_MODE = 0` khóa việc đổi.
+
 Khi đang ghi, tốc độ lái bị giới hạn 15 cm/s. Khi chạy lại, nếu 2 cảm biến phía trước thấy vật trên đường ở 15-25 cm mà lúc lái mẫu không thấy, xe vòng ngay khi đang chạy (log `# DETOUR ... rolling`). Hàng rào ảo: đường vòng không được cách đường đã lái quá 15 cm, và đang chạy mà lệch quá 18 cm thì vào RECOVERY `fence`. Hàng rào dựa vào odometry nên không phát hiện được xe đã đặt lệch từ đầu.
 
 Chạy lại bằng máy tính (`car.py`) cần Hub đang mở. Mỗi lần chạy ghi `desktop_hub/logs/run_<giờ>.csv` và in tổng kết JSON: trạng thái, quãng đường, khoảng cách ToF nhỏ nhất, pin, mất khung, dòng `# FINISH` có `xte_max` (lệch đường lớn nhất) và `end` (vị trí cuối theo odometry).

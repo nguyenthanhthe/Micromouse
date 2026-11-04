@@ -2,6 +2,8 @@
 
 #include <math.h>
 
+#include "params.h"
+
 #define BUILD_MIN_POINTS   5U      /* 10 cm: anything shorter is a stray button press */
 #define BUILD_STEP_MM      20U     /* equal spacing the tracker needs: arc = index * step */
 #define SMOOTH_HALF        4       /* +-8 cm moving average, same as gen_golden_path.py */
@@ -18,12 +20,9 @@
 #define FIX_SPAN           2       /* +-4 cm along the path */
 #define FIX_MAX_SLOPE_MM   140     /* steeper is an edge; the approach to the box measured about 130 */
 #define FIX_SIN_RAY        0.64f   /* sin 40 deg: a surface square to the ray, the smallest offset that fits */
-#define FIX_GAIN           0.03f   /* per sample, about 50 samples/s per sensor (20 ms budget): settles in 1-2 s */
 #define FIX_MAX_STEP_CM    0.2f
 
-/* Detour. The side offset covers half a 10 cm cube, half the car and a margin;
- * nothing bigger fits a 60 cm lane anyway, and the car can not see the tape. */
-#define DETOUR_SIDE_CM       12.0f
+/* Detour. How wide comes from params: the car can not see the tape. */
 #define DETOUR_PAST_CM       13.0f   /* the hit is the near face: clear a 10 cm cube and the tail */
 #define DETOUR_LEAD_CM       3.0f    /* be out wide before the near face: the corner fillet cuts inward */
 #define DETOUR_REJOIN_MIN_CM 20.0f
@@ -300,13 +299,14 @@ bool path_rec_detour_line(float x, float y, float th, float hx, float hy, int si
         return false;
     }
     float c = cosf(th), s = sinf(th);
-    float ax = hx - s * DETOUR_SIDE_CM * (float)side - c * DETOUR_LEAD_CM;
-    float ay = hy + c * DETOUR_SIDE_CM * (float)side - s * DETOUR_LEAD_CM;
+    float wide = params()->detour_side_cm * (float)side;
+    float ax = hx - s * wide - c * DETOUR_LEAD_CM;
+    float ay = hy + c * wide - s * DETOUR_LEAD_CM;
     float bx = ax + c * (DETOUR_LEAD_CM + DETOUR_PAST_CM), by = ay + s * (DETOUR_LEAD_CM + DETOUR_PAST_CM);
     float len = path_length_cm(&s_view);
     float s_hit = path_project(&s_view, hx, hy, 0.0f, len, NULL);
 
-    if (fence_dist(ax, ay, s_hit) > PATH_REC_FENCE_CM || fence_dist(bx, by, s_hit) > PATH_REC_FENCE_CM) {
+    if (fence_dist(ax, ay, s_hit) > params()->fence_cm || fence_dist(bx, by, s_hit) > params()->fence_cm) {
         return false;
     }
     /* Along the path, not along the car: on an S a car pointing 40 deg off finds
@@ -360,7 +360,7 @@ float path_rec_tof_fix(uint8_t side, float s_cm, uint16_t range_mm)
     }
     /* Reading short on the left means the car is left of where it was taught. */
     float offset_cm = 0.1f * (float)diff_mm * FIX_SIN_RAY * (side == 0U ? -1.0f : 1.0f);
-    float step = FIX_GAIN * offset_cm;
+    float step = params()->fix_gain * offset_cm;
 
     if (step > FIX_MAX_STEP_CM) {
         step = FIX_MAX_STEP_CM;
