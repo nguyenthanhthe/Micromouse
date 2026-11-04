@@ -222,7 +222,7 @@ const START_HEADING = Math.PI / 2;
 // mũi xe hướng +Y (90°) — khớp vị trí đặt xe trên vạch xuất phát.
 let pose = {x:19.5, y:-7.0, th:START_HEADING};
 let trail = [];
-let tseqPrev = null;
+let tseqPrev = null, fsmPrev = null;
 let wheelV = {l:0, r:0};
 let hist = [], histIdx = -1;
 let framesPrev = 0, framesT = performance.now();
@@ -311,7 +311,14 @@ function onStatus(d){
     chip.textContent = t.state; chip.className = "s-" + t.state;
     const sw3 = document.getElementById("sw3-chip");
     if (sw3) sw3.classList.toggle("down", !!t.btn_sw3);
+    // Lượt mới: firmware đặt lại gốc tọa độ ở vạch xuất phát, bản đồ phải theo.
+    if (t.state === "START_DELAY" && fsmPrev === "ARMED"){
+      pose = {x:19.5, y:-7.0, th:START_HEADING};
+      trail = [];
+    }
+    fsmPrev = t.state;
     integrate(t, ble.mock ? 0.05 : 0.1);   // xe gửi 10 Hz, mock 20 Hz
+    if (d.arena){ pose.x = d.arena.pose.x; pose.y = d.arena.pose.y; }   // mock: vị trí thật của xe ảo
   }
   const hintEl = document.getElementById("hints");
   const hs = d.hints || [];

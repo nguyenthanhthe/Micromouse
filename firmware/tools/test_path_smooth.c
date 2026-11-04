@@ -136,12 +136,12 @@ static void test_full_radius(void)
 
     /* checkpoints: monotonic, corner 1 lands mid-arc around s = 27 cm */
     CHECK(sm.n_ckpt == 2U, "both checkpoints recorded");
-    CHECK(sm.ckpt_s_mm[0] >= 2400U && sm.ckpt_s_mm[0] <= 3200U, "corner-1 ckpt ~2700 mm");
+    CHECK(sm.ckpt_s_mm[0] >= 240U && sm.ckpt_s_mm[0] <= 320U, "corner-1 ckpt ~270 mm");
     CHECK(sm.ckpt_s_mm[1] > sm.ckpt_s_mm[0], "checkpoints monotonic");
 
     /* the profile: braking starts ~5 cm before the 22 cm arc (60 -> 46.9
      * needs (60^2-46.9^2)/(2*80) = 8.8 cm), inside the corner the cap owns */
-    float s_arc = 0.01f * (float)sm.ckpt_s_mm[0];
+    float s_arc = 0.1f * (float)sm.ckpt_s_mm[0];
     float v = vel_profile_limit(p, s_arc - 8.0f, 60.0f, 80.0f, 350.0f);
 
     CHECK(v < 54.0f, "profile brakes before the corner (60 -> ~50)");
@@ -204,8 +204,34 @@ static void test_rejects(void)
     CHECK(!path_smooth_build(&sm, wp1, 5U, 20U, 0.1f, NULL, 0U), "tiny radius rejected");
 }
 
+/* The sharp corner at the end must not limit the speed at the start: index
+ * i - 1 at i = 0 used to wrap to 65535 and read the curvature of the path's end. */
+static void test_vmax_at_path_start(void)
+{
+    static const path_pt_t pts[] = { { 0, 0 }, { 0, 20 }, { 0, 40 }, { 0, 60 }, { 20, 60 }, { 20, 40 } };
+    static const uint8_t vmax[] = { 200, 200, 200, 200, 200, 200 };
+    const path_t p = { pts, vmax, NULL, 6U, 20U };
+
+    CHECK(path_vmax_at(&p, 0.0f, 100.0f) > 199.0f, "vmax at the start ignores the end of the path");
+    CHECK(path_vmax_at(&p, 9.0f, 100.0f) < 50.0f, "vmax still sees the corner when it is near");
+}
+
+/* Rule 5: the nose of a restarted car points along the lane. */
+static void test_lane_heading(void)
+{
+    const float deg = 57.29578f;
+
+    CHECK(fabsf(path_lane_heading(20.0f, 30.0f) * deg - 90.0f) < 0.01f, "lane: start leg goes up");
+    CHECK(fabsf(path_lane_heading(90.0f, 90.0f) * deg) < 0.01f, "lane: middle goes right");
+    CHECK(fabsf(path_lane_heading(150.0f, 30.0f) * deg + 90.0f) < 0.01f, "lane: finish leg goes down");
+    CHECK(fabsf(path_lane_heading(30.0f, 90.0f) * deg - 45.0f) < 0.01f, "lane: left corner turns right");
+    CHECK(fabsf(path_lane_heading(150.0f, 90.0f) * deg + 45.0f) < 0.01f, "lane: right corner turns down");
+}
+
 int main(void)
 {
+    test_vmax_at_path_start();
+    test_lane_heading();
     test_full_radius();
     test_shrunk_radius();
     test_rejects();

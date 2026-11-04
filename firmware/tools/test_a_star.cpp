@@ -10,6 +10,7 @@
 #include <cstdio>
 
 #include "a_star_grid.hpp"
+#include "golden_path.h"
 #include "nav_bridge.h"
 
 using astar::kArenaHCm;
@@ -142,6 +143,54 @@ int main()
          * 3x3 free island stays unreachable, so no route. */
         check(!nav_grid_plan_cm(20.0f, 20.0f, 300.0f, 300.0f, &wp),
               "bridge: goal outside the arena fails");
+    }
+
+    /* 5b. The real replan: from everywhere along the golden path on the official
+     * map, reach the end of that path (past the finish line, outside the grid)
+     * without ever cutting through the middle of the U. */
+    {
+        const float ox = 0.1f * (float)g_path_origin_arena.x_mm, oy = 0.1f * (float)g_path_origin_arena.y_mm;
+        const path_pt_t *end = &g_golden_path.pts[g_golden_path.n - 1];
+        const float gx = 0.1f * (float)end->x_mm + ox, gy = 0.1f * (float)end->y_mm + oy;
+        bool all_ok = true, shortcut = false, ends_right = true;
+
+        for (int i = 0; i < g_golden_path.n; i += 3) {
+            const float sx = 0.1f * (float)g_golden_path.pts[i].x_mm + ox;
+            const float sy = 0.1f * (float)g_golden_path.pts[i].y_mm + oy;
+            nav_grid_reset();
+            for (int c = 0; c < g_static_cube_count; c++) {
+                nav_grid_block_cube_cm(0.1f * (float)g_static_cubes[c].x_mm + ox,
+                                       0.1f * (float)g_static_cubes[c].y_mm + oy);
+            }
+            nav_waypoints_t wp;
+            if (!nav_grid_plan_cm(sx, sy, gx, gy, &wp)) {
+                all_ok = false;
+                std::printf("  no route from path point %d (%.1f, %.1f)\n", i, (double)sx, (double)sy);
+                continue;
+            }
+            ends_right = ends_right && std::fabs(wp.x_cm[wp.n - 1] - gx) < 0.01f &&
+                         std::fabs(wp.y_cm[wp.n - 1] - gy) < 0.01f;
+            for (int k = 1; k < wp.n; k++) {
+                for (int t = 0; t <= 100; t++) {
+                    float x = wp.x_cm[k - 1] + 0.01f * (float)t * (wp.x_cm[k] - wp.x_cm[k - 1]);
+                    float y = wp.y_cm[k - 1] + 0.01f * (float)t * (wp.y_cm[k] - wp.y_cm[k - 1]);
+                    shortcut = shortcut || (x > 60.0f && x < 120.0f && y > 0.0f && y < 60.0f);
+                }
+            }
+        }
+        check(all_ok, "replan: a route from every point of the golden path");
+        check(ends_right, "replan: every route ends at the end of the path");
+        check(!shortcut, "replan: no route cuts through the middle of the U");
+
+        /* A cube the map does not know, right ahead of the car in the left leg. */
+        nav_grid_reset();
+        for (int c = 0; c < g_static_cube_count; c++) {
+            nav_grid_block_cube_cm(0.1f * (float)g_static_cubes[c].x_mm + ox,
+                                   0.1f * (float)g_static_cubes[c].y_mm + oy);
+        }
+        nav_grid_mark_tof_cm(23.0f, 51.0f);
+        nav_waypoints_t wp;
+        check(nav_grid_plan_cm(16.9f, 40.0f, gx, gy, &wp), "replan: route around an unknown object");
     }
 
     /* 6. NaN input is rejected. */

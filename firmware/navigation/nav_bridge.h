@@ -20,6 +20,7 @@ extern "C" {
 #define NAV_INFLATE_CM   4.0f       /* robot half-width margin around obstacles */
 #define NAV_CUBE_HALF_CM 5.0f       /* the static cubes are 10 x 10 cm */
 #define NAV_TOF_MARK_CM  7.0f       /* disc marked for one unknown ToF hit */
+#define NAV_GOAL_INSIDE_Y_CM 8.0f   /* a free row above the inflated south edge */
 #define NAV_MAX_WP       128        /* == astar::kMaxWaypoints (checked in nav_bridge.cpp) */
 
 typedef struct {
@@ -28,8 +29,8 @@ typedef struct {
     float   y_cm[NAV_MAX_WP];
 } nav_waypoints_t;
 
-/* Clear the occupancy map: arena borders (inflated by NAV_INFLATE_CM),
- * then re-rasterize the 17 published static cubes. Call at every fresh
+/* Clear the occupancy map: arena borders and the middle of the U (inflated by
+ * NAV_INFLATE_CM), then re-rasterize the 17 published static cubes. Call at every fresh
  * begin_run; dynamic ToF markings accumulate on top until the next reset. */
 void nav_grid_reset(void);
 
@@ -43,7 +44,8 @@ void nav_grid_mark_tof_cm(float hit_x_cm, float hit_y_cm);
 /* A* from start to goal (arena cm). On success out receives the pulled
  * polyline (exact start, corner cell centres, exact goal). false = no route
  * or any bounded budget overflow - the caller keeps its previous behaviour
- * (recovery). Main loop only. */
+ * (recovery). A start or goal below the first free row joins the route through
+ * the point at NAV_GOAL_INSIDE_Y_CM on the same x. Main loop only. */
 bool nav_grid_plan_cm(float sx_cm, float sy_cm, float gx_cm, float gy_cm,
                       nav_waypoints_t *out);
 

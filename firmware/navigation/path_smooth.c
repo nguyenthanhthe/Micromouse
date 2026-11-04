@@ -181,7 +181,7 @@ bool path_smooth_build(path_smooth_t *out, const path_pt_t *wp, uint16_t n_wp,
         }
         while (ckpt_k < n_ckpt && ckpt_idx[ckpt_k] == j) {
             /* mid-arc: closest sampled point to the corner itself */
-            out->ckpt_s_mm[ckpt_k++] = (uint16_t)lroundf(100.0f * (e.s + 0.5f * r * phi));
+            out->ckpt_s_mm[ckpt_k++] = (uint16_t)lroundf(10.0f * (e.s + 0.5f * r * phi));
         }
 
         {
@@ -203,7 +203,7 @@ bool path_smooth_build(path_smooth_t *out, const path_pt_t *wp, uint16_t n_wp,
         return false;
     }
     while (ckpt_k < n_ckpt && ckpt_idx[ckpt_k] == n_wp - 1U) {
-        out->ckpt_s_mm[ckpt_k++] = (uint16_t)lroundf(100.0f * e.s);
+        out->ckpt_s_mm[ckpt_k++] = (uint16_t)lroundf(10.0f * e.s);
     }
     out->n_ckpt = ckpt_k;
 

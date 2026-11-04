@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import threading
 import time
 from collections import deque
@@ -20,6 +21,8 @@ from core.taught import TaughtCollector
 from core.telemetry_logger import FlightCSVRecorder
 
 log = logging.getLogger("micromouse.ble")
+
+_SENTENCE = re.compile(r"#|\$(?=[A-Z])")   # đầu một dòng của xe: "# ..." hoặc "$TAG,..."
 
 
 def _full_uuid(short: str) -> str:
@@ -64,6 +67,7 @@ class BleEngine:
         self.parser = framing.TelemetryParser()
         self.rx_count = 0                     # tổng khung telemetry (BLE thật + mock)
         self.ascii_lines: deque[str] = deque(maxlen=100)   # các dòng ACK / '#...' từ chip
+        self.ascii_total = 0                  # số dòng đã nhận từ đầu: deque đầy thì len() không tăng nữa
         self.taught = TaughtCollector()       # đường lái mẫu đang kéo về từ xe
         self._ascii_buf = ""
         self._ascii_busy = False              #True: ticker ngưng heartbeat cho lệnh ASCII đi trọn
@@ -184,7 +188,7 @@ class BleEngine:
     def _mode_done(self, name: str, verdict: str) -> None:
         t = self.telemetry
         why = "" if verdict == "ok" or t is None else f" (xe đang {t.state})"
-        self.ascii_lines.append(f"# hub: {name} {verdict}{why}")
+        self._chip_line(f"# hub: {name} {verdict}{why}")
         (log.info if verdict == "ok" else log.warning)("lệnh %s: %s%s", name, verdict, why)
 
     @classmethod
@@ -251,15 +255,21 @@ class BleEngine:
                 self._ascii_busy = False
 
         if self.mock:
-            self.ascii_lines.append(f"$ (mock) {text.strip()}")
+            self._chip_line(f"$ (mock) {text.strip()}")
             return
         asyncio.run_coroutine_threadsafe(_put(), loop)
 
-    def wait_ascii_reply(self, before_len: int, timeout_s: float = 2.0) -> list[str]:
-        """Chờ (đồng bộ) các dòng ACK/printf mới của chip sau khi gửi lệnh."""
+    def _chip_line(self, line: str) -> None:
+        self.ascii_lines.append(line)
+        self.ascii_total += 1
+
+    def wait_ascii_reply(self, before_total: int, timeout_s: float = 2.0) -> list[str]:
+        """Chờ (đồng bộ) các dòng ACK/printf mới của chip sau khi gửi lệnh.
+        before_total = ascii_total lúc gửi."""
         deadline = time.monotonic() + timeout_s
         while time.monotonic() < deadline:
-            tail = list(self.ascii_lines)[before_len:]
+            new = self.ascii_total - before_total
+            tail = list(self.ascii_lines)[-new:] if new > 0 else []
             reply = [l for l in tail if not l.startswith("$ (mock)")]
             if reply:
                 return reply
@@ -405,10 +415,13 @@ class BleEngine:
             ch = chr(c)
             if ch in "\r\n":
                 line, self._ascii_buf = self._ascii_buf.strip(), ""
+                m = _SENTENCE.search(line)   # byte cuối khung nhị phân in được dính vào đầu dòng
+                if m:
+                    line = line[m.start():]
                 if self.taught.feed(line):
                     continue
                 if len(line) >= 3 and (line[0] in "#$" or line[:4] in ("ACK,", "NAK,")):
-                    self.ascii_lines.append(line)
+                    self._chip_line(line)
                     log.info("xe: %s", line)
             elif 32 <= c < 127:
                 self._ascii_buf += ch
@@ -614,8 +627,9 @@ class BleEngine:
             else:
                 next_t = now                  # bỏ qua tick bị chậm, không dồnburst
 
-            if self._ascii_busy:
-                continue              # nhường đường cho lệnh ASCII (xem send_ascii)
+            if self._ascii_busy:      # nhường đường cho lệnh ASCII (xem send_ascii)
+                await self._tick_held()
+                continue
             if self.arb.toggle_mode_requested:
                 self.arb.toggle_mode_requested = False
                 cur = self.telemetry.state if self.telemetry else "ARMED"
@@ -629,14 +643,18 @@ class BleEngine:
                 elif cur == "ARMED":
                     self.send_mode(framing.MODE_RUN)
                 else:
-                    self.ascii_lines.append(f"# hub: START bỏ qua (xe đang {cur}, cần ARMED hoặc RECOVERY; Y = về ARMED)")
+                    self._chip_line(f"# hub: START bỏ qua (xe đang {cur}, cần ARMED hoặc RECOVERY; Y = về ARMED)")
                     log.warning("START bỏ qua: xe đang %s", cur)
             if self.arb.calib_gyro_requested:
                 self.arb.calib_gyro_requested = False
                 self.send_mode(framing.MODE_CAL_GYRO)
+            # E-STOP chặn khung MODE: để lại trong hàng đợi thì $RUN sẽ tự chạy khi nhả.
+            if self.arb.estop_latched and self.modes.pending:
+                self.modes.cancel_all("bị hủy vì E-STOP", time.monotonic())
             if self.connected_since is not None and \
                     time.monotonic() - self.connected_since < 2.0:
-                continue              # ân hạn sau connect: module clone cần nghe trước, ghi sau
+                await self._tick_held()   # ân hạn sau connect: module clone cần nghe trước, ghi sau
+                continue
             cmd = self.slot.take(max_age_s=0.25, now=time.monotonic())
             if cmd is None and not self.arb.estop_latched:
                 cmd = self.modes.due(time.monotonic())   # MODE xen giữa heartbeat, ≤ 1 khung / 150 ms
@@ -644,6 +662,13 @@ class BleEngine:
                 cmd = self.arb.tick()
             if self.rate.allow(time.monotonic()):
                 await self._send(cmd)
+
+    async def _tick_held(self) -> None:
+        """Khi đang nhường đường: vẫn đọc nút, vì nhấn B rồi nhả trong lúc này sẽ
+        mất hẳn cạnh nhấn; riêng phanh thì không chờ ai."""
+        cmd = self.arb.tick()
+        if cmd.cmd == framing.CMD_BRAKE and self.rate.allow(time.monotonic()):
+            await self._send(cmd)
 
     async def _send(self, cmd: Command) -> None:
         frame = framing.build_command(cmd.cmd, cmd.speed_l, cmd.speed_r, cmd.flags, self.seq)

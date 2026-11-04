@@ -118,7 +118,7 @@ static uint32_t s_last_ms, s_last_step_ms, s_slow_ms;
 
 /* Taught path */
 #define REC_START_REPEAT_MS 1000U
-#define REC_DUMP_PERIOD_MS  40U     /* ~500 B/s, with the 200 B/s telemetry under the 960 B/s of 9600 baud */
+#define REC_DUMP_PERIOD_MS  50U     /* 25 B lines: 500 B/s, with the 200 B/s telemetry under the 960 B/s of 9600 baud */
 static uint32_t s_rec_start_ms, s_dump_ms, s_dump_i;
 static bool s_dump_on;
 
@@ -317,6 +317,18 @@ static void enter_calibrate(void)
     hc05_printf("# CALIBRATE: release the buttons, stand still (gyro), then slide over white and black (line)\n");
 }
 
+/* Rule 5 leaves the lateral position to the team, but the car resumes from the
+ * golden path, so the operator has to be told where that is. */
+static void print_part_line(uint8_t k)
+{
+    float x, y, ox, oy;
+
+    path_point_at(&g_golden_path, 0.1f * (float)g_golden_path.ckpt_s_mm[k], &x, &y);
+    arena_origin_cm(&ox, &oy);
+    hc05_printf("# part line %u: axle at arena (%d, %d) cm, nose along the lane\n", (unsigned)k,
+                (int)lroundf(x + ox), (int)lroundf(y + oy));
+}
+
 /* Start (or resume) a run. Refused while the hub streams BRAKE: its E-STOP
  * is latched and the very next frame would abort the run anyway. */
 static bool begin_run(bool resume, uint8_t ckpt, const char *src)
@@ -346,9 +358,12 @@ static bool begin_run(bool resume, uint8_t ckpt, const char *src)
         s_pp.s = 0.0f;
         s_replan_count = 0U;
     } else {
-        float s = 0.1f * (float)path->ckpt_s_mm[ckpt];
+        float s = 0.1f * (float)path->ckpt_s_mm[ckpt], ox, oy;
+
         path_point_at(path, s, &s_start_pose.x, &s_start_pose.y);
-        s_start_pose.th = path_heading_at(path, s);
+        arena_origin_cm(&ox, &oy);
+        /* Rule 5: the nose points along the lane, up to 41 deg off the path here. */
+        s_start_pose.th = path_lane_heading(s_start_pose.x + ox, s_start_pose.y + oy);
         s_pp.s = s;
         hc05_printf("# RESUME from part line %u\n", ckpt);
     }
@@ -386,9 +401,17 @@ static void enter_recovery(const char *why)
      * fall back to the golden path's table - the operator puts the car back
      * on a published part line either way. */
     const path_t *ck = (s_pp.path == &s_replan.path) ? &g_golden_path : s_pp.path;
+    float s_ck = s_pp.s;
+    if (ck != s_pp.path) {
+        /* s_pp.s counts from where the replan started, not along the golden path. */
+        pose_t pose;
+
+        odom_get(&pose);
+        s_ck = path_project(ck, pose.x, pose.y, 0.0f, path_length_cm(ck), NULL);
+    }
     s_ckpt = 0;
     for (uint8_t k = 0; k < g_path_num_checkpoints; k++) {
-        if (0.1f * (float)ck->ckpt_s_mm[k] <= s_pp.s) {
+        if (0.1f * (float)ck->ckpt_s_mm[k] <= s_ck) {
             s_ckpt = k;
         }
     }
@@ -396,6 +419,7 @@ static void enter_recovery(const char *why)
     ui_led_pattern(LED_PATTERN_FAST_STROBE);   /* the error strobe */
     set_state(ST_RECOVERY);
     hc05_printf("# RECOVERY (%s): put the car just past part line %u, MODE tap = next line, MODE hold = resume\n", why, s_ckpt);
+    print_part_line(s_ckpt);
 }
 
 /* ------------------------------------------------------------------------ */
@@ -405,7 +429,9 @@ static void step_armed(void)
 
     /* SW3/PB5 held for 1.5 s: START AUTONOMOUS RUN! (Standalone 1-button lifesaver) */
     if (ui_long_press(BTN_MODE)) {
-        (void)begin_run(false, 0U, "SW3");
+        /* After an MCU reset (rule 5) the part line picked by taps must count:
+         * SW4 is dead, so this hold is the only start there is. */
+        (void)begin_run(s_ckpt_sel != 0U, s_ckpt_sel, "SW3");
         return;
     }
     /* Echo the press itself: the operator sees on the hub that SW3 reaches
@@ -427,7 +453,7 @@ static void step_armed(void)
     if (ui_click(BTN_MODE)) {
         s_ckpt_sel = (uint8_t)((s_ckpt_sel + 1U) % g_path_num_checkpoints);
         ui_led_count_once((uint8_t)(s_ckpt_sel + 1U));
-        hc05_printf("# start part line %u of %u (place the car there)\n", s_ckpt_sel, g_path_num_checkpoints);
+        print_part_line(s_ckpt_sel);
         return;
     }
 #endif
@@ -679,7 +705,7 @@ static void step_recovery(void)
     if (ui_click(BTN_MODE)) {
         s_ckpt = (uint8_t)((s_ckpt + 1U) % g_path_num_checkpoints);
         ui_led_count_once((uint8_t)(s_ckpt + 1U));   /* the error strobe resumes after */
-        hc05_printf("# part line %u\n", s_ckpt);
+        print_part_line(s_ckpt);
     }
     /* SW3 held: resume from the selected part line (SW4/START is dead). */
     if (ui_click(BTN_START) || ui_long_press(BTN_MODE)) {

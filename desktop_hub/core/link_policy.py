@@ -163,6 +163,12 @@ class ModeChannel:
         self._finish(cur, verdict, now)
         return cur.name, verdict
 
+    def cancel_all(self, verdict: str, now: float) -> None:
+        """Bỏ mọi lệnh đang chờ: lệnh không được chạy muộn sau khi lý do chặn nó hết."""
+        for req in ([self.cur] if self.cur is not None else []) + list(self._q):
+            self._finish(req, verdict, now)
+        self._q.clear()
+
     def _finish(self, cur: ModeRequest, verdict: str, now: float) -> None:
         self.results.append((cur.name, verdict, cur.tries, now - cur.t0))
         self.cur = None

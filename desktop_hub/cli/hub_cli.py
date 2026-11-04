@@ -60,7 +60,7 @@ def _wait_telemetry(engine: BleEngine) -> bool:
 
 
 def _send_ascii(engine: BleEngine, line: str, as_json: bool) -> int:
-    before = len(engine.ascii_lines)
+    before = engine.ascii_total
     engine.send_ascii(line)
     reply = engine.wait_ascii_reply(before, ACK_WAIT_S)
     if as_json:

@@ -1,0 +1,105 @@
+"""Engine thật với xe ảo: E-STOP và lệnh trạng thái không được mất, không được chạy muộn."""
+import time
+from functools import reduce
+from operator import xor
+
+import pytest
+
+from core import framing as F
+from core.ble_engine import BleEngine
+from core.link_policy import ModeChannel
+from core.xbox_engine import XboxState
+
+
+@pytest.fixture
+def engine():
+    e = BleEngine(mock=True)
+    e.start()
+    deadline = time.monotonic() + 3.0
+    while e.connected_since is None and time.monotonic() < deadline:
+        time.sleep(0.01)
+    yield e
+    e.stop()
+
+
+def _pad(**buttons):
+    return XboxState(connected=True, name="test", buttons=buttons, ts=time.monotonic())
+
+
+def _wait(cond, timeout=1.5):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if cond():
+            return True
+        time.sleep(0.01)
+    return False
+
+
+def _tap_b(arb):
+    arb.set_xbox(_pad(B=True))
+    time.sleep(0.15)
+    arb.set_xbox(_pad(B=False))
+
+
+def test_b_tap_during_ascii_send_is_not_lost(engine):
+    """Heartbeat ngưng ~0.76 s cho lệnh ASCII: cạnh nhấn B không được rơi vào khoảng đó."""
+    engine.connected_since = None           # hết ân hạn sau connect
+    engine._ascii_busy = True
+    _tap_b(engine.arb)
+    assert _wait(lambda: engine.arb.estop_latched)
+    assert _wait(lambda: engine.last_cmd[0] == F.CMD_BRAKE), "phanh không chờ lệnh ASCII xong"
+    engine._ascii_busy = False
+
+
+def test_b_tap_during_connect_grace_is_not_lost(engine):
+    engine.connected_since = time.monotonic()
+    _tap_b(engine.arb)
+    assert _wait(lambda: engine.arb.estop_latched)
+
+
+def test_run_requested_under_estop_does_not_start_after_release(engine):
+    """$RUN gõ khi đang chốt E-STOP từng nằm chờ, rồi tự khởi động xe lúc nhả."""
+    engine.connected_since = None
+    engine.arb.estop()
+    engine.send_mode(F.MODE_RUN)
+    assert _wait(lambda: any("RUN bị hủy" in line for line in engine.ascii_lines))
+    assert engine.modes.pending == 0
+    engine.arb.release()
+    time.sleep(0.3)
+    assert engine.mock_robot.ack == 0, "xe không được nhận lệnh RUN sau khi nhả"
+
+
+def test_mode_channel_cancel_all_reports_every_request():
+    done = []
+    ch = ModeChannel(F.CMD_MODE, seed_token=1, on_done=lambda n, v: done.append((n, v)))
+    ch.request(F.MODE_RUN, name="RUN")
+    ch.request(F.MODE_ARM, name="ARM")
+    ch.due(0.0)                             # RUN đang gửi, ARM còn trong hàng đợi
+    ch.cancel_all("hủy", 0.1)
+    assert done == [("RUN", "hủy"), ("ARM", "hủy")]
+    assert ch.pending == 0 and ch.due(0.2) is None
+
+
+def test_reply_is_seen_after_the_chip_log_is_full():
+    """Deque 100 dòng đầy thì len() đứng yên: lệnh $ từng luôn báo không có trả lời."""
+    e = BleEngine(mock=True)
+    for i in range(150):
+        e._chip_line(f"# line {i}")
+    before = e.ascii_total
+    e._chip_line("$ACK,STAT*77")
+    assert e.wait_ascii_reply(before, timeout_s=0.2) == ["$ACK,STAT*77"]
+    assert e.wait_ascii_reply(e.ascii_total, timeout_s=0.05) == []
+
+
+def _sentence(body):
+    return f"${body}*{reduce(xor, body.encode(), 0):02X}\n".encode()
+
+
+def test_printable_frame_tail_does_not_eat_the_next_line():
+    """Byte CRC cuối khung telemetry in được thì dính vào đầu dòng ngay sau nó."""
+    e = BleEngine(mock=True)
+    e._scan_ascii(b"x" + _sentence("RP,0,2,10,20"))
+    e._scan_ascii(b"$# boot: reset=SOFT, up 1 s\n")
+    e._scan_ascii(b"# BENCH MODE: $SET accepted\n")
+    assert e.taught.points == {0: (10, 20)}
+    assert list(e.ascii_lines) == ["# boot: reset=SOFT, up 1 s", "# BENCH MODE: $SET accepted"]

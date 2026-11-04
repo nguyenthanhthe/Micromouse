@@ -84,7 +84,7 @@ float path_vmax_at(const path_t *path, float s_cm, float a_lat_cms2)
          * conservative of three samples: the cap may sit ~10 % low, never
          * meaningfully above the true lateral limit. */
         float k = fabsf(path_curv_at(path, i));
-        float k_prev = fabsf(path_curv_at(path, i - 1U));
+        float k_prev = fabsf(path_curv_at(path, i > 0U ? (uint16_t)(i - 1U) : 0U));   /* uint16 wrap read the path's end */
         float k_next = fabsf(path_curv_at(path, i + 1U));
 
         if (k_prev > k) {
@@ -102,6 +102,17 @@ float path_vmax_at(const path_t *path, float s_cm, float a_lat_cms2)
         }
     }
     return vmax;
+}
+
+float path_lane_heading(float x_cm, float y_cm)
+{
+    if (x_cm < 60.0f) {
+        return y_cm <= 60.0f ? 1.5707963f : atan2f(y_cm - 60.0f, x_cm - 60.0f) - 1.5707963f;
+    }
+    if (x_cm <= 120.0f) {
+        return 0.0f;
+    }
+    return y_cm <= 60.0f ? -1.5707963f : atan2f(y_cm - 60.0f, x_cm - 120.0f) - 1.5707963f;
 }
 
 float path_project(const path_t *path, float x_cm, float y_cm, float s_from, float s_to, float *dist_cm)

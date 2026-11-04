@@ -125,7 +125,7 @@ async def api_cmd(req: dict) -> JSONResponse:
                              "error": "lệnh phải bắt đầu bằng $ (vd $RUN) hoặc estop|release|record|path pull"},
                             status_code=400)
 
-    before = len(engine.ascii_lines)
+    before = engine.ascii_total
     engine.send_ascii(cmd)
     loop = asyncio.get_running_loop()
     reply = await loop.run_in_executor(None, engine.wait_ascii_reply, before, 2.0)

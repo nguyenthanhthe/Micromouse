@@ -79,6 +79,7 @@ void sensor_hub_set_stationary(bool stationary)
 {
     if (stationary && !s_stationary) {
         mpu6050_bias_restart();
+        odom_set_gyro_rate(0.0f);    /* the rate is not refreshed while stationary: a stale one spins the yaw */
     }
     s_stationary = stationary;
     s_picked_up = false;

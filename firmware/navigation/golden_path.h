@@ -52,6 +52,10 @@ float path_curv_at(const path_t *path, uint16_t i);
  * lateral limit sqrt(a_lat / |curvature|) from the local geometry. */
 float path_vmax_at(const path_t *path, float s_cm, float a_lat_cms2);
 
+/* Direction of travel along the U at an arena point (cm, rad): rule 5 puts a
+ * restarted car nose along the lane, not along the path. */
+float path_lane_heading(float x_cm, float y_cm);
+
 /* Arc length of the point on the path closest to (x, y), searched between
  * s_from and s_to. dist_cm (optional) receives the distance to it. */
 float path_project(const path_t *path, float x_cm, float y_cm, float s_from, float s_to, float *dist_cm);
