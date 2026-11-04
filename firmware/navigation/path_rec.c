@@ -10,21 +10,46 @@
 #define REVERSE_COS        (-0.5f) /* sharper than 120 deg: the car backed up */
 #define VMAX_TABLE_CMS     45U     /* path_vmax_at() adds the live lateral limit on top */
 
+/* ToF fix. Close returns only: the sensor is accurate there, and the stretch
+ * that needs it is the one where something stands close. */
+#define FIX_MIN_MM         30
+#define FIX_MAX_MM         300
+#define FIX_MAX_DIFF_MM    60      /* more than this is a different object, not an offset */
+#define FIX_SPAN           2       /* +-4 cm along the path */
+#define FIX_MAX_SLOPE_MM   96      /* steeper is an edge: a small error along the path looks like a big offset */
+#define FIX_SIN_RAY        0.64f   /* sin 40 deg: a surface square to the ray, the smallest offset that fits */
+#define FIX_GAIN           0.03f   /* per sample, about 50 samples/s per sensor (20 ms budget): settles in 1-2 s */
+#define FIX_MAX_STEP_CM    0.2f
+
 static path_pt_t s_pts[PATH_REC_MAX];
+static uint8_t s_raw_tof[2][PATH_REC_MAX];
+static uint8_t s_tof_now[2] = { PATH_REC_TOF_NONE, PATH_REC_TOF_NONE };
 static uint16_t s_n;
 static bool s_on;
 static float s_last_x, s_last_y;
 
 static path_pt_t s_tmp[2][PATH_REC_MAX];
-static path_pt_t s_out[PATH_REC_MAX];
+static path_rec_image_t s_img;
 static uint8_t s_vmax[PATH_REC_MAX];
 static const uint16_t s_ckpt[1] = { 0U };
 static path_t s_view;
 static bool s_valid;
 
+static uint8_t tof_code(uint16_t mm)
+{
+    return (mm < FIX_MIN_MM || mm > FIX_MAX_MM) ? PATH_REC_TOF_NONE : (uint8_t)(mm / 2U);
+}
+
+void path_rec_set_tof(uint16_t left_mm, uint16_t right_mm)
+{
+    s_tof_now[0] = tof_code(left_mm);
+    s_tof_now[1] = tof_code(right_mm);
+}
+
 void path_rec_start(void)
 {
     s_n = 0U;
+    s_tof_now[0] = s_tof_now[1] = PATH_REC_TOF_NONE;
     s_on = true;
 }
 
@@ -47,6 +72,8 @@ void path_rec_feed(float x_cm, float y_cm)
     }
     s_pts[s_n].x_mm = (int16_t)lroundf(x_cm * 10.0f);
     s_pts[s_n].y_mm = (int16_t)lroundf(y_cm * 10.0f);
+    s_raw_tof[0][s_n] = s_tof_now[0];
+    s_raw_tof[1][s_n] = s_tof_now[1];
     s_n++;
     s_last_x = x_cm;
     s_last_y = y_cm;
@@ -57,7 +84,7 @@ static void publish(uint16_t n)
     for (uint16_t i = 0U; i < n; i++) {
         s_vmax[i] = VMAX_TABLE_CMS;
     }
-    s_view.pts = s_out;
+    s_view.pts = s_img.pts;
     s_view.vmax_cms = s_vmax;
     s_view.ckpt_s_mm = s_ckpt;
     s_view.n = n;
@@ -124,8 +151,12 @@ const char *path_rec_build(void)
         while (seg > 1e-3f && next <= walked + seg && n < PATH_REC_MAX) {
             float t = (next - walked) / seg;
 
-            s_out[n].x_mm = (int16_t)lroundf(ax + t * ex);
-            s_out[n].y_mm = (int16_t)lroundf(ay + t * ey);
+            uint16_t near = t < 0.5f ? i : (uint16_t)(i + 1U);
+
+            s_img.pts[n].x_mm = (int16_t)lroundf(ax + t * ex);
+            s_img.pts[n].y_mm = (int16_t)lroundf(ay + t * ey);
+            s_img.tof[0][n] = s_raw_tof[0][near];
+            s_img.tof[1][n] = s_raw_tof[1][near];
             n++;
             next += (float)BUILD_STEP_MM;
         }
@@ -141,27 +172,60 @@ const char *path_rec_build(void)
 
 const path_t *path_rec_path(void) { return s_valid ? &s_view : NULL; }
 
-uint32_t path_rec_crc(const path_pt_t *pts, uint16_t n)
+const path_rec_image_t *path_rec_image(void) { return &s_img; }
+
+uint32_t path_rec_crc(const path_rec_image_t *img)
 {
     uint32_t h = 2166136261U;              /* FNV-1a */
-    const uint8_t *b = (const uint8_t *)pts;
+    const uint8_t *b = (const uint8_t *)img;
 
-    for (uint32_t i = 0U; i < (uint32_t)n * (uint32_t)sizeof(path_pt_t); i++) {
+    for (uint32_t i = 0U; i < (uint32_t)sizeof(*img); i++) {
         h = (h ^ b[i]) * 16777619U;
     }
     return h;
 }
 
-bool path_rec_load(const path_pt_t *pts, uint16_t n, uint32_t crc)
+bool path_rec_load(const path_rec_image_t *img, uint16_t n, uint32_t crc)
 {
-    if (n < 3U || n > PATH_REC_MAX || path_rec_crc(pts, n) != crc) {
+    if (n < 3U || n > PATH_REC_MAX || path_rec_crc(img) != crc) {
         return false;
     }
-    for (uint16_t i = 0U; i < n; i++) {
-        s_out[i] = pts[i];
-    }
+    s_img = *img;
     publish(n);
     return true;
 }
 
 void path_rec_clear(void) { s_valid = false; }
+
+float path_rec_tof_fix(uint8_t side, float s_cm, uint16_t range_mm)
+{
+    if (!s_valid || side > 1U || s_cm < 0.0f || range_mm < FIX_MIN_MM || range_mm > FIX_MAX_MM) {
+        return 0.0f;
+    }
+    int i = (int)lroundf(s_cm * 10.0f / (float)BUILD_STEP_MM);
+
+    if (i < FIX_SPAN || i + FIX_SPAN >= (int)s_view.n) {
+        return 0.0f;
+    }
+    const uint8_t *tof = s_img.tof[side];
+    if (tof[i] == PATH_REC_TOF_NONE || tof[i - FIX_SPAN] == PATH_REC_TOF_NONE || tof[i + FIX_SPAN] == PATH_REC_TOF_NONE) {
+        return 0.0f;
+    }
+    int slope_mm = 2 * ((int)tof[i + FIX_SPAN] - (int)tof[i - FIX_SPAN]);
+    int diff_mm = (int)range_mm - 2 * (int)tof[i];
+
+    if (slope_mm > FIX_MAX_SLOPE_MM || slope_mm < -FIX_MAX_SLOPE_MM ||
+        diff_mm > FIX_MAX_DIFF_MM || diff_mm < -FIX_MAX_DIFF_MM) {
+        return 0.0f;
+    }
+    /* Reading short on the left means the car is left of where it was taught. */
+    float offset_cm = 0.1f * (float)diff_mm * FIX_SIN_RAY * (side == 0U ? -1.0f : 1.0f);
+    float step = FIX_GAIN * offset_cm;
+
+    if (step > FIX_MAX_STEP_CM) {
+        step = FIX_MAX_STEP_CM;
+    } else if (step < -FIX_MAX_STEP_CM) {
+        step = -FIX_MAX_STEP_CM;
+    }
+    return step;
+}

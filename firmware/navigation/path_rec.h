@@ -14,10 +14,19 @@
 
 #define PATH_REC_MAX     512U    /* 10 m at the 2 cm step; lap 1 is about 3 m */
 #define PATH_REC_STEP_CM 2.0f
+#define PATH_REC_TOF_NONE 255U   /* 2 mm units in path_rec_image_t.tof; nothing near enough to use */
+
+/* What survives a power loss: the built path and what the diagonal ToF sensors
+ * read at each of its points. */
+typedef struct {
+    path_pt_t pts[PATH_REC_MAX];
+    uint8_t   tof[2][PATH_REC_MAX];  /* 0 = left diagonal, 1 = right diagonal */
+} path_rec_image_t;
 
 void path_rec_start(void);       /* forget the recording, not the last built path */
 void path_rec_stop(void);
 bool path_rec_active(void);
+void path_rec_set_tof(uint16_t left_mm, uint16_t right_mm);   /* kept with the next point fed */
 void path_rec_feed(float x_cm, float y_cm);
 uint16_t path_rec_count(void);
 const path_pt_t *path_rec_points(void);
@@ -27,9 +36,14 @@ const path_pt_t *path_rec_points(void);
 const char *path_rec_build(void);
 const path_t *path_rec_path(void);   /* NULL until a path was built or loaded */
 
-/* Flash image of the built path: path_rec_path()->pts, n points and this CRC. */
-uint32_t path_rec_crc(const path_pt_t *pts, uint16_t n);
-bool path_rec_load(const path_pt_t *pts, uint16_t n, uint32_t crc);
+const path_rec_image_t *path_rec_image(void);
+uint32_t path_rec_crc(const path_rec_image_t *img);
+bool path_rec_load(const path_rec_image_t *img, uint16_t n, uint32_t crc);
 void path_rec_clear(void);
+
+/* Replay, one diagonal sample at arc length s: how far (cm, + = left) to shift
+ * the odometry so that it agrees with what this sensor read here when the path
+ * was driven. 0 when the taught and live readings can not be trusted. */
+float path_rec_tof_fix(uint8_t side, float s_cm, uint16_t range_mm);
 
 #endif

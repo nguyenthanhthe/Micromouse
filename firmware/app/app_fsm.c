@@ -123,7 +123,12 @@ static uint32_t s_rec_start_ms, s_dump_ms, s_dump_i;
 static bool s_dump_on;
 static bool s_rec_saved;            /* the recording is built and in flash: a repeated $REC,STOP is a no-op */
 static float s_xte_max_cm;          /* worst cross-track of this run, for the FINISH line */
-#define REC_STORE_MAGIC     0x54415547U
+static float s_tof_fix_cm;          /* total ToF shift of this run */
+static uint16_t s_tof_fix_n;
+#define REC_STORE_MAGIC     0x54415548U   /* changes with path_rec_image_t: an old image must not load */
+#define TOF_FIX_MAX_CM      4.0f    /* the most a start error can be; more means the readings are wrong */
+#define TOF_FIX_MAX_HEADING 0.26f   /* rad; further off the path the rays land elsewhere */
+#define TOF_FIX_MIN_CMS     3.0f
 #define TAUGHT_CORRIDOR_CM  5.0f    /* half the car (4.1) plus a little: 6.5 stopped the car beside a box it had driven past */
 #define TAUGHT_AHEAD_CM     30.0f
 
@@ -163,6 +168,28 @@ static bool taught_blocked(const pose_t *pose, uint8_t sensor, uint16_t range_mm
     tof_ray_hit(pose, sensor, range_mm, &hx, &hy);
     (void)path_project(s_pp.path, hx, hy, s_pp.s, s_pp.s + TAUGHT_AHEAD_CM, &d);
     return d <= TAUGHT_CORRIDOR_CM;
+}
+
+/* The floor, not the map, says where the car is: agree with what the diagonal
+ * sensors read at this spot when the path was driven. */
+static void taught_tof_fix(const pose_t *pose, uint8_t sensor, uint16_t range_mm)
+{
+    if ((sensor != TOF_DIAG_LEFT && sensor != TOF_DIAG_RIGHT) || s_v_cmd < TOF_FIX_MIN_CMS || safety_guard_active()) {
+        return;
+    }
+    float err = pose->th - path_heading_at(s_pp.path, s_pp.s);
+
+    err = atan2f(sinf(err), cosf(err));
+    if (fabsf(err) > TOF_FIX_MAX_HEADING) {
+        return;
+    }
+    float step = path_rec_tof_fix(sensor == TOF_DIAG_LEFT ? 0U : 1U, s_pp.s, range_mm);
+
+    if (step != 0.0f && fabsf(s_tof_fix_cm + step) <= TOF_FIX_MAX_CM) {
+        s_tof_fix_cm += step;
+        s_tof_fix_n++;
+        odom_shift_lat(step);
+    }
 }
 
 /* Rasterize the 17 published static cubes into the A* grid. */
@@ -392,6 +419,8 @@ static bool begin_run(bool resume, uint8_t ckpt, const char *src)
         s_pp.s = 0.0f;
         s_replan_count = 0U;
         s_xte_max_cm = 0.0f;
+        s_tof_fix_cm = 0.0f;
+        s_tof_fix_n = 0U;
     } else if (taught) {
         odom_get(&s_start_pose);     /* s_pp.s still says where it stopped */
     } else {
@@ -437,8 +466,8 @@ static void enter_recovery(const char *why)
         s_wait_release = true;
         ui_led_pattern(LED_PATTERN_FAST_STROBE);
         set_state(ST_RECOVERY);
-        hc05_printf("# RECOVERY (%s): taught path, %d cm along it. Clear the way, then SW3 hold or $RESUME goes on from here\n",
-                    why, (int)s_pp.s);
+        hc05_printf("# RECOVERY (%s): taught path, %d cm along it, tof_fix=%dmm n=%u. Clear the way, then SW3 hold or $RESUME goes on from here\n",
+                    why, (int)s_pp.s, mm(s_tof_fix_cm), (unsigned)s_tof_fix_n);
         return;
     }
     /* Default to the last checkpoint already behind the robot. A replanned
@@ -698,9 +727,9 @@ static void step_run(void)
         safety_guard_arm(false, false);
         ui_led_pattern(LED_PATTERN_SOLID);
         set_state(ST_FINISHED);
-        hc05_printf("# FINISH t=%lu.%lus line_events=%u tof_events=%u xte_max=%dmm end=%d,%dmm\n", UL(t / 1000U),
+        hc05_printf("# FINISH t=%lu.%lus line_events=%u tof_events=%u xte_max=%dmm end=%d,%dmm tof_fix=%dmm n=%u\n", UL(t / 1000U),
                     UL(t % 1000U / 100U), safety_guard_line_events(), safety_guard_tof_events(),
-                    mm(s_xte_max_cm), mm(pose.x), mm(pose.y));
+                    mm(s_xte_max_cm), mm(pose.x), mm(pose.y), mm(s_tof_fix_cm), (unsigned)s_tof_fix_n);
         return;
     }
 
@@ -781,7 +810,10 @@ static void step_manual(void)
     if (path_rec_active()) {
         pose_t pose;
 
+        const uint16_t *rng = sensor_hub_tof_ranges();
+
         odom_get(&pose);
+        path_rec_set_tof(rng[TOF_DIAG_LEFT], rng[TOF_DIAG_RIGHT]);
         path_rec_feed(pose.x, pose.y);
     }
 
@@ -869,6 +901,9 @@ static void on_tof_sample(uint8_t sensor, uint16_t range_mm)
                        (taught ? taught_blocked(&pose, sensor, range_mm)
                                : !tof_ray_hits_static(&pose, sensor, range_mm) && !bypass_explains(&pose, sensor, range_mm));
         safety_guard_tof_unknown(sensor, unknown);
+        if (taught) {
+            taught_tof_fix(&pose, sensor, range_mm);
+        }
         if (unknown && !taught) {
             float hx, hy, ox, oy;
 
@@ -1205,8 +1240,8 @@ static void rec_finish(void)
         return;
     }
     const path_t *p = path_rec_path();
-    uint32_t crc = path_rec_crc(p->pts, p->n);
-    bool stored = bsp_store_write(REC_STORE_MAGIC, p->n, crc, p->pts, (uint32_t)p->n * (uint32_t)sizeof(path_pt_t));
+    const path_rec_image_t *img = path_rec_image();
+    bool stored = bsp_store_write(REC_STORE_MAGIC, p->n, path_rec_crc(img), img, (uint32_t)sizeof(*img));
 
     s_rec_saved = true;
     hc05_printf("# REC: taught path %u points, %d cm, flash %s. Put the car back on the same spot, $RUN replays it\n",
@@ -1532,7 +1567,7 @@ void app_init(void)
     {
         const uint32_t *st = bsp_store_read();
 
-        if (st[0] == REC_STORE_MAGIC && path_rec_load((const path_pt_t *)&st[3], (uint16_t)st[1], st[2])) {
+        if (st[0] == REC_STORE_MAGIC && path_rec_load((const path_rec_image_t *)&st[3], (uint16_t)st[1], st[2])) {
             hc05_printf("# taught path loaded: %d cm\n", (int)path_length_cm(path_rec_path()));
         }
     }

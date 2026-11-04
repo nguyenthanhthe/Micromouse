@@ -12,6 +12,84 @@
 static int s_fail, s_pass;
 #define CHECK(c) do { if (c) { s_pass++; } else { s_fail++; printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); } } while (0)
 
+/* A straight 2 m path with a box on the left between y = 60 and y = 110: the
+ * left diagonal reads 12 cm there while it is taught. */
+static uint16_t taught_range(float y) { return (y > 60.0f && y < 110.0f) ? 120U : 65535U; }
+
+static void teach_straight(void)
+{
+    path_rec_start();
+    for (int i = 0; i <= 2000; i++) {
+        float y = 0.1f * (float)i;
+
+        path_rec_set_tof(taught_range(y), 65535U);
+        path_rec_feed(0.0f, y);
+    }
+    path_rec_stop();
+    CHECK(path_rec_build() == NULL);
+}
+
+/* Closed loop: the tracker steers the belief back onto the path, so the true
+ * offset follows the shift. mm_per_cm is how much range one cm of offset costs:
+ * 6.4 for a surface square to the ray, 15.6 for a wall along the path. Returns
+ * the true offset left when the car leaves the box. */
+static float replay(float offset_cm, float mm_per_cm, float *worst)
+{
+    const float v = 10.0f, dt = 0.02f, track_gain = 1.5f;   /* one sensor at the 20 ms ToF budget */
+    float truth = offset_cm, belief = 0.0f;
+
+    *worst = fabsf(offset_cm);
+    for (float s = 0.0f; s < 110.0f; s += v * dt) {
+        uint16_t r = taught_range(s);
+
+        if (r < 1000U) {
+            r = (uint16_t)lroundf((float)r - truth * mm_per_cm);
+        }
+        float fix = path_rec_tof_fix(0U, s, r);
+        /* Odometry saw nothing, so the shift moves the belief by itself. */
+        belief += fix;
+        float steer = -track_gain * belief * dt;
+        truth += steer;
+        belief += steer;
+        if (s > 60.0f && fabsf(truth) > *worst) {
+            *worst = fabsf(truth);
+        }
+    }
+    return truth;
+}
+
+static void test_tof_fix(void)
+{
+    float worst;
+
+    teach_straight();
+
+    /* Same reading as when taught: nothing to fix. */
+    CHECK(path_rec_tof_fix(0U, 80.0f, 120U) == 0.0f);
+    /* Short on the left: the car is left, so the belief moves left. */
+    CHECK(path_rec_tof_fix(0U, 80.0f, 100U) > 0.0f);
+    CHECK(path_rec_tof_fix(0U, 80.0f, 140U) < 0.0f);
+    /* Nothing was taught here, or the reading is too far off to be an offset. */
+    CHECK(path_rec_tof_fix(0U, 20.0f, 100U) == 0.0f);
+    CHECK(path_rec_tof_fix(1U, 80.0f, 100U) == 0.0f);
+    CHECK(path_rec_tof_fix(0U, 80.0f, 40U) == 0.0f);
+    CHECK(path_rec_tof_fix(0U, 80.0f, 65535U) == 0.0f);
+    /* The box edge: a small error along the path would look like a big offset. */
+    CHECK(path_rec_tof_fix(0U, 60.0f, 100U) == 0.0f);
+    CHECK(path_rec_tof_fix(0U, 110.0f, 100U) == 0.0f);
+
+    /* A 3 cm start error shrinks while the car passes the box, either way, and
+     * the loop does not ring on the steeper wall geometry. */
+    for (float k = 6.4f; k < 20.0f; k += 9.2f) {
+        float end = replay(3.0f, k, &worst);
+        CHECK(fabsf(end) < 1.0f);
+        CHECK(worst <= 3.0f);
+        end = replay(-3.0f, k, &worst);
+        CHECK(fabsf(end) < 1.0f);
+        CHECK(worst <= 3.0f);
+    }
+}
+
 int main(void)
 {
     /* Nothing is kept before the start. */
@@ -107,18 +185,19 @@ int main(void)
 
     /* The flash image round-trips, a damaged one is refused. */
     uint16_t n = p->n;
-    uint32_t crc = path_rec_crc(p->pts, n);
-    static path_pt_t copy[PATH_REC_MAX];
-    for (uint16_t i = 0U; i < n; i++) {
-        copy[i] = p->pts[i];
-    }
+    static path_rec_image_t copy;
+    copy = *path_rec_image();
+    uint32_t crc = path_rec_crc(&copy);
     path_rec_clear();
-    CHECK(path_rec_load(copy, n, crc) && path_rec_path() != NULL && path_rec_path()->n == n);
-    copy[7].x_mm++;
+    CHECK(path_rec_load(&copy, n, crc) && path_rec_path() != NULL && path_rec_path()->n == n);
+    copy.pts[7].x_mm++;
     path_rec_clear();
-    CHECK(!path_rec_load(copy, n, crc) && path_rec_path() == NULL);
-    copy[7].x_mm--;
-    CHECK(path_rec_load(copy, n, crc));
+    CHECK(!path_rec_load(&copy, n, crc) && path_rec_path() == NULL);
+    copy.pts[7].x_mm--;
+    copy.tof[1][7]++;
+    CHECK(!path_rec_load(&copy, n, crc));
+    copy.tof[1][7]--;
+    CHECK(path_rec_load(&copy, n, crc));
 
     /* Backing up is refused, and the good path survives the refusal. */
     path_rec_start();
@@ -142,6 +221,8 @@ int main(void)
     }
     path_rec_stop();
     CHECK(path_rec_build() == NULL);
+
+    test_tof_fix();
 
     printf("%d passed, %d failed\n", s_pass, s_fail);
     return s_fail != 0;
