@@ -29,6 +29,8 @@ bool safety_guard_brake_pending(void);         /* an unconfirmed tape hit is bei
 guard_cmd_t safety_guard_command(float *v_left, float *v_right);
 
 /* Latest ranges from the main loop (0xFFFF = no target / sensor absent). */
+/* Diagonal halt distance in place of TOF_HALT_MM, 0 = back to TOF_HALT_MM. */
+void safety_guard_set_diag_halt(uint16_t mm);
 void safety_guard_tof_update(const uint16_t range_mm[], uint8_t count);
 /* The caller knows the map: mark a sensor whose return is close and not
  * explained by a static cube. Call it before safety_guard_tof_update(). */

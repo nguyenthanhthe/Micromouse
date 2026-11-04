@@ -34,6 +34,7 @@ static volatile uint16_t s_line_events, s_tof_events;
 
 static const uint16_t k_halt_mm[TOF_COUNT] = TOF_HALT_MM;
 static bool s_unknown_close[TOF_COUNT];
+static uint16_t s_diag_halt_mm;         /* 0 = TOF_HALT_MM; diagonals are the first and last sensor */
 
 static void enter(sg_state_t st)
 {
@@ -233,15 +234,19 @@ void safety_guard_tof_unknown(uint8_t sensor, bool close)
     }
 }
 
+void safety_guard_set_diag_halt(uint16_t mm) { s_diag_halt_mm = mm; }
+
 void safety_guard_tof_update(const uint16_t range_mm[], uint8_t count)
 {
     bool close = false, all_clear = true;
 
     for (uint8_t i = 0; i < count && i < TOF_COUNT; i++) {
-        if (range_mm[i] < k_halt_mm[i] || s_unknown_close[i]) {
+        uint16_t halt = (s_diag_halt_mm != 0U && (i == 0U || i == TOF_COUNT - 1U)) ? s_diag_halt_mm : k_halt_mm[i];
+
+        if (range_mm[i] < halt || s_unknown_close[i]) {
             close = true;
         }
-        if (range_mm[i] < k_halt_mm[i] + TOF_HALT_CLEAR_EXTRA_MM || s_unknown_close[i]) {
+        if (range_mm[i] < halt + TOF_HALT_CLEAR_EXTRA_MM || s_unknown_close[i]) {
             all_clear = false;
         }
     }

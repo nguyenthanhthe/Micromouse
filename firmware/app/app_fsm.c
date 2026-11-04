@@ -132,6 +132,10 @@ static float s_detour_rejoin_cm;
 static uint8_t s_detour_n;
 static bool s_early_detour, s_early_off; /* a new object seen in time / an early detour already failed */
 #define DETOUR_MAX          2U
+/* A diagonal sits 3.9 cm off the centre and looks out at 40 deg: 28 mm is still
+ * 1.7 cm clear of the body, and a taught run stopped there beside a box it would
+ * have passed. 15 mm is about the edge of the board. */
+#define TAUGHT_DIAG_HALT_MM 15U
 #define TAUGHT_FENCE_RUN_CM 18.0f   /* PATH_REC_FENCE_CM plus what the tracker may swing wide */
 #define REC_MAX_CMS         15.0f   /* close to the replay speed: same wheel slip, same ToF lag */
 #define REC_STORE_MAGIC     0x54415549U   /* changes with path_rec_image_t: an old image must not load */
@@ -488,6 +492,7 @@ static bool begin_run(bool resume, uint8_t ckpt, const char *src)
     hc05_printf("# path: %s, %d cm%s\n", taught ? "TAUGHT" : "golden", (int)path_length_cm(path), resume ? ", resume" : "");
     s_resume = resume;
     s_run_taught = taught;
+    safety_guard_set_diag_halt(taught ? TAUGHT_DIAG_HALT_MM : 0U);
     s_pp.path = path;
     memset(s_bypass_streak, 0, sizeof s_bypass_streak);
     s_bypass_done = false;          /* a resume gets its own chance to see the cube */
