@@ -121,6 +121,11 @@ static uint32_t s_last_ms, s_last_step_ms, s_slow_ms;
 #define REC_DUMP_PERIOD_MS  50U     /* 25 B lines: 500 B/s, with the 200 B/s telemetry under the 960 B/s of 9600 baud */
 static uint32_t s_rec_start_ms, s_dump_ms, s_dump_i;
 static bool s_dump_on;
+static bool s_rec_saved;            /* the recording is built and in flash: a repeated $REC,STOP is a no-op */
+static float s_xte_max_cm;          /* worst cross-track of this run, for the FINISH line */
+#define REC_STORE_MAGIC     0x54415547U
+#define TAUGHT_CORRIDOR_CM  6.5f    /* half the car plus a margin: what the car would actually hit */
+#define TAUGHT_AHEAD_CM     30.0f
 
 static int mm(float cm) { return (int)lroundf(cm * 10.0f); }
 static int cdeg(float rad) { return (int)lroundf(rad * 5729.578f); }
@@ -136,6 +141,22 @@ static void arena_origin_cm(float *ox_cm, float *oy_cm)
 {
     *ox_cm = 0.1f * (float)g_path_origin_arena.x_mm;
     *oy_cm = 0.1f * (float)g_path_origin_arena.y_mm;
+}
+
+/* A taught path replaces the map: the published cubes mean nothing on this
+ * floor, so the wall nudge, the bypass and the A* replan are all off. */
+static bool run_is_taught(void) { return s_pp.path == path_rec_path(); }
+
+/* The path was driven clear, so whatever stands beside it may stay there. Only
+ * a return on the stretch still ahead, inside the corridor the car sweeps, is
+ * in the way. */
+static bool taught_blocked(const pose_t *pose, uint8_t sensor, uint16_t range_mm)
+{
+    float hx, hy, d;
+
+    tof_ray_hit(pose, sensor, range_mm, &hx, &hy);
+    (void)path_project(s_pp.path, hx, hy, s_pp.s, s_pp.s + TAUGHT_AHEAD_CM, &d);
+    return d <= TAUGHT_CORRIDOR_CM;
 }
 
 /* Rasterize the 17 published static cubes into the A* grid. */
@@ -162,7 +183,7 @@ static bool nav_try_replan(void)
     nav_waypoints_t wp;
     path_pt_t line[NAV_MAX_WP];
 
-    if (s_replan_count >= NAV_MAX_REPLANS) {
+    if (s_replan_count >= NAV_MAX_REPLANS || run_is_taught()) {
         return false;
     }
     arena_origin_cm(&ox, &oy);
@@ -333,13 +354,20 @@ static void print_part_line(uint8_t k)
  * is latched and the very next frame would abort the run anyway. */
 static bool begin_run(bool resume, uint8_t ckpt, const char *src)
 {
-    const path_t *path = &g_golden_path;
+    const path_t *path = path_rec_path() != NULL ? path_rec_path() : &g_golden_path;
+    bool taught = path != &g_golden_path;
 
     if (binlink_estop_active(bsp_millis())) {
         hc05_printf("# RUN refused (%s): hub E-STOP latched, press A on the pad\n", src);
         return false;
     }
     hc05_printf("# RUN request from %s\n", src);
+    /* A taught path has no part lines: resume means "go on from where the car
+     * stands", and only out of RECOVERY. */
+    if (taught && s_state != ST_RECOVERY) {
+        resume = false;
+    }
+    hc05_printf("# path: %s, %d cm%s\n", taught ? "TAUGHT" : "golden", (int)path_length_cm(path), resume ? ", resume" : "");
     s_resume = resume;
     s_pp.path = path;
     memset(s_bypass_streak, 0, sizeof s_bypass_streak);
@@ -357,6 +385,9 @@ static bool begin_run(bool resume, uint8_t ckpt, const char *src)
         s_start_pose.th = START_HEADING_RAD;
         s_pp.s = 0.0f;
         s_replan_count = 0U;
+        s_xte_max_cm = 0.0f;
+    } else if (taught) {
+        odom_get(&s_start_pose);     /* s_pp.s still says where it stopped */
     } else {
         float s = 0.1f * (float)path->ckpt_s_mm[ckpt], ox, oy;
 
@@ -370,7 +401,7 @@ static bool begin_run(bool resume, uint8_t ckpt, const char *src)
     /* Fresh map for a new run; a resume keeps the dynamic ToF markings from
      * the interrupted one (they are what blocked us). Build at least once so
      * a resume-first session still has the arena borders inflated. */
-    if (!resume || !s_grid_ready) {
+    if (!taught && (!resume || !s_grid_ready)) {
         nav_grid_build_static();
         s_grid_ready = true;
     }
@@ -396,6 +427,14 @@ static void enter_recovery(const char *why)
     safety_guard_arm(false, false);
     sensor_hub_set_stationary(true);
 
+    if (run_is_taught()) {
+        s_wait_release = true;
+        ui_led_pattern(LED_PATTERN_FAST_STROBE);
+        set_state(ST_RECOVERY);
+        hc05_printf("# RECOVERY (%s): taught path, %d cm along it. Clear the way, then SW3 hold or $RESUME goes on from here\n",
+                    why, (int)s_pp.s);
+        return;
+    }
     /* Default to the last checkpoint already behind the robot. A replanned
      * path carries no checkpoints (path_smooth_build with n_ckpt = 0), so
      * fall back to the golden path's table - the operator puts the car back
@@ -605,27 +644,29 @@ static void step_run(void)
 
     odom_get(&pose);
 
-    /* Wall re-localization: when both diagonal ToF beams see the side walls
-     * of the corridor, nudge the odometry pose toward the centre. The nudge
-     * must persist, so it goes back into the odometry state. */
-    tof_ray_t ray;
-    float w_l = 0.0f, w_r = 0.0f;
-    control_task_get_wheel_speeds(&w_l, &w_r);
-    ray.omega_rads = (w_r - w_l) / WHEEL_TRACK_CM;
-    const uint16_t *rng = sensor_hub_tof_ranges();
-    ray.d_left_mm = rng[TOF_DIAG_LEFT];
-    ray.d_right_mm = rng[TOF_DIAG_RIGHT];
-    /* a return the static map explains is a cube, not a corridor wall */
-    if (tof_ray_hits_static(&pose, TOF_DIAG_LEFT, ray.d_left_mm)) {
-        ray.d_left_mm = VL53L0X_OUT_OF_RANGE;
-    }
-    if (tof_ray_hits_static(&pose, TOF_DIAG_RIGHT, ray.d_right_mm)) {
-        ray.d_right_mm = VL53L0X_OUT_OF_RANGE;
-    }
-    pose_t pose_before = pose;
-    if (tof_wall_realign_step(&ray, &pose, STEP_DT)) {
-        odom_shift_lat(-(pose.x - pose_before.x) * sinf(pose.th) +
-                       (pose.y - pose_before.y) * cosf(pose.th));
+    if (!run_is_taught()) {
+        /* Wall re-localization: when both diagonal ToF beams see the side walls
+         * of the corridor, nudge the odometry pose toward the centre. The nudge
+         * must persist, so it goes back into the odometry state. */
+        tof_ray_t ray;
+        float w_l = 0.0f, w_r = 0.0f;
+        control_task_get_wheel_speeds(&w_l, &w_r);
+        ray.omega_rads = (w_r - w_l) / WHEEL_TRACK_CM;
+        const uint16_t *rng = sensor_hub_tof_ranges();
+        ray.d_left_mm = rng[TOF_DIAG_LEFT];
+        ray.d_right_mm = rng[TOF_DIAG_RIGHT];
+        /* a return the static map explains is a cube, not a corridor wall */
+        if (tof_ray_hits_static(&pose, TOF_DIAG_LEFT, ray.d_left_mm)) {
+            ray.d_left_mm = VL53L0X_OUT_OF_RANGE;
+        }
+        if (tof_ray_hits_static(&pose, TOF_DIAG_RIGHT, ray.d_right_mm)) {
+            ray.d_right_mm = VL53L0X_OUT_OF_RANGE;
+        }
+        pose_t pose_before = pose;
+        if (tof_wall_realign_step(&ray, &pose, STEP_DT)) {
+            odom_shift_lat(-(pose.x - pose_before.x) * sinf(pose.th) +
+                           (pose.y - pose_before.y) * cosf(pose.th));
+        }
     }
 
     /* Argon: Adaptive lookahead scales with speed: tight in curves (7.5cm) to prevent corner-cutting,
@@ -641,6 +682,9 @@ static void step_run(void)
     const path_t *path = s_pp.path;
     s_tlm_s_cm = out.s;
     s_tlm_xte_cm = out.cross_track;
+    if (out.cross_track > s_xte_max_cm) {
+        s_xte_max_cm = out.cross_track;
+    }
 
     if (out.done) {
         uint32_t t = bsp_millis() - s_run_t0_ms;
@@ -648,8 +692,9 @@ static void step_run(void)
         safety_guard_arm(false, false);
         ui_led_pattern(LED_PATTERN_SOLID);
         set_state(ST_FINISHED);
-        hc05_printf("# FINISH t=%lu.%lus line_events=%u tof_events=%u\n", UL(t / 1000U),
-                    UL(t % 1000U / 100U), safety_guard_line_events(), safety_guard_tof_events());
+        hc05_printf("# FINISH t=%lu.%lus line_events=%u tof_events=%u xte_max=%dmm end=%d,%dmm\n", UL(t / 1000U),
+                    UL(t % 1000U / 100U), safety_guard_line_events(), safety_guard_tof_events(),
+                    mm(s_xte_max_cm), mm(pose.x), mm(pose.y));
         return;
     }
 
@@ -702,7 +747,7 @@ static void step_recovery(void)
         }
         return;
     }
-    if (ui_click(BTN_MODE)) {
+    if (ui_click(BTN_MODE) && !run_is_taught()) {
         s_ckpt = (uint8_t)((s_ckpt + 1U) % g_path_num_checkpoints);
         ui_led_count_once((uint8_t)(s_ckpt + 1U));   /* the error strobe resumes after */
         print_part_line(s_ckpt);
@@ -813,10 +858,12 @@ static void on_tof_sample(uint8_t sensor, uint16_t range_mm)
          * around it. An engaged bypass routes around that same cube, so its
          * returns are expected and must not latch the guard. */
         odom_get(&pose);
-        bool unknown = range_mm < TOF_UNKNOWN_HALT_MM && !tof_ray_hits_static(&pose, sensor, range_mm) &&
-                       !bypass_explains(&pose, sensor, range_mm);
+        bool taught = run_is_taught();
+        bool unknown = range_mm < TOF_UNKNOWN_HALT_MM &&
+                       (taught ? taught_blocked(&pose, sensor, range_mm)
+                               : !tof_ray_hits_static(&pose, sensor, range_mm) && !bypass_explains(&pose, sensor, range_mm));
         safety_guard_tof_unknown(sensor, unknown);
-        if (unknown) {
+        if (unknown && !taught) {
             float hx, hy, ox, oy;
 
             tof_ray_hit(&pose, sensor, range_mm, &hx, &hy);
@@ -1118,9 +1165,53 @@ static void cmd_run(const link_cmd_t *c)
     }
 }
 
-/* Taught path: $REC,START (car on the start line, enters MANUAL), $REC,STOP,
- * $REC,DUMP[,from]. The dump is paced by rec_dump_service(), because the UART
- * ring drops whatever does not fit. */
+/* A flash write freezes the speed loop for 1-2 s: the outputs must be braked
+ * before that, not left at the last duty. */
+static void rec_park_wheels(void)
+{
+    uint32_t pm = bsp_irq_save();
+
+    control_task_set_twist(0.0f, 0.0f);
+    control_task_set_mode(CONTROL_BRAKE);
+    drv8833_brake();
+    bsp_irq_restore(pm);
+    if (s_state == ST_MANUAL || s_state == ST_FINISHED) {
+        enter_armed();
+    }
+}
+
+/* Build the recording and keep it across a power loss: the pack has already
+ * worked loose on this car, and lap 2 must still find its path. */
+static void rec_finish(void)
+{
+    if (s_rec_saved) {                  /* the hub repeats a text command */
+        link_send("ACK,REC,STOP,%u", (unsigned)path_rec_path()->n);
+        return;
+    }
+    path_rec_stop();
+    rec_park_wheels();
+
+    const char *why = path_rec_build();
+    if (why != NULL) {
+        hc05_printf("# REC refused: %s (%u points). %s\n", why, (unsigned)path_rec_count(),
+                    path_rec_path() != NULL ? "The previous path stays." : "No taught path.");
+        link_send("NAK,REC,BUILD");
+        return;
+    }
+    const path_t *p = path_rec_path();
+    uint32_t crc = path_rec_crc(p->pts, p->n);
+    bool stored = bsp_store_write(REC_STORE_MAGIC, p->n, crc, p->pts, (uint32_t)p->n * (uint32_t)sizeof(path_pt_t));
+
+    s_rec_saved = true;
+    hc05_printf("# REC: taught path %u points, %d cm, flash %s. Put the car back on the same spot, $RUN replays it\n",
+                (unsigned)p->n, (int)path_length_cm(p), stored ? "ok" : "FAILED: lost at power off");
+    link_send("ACK,REC,STOP,%u", (unsigned)p->n);
+}
+
+/* Taught path: $REC,START (car on the start line, enters MANUAL), $REC,STOP
+ * (builds it, stores it, back to ARMED), $REC,INFO, $REC,CLEAR (back to the
+ * golden path), $REC,DUMP[,from]. The dump is paced by rec_dump_service(),
+ * because the UART ring drops whatever does not fit. */
 static void cmd_rec(const link_cmd_t *c)
 {
     if (c->argc >= 2U && link_streq(c->argv[1], "START")) {
@@ -1130,11 +1221,25 @@ static void cmd_rec(const link_cmd_t *c)
             enter_manual();
             path_rec_start();
             s_rec_start_ms = bsp_millis();
+            s_rec_saved = false;
         }
         link_send("ACK,REC,START");
     } else if (c->argc >= 2U && link_streq(c->argv[1], "STOP")) {
-        path_rec_stop();
-        link_send("ACK,REC,STOP,%u", (unsigned)path_rec_count());
+        rec_finish();
+    } else if (c->argc >= 2U && link_streq(c->argv[1], "INFO")) {
+        const path_t *p = path_rec_path();
+
+        link_send("ACK,REC,INFO,%u,%d,%d", p != NULL ? (unsigned)p->n : 0U, p != NULL ? (int)path_length_cm(p) : 0,
+                  bsp_store_read()[0] == REC_STORE_MAGIC);
+    } else if (c->argc >= 2U && link_streq(c->argv[1], "CLEAR")) {
+        rec_park_wheels();
+        path_rec_clear();
+        s_rec_saved = false;
+        s_pp.path = &g_golden_path;
+        if (bsp_store_read()[0] == REC_STORE_MAGIC) {
+            (void)bsp_store_write(0U, 0U, 0U, NULL, 0U);
+        }
+        link_send("ACK,REC,CLEAR");
     } else if (c->argc >= 2U && link_streq(c->argv[1], "DUMP")) {
         uint32_t from = 0U;
 
@@ -1418,6 +1523,13 @@ void app_init(void)
     binlink_set_hooks(&s_binlink_hooks);
     drv8833_enable(true);
     print_status();
+    {
+        const uint32_t *st = bsp_store_read();
+
+        if (st[0] == REC_STORE_MAGIC && path_rec_load((const path_pt_t *)&st[3], (uint16_t)st[1], st[2])) {
+            hc05_printf("# taught path loaded: %d cm\n", (int)path_length_cm(path_rec_path()));
+        }
+    }
     if (!bsp_clock_is_hse()) {
         hc05_printf("# WARNING: HSE failed, running on HSI\n");
     }

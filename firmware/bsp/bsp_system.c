@@ -1,4 +1,6 @@
 /* Clock tree, GPIO, time base and the 1 kHz control tick. */
+#include <string.h>
+
 #include "bsp.h"
 
 static bool s_hse_ok;
@@ -170,6 +172,56 @@ void bsp_iwdg_start(void)
 void bsp_iwdg_feed(void)
 {
     IWDG->KR = 0xAAAAU;          /* Reload counter */
+}
+
+#define STORE_ADDR   0x08060000U  /* sector 7, 128 KB, kept out of ROM by the linker script */
+#define STORE_SECTOR FLASH_SECTOR_7
+
+/* A sector erase outlasts the 200 ms watchdog, and the watchdog cannot be
+ * stopped: stretch it to 32 s for the write, bsp_iwdg_start() restores it. */
+static void iwdg_stretch(void)
+{
+    uint32_t t0 = HAL_GetTick();
+
+    while ((IWDG->SR & (IWDG_SR_PVU | IWDG_SR_RVU)) != 0U && HAL_GetTick() - t0 < 50U) {}
+    IWDG->KR = 0x5555U;
+    IWDG->PR = IWDG_PR_PR_2 | IWDG_PR_PR_1;   /* /256 -> 125 Hz */
+    IWDG->RLR = 4095U;
+    IWDG->KR = 0xAAAAU;
+}
+
+const uint32_t *bsp_store_read(void) { return (const uint32_t *)STORE_ADDR; }
+
+bool bsp_store_write(uint32_t magic, uint32_t count, uint32_t crc, const void *data, uint32_t bytes)
+{
+    FLASH_EraseInitTypeDef e = { 0 };
+    uint32_t err = 0U, addr = STORE_ADDR;
+    const uint32_t head[3] = { magic, count, crc };
+    bool ok;
+
+    iwdg_stretch();
+    HAL_FLASH_Unlock();
+    __HAL_FLASH_CLEAR_FLAG(FLASH_FLAG_EOP | FLASH_FLAG_OPERR | FLASH_FLAG_WRPERR | FLASH_FLAG_PGAERR |
+                           FLASH_FLAG_PGPERR | FLASH_FLAG_PGSERR);
+    e.TypeErase = FLASH_TYPEERASE_SECTORS;
+    e.Sector = STORE_SECTOR;
+    e.NbSectors = 1U;
+    e.VoltageRange = FLASH_VOLTAGE_RANGE_3;
+    ok = HAL_FLASHEx_Erase(&e, &err) == HAL_OK;
+    if (data != NULL) {
+        for (uint32_t i = 0U; ok && i < 3U; i++, addr += 4U) {
+            ok = HAL_FLASH_Program(FLASH_TYPEPROGRAM_WORD, addr, head[i]) == HAL_OK;
+        }
+        for (uint32_t i = 0U; ok && i < bytes; i += 4U, addr += 4U) {
+            uint32_t w = 0xFFFFFFFFU;
+
+            memcpy(&w, (const uint8_t *)data + i, bytes - i < 4U ? bytes - i : 4U);
+            ok = HAL_FLASH_Program(FLASH_TYPEPROGRAM_WORD, addr, w) == HAL_OK;
+        }
+    }
+    HAL_FLASH_Lock();
+    bsp_iwdg_start();
+    return ok;
 }
 
 /* The flags pile up until cleared, and every reset also sets PIN (a power-on

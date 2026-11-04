@@ -348,6 +348,7 @@ class BleEngine:
             "recorder": self.logger.status(),
             "arena": self.sim.snapshot() if self.sim is not None else None,
             "chip_log": list(self.ascii_lines)[-20:],
+            "chip_total": self.ascii_total,
             "hints": self.hints(),
             "hub_time": time.strftime("%Y-%m-%dT%H:%M:%S"),
         }

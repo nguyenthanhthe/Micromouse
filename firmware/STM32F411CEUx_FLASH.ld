@@ -45,7 +45,7 @@ _Min_Stack_Size = 0x1000; /* 4 KB: MSP shared across main loop + all ISRs */
 MEMORY
 {
   RAM    (xrw)    : ORIGIN = 0x20000000,   LENGTH = 128K
-  ROM    (rx)    : ORIGIN = 0x08000000,   LENGTH = 512K
+  ROM    (rx)    : ORIGIN = 0x08000000,   LENGTH = 384K   /* the last 128 KB sector holds the taught path, bsp_store_*() */
 }
 
 /* Sections */

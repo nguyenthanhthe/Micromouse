@@ -118,6 +118,11 @@ canvas{display:block; width:100%; height:100%}
   </div>
   <div class="hudcell"><span class="hudlabel">ARBITER</span><span class="hudvalue" id="arb-src" style="font-size:12px">IDLE</span></div>
   <button id="btn-cal-gyro" style="background:#1e293b; color:var(--cyan); border:1px solid #06b6d4; border-radius:4px; padding:4px 10px; font-weight:700; font-size:11px; cursor:pointer" title="Hiệu chuẩn MPU-6050 & Khóa góc Yaw 0° trên vạch xuất phát">🎯 CAL GYRO</button>
+  <button class="teach" data-cmd="$REC,START" title="Đặt xe ở vạch xuất phát rồi bấm: xe vào MANUAL và ghi đường">⏺ LÁI MẪU</button>
+  <button class="teach" data-cmd="$REC,STOP" title="Dừng xe rồi bấm: dựng đường, lưu vào flash, về ARMED">⏹ LƯU ĐƯỜNG</button>
+  <button class="teach" data-cmd="$RUN" title="Đặt xe lại đúng chỗ cũ rồi bấm: xe tự chạy lại đường đã lái (lúc ARMED)">▶ CHẠY</button>
+  <button class="teach" data-cmd="$RESUME" title="Sau RECOVERY: dọn vật cản rồi bấm, xe chạy tiếp từ chỗ đang đứng">⏯ CHẠY TIẾP</button>
+  <button class="teach" data-cmd="$ARM" title="Về ARMED">ARMED</button>
   <button id="estop">E-STOP</button>
 </div>
 <div id="hints" style="display:none; padding:4px 12px; font-size:12px; color:var(--amber); border-bottom:1px solid var(--border); background:#F59E0B14"></div>
@@ -249,6 +254,10 @@ async function sendCmd(cmd){
       .forEach(l => tprint("< " + l, j.ok ? "ack" : "err"));
   }catch(e){ tprint("< lỗi mạng: " + e, "err"); }
 }
+document.querySelectorAll("button.teach").forEach(b => {
+  b.style.cssText = "background:#1e293b; color:var(--cyan); border:1px solid #06b6d4; border-radius:4px; padding:4px 8px; font-weight:700; font-size:11px; cursor:pointer";
+  b.addEventListener("click", () => sendCmd(b.dataset.cmd));
+});
 const tin = document.getElementById("termin");
 tin.addEventListener("keydown", e => {
   if (e.key === "Enter" && tin.value.trim()){

@@ -18,6 +18,10 @@ uint32_t bsp_micros(void);            /* free-running, wraps after ~71 min */
 void     bsp_delay_ms(uint32_t ms);
 void     bsp_iwdg_start(void);        /* Independent Watchdog ~200ms */
 void     bsp_iwdg_feed(void);
+/* Taught path in flash sector 7. Writing stalls the CPU and every interrupt for
+ * 1-2 s, so the wheels must be braked first. A NULL data only erases. */
+bool     bsp_store_write(uint32_t magic, uint32_t count, uint32_t crc, const void *data, uint32_t bytes);
+const uint32_t *bsp_store_read(void);    /* { magic, count, crc, data... } */
 const char *bsp_reset_cause_take(void); /* why we restarted; clears the flags, call once */
 
 /* DWT cycle counter (100 MHz core clock): for loop-budget measurement. */

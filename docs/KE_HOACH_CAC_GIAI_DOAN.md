@@ -101,15 +101,27 @@ Chỉ lên bậc sau khi bậc hiện tại đạt 3 lần liên tiếp không c
 
 **Cổng sang 2D:** bậc 15 cm/s đạt 3 lần liên tiếp, sai lệch vị trí cuối đường ≤ 3 cm.
 
-## Lái mẫu ở Lượt 1 (ý tưởng của chủ dự án, bước 1–3 đã có code, chờ thử ở bước 4)
+## Lái mẫu ở Lượt 1: chạy không cần map (có code, chưa thử trên xe)
 
-Cách dùng:
-1. Đặt xe ở vạch xuất phát, ARMED, gõ `$CAL,GYRO`, giữ yên khoảng 5 giây.
-2. Gõ `$REC,START`, lái tay qua hẳn vạch đích, không lùi, rồi gõ `$REC,STOP`.
-3. Gõ `path pull`, chờ dòng báo tên file trong `desktop_hub/logs/`.
-4. Trên máy tính, chạy `python firmware/tools/gen_golden_path.py --taught desktop_hub/logs/taught_<giờ>.json`, rồi `.\firmware\tools\flash.ps1`.
-5. Đặt lại xe đúng chỗ cũ, `$SET,CRUISE,10`, `$CAL,GYRO`, `$RUN`.
-6. Muốn quay về đường của bộ giải: chạy lại `gen_golden_path.py` không có `--taught`, rồi nạp. Đừng commit `golden_path_data.c` của đường đã ghi.
+Đường đã lái chính là map: xe chạy lại đúng đường đó bằng chính odometry đã đo nó, không cần tọa độ khối, không cần nạp lại firmware. Có đường đã lái thì `$RUN`, nút START trên tay cầm và giữ SW3 đều chạy đường này; `$REC,CLEAR` quay về golden path.
+
+| Bước | Nút trên Hub | CLI | Lệnh |
+|---|---|---|---|
+| 1. Đặt xe ở vạch, đánh dấu chỗ đặt, ARMED, giữ yên 5 giây | CAL GYRO | (`teach start` tự làm) | `$CAL,GYRO` |
+| 2. Ghi đường, rồi lái tay cầm qua hẳn đích, không lùi | LÁI MẪU | `car.py teach start` | `$REC,START` |
+| 3. Dừng xe, lưu | LƯU ĐƯỜNG | `car.py teach stop` | `$REC,STOP` |
+| 4. Đặt xe lại đúng chỗ cũ rồi chạy | CHẠY | `car.py run --cruise 10` | `$SET,CRUISE,10`, `$RUN` |
+| 5. Nếu xe vào RECOVERY: dọn vật cản, chạy tiếp từ chỗ đang đứng | CHẠY TIẾP | `car.py send '$RESUME'` | `$RESUME` |
+
+`$REC,STOP` dựng đường và lưu vào flash (xe đứng im 1-2 s): mất điện vẫn còn, lần bật sau log có `# taught path loaded`. Lùi xe khi lái thì đường bị từ chối, đường cũ giữ nguyên. Khi chạy đường này, xe chỉ dừng vì vật nằm trên dải rộng 13 cm dọc đường phía trước; vật bên cạnh đường được bỏ qua, nên không cần biết đồ vật ở đâu.
+
+Chạy lại bằng máy tính (`car.py`) cần Hub đang mở. Mỗi lần chạy ghi `desktop_hub/logs/run_<giờ>.csv` và in tổng kết JSON: trạng thái, quãng đường, khoảng cách ToF nhỏ nhất, pin, mất khung, dòng `# FINISH` có `xte_max` (lệch đường lớn nhất) và `end` (vị trí cuối theo odometry).
+
+Còn thiếu:
+- Né vật ngẫu nhiên: xe dừng trước vật rồi vào RECOVERY `blocked`. Trước mắt lái mẫu tránh cả 4 dấu bốc thăm. Đường vòng tại chỗ là bước sau, khi đã qua cổng thử 5 lần ở dưới.
+- Điều 5 (đặt lại xe sau vạch chia phần): đường đã lái không biết vạch nằm đâu, nên `$RESUME` chỉ chạy tiếp từ chỗ xe đang đứng. Cần hỏi giảng viên có được đặt lại về vạch xuất phát không.
+
+Vẫn dùng được cách cũ khi có đúng map chính thức: `path pull`, `gen_golden_path.py --taught <file>`, nạp lại. Cách này có kiểm tra khe hở và mô phỏng, nhưng từ chối mọi đường không khớp map luật.
 
 Lái tay qua map ở Lượt 1, xe ghi lại đường đi, Hub làm mượt và sinh đường cho Lượt 2. Luật ghi rõ Lượt 1 là lái tay và được chạy nhiều lần, va chạm không bị phạt, nên cách này đúng luật; Lượt 2 xe vẫn tự chạy.
 

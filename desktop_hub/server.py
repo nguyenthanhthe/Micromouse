@@ -89,6 +89,13 @@ async def api_estop() -> JSONResponse:
     return JSONResponse({"ok": True, "estop": True})
 
 
+@app.get("/api/status")
+async def api_status() -> JSONResponse:
+    """Như một khung /ws, cho CLI và coding agent."""
+    assert engine is not None
+    return JSONResponse(_finite(engine.status_dict()))
+
+
 @app.post("/api/cmd")
 async def api_cmd(req: dict) -> JSONResponse:
     """Nhận lệnh từ ô CLI của dashboard hoặc coding agent.
