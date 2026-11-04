@@ -110,9 +110,9 @@ const char *path_rec_build(void)
         in = s_tmp[p];
     }
 
-    /* Walk the smoothed polyline and emit one point per BUILD_STEP_MM. Raw
-     * points are at least 2 cm apart and smoothing only shortens the line, so
-     * this never produces more points than it read. */
+    /* Walk the smoothed polyline and emit one point per BUILD_STEP_MM. Fast
+     * driving spaces raw points over 2 cm (70 raw gave 73 here), so the loop
+     * has its own bound: a 3 m lap is far from the 10 m table. */
     uint16_t n = 0U;
     float next = 0.0f, walked = 0.0f;
 
