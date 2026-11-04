@@ -174,9 +174,11 @@ Rủi ro còn lại: đặt xe lệch 2° sẽ thành lệch khoảng 3,5 cm sau
 ## Giai đoạn 4: ngày thi
 
 1. Đo khung xe, kiểm tra pin từ 8,0 V trở lên.
-2. Lượt 1, dưới 3 phút: lái tay với trần 35 %, đo lại quãng đường và góc quay trên sàn thi, đo tọa độ 4 dấu vật ngẫu nhiên. Xong sớm thì thời gian dư được cộng vào Lượt 2.
-3. Giữa hai lượt: sửa `random_candidates` và đặt `random_candidates_measured = true`, chạy `gen_golden_path.py`, `check_firmware.py`, `sim.main --quick`, build rồi nạp.
-4. Lượt 2: đặt xe, khóa xe, bốc thăm, bấm nút theo hiệu lệnh, không chạm xe trừ khi kẹt.
+2. Lượt 1, dưới 3 phút: đặt xe vào đồ gá ở vạch, CAL GYRO, LÁI MẪU, lái qua hẳn đích, tránh cả 4 dấu vật ngẫu nhiên, LƯU ĐƯỜNG. Chưa ưng thì lái lại, đường cũ chỉ bị thay khi đường mới lưu được. Xong sớm thì thời gian dư được cộng vào Lượt 2.
+3. Giữa hai lượt: không cần nạp gì. Đường đã nằm trong flash, tắt nguồn vẫn còn. Cách nạp lại theo tọa độ (`gen_golden_path.py`) chỉ là phương án dự phòng khi sân đúng tọa độ luật.
+4. Lượt 2: đặt xe vào đúng đồ gá, khóa xe, bốc thăm, giữ SW3 1,5 s theo hiệu lệnh, không chạm xe trừ khi kẹt.
+
+Quy trình này chưa diễn tập lần nào, các bước trên xe xem bảng ở mục Lái mẫu. Bản thi `LINK_BENCH_MODE = 0` khóa `$SET`, `$SAVE`, `$CAL`, nên phải đặt và lưu tham số (nhất là CRUISE) trước khi nạp bản đó, và kiểm tra nút CAL GYRO vẫn dùng được: nút này đi qua lệnh MODE.
 
 ## Câu hỏi còn mở
 
