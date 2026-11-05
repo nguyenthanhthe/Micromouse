@@ -88,10 +88,12 @@ python server.py --bridge   # qua Android BLE bridge (chỉ khi laptop không n�
 
 Một backend duy nhất (`server.py`): BLE nền (BleEngine) + tay cầm Xbox 60 Hz
 (Arbitrator, B = E-Stop) + WebSocket `/ws` 20 Hz + `/api/cmd` nhận lệnh từ ô
-CLI của dashboard hoặc coding agent. Frontend `web/index.html` (Obsidian
-Slate, zero dependency): bản đồ U-Arena 180×120 với 17 khối tĩnh + 4 nón ToF
-±40°/±10°, avatar 3D 1:1 theo MPU-6050, gauges cảm biến/động cơ/tay cầm, CLI
-terminal có history ↑↓.
+CLI của dashboard hoặc coding agent. Frontend `web/index.html` (zero dependency,
+sáng/tối) có 4 trang: **Chạy xe** (bản đồ có thể bật tắt 17 khối, 4 ô ngẫu nhiên,
+đường đã lái, đường golden, vạch chia phần; các bước lái mẫu và chạy lại; kết quả
+lượt gần nhất), **Cảm biến** (ToF, bánh xe, tay cầm, tư thế 3D, đường truyền),
+**Nhật ký** (mọi dòng xe gửi lên, ô lệnh có lịch sử ↑↓) và **Tham số**. E-STOP nằm ở
+thanh trên mọi trang. Khi Hub chết hoặc BLE ngắt, trang báo rõ và làm mờ số cũ.
 
 **Tay cầm Xbox 360** (xử lý một lần duy nhất ở `core/arbitrator.py`):
 

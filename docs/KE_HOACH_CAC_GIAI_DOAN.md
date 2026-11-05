@@ -89,7 +89,7 @@ Khe hở nhỏ nhất trong mô phỏng là 3,9 cm, và sa bàn không có tư�
 | BACK | Bật cờ AUTO, nhưng firmware bỏ qua cờ này nên không có tác dụng trên xe |
 | LT, bấm LS/RS, GUIDE, D-pad | Chưa dùng |
 
-Dashboard chưa hiện trần tốc độ, nên bấm LB/RB không thấy phản hồi gì ngoài tốc độ xe. Mục 2A sẽ sửa điểm này.
+Dashboard hiện trần tốc độ ở thanh trên, bấm LB/RB thấy số đổi.
 
 ## Giai đoạn 2A: dọn nền trước khi chạy tự động
 
@@ -99,7 +99,7 @@ Dashboard chưa hiện trần tốc độ, nên bấm LB/RB không thấy phản
 | 1 | Đo pin bằng đồng hồ rồi sạc. Telemetry cuối lúc 01:36 báo 5,7 V, dưới mức 3,0 V/cell. Telemetry sau đó báo 8,2 V sau khi thay pin | Xe | Pin đạt 8,4 V sau sạc; nếu đo dưới 6,0 V thì kiểm tra cell trước khi dùng tiếp |
 | 2 | Đã sửa trong code, chờ nạp: tràn encoder trong telemetry trên 15,2 cm/s | `binlink.c`, `framing.py`, test | Chạy trên 15,2 cm/s vẫn đúng dấu và đúng độ lớn |
 | 3 | Đã sửa trong code, chờ nạp: dashboard tính đôi `v` và quãng đường, lệch hướng 90° | `index.html`, `binlink.c` | Đẩy xe 1 m, dashboard báo 1 m ± 2 cm, đúng hướng |
-| 4 | Hiện trần tốc độ trên dashboard; bỏ hoặc đổi chức năng nút BACK | `index.html`, `arbitrator.py` | Bấm LB/RB thấy số đổi |
+| 4 | Đã hiện trần tốc độ trên dashboard. Còn lại: bỏ hoặc đổi chức năng nút BACK | `index.html`, `arbitrator.py` | Bấm LB/RB thấy số đổi |
 | 5 | Thêm lệnh đo `$TEST,MOVE,<cm>` và `$TEST,TURN,<độ>` cho vòng kín, vì hiện chưa có lệnh nào chạy một quãng hoặc quay một góc định sẵn | `app_fsm.c`, test | Lệnh tự dừng, phanh được bằng E-STOP |
 | 6 | Cố định pin bằng dây dán thay miếng xốp; kiểm tra vì sao đuôi xe bị lật | Xe | Lắc xe và chạy đề-pa không làm pin xê dịch; `pitch` đề-pa dưới 35° |
 | 7 | Đo lại khung xe sau khi chèn xốp | Xe | Nằm gọn trong khung dưỡng 15 × 10 cm; cập nhật `BODY_REAR` trong `sim/params.py` nếu đổi |
@@ -171,7 +171,7 @@ Chỉ lên bậc sau khi bậc hiện tại đạt 3 lần liên tiếp không c
 
 Sửa vị trí theo ToF: lúc lái, xe ghi số đo 2 cảm biến chéo tại từng điểm trên đường (chỉ các số trong khoảng 3-50 cm). Lúc chạy lại, chênh lệch so với số đã ghi cho biết xe lệch ngang bao nhiêu, và xe chỉnh dần odometry theo đó. Bỏ qua khi chênh trên 6 cm (có thể là vật khác), ở mép vật, khi xe lệch hướng quá 15° hoặc đang đứng; tổng mức sửa tối đa 4 cm mỗi lượt. Dòng `# FINISH` và `# RECOVERY` báo `tof_fix` (tổng mức sửa) và `n` (số lần sửa). Đường cũ không còn đọc được sau khi đổi định dạng flash: phải lái mẫu lại, nếu không `$RUN` sẽ chạy golden path.
 
-Các giá trị trong phần này chỉnh được bằng nút THAM SỐ trên Hub, không cần nạp lại: đổi xong là có tác dụng ngay ở lượt sau, bấm Lưu vào xe để giữ qua lần tắt nguồn, hoặc lưu thành hồ sơ trên máy tính để đổi qua lại. Xe phải dừng thì mới đổi được; bản thi `LINK_BENCH_MODE = 0` khóa việc đổi.
+Các giá trị trong phần này chỉnh được ở trang Tham số trên Hub, không cần nạp lại: đổi xong là có tác dụng ngay ở lượt sau, bấm Lưu vào xe để giữ qua lần tắt nguồn, hoặc lưu thành hồ sơ trên máy tính để đổi qua lại. Xe phải dừng thì mới đổi được; bản thi `LINK_BENCH_MODE = 0` khóa việc đổi.
 
 Khi đang ghi, tốc độ lái bị giới hạn 15 cm/s. Khi chạy lại, nếu 2 cảm biến phía trước thấy vật trên đường ở 15-25 cm mà lúc lái mẫu không thấy, xe vòng ngay khi đang chạy (log `# DETOUR ... rolling`). Hàng rào ảo: đường vòng không được cách đường đã lái quá 15 cm, và đang chạy mà lệch quá 18 cm thì vào RECOVERY `fence`. Hàng rào dựa vào odometry nên không phát hiện được xe đã đặt lệch từ đầu.
 

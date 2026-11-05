@@ -8,7 +8,8 @@ Thành phần:
   - BleEngine (core.ble_engine): kết nối BLE 0xFFE1 + Arbitrator 30 Hz.
   - Thread tay cầm Xbox 360 @60 Hz (core.xbox_engine) nạp vào Arbitrator:
     nút B = phanh khẩn cấp (chốt), nhả B/kéo cần = nhả, cần LY/RX = arcade drive.
-  - GET  /          -> web/index.html (dashboard Obsidian Slate)
+  - GET  /          -> web/index.html (dashboard)
+  - GET  /api/map   -> khối, 4 ô ngẫu nhiên, vạch chia phần, đường golden, đường đã lái
   - WS   /ws        -> broadcast status_dict @20 Hz (telemetry + arbitrator + chip log)
   - POST /api/cmd   -> {"cmd": "$RUN"} gửi ASCII xuống STM32; "estop"/"release" cục bộ
   - POST /api/estop -> phanh khẩn cấp ( Arbitrator.estop + khung BRAKE )
@@ -16,6 +17,7 @@ Thành phần:
 from __future__ import annotations
 
 import os
+import re
 os.environ["SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS"] = "1"
 os.environ["SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS"] = "1"
 
@@ -95,6 +97,36 @@ async def api_status() -> JSONResponse:
     """Như một khung /ws, cho CLI và coding agent."""
     assert engine is not None
     return JSONResponse(_finite(engine.status_dict()))
+
+
+def map_payload(root: Path, logs: Path) -> dict:
+    """Dữ liệu vẽ bản đồ lấy từ đúng nguồn của sim và firmware, toạ độ sa bàn (cm)."""
+    from core.arena_sim import A                # nhẹ, nhưng chỉ nạp khi có người mở bản đồ
+
+    lay = A.Layout.official()
+    src = (root / "firmware" / "navigation" / "golden_path_data.c").read_text(encoding="utf-8")
+    ox, oy = map(int, re.search(r"g_path_origin_arena = \{ (-?\d+), (-?\d+) \}", src).groups())
+    body = src.split("static const path_pt_t pts[] = {", 1)[1].split("};", 1)[0]
+    to_arena = lambda x, y: [(ox + int(x)) / 10.0, (oy + int(y)) / 10.0]
+    taught = None
+    files = sorted(logs.glob("taught_*.json"), key=lambda f: f.name)   # tên có ngày giờ
+    if files:
+        try:
+            pts = json.loads(files[-1].read_text(encoding="utf-8"))["points_mm"]
+            taught = {"name": files[-1].stem, "points": [to_arena(x, y) for x, y in pts]}
+        except (ValueError, KeyError, TypeError) as e:
+            log.warning("bỏ qua %s: %r", files[-1].name, e)
+    return {"cubes": [[o.x, o.y] for o in lay.static_obstacles],
+            "random": [list(c) for c in lay.random_candidates],
+            "random_measured": lay.candidates_measured,
+            "part_lines": A.part_lines(),
+            "golden": [to_arena(x, y) for x, y in re.findall(r"\{(-?\d+),(-?\d+)\}", body)],
+            "taught": taught}
+
+
+@app.get("/api/map")
+async def api_map() -> JSONResponse:
+    return JSONResponse(map_payload(HERE.parent, HERE / "logs"))
 
 
 @app.get("/api/params")
