@@ -695,6 +695,9 @@ class BleEngine:
             if self.arb.calib_gyro_requested:
                 self.arb.calib_gyro_requested = False
                 self.send_mode(framing.MODE_CAL_GYRO)
+            if self.arb.teach_requested:
+                self.arb.teach_requested = False
+                self._teach_button()
             # E-STOP chặn khung MODE: để lại trong hàng đợi thì $RUN sẽ tự chạy khi nhả.
             if self.arb.estop_latched and self.modes.pending:
                 self.modes.cancel_all("bị hủy vì E-STOP", time.monotonic())
@@ -709,6 +712,16 @@ class BleEngine:
                 cmd = self.arb.tick()
             if self.rate.allow(time.monotonic()):
                 await self._send(cmd)
+
+    def _teach_button(self) -> None:
+        """BACK: ARMED bắt đầu ghi, MANUAL lưu đường. Firmware giữ đường cũ nếu đường mới quá ngắn."""
+        cur = self.telemetry.state if self.telemetry else "?"
+        if self.arb.estop_latched or cur not in ("ARMED", "MANUAL"):
+            why = "E-STOP đang chốt" if self.arb.estop_latched else f"xe đang {cur}, cần ARMED hoặc MANUAL"
+            self._chip_line(f"# hub: BACK bỏ qua ({why})")
+            return
+        self._chip_line("# hub: BACK = " + ("bắt đầu ghi đường" if cur == "ARMED" else "lưu đường"))
+        self.send_ascii("$REC,START" if cur == "ARMED" else "$REC,STOP")
 
     async def _tick_held(self) -> None:
         """Khi đang nhường đường: vẫn đọc nút, vì nhấn B rồi nhả trong lúc này sẽ

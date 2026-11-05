@@ -118,7 +118,7 @@ Read this first in a new session; details and measured numbers live in `CHANGELO
 - `HUB_START_ENABLE = 1` (hub may start/resume runs, independent of `LINK_BENCH_MODE`).
 
 ### Pad map (`core/arbitrator.py`, the only place buttons are handled)
-Stick = drive (ARMED/RECOVERY/FINISHED auto-enter MANUAL) · B/A = E-STOP latch/release · Y = ARMED ⇄ MANUAL (other states → ARMED) · START = run (ARMED) / resume (RECOVERY) · X = gyro cal · LB/RB = speed cap −5 %/+5 % (15–80 %, default 70 % of 40 cm/s, shown in the top bar) · RT = turbo (cap × 1.6 up to 80 %, base 60 cm/s) · BACK sets a flag the firmware ignores. pygame input wins over the browser Gamepad API; input older than 0.5 s counts as released. The dashboard hint bar says why the car ignores the pad.
+Stick = drive (ARMED/RECOVERY/FINISHED auto-enter MANUAL) · B/A = E-STOP latch/release · Y = ARMED ⇄ MANUAL (other states → ARMED) · START = run (ARMED) / resume (RECOVERY) · X = gyro cal · LB/RB = speed cap −5 %/+5 % (15–80 %, default 70 % of 40 cm/s, shown in the top bar) · RT = turbo (cap × 1.6 up to 80 %, base 60 cm/s) · BACK = teach: start recording (ARMED) / save the path (MANUAL), ignored otherwise. pygame input wins over the browser Gamepad API; input older than 0.5 s counts as released. The dashboard hint bar says why the car ignores the pad.
 
 ### Logs and tools
 - Tunable values belong in `firmware/control/params.c` and on the dashboard (Tham số page, `core/params_meta.py`; a test checks both tables match), not as constants. `$SAVE` keeps them in flash sector 6, the taught path is in sector 7, and code must stay under 256 KB. Saved params survive a reflash; adding or removing a param changes the count and falls back to the defaults.

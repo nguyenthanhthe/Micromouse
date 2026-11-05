@@ -255,7 +255,7 @@ body[data-page="log"] #termhelp{display:block}
               <button class="btn act" data-cmd="$ARM" title="Về ARMED">Về ARMED</button>
               <button class="btn act" data-cmd="$MAN" title="Vào MANUAL để lái bằng tay cầm">Lái tay</button>
             </div></div>
-          <div class="step"><b>2. Lái mẫu</b><p>Lái bằng tay cầm, tối đa 15 cm/s, rồi dừng hẳn và lưu.</p>
+          <div class="step"><b>2. Lái mẫu</b><p>Lái tối đa 15 cm/s, dừng hẳn rồi lưu. Nút BACK trên tay cầm cũng bắt đầu ghi và lưu.</p>
             <div class="btnrow">
               <button class="btn act" data-cmd="$REC,START" title="Xe vào MANUAL và bắt đầu ghi đường">Bắt đầu ghi</button>
               <button class="btn act" data-cmd="$REC,STOP" title="Dựng đường, lưu vào flash, về ARMED">Lưu đường</button>
@@ -813,7 +813,14 @@ for (const [key, label, def] of LAYERS){
 }
 async function loadMap(){
   try{
-    mapData = await (await fetch("/api/map")).json();
+    const r = await fetch("/api/map");
+    if (!r.ok){
+      const why = r.status === 404 ? "Hub đang chạy bản cũ: khởi động lại server.py để có bản đồ" : "Hub lỗi khi tải bản đồ (" + r.status + ")";
+      $("map-source").textContent = why;
+      tprint(why, "warn");
+      return;
+    }
+    mapData = await r.json();
     const notes = [];
     if (!mapData.random_measured) notes.push("4 ô ngẫu nhiên là tọa độ giả định");
     notes.push(mapData.taught ? "Đường đã lái: " + mapData.taught.name : "Chưa tải đường đã lái về Hub");
@@ -1015,12 +1022,18 @@ function drawXbox(){
 }
 
 /* ================= render loop ~60 fps ================= */
+let frameError = "";
 function frame(){
-  pollWebGamepad();
-  const page = document.body.dataset.page;
-  if (page === "run") drawMap();
-  if (page === "sensors") { drawAvatar(); drawXbox(); }
-  requestAnimationFrame(frame);
+  try{
+    pollWebGamepad();
+    const page = document.body.dataset.page;
+    if (page === "run") drawMap();
+    if (page === "sensors") { drawAvatar(); drawXbox(); }
+  }catch(e){
+    if (String(e) !== frameError){ frameError = String(e); tprint("Lỗi vẽ trang: " + e, "err"); }
+  }finally{
+    requestAnimationFrame(frame);
+  }
 }
 window.addEventListener("hashchange", showPage);
 refreshLink();

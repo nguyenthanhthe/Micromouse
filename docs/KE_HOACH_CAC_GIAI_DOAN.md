@@ -86,7 +86,7 @@ Khe hở nhỏ nhất trong mô phỏng là 3,9 cm, và sa bàn không có tư�
 | X | Hiệu chuẩn gyro (ARMED) |
 | LB / RB | Giảm / tăng trần tốc độ 5 %, trong khoảng 15–80 %. Tốc độ tối đa = 40 cm/s × trần. Mặc định 70 % = 28 cm/s, và về lại 70 % khi khởi động lại Hub |
 | RT (bóp quá 25 %) | Turbo: trần × 1,6 (tối đa 80 %), gốc tăng lên 60 cm/s. Ở trần 70 %, xe chạy tới 48 cm/s |
-| BACK | Bật cờ AUTO, nhưng firmware bỏ qua cờ này nên không có tác dụng trên xe |
+| BACK | Lái mẫu: bắt đầu ghi (từ ARMED) / lưu đường (từ MANUAL); trạng thái khác bỏ qua |
 | LT, bấm LS/RS, GUIDE, D-pad | Chưa dùng |
 
 Dashboard hiện trần tốc độ ở thanh trên, bấm LB/RB thấy số đổi.
@@ -99,7 +99,7 @@ Dashboard hiện trần tốc độ ở thanh trên, bấm LB/RB thấy số đ�
 | 1 | Đo pin bằng đồng hồ rồi sạc. Telemetry cuối lúc 01:36 báo 5,7 V, dưới mức 3,0 V/cell. Telemetry sau đó báo 8,2 V sau khi thay pin | Xe | Pin đạt 8,4 V sau sạc; nếu đo dưới 6,0 V thì kiểm tra cell trước khi dùng tiếp |
 | 2 | Đã sửa trong code, chờ nạp: tràn encoder trong telemetry trên 15,2 cm/s | `binlink.c`, `framing.py`, test | Chạy trên 15,2 cm/s vẫn đúng dấu và đúng độ lớn |
 | 3 | Đã sửa trong code, chờ nạp: dashboard tính đôi `v` và quãng đường, lệch hướng 90° | `index.html`, `binlink.c` | Đẩy xe 1 m, dashboard báo 1 m ± 2 cm, đúng hướng |
-| 4 | Đã hiện trần tốc độ trên dashboard. Còn lại: bỏ hoặc đổi chức năng nút BACK | `index.html`, `arbitrator.py` | Bấm LB/RB thấy số đổi |
+| 4 | Đã xong trong Hub: hiện trần tốc độ, BACK dùng để lái mẫu. Còn thử trên xe | `index.html`, `arbitrator.py` | Bấm LB/RB thấy số đổi |
 | 5 | Thêm lệnh đo `$TEST,MOVE,<cm>` và `$TEST,TURN,<độ>` cho vòng kín, vì hiện chưa có lệnh nào chạy một quãng hoặc quay một góc định sẵn | `app_fsm.c`, test | Lệnh tự dừng, phanh được bằng E-STOP |
 | 6 | Cố định pin bằng dây dán thay miếng xốp; kiểm tra vì sao đuôi xe bị lật | Xe | Lắc xe và chạy đề-pa không làm pin xê dịch; `pitch` đề-pa dưới 35° |
 | 7 | Đo lại khung xe sau khi chèn xốp | Xe | Nằm gọn trong khung dưỡng 15 × 10 cm; cập nhật `BODY_REAR` trong `sim/params.py` nếu đổi |

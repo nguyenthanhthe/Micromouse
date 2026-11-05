@@ -104,6 +104,7 @@ thanh trên mọi trang. Khi Hub chết hoặc BLE ngắt, trang báo rõ và l�
 | Y | ARMED ⇄ MANUAL; ở trạng thái khác thì về ARMED |
 | START | Chạy tự động (từ ARMED) / chạy tiếp (từ RECOVERY) |
 | X | Hiệu chuẩn gyro, yaw = 0 (từ ARMED) |
+| BACK | Lái mẫu: bắt đầu ghi (từ ARMED) / lưu đường (từ MANUAL); trạng thái khác bỏ qua |
 | LB / RB / RT | Trần tốc độ −5 % / +5 % / turbo |
 
 Tay cầm đọc bằng pygame (chạy cả khi cửa sổ trình duyệt không được chọn). Chỉ

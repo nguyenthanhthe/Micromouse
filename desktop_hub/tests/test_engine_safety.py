@@ -1,5 +1,6 @@
 """Engine thật với xe ảo: E-STOP và lệnh trạng thái không được mất, không được chạy muộn."""
 import time
+from types import SimpleNamespace
 from functools import reduce
 from operator import xor
 
@@ -55,6 +56,27 @@ def test_b_tap_during_connect_grace_is_not_lost(engine):
     engine.connected_since = time.monotonic()
     _tap_b(engine.arb)
     assert _wait(lambda: engine.arb.estop_latched)
+
+
+@pytest.mark.parametrize("state,line", [("ARMED", "$REC,START"), ("MANUAL", "$REC,STOP"),
+                                        ("RUN", None), ("START_DELAY", None), ("RECOVERY", None)])
+def test_back_button_only_acts_when_the_car_is_not_running(state, line):
+    e = BleEngine(mock=True)                            # không start: telemetry không bị ghi đè
+    sent = []
+    e.send_ascii = sent.append
+    e.telemetry = SimpleNamespace(state=state)
+    e._teach_button()
+    assert sent == ([line] if line else [])
+
+
+def test_back_button_is_ignored_under_estop():
+    e = BleEngine(mock=True)
+    sent = []
+    e.send_ascii = sent.append
+    e.telemetry = SimpleNamespace(state="ARMED")
+    e.arb.estop()
+    e._teach_button()
+    assert sent == [] and "E-STOP" in e.ascii_lines[-1]
 
 
 def test_run_requested_under_estop_does_not_start_after_release(engine):

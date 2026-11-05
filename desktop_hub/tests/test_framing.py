@@ -508,6 +508,17 @@ def test_stale_pad_stops_driving():
     assert arb.input == "none"
 
 
+def test_back_requests_teach_once_per_press():
+    arb = Arbitrator()
+    arb.set_xbox(_xs(buttons={"BACK": True}))
+    arb.tick()
+    assert arb.teach_requested
+    arb.teach_requested = False
+    arb.set_xbox(_xs(buttons={"BACK": True}))           # còn giữ nút: không phải lần nhấn mới
+    arb.tick()
+    assert not arb.teach_requested
+
+
 def test_start_requests_run_and_y_toggles():
     arb = Arbitrator()
     arb.set_xbox(_xs(buttons={"START": True}))

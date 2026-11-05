@@ -13,7 +13,7 @@ Nút tay cầm (một nơi xử lý duy nhất, trình duyệt chỉ chuyển tr
   START                chạy tự động (ARMED) / chạy tiếp (RECOVERY)
   X                    hiệu chuẩn gyro (ARMED)
   LB / RB / RT         trần tốc độ -5 % / +5 % / turbo
-  BACK                 cờ AUTO
+  BACK                 lái mẫu: bắt đầu ghi (ARMED) / lưu đường (MANUAL)
 
 Nguồn tay cầm: pygame (đọc thẳng, chạy cả khi trình duyệt không được chọn)
 thắng Web Gamepad API; trạng thái cũ hơn XBOX_STALE_S coi như đã rút tay cầm.
@@ -58,6 +58,7 @@ class Arbitrator:
         self.toggle_mode_requested = False
         self.run_requested = False
         self.calib_gyro_requested = False
+        self.teach_requested = False
         self.input = "none"                   # pygame | web | gui | none: nguồn tay cầm đang dùng
         self._pygame_seen = 0.0               # lần cuối pygame thấy tay cầm
         self.xbox: XboxState | None = None
@@ -150,8 +151,8 @@ class Arbitrator:
                     self.estop()
                 elif name == "A":             # A nhả phanh khẩn cấp
                     self.release()
-                elif name == "BACK":          # bật/tắt cờ AUTO
-                    self.auto_mode = not self.auto_mode
+                elif name == "BACK":          # lái mẫu: bắt đầu ghi / lưu đường
+                    self.teach_requested = True
                 elif name == "Y":             # ARMED <-> MANUAL, trạng thái khác -> ARMED
                     self.toggle_mode_requested = True
                 elif name == "START":         # chạy tự động / chạy tiếp sau RECOVERY
