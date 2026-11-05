@@ -4,12 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MICROMOUSE // OPS CONSOLE</title>
+<script>
+/* Trước khi vẽ trang đầu tiên: lựa chọn đã lưu, nếu chưa có thì theo hệ điều hành. */
+(function(){
+  let saved = null;
+  try{ saved = localStorage.getItem("mm-theme"); }catch(e){}
+  const sys = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  document.documentElement.dataset.theme = (saved === "light" || saved === "dark") ? saved : sys;
+})();
+</script>
 <style>
 /* ================= Obsidian Slate ================= */
 :root{
   --bg:#0B0E14; --panel:#151B28; --border:#1F293D;
   --emerald:#10B981; --cyan:#06B6D4; --amber:#F59E0B; --crimson:#EF4444;
   --text:#C7D2E3; --dim:#5B6B85; --dim2:#3B4A63;
+  --btn:#1E293B; --zone:#10161F; --edge:#5B6B85;
+  --face:#1A2333; --face-top:#141C2B; --face-side:#0F1724; --face-line:#2A3A55;
+  --dlg:#0F172A; --dlg-line:#334155; --dlg-text:#E2E8F0; --dlg-dim:#94A3B8;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --bg:#EEF1F6; --panel:#FFFFFF; --border:#CBD5E1;
+  --emerald:#047857; --cyan:#0E7490; --amber:#B45309; --crimson:#DC2626;
+  --text:#1E293B; --dim:#526077; --dim2:#94A3B8;
+  --btn:#F1F5F9; --zone:#E2E8F0; --edge:#475569;
+  --face:#DCE3EC; --face-top:#F1F5F9; --face-side:#CBD5E1; --face-line:#94A3B8;
+  --dlg:#FFFFFF; --dlg-line:#CBD5E1; --dlg-text:#1E293B; --dlg-dim:#526077;
+  color-scheme:light;
 }
 *{box-sizing:border-box; margin:0; padding:0}
 html,body{height:100%}
@@ -26,7 +48,7 @@ body{
 .val{font-variant-numeric:tabular-nums}
 
 /* ---- Top HUD ---- */
-#hud{display:flex; align-items:center; gap:14px; padding:8px 12px; flex:none}
+#hud{display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 12px; flex:none}
 .hudcell{display:flex; flex-direction:column; gap:2px; min-width:90px}
 .hudlabel{font-size:9px; letter-spacing:.14em; color:var(--dim)}
 .hudvalue{font-size:14px; font-weight:600}
@@ -37,33 +59,40 @@ body{
 #fsm-chip.s-RUN,#fsm-chip.s-START_DELAY{color:var(--cyan); border-color:#06B6D455}
 #fsm-chip.s-MANUAL{color:var(--amber); border-color:#F59E0B55}
 #fsm-chip.s-RECOVERY{color:var(--crimson); border-color:#EF444455; animation:blink 1s steps(2) infinite}
-#sw3-chip{padding:2px 7px; border-radius:4px; font-size:10px; font-weight:700; letter-spacing:.06em; background:#0B0E14; color:var(--dim); border:1px solid var(--border); transition:all .08s ease}
+#sw3-chip{padding:2px 7px; border-radius:4px; font-size:10px; font-weight:700; letter-spacing:.06em; background:var(--bg); color:var(--dim); border:1px solid var(--border); transition:all .08s ease}
 #sw3-chip.down{background:#06B6D433; color:var(--cyan); border-color:var(--cyan); box-shadow:0 0 8px #06B6D488}
-#vbar{width:120px; height:6px; background:#0B0E14; border:1px solid var(--border); border-radius:3px; overflow:hidden}
+#vbar{width:96px; height:6px; background:var(--bg); border:1px solid var(--border); border-radius:3px; overflow:hidden}
 #vbar>div{height:100%; background:var(--emerald); width:50%}
 #estop{margin-left:auto; background:var(--crimson); color:#fff; border:none; border-radius:6px;
   padding:10px 22px; font:700 14px "JetBrains Mono",Consolas,monospace; letter-spacing:.12em; cursor:pointer}
 #estop:active{transform:scale(.97)}
+.hudbtn{background:var(--btn); color:var(--cyan); border:1px solid var(--cyan); border-radius:4px;
+  padding:4px 8px; font-weight:700; font-size:11px; cursor:pointer}
+.icobtn{display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; padding:0;
+  background:var(--btn); color:var(--text); border:1px solid var(--border); border-radius:4px;
+  cursor:pointer; font-size:16px; line-height:1; text-decoration:none}
+.icobtn:hover{border-color:var(--cyan); color:var(--cyan)}
+.hudbtn:focus-visible,.icobtn:focus-visible,#estop:focus-visible{outline:2px solid var(--cyan); outline-offset:2px}
 #estop.latched{background:#7F1D1D}
 @keyframes blink{50%{opacity:.35}}
 
 /* ---- Main grid ---- */
-#main{display:grid; grid-template-columns:1.35fr 1fr; gap:8px; flex:1; min-height:0}
+#main{display:grid; grid-template-columns:1.35fr 1fr; grid-template-rows:minmax(0,1fr); gap:8px; flex:1; min-height:0}
 #mapwrap{position:relative; flex:1; min-height:0}
-canvas{display:block; width:100%; height:100%}
+canvas{position:absolute; inset:0; width:100%; height:100%}
 
 /* ---- Avatar (CSS 3D) ---- */
 #avstage{flex:1; display:flex; align-items:center; justify-content:center; perspective:650px; min-height:0; overflow:hidden}
 #avmount{transform-style:preserve-3d; transform:rotateX(50deg)}
 #avatar{width:110px; height:130px; position:relative; transform-style:preserve-3d; transition:transform 0.05s ease-out}
-.face{position:absolute; background:#1A2333; border:1px solid #2A3A55; border-radius:6px}
+.face{position:absolute; background:var(--face); border:1px solid var(--face-line); border-radius:6px}
 .face svg{width:100%; height:100%}
-.face[data-f="top"]{width:110px; height:130px; transform:translateZ(15px); background:#141C2B}
-.face[data-f="bot"]{width:110px; height:130px; transform:translateZ(-15px); background:#0B0E14}
-.face[data-f="left"]{width:30px; height:130px; left:0; top:0; transform-origin:left; transform:rotateY(-90deg) translateZ(0); background:#0F1724}
-.face[data-f="right"]{width:30px; height:130px; right:0; top:0; transform-origin:right; transform:rotateY(90deg) translateZ(0); background:#0F1724}
-.face[data-f="front"]{width:110px; height:30px; left:0; top:0; transform-origin:top; transform:rotateX(90deg) translateZ(0); background:#1F293D}
-.face[data-f="back"]{width:110px; height:30px; left:0; bottom:0; transform-origin:bottom; transform:rotateX(-90deg) translateZ(0); background:#0B0E14}
+.face[data-f="top"]{width:110px; height:130px; transform:translateZ(15px); background:var(--face-top)}
+.face[data-f="bot"]{width:110px; height:130px; transform:translateZ(-15px); background:var(--bg)}
+.face[data-f="left"]{width:30px; height:130px; left:0; top:0; transform-origin:left; transform:rotateY(-90deg) translateZ(0); background:var(--face-side)}
+.face[data-f="right"]{width:30px; height:130px; right:0; top:0; transform-origin:right; transform:rotateY(90deg) translateZ(0); background:var(--face-side)}
+.face[data-f="front"]{width:110px; height:30px; left:0; top:0; transform-origin:top; transform:rotateX(90deg) translateZ(0); background:var(--border)}
+.face[data-f="back"]{width:110px; height:30px; left:0; bottom:0; transform-origin:bottom; transform:rotateX(-90deg) translateZ(0); background:var(--bg)}
 .avread{display:flex; gap:10px; padding:8px 10px; border-top:1px solid var(--border)}
 .avread div{flex:1; text-align:center}
 .avread .k{font-size:9px; letter-spacing:.12em; color:var(--dim)}
@@ -75,16 +104,16 @@ canvas{display:block; width:100%; height:100%}
 .gsec:last-child{border-bottom:none}
 .gsub{font-size:9px; letter-spacing:.14em; color:var(--dim); margin-bottom:6px}
 .tofrow{display:grid; grid-template-columns:38px 1fr 44px; gap:8px; align-items:center; margin:5px 0}
-.tofbar{height:8px; background:#0B0E14; border:1px solid var(--border); border-radius:3px; overflow:hidden}
+.tofbar{height:8px; background:var(--bg); border:1px solid var(--border); border-radius:3px; overflow:hidden}
 .tofbar>div{height:100%; width:0%}
 .mono2{display:grid; grid-template-columns:1fr 1fr; gap:8px}
 .kv{display:flex; justify-content:space-between; padding:2px 0; font-size:12px}
 .kv .k{color:var(--dim)}
 #xboxpad{display:grid; grid-template-columns:1fr 1fr; gap:8px; align-items:center}
-.ministick{width:64px; height:64px; background:#0B0E14; border:1px solid var(--border); border-radius:50%; position:relative}
+.ministick{width:64px; height:64px; background:var(--bg); border:1px solid var(--border); border-radius:50%; position:relative}
 .ministick>div{position:absolute; width:10px; height:10px; border-radius:50%; background:var(--cyan);
   left:50%; top:50%; transform:translate(-50%,-50%)}
-.trig{height:8px; background:#0B0E14; border:1px solid var(--border); border-radius:3px; overflow:hidden}
+.trig{height:8px; background:var(--bg); border:1px solid var(--border); border-radius:3px; overflow:hidden}
 .trig>div{height:100%; background:var(--amber); width:0%}
 
 /* ---- Terminal ---- */
@@ -117,13 +146,17 @@ canvas{display:block; width:100%; height:100%}
     </span>
   </div>
   <div class="hudcell"><span class="hudlabel">ARBITER</span><span class="hudvalue" id="arb-src" style="font-size:12px">IDLE</span></div>
-  <button id="btn-cal-gyro" style="background:#1e293b; color:var(--cyan); border:1px solid #06b6d4; border-radius:4px; padding:4px 10px; font-weight:700; font-size:11px; cursor:pointer" title="Hiệu chuẩn MPU-6050 & Khóa góc Yaw 0° trên vạch xuất phát">🎯 CAL GYRO</button>
-  <button class="teach" data-cmd="$REC,START" title="Đặt xe ở vạch xuất phát rồi bấm: xe vào MANUAL và ghi đường">⏺ LÁI MẪU</button>
-  <button class="teach" data-cmd="$REC,STOP" title="Dừng xe rồi bấm: dựng đường, lưu vào flash, về ARMED">⏹ LƯU ĐƯỜNG</button>
-  <button class="teach" data-cmd="$RUN" title="Đặt xe lại đúng chỗ cũ rồi bấm: xe tự chạy lại đường đã lái (lúc ARMED)">▶ CHẠY</button>
-  <button class="teach" data-cmd="$RESUME" title="Sau RECOVERY: dọn vật cản rồi bấm, xe chạy tiếp từ chỗ đang đứng">⏯ CHẠY TIẾP</button>
-  <button class="teach" data-cmd="$ARM" title="Về ARMED">ARMED</button>
-  <button id="btn-params" title="Chỉnh tốc độ, ngưỡng và lưu hồ sơ, không cần nạp lại firmware">⚙ THAM SỐ</button>
+  <button id="btn-cal-gyro" class="hudbtn" title="Hiệu chuẩn MPU-6050 & Khóa góc Yaw 0° trên vạch xuất phát">🎯 CAL GYRO</button>
+  <button class="teach hudbtn" data-cmd="$REC,START" title="Đặt xe ở vạch xuất phát rồi bấm: xe vào MANUAL và ghi đường">⏺ LÁI MẪU</button>
+  <button class="teach hudbtn" data-cmd="$REC,STOP" title="Dừng xe rồi bấm: dựng đường, lưu vào flash, về ARMED">⏹ LƯU ĐƯỜNG</button>
+  <button class="teach hudbtn" data-cmd="$RUN" title="Đặt xe lại đúng chỗ cũ rồi bấm: xe tự chạy lại đường đã lái (lúc ARMED)">▶ CHẠY</button>
+  <button class="teach hudbtn" data-cmd="$RESUME" title="Sau RECOVERY: dọn vật cản rồi bấm, xe chạy tiếp từ chỗ đang đứng">⏯ CHẠY TIẾP</button>
+  <button class="teach hudbtn" data-cmd="$ARM" title="Về ARMED">ARMED</button>
+  <button id="btn-params" class="hudbtn" title="Chỉnh tốc độ, ngưỡng và lưu hồ sơ, không cần nạp lại firmware">⚙ THAM SỐ</button>
+  <button id="btn-theme" class="icobtn" type="button"></button>
+  <a id="repo-link" class="icobtn" href="https://github.com/nguyenthanhthe/Micromouse" target="_blank" rel="noopener noreferrer" title="Mã nguồn trên GitHub (repo riêng tư: cần đăng nhập tài khoản có quyền)" aria-label="Mã nguồn trên GitHub">
+    <svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+  </a>
   <button id="estop">E-STOP</button>
 </div>
 <div id="hints" style="display:none; padding:4px 12px; font-size:12px; color:var(--amber); border-bottom:1px solid var(--border); background:#F59E0B14"></div>
@@ -173,13 +206,13 @@ canvas{display:block; width:100%; height:100%}
           <div id="avatar">
             <div class="face" data-f="top">
               <svg viewBox="0 0 100 100">
-                <rect x="30" y="12" width="40" height="76" rx="6" fill="#0B0E14" stroke="#06B6D4" stroke-width="1.5"/>
-                <polygon points="50,14 42,30 58,30" fill="#06B6D4"/>
-                <rect x="24" y="20" width="12" height="18" rx="2" fill="#F59E0B"/>
-                <rect x="64" y="20" width="12" height="18" rx="2" fill="#F59E0B"/>
-                <rect x="34" y="38" width="32" height="30" rx="3" fill="#1F293D" stroke="#2A3A55"/>
-                <text x="50" y="58" text-anchor="middle" font-size="9" fill="#5B6B85" font-family="monospace">F411</text>
-                <circle cx="30" cy="86" r="6" fill="#0B0E14" stroke="#5B6B85"/><circle cx="70" cy="86" r="6" fill="#0B0E14" stroke="#5B6B85"/>
+                <rect x="30" y="12" width="40" height="76" rx="6" fill="var(--bg)" stroke="var(--cyan)" stroke-width="1.5"/>
+                <polygon points="50,14 42,30 58,30" fill="var(--cyan)"/>
+                <rect x="24" y="20" width="12" height="18" rx="2" fill="var(--amber)"/>
+                <rect x="64" y="20" width="12" height="18" rx="2" fill="var(--amber)"/>
+                <rect x="34" y="38" width="32" height="30" rx="3" fill="var(--border)" stroke="var(--face-line)"/>
+                <text x="50" y="58" text-anchor="middle" font-size="9" fill="var(--dim)" font-family="monospace">F411</text>
+                <circle cx="30" cy="86" r="6" fill="var(--bg)" stroke="var(--dim)"/><circle cx="70" cy="86" r="6" fill="var(--bg)" stroke="var(--dim)"/>
               </svg>
             </div>
             <div class="face" data-f="bot"></div>
@@ -199,8 +232,8 @@ canvas{display:block; width:100%; height:100%}
   </div>
 </div>
 
-<dialog id="params-dlg" style="background:#0f172a; color:#e2e8f0; border:1px solid #334155; border-radius:8px; width:min(720px,94vw); max-height:88vh; padding:0">
-  <div style="position:sticky; top:0; background:#0f172a; padding:10px 14px; border-bottom:1px solid #334155; display:flex; flex-wrap:wrap; gap:6px; align-items:center">
+<dialog id="params-dlg" style="background:var(--dlg); color:var(--dlg-text); border:1px solid var(--dlg-line); border-radius:8px; width:min(720px,94vw); max-height:88vh; padding:0">
+  <div style="position:sticky; top:0; background:var(--dlg); padding:10px 14px; border-bottom:1px solid var(--dlg-line); display:flex; flex-wrap:wrap; gap:6px; align-items:center">
     <b style="margin-right:auto">THAM SỐ XE</b>
     <select id="pf-list" aria-label="Hồ sơ"></select>
     <button id="pf-apply">Áp dụng</button>
@@ -249,6 +282,34 @@ let wheelV = {l:0, r:0};
 let hist = [], histIdx = -1;
 let framesPrev = 0, framesT = performance.now();
 
+/* ================= theme ================= */
+const COL = {};
+function loadColors(){
+  const cs = getComputedStyle(document.documentElement);
+  for (const k of ["bg","border","emerald","cyan","amber","crimson","dim","dim2","zone","edge"])
+    COL[k] = cs.getPropertyValue("--" + k).trim();
+}
+const themeBtn = document.getElementById("btn-theme");
+function applyTheme(theme){
+  document.documentElement.dataset.theme = theme;
+  loadColors();
+  themeBtn.textContent = theme === "dark" ? "☀" : "☾";
+  const label = theme === "dark" ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối";
+  themeBtn.title = label;
+  themeBtn.setAttribute("aria-label", label);
+}
+applyTheme(document.documentElement.dataset.theme);
+themeBtn.addEventListener("click", () => {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  applyTheme(next);
+  try{ localStorage.setItem("mm-theme", next); }catch(e){}   // không lưu được thì chỉ mất lựa chọn lần sau
+});
+matchMedia("(prefers-color-scheme: light)").addEventListener("change", e => {
+  let saved = null;
+  try{ saved = localStorage.getItem("mm-theme"); }catch(err){}
+  if (!saved) applyTheme(e.matches ? "light" : "dark");
+});
+
 /* ================= terminal ================= */
 const tlog = document.getElementById("termlog");
 function tprint(text, cls){
@@ -272,7 +333,6 @@ async function sendCmd(cmd){
   }catch(e){ tprint("< lỗi mạng: " + e, "err"); }
 }
 document.querySelectorAll("button.teach").forEach(b => {
-  b.style.cssText = "background:#1e293b; color:var(--cyan); border:1px solid #06b6d4; border-radius:4px; padding:4px 8px; font-weight:700; font-size:11px; cursor:pointer";
   b.addEventListener("click", () => sendCmd(b.dataset.cmd));
 });
 /* --- bảng tham số: mọi giá trị đi qua $SET, xe mới là nơi giữ giá trị thật --- */
@@ -320,7 +380,7 @@ function prRender(groups){
     i.dataset.name = p.name;
     i.addEventListener("change", () => { if (i.value !== "") prSet(p.name, parseFloat(i.value), i); });
     const u = document.createElement("span");
-    u.textContent = p.unit || ""; u.style.color = "#94a3b8";
+    u.textContent = p.unit || ""; u.style.color = "var(--dlg-dim)";
     w.append(t, i, u);
     parent.append(w);
   };
@@ -345,7 +405,6 @@ async function prLoad(){
   prRender(r.groups); prProfilesShow();
   prSay(Object.keys(prValues).length ? "" : "Chưa đọc được tham số: kiểm tra kết nối xe rồi bấm Đọc từ xe.");
 }
-document.getElementById("btn-params").style.cssText = "background:#1e293b; color:var(--cyan); border:1px solid #06b6d4; border-radius:4px; padding:4px 8px; font-weight:700; font-size:11px; cursor:pointer";
 document.getElementById("btn-params").addEventListener("click", () => { prDlg.showModal(); prLoad(); });
 document.getElementById("pr-close").addEventListener("click", () => prDlg.close());
 document.getElementById("pr-read").addEventListener("click", prLoad);
@@ -412,10 +471,10 @@ for (let i = 0; i < 4; i++){
   tofVals.push(row.children[2]);
 }
 function tofColor(cm){
-  if (cm >= 255) return "#3B4A63";               // mất mục tiêu
-  if (cm < 25)  return "#EF4444";
-  if (cm < 60)  return "#F59E0B";
-  return "#10B981";
+  if (cm >= 255) return COL.dim2;                // mất mục tiêu
+  if (cm < 25)  return COL.crimson;
+  if (cm < 60)  return COL.amber;
+  return COL.emerald;
 }
 
 /* ================= WebSocket @20 Hz ================= */
@@ -507,7 +566,7 @@ const map = document.getElementById("map"), mctx = map.getContext("2d");
 function drawMap(){
   const wrap = document.getElementById("mapwrap");
   const W = wrap.clientWidth, H = wrap.clientHeight;
-  if (map.width !== W * devicePixelRatio){
+  if (map.width !== W * devicePixelRatio || map.height !== H * devicePixelRatio){
     map.width = W * devicePixelRatio; map.height = H * devicePixelRatio;
   }
   mctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
@@ -517,44 +576,44 @@ function drawMap(){
   const X = x => ox + x * sc, Y = y => oy - y * sc;
 
   /* sàn */
-  mctx.fillStyle = "#0B0E14";
+  mctx.fillStyle = COL.bg;
   mctx.fillRect(X(0), Y(ARENA_H), ARENA_W * sc, ARENA_H * sc);
 
   /* vùng CẤM (giữa chữ U) */
-  mctx.fillStyle = "#10161F";
+  mctx.fillStyle = COL.zone;
   mctx.fillRect(X(60), Y(60), 60 * sc, 60 * sc);
-  mctx.strokeStyle = "#1F293D"; mctx.setLineDash([4,4]);
+  mctx.strokeStyle = COL.border; mctx.setLineDash([4,4]);
   mctx.strokeRect(X(60), Y(60), 60 * sc, 60 * sc);
   mctx.setLineDash([]);
-  mctx.fillStyle = "#3B4A63"; mctx.font = "10px monospace";
+  mctx.fillStyle = COL.dim; mctx.font = "10px monospace";
   mctx.fillText("CẤM ĐI TẮT", X(72), Y(32));
 
   /* tường biên + vạch */
-  mctx.strokeStyle = "#5B6B85"; mctx.lineWidth = 2;
+  mctx.strokeStyle = COL.edge; mctx.lineWidth = 2;
   mctx.strokeRect(X(0), Y(ARENA_H), ARENA_W * sc, ARENA_H * sc);
   mctx.lineWidth = 4;
-  mctx.strokeStyle = "#10B981";                                    // vạch xuất phát
+  mctx.strokeStyle = COL.emerald;                                  // vạch xuất phát
   mctx.beginPath(); mctx.moveTo(X(0), Y(0)); mctx.lineTo(X(60), Y(0)); mctx.stroke();
-  mctx.strokeStyle = "#F59E0B";                                    // vạch đích
+  mctx.strokeStyle = COL.amber;                                    // vạch đích
   mctx.beginPath(); mctx.moveTo(X(120), Y(0)); mctx.lineTo(X(180), Y(0)); mctx.stroke();
   mctx.lineWidth = 1;
-  mctx.fillStyle = "#5B6B85";
+  mctx.fillStyle = COL.dim;
   mctx.fillText("START", X(20), Y(0) + 14);
   mctx.fillText("GOAL", X(140), Y(0) + 14);
 
   /* 17 khối chướng ngại */
   for (const [cx, cy] of CUBES){
-    mctx.fillStyle = "#1F293D";
+    mctx.fillStyle = COL.border;
     mctx.fillRect(X(cx-5), Y(cy+5), 10*sc, 10*sc);
-    mctx.strokeStyle = "#EF4444AA";
+    mctx.strokeStyle = COL.crimson;
     mctx.strokeRect(X(cx-5), Y(cy+5), 10*sc, 10*sc);
-    mctx.fillStyle = "#EF4444";
+    mctx.fillStyle = COL.crimson;
     mctx.fillRect(X(cx)-1.5, Y(cy)-1.5, 3, 3);
   }
 
   /* vết đi */
   if (trail.length > 1){
-    mctx.strokeStyle = "#06B6D4"; mctx.lineWidth = 1.5; mctx.beginPath();
+    mctx.strokeStyle = COL.cyan; mctx.lineWidth = 1.5; mctx.beginPath();
     mctx.moveTo(X(trail[0][0]), Y(trail[0][1]));
     for (const [tx, ty] of trail) mctx.lineTo(X(tx), Y(ty));
     mctx.stroke(); mctx.lineWidth = 1;
@@ -582,10 +641,10 @@ function drawMap(){
     });
     /* thân xe 10×14 cm, [forward, lateral]: mũi là đỉnh tam giác [7, 0] hướng về phía trước */
     const body = [[7,0], [5,-4], [-6,-4], [-6,4], [5,4]].map(p => R(p[0], p[1]));
-    mctx.fillStyle = "#06B6D4";
+    mctx.fillStyle = COL.cyan;
     mctx.beginPath(); mctx.moveTo(body[0][0], body[0][1]);
     body.forEach(p => mctx.lineTo(p[0], p[1])); mctx.closePath(); mctx.fill();
-    mctx.strokeStyle = "#0B0E14"; mctx.stroke();
+    mctx.strokeStyle = COL.bg; mctx.stroke();
   }
 
   document.getElementById("pose-read").textContent =

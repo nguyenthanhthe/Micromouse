@@ -1,6 +1,60 @@
 # Kế hoạch các giai đoạn tiếp theo
 
-Lập ngày 04/11/2026. Chưa có ngày thi trong repo, nên kế hoạch xếp theo thứ tự và điều kiện qua cổng, không theo lịch. Mỗi việc xong thì chạy test liên quan, ghi `CHANGELOG.md`, commit và push lên `main`.
+Lập ngày 04/11/2026. **Thi cuối kỳ ngày 01/12/2026.** Lịch ngược nằm ở mục Chiến lược ngay dưới đây; các giai đoạn phía sau là chi tiết từng việc. Mỗi việc xong thì chạy test liên quan, ghi `CHANGELOG.md`, commit và push lên `main`.
+
+## Chiến lược đến ngày thi (lập 05/11/2026, còn 26 ngày)
+
+### Mục tiêu đo được
+
+"Về đích hoàn hảo" nghĩa là một lượt: cả xe qua đích, không chạm khối, không bánh nào ra hẳn ngoài vạch, không chỉnh xe, ở 10 cm/s. Điểm khoảng 265-270 (185 vật cản + 40 đích + 30-35 tốc độ + 10 sạch).
+
+Không thử nghiệm nào chứng minh được 100 %. Số lượt đạt liên tiếp chỉ cho biết tỉ lệ thành công thật ít nhất là bao nhiêu (độ tin cậy 95 %):
+
+| Đạt liên tiếp | Tỉ lệ thật ít nhất |
+|---:|---:|
+| 5 | 55 % |
+| 10 | 74 % |
+| 20 | 86 % |
+| 30 | 90 % |
+
+Vì vậy cổng 5 lượt cũ quá lỏng. Cổng trước ngày thi là **20 lượt liên tiếp** trên sân giống sân thi, đo bằng thước, kèm phương án giảm thiệt hại khi vẫn hỏng (tuần 3).
+
+### Vì sao chưa thể yên tâm
+
+- Mới chạy 130 cm trên sân đồ gia dụng, sạch đúng 1 lượt. Đường thi dài khoảng 270 cm, có 17 khối.
+- `xte_max` và `end` là điều xe tự tin về mình, không đo được trôi thật. Chưa lượt nào đo bằng thước.
+- Trên đường golden, tâm xe cách mặt khối ít nhất 8,2 cm, trừ nửa thân 4,1 cm còn 4,1 cm mỗi bên. Điểm xa nhất cách chỗ xuất phát khoảng 150 cm, nên chỉ lệch hướng 1,5° là hết khoảng này. Chưa đo được trôi gyro sau cả lượt.
+- `tof_fix` là thứ duy nhất kéo xe về khi lệch. Theo log 04/11: 3/3 lượt đầu sau khi lái mẫu có sửa (n = 36, 53, 11); 6/6 lượt còn lại n=0, gồm 4 lượt cố ý đặt lệch và 2 lượt từ đồ gá sau khi bật lại nguồn. Chưa từng chạy lượt 2 từ đồ gá trong cùng một lần bật, nên chưa phân biệt được "do bật lại nguồn" với "chỉ lượt đầu mới sửa".
+
+### Vật ngẫu nhiên: chọn đường né sẵn 3 trong 4 vị trí
+
+Tính trên lưới 1 cm với tọa độ giả định (`random_candidates_measured = false`): khe rộng nhất cho tâm xe là 8,5 cm mỗi bên khi chỉ có 17 khối tĩnh, và vẫn 8,5 cm khi thêm cùng lúc (155,105), (135,65), (125,35). Chỉ (165,55) mới làm khe tụt còn 5,0 cm, tức dư 0,9 cm: **không nên lái một đường né cả 4**.
+
+Cách làm: lái mẫu qua nhánh né sẵn 3 vị trí đó, nên 3/4 khả năng bốc thăm không cần vòng. Còn 1/4 là (165,55), dựa vào đường vòng hoặc nhánh dự phòng, phải thử riêng. Phép tính này bỏ qua bán kính quay của xe, và hỏng nếu tọa độ thật khác: đo 4 dấu thật ngay khi thấy sân.
+
+### Lịch
+
+| Tuần | Việc | Cổng qua tuần |
+|---|---|---|
+| **1: 05-11/11** | Dựng sân đúng 180 × 120 với 18 khối 10 cm đúng tọa độ. Làm rõ `tof_fix` n=0: lái mẫu, chạy, chạy, tắt nguồn, chạy. Đo gyro, quãng đường, quay (2B). Lái mẫu cả chữ U rồi chạy lại, đo cuối đường bằng thước. Hỏi giảng viên. | 3 lượt cả chữ U về đích; biết số đo trôi thật |
+| **2: 12-18/11** | So taught với golden, mỗi bên 10 lượt ở 10 cm/s, chọn bên chính theo số đo; dự kiến taught chính, golden dự phòng. Đọc từng lý do dừng. | 10 lượt liên tiếp của bên chính, cuối đường lệch ≤ 3 cm |
+| **3: 19-25/11** | Đủ 4 vị trí vật ngẫu nhiên, ưu tiên (165,55). Làm xong chỉnh xe Điều 5 trên đường đã lái. SW3 khởi động 10/10. Bản build thi. | Cả 4 vị trí đạt; đặt lại xe sau vạch rồi chạy tiếp được |
+| **4: 26-30/11** | **Đóng băng code 28/11**, sau đó chỉ sửa lỗi có log chứng minh. Diễn tập đủ quy trình trong đồng hồ thật. | 20 lượt liên tiếp, 3 lần diễn tập đạt |
+
+### Không làm cho tới khi qua cổng tuần 3
+
+Tăng tốc độ: giữa 10 và 28 cm/s chỉ chênh tối đa 2,8 điểm, còn một lần ra vạch mất 15. Nếu điểm tốc độ có trần 30 thì không chênh gì. Không thêm A* cho đường đã lái, không thêm thuật toán mới nếu số đo chưa cho thấy cần.
+
+### Việc cần chủ xe quyết hoặc hỏi
+
+- **Mua lại ITR1502 ngay:** khuyến nghị đặt trong tuần này (giao khoảng 1 tuần), chỉ lắp nếu tuần 2 vẫn thấy xe vượt vạch. Đặt muộn hơn thì không kịp.
+- **Hỏi giảng viên, càng sớm càng tốt:**
+  1. Tọa độ 4 vị trí ngẫu nhiên.
+  2. Có được dùng đồ gá đặt xe rồi rút ra trước khi khóa xe không.
+  3. Sau khi khóa xe, Hub có được gửi kết quả bốc thăm xuống xe không. Nếu được, xe chọn đúng nhánh mà không cần tự phát hiện.
+  4. Hub có được khởi động Lượt 2 không.
+  5. Điểm tốc độ có trần 30 không.
+  6. Trên đường đã lái, chỉnh xe theo Điều 5 có cần đặt đúng vạch chia phần không.
 
 ## Nguyên tắc chọn việc
 
@@ -174,7 +228,7 @@ Rủi ro còn lại: đặt xe lệch 2° sẽ thành lệch khoảng 3,5 cm sau
 ## Giai đoạn 4: ngày thi
 
 1. Đo khung xe, kiểm tra pin từ 8,0 V trở lên.
-2. Lượt 1, dưới 3 phút: đặt xe vào đồ gá ở vạch, CAL GYRO, LÁI MẪU, lái qua hẳn đích, tránh cả 4 dấu vật ngẫu nhiên, LƯU ĐƯỜNG. Chưa ưng thì lái lại, đường cũ chỉ bị thay khi đường mới lưu được. Xong sớm thì thời gian dư được cộng vào Lượt 2.
+2. Lượt 1, dưới 3 phút: đặt xe vào đồ gá ở vạch, CAL GYRO, LÁI MẪU, lái qua hẳn đích, né sẵn 3 dấu vật ngẫu nhiên theo mục Chiến lược (đo dấu thật trước), LƯU ĐƯỜNG. Chưa ưng thì lái lại, đường cũ chỉ bị thay khi đường mới lưu được. Xong sớm thì thời gian dư được cộng vào Lượt 2.
 3. Giữa hai lượt: không cần nạp gì. Đường đã nằm trong flash, tắt nguồn vẫn còn. Cách nạp lại theo tọa độ (`gen_golden_path.py`) chỉ là phương án dự phòng khi sân đúng tọa độ luật.
 4. Lượt 2: đặt xe vào đúng đồ gá, khóa xe, bốc thăm, giữ SW3 1,5 s theo hiệu lệnh, không chạm xe trừ khi kẹt.
 
@@ -182,6 +236,4 @@ Quy trình này chưa diễn tập lần nào, các bước trên xe xem bảng 
 
 ## Câu hỏi còn mở
 
-- Ngày thi là khi nào, để xếp lịch ngược từ đó.
-- Có mua lại ITR1502 hay không, quyết định sau 2B.
-- Hai câu hỏi cho giảng viên ở Giai đoạn 3.
+Xem "Việc cần chủ xe quyết hoặc hỏi" ở mục Chiến lược.
