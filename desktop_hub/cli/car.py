@@ -25,7 +25,7 @@ from websockets.sync.client import connect
 
 HUB = "http://127.0.0.1:8080"
 LOG_DIR = Path(__file__).resolve().parents[1] / "logs"
-CM_PER_COUNT = 6.2831853 * 1.6 / 840           # robot_config.h
+CM_PER_COUNT = 6.2831853 * 1.71 / 840          # robot_config.h
 GYRO_SETTLE_S = 5.0                            # kế hoạch: giữ yên khoảng 5 s sau $CAL,GYRO
 MIN_VBAT_V = 6.6                               # VBAT_LOW_V
 END_STATES = ("FINISHED", "RECOVERY")

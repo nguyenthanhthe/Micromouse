@@ -57,7 +57,7 @@ RUN2_TIME_LIMIT = 240.0    # 4 min (+ unused run-1 time)
 # --------------------------------------------------------------------------
 BOARD_LENGTH_MM = 90.15    # Konnect get_board_extents
 BOARD_WIDTH_MM = 81.65
-WHEEL_RADIUS = 1.6         # cm, 32 mm wheel
+WHEEL_RADIUS = 1.71        # cm, measured 08/11/2026 (3 x 100 cm pushes, 7803 counts); nominal 32 mm wheel
 WHEEL_BASE = 7.2           # cm, track
 WHEEL_WIDTH = 0.9          # MEASURE
 # Axle position on the board, from the PCB: the wheel cut-outs span board

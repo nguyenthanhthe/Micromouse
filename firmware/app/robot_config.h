@@ -8,7 +8,7 @@
 #define ROBOT_CONFIG_H
 
 /* ---- Drive train (sim/params.py) -------------------------------------- */
-#define WHEEL_RADIUS_CM          1.6f
+#define WHEEL_RADIUS_CM          1.71f     /* 08/11/2026: 3 pushes over a taped 100 cm, mean 7803 counts (was 1.6, read 7 % short) */
 #define WHEEL_TRACK_CM           7.2f
 /* N20 6 V / 500 rpm = the 1:30 gearbox (seller table in docs/): 7 PPR x4 x 30.
  * MEASURE: turn a wheel 10 times by hand, the counter should move 8400. */
