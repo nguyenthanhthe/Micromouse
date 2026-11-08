@@ -21,6 +21,13 @@
 #define FIX_MAX_SLOPE_MM   140     /* steeper is an edge; the approach to the box measured about 130 */
 #define FIX_SIN_RAY        0.64f   /* sin 40 deg: a surface square to the ray, the smallest offset that fits */
 #define FIX_MAX_STEP_CM    0.2f
+/* Along-track fix from a front sensor (the open-floor stand-in for the
+ * micromouse-hust near_wall() back-off): only while the taught reading falls as
+ * fast as the car drives, i.e. a face straight ahead. Per 2*FIX_SPAN points. */
+#define FWD_SLOPE_MM       (2 * FIX_SPAN * (int)BUILD_STEP_MM)
+#define FWD_SLOPE_MIN_MM   (FWD_SLOPE_MM * 6 / 10)
+#define FWD_SLOPE_MAX_MM   (FWD_SLOPE_MM * 14 / 10)
+#define START_SIDES_MM     20      /* both diagonals must agree on the start offset to this */
 
 /* Detour. How wide comes from params: the car can not see the tape. */
 #define DETOUR_PAST_CM       13.0f   /* the hit is the near face: clear a 10 cm cube and the tail */
@@ -360,12 +367,77 @@ float path_rec_tof_fix(uint8_t side, float s_cm, uint16_t range_mm)
     }
     /* Reading short on the left means the car is left of where it was taught. */
     float offset_cm = 0.1f * (float)diff_mm * FIX_SIN_RAY * (side == 0U ? -1.0f : 1.0f);
-    float step = params()->fix_gain * offset_cm;
 
-    if (step > FIX_MAX_STEP_CM) {
-        step = FIX_MAX_STEP_CM;
-    } else if (step < -FIX_MAX_STEP_CM) {
-        step = -FIX_MAX_STEP_CM;
+    return fminf(fmaxf(params()->fix_gain * offset_cm, -FIX_MAX_STEP_CM), FIX_MAX_STEP_CM);
+}
+
+float path_rec_front_fix(uint8_t front, float s_cm, uint16_t range_mm)
+{
+    if (!s_valid || (front != PATH_REC_TOF_FRONT_L && front != PATH_REC_TOF_FRONT_R) || s_cm < 0.0f ||
+        range_mm < FIX_MIN_MM || range_mm > FIX_MAX_MM) {
+        return 0.0f;
     }
-    return step;
+    int i = (int)lroundf(s_cm * 10.0f / (float)BUILD_STEP_MM);
+
+    if (i < FIX_SPAN || i + FIX_SPAN >= (int)s_view.n) {
+        return 0.0f;
+    }
+    const uint8_t *tof = s_img.tof[front];
+    if (tof[i] == PATH_REC_TOF_NONE || tof[i - FIX_SPAN] == PATH_REC_TOF_NONE || tof[i + FIX_SPAN] == PATH_REC_TOF_NONE ||
+        !(tof[i - FIX_SPAN] > tof[i] && tof[i] > tof[i + FIX_SPAN])) {
+        return 0.0f;                 /* not a face the car was closing on */
+    }
+    int fall_mm = 2 * ((int)tof[i - FIX_SPAN] - (int)tof[i + FIX_SPAN]);
+    int diff_mm = (int)range_mm - 2 * (int)tof[i];
+
+    if (fall_mm < FWD_SLOPE_MIN_MM || fall_mm > FWD_SLOPE_MAX_MM || diff_mm > FIX_MAX_DIFF_MM || diff_mm < -FIX_MAX_DIFF_MM) {
+        return 0.0f;
+    }
+    /* Reading short means the car is further along than the odometry says. */
+    float ahead_cm = -0.1f * (float)diff_mm * (float)FWD_SLOPE_MM / (float)fall_mm;
+
+    return fminf(fmaxf(params()->fix_gain * ahead_cm, -FIX_MAX_STEP_CM), FIX_MAX_STEP_CM);
+}
+
+/* One taught point-0 reading against a live one, in mm; INT32_MIN when unusable. */
+static int start_diff_mm(unsigned k, uint16_t live_mm)
+{
+    if (s_img.tof[k][0] == PATH_REC_TOF_NONE || live_mm < FIX_MIN_MM || live_mm > FIX_MAX_MM) {
+        return INT32_MIN;
+    }
+    int d = (int)live_mm - 2 * (int)s_img.tof[k][0];
+
+    return (d > FIX_MAX_DIFF_MM || d < -FIX_MAX_DIFF_MM) ? INT32_MIN : d;
+}
+
+uint8_t path_rec_start_offset(const uint16_t live_mm[4], float *lat_cm, float *fwd_cm)
+{
+    uint8_t got = 0U;
+
+    *lat_cm = *fwd_cm = 0.0f;
+    if (!s_valid) {
+        return 0U;
+    }
+    int dl = start_diff_mm(0U, live_mm[0]), dr = start_diff_mm(1U, live_mm[1]);
+    float ll = dl == INT32_MIN ? 0.0f : -0.1f * (float)dl * FIX_SIN_RAY;   /* + = car is left */
+    float lr = dr == INT32_MIN ? 0.0f : 0.1f * (float)dr * FIX_SIN_RAY;
+
+    if (dl != INT32_MIN && dr != INT32_MIN) {
+        if (fabsf(ll - lr) * 10.0f <= (float)START_SIDES_MM) {
+            *lat_cm = 0.5f * (ll + lr);
+            got |= PATH_REC_START_LAT;
+        }                            /* else they disagree: turned, or a moved object */
+    } else if (dl != INT32_MIN || dr != INT32_MIN) {
+        *lat_cm = ll + lr;
+        got |= PATH_REC_START_LAT;
+    }
+    int fl = start_diff_mm(PATH_REC_TOF_FRONT_L, live_mm[PATH_REC_TOF_FRONT_L]);
+    int fr = start_diff_mm(PATH_REC_TOF_FRONT_R, live_mm[PATH_REC_TOF_FRONT_R]);
+    int nf = (fl != INT32_MIN) + (fr != INT32_MIN);
+
+    if (nf > 0) {
+        *fwd_cm = -0.1f * (float)((fl != INT32_MIN ? fl : 0) + (fr != INT32_MIN ? fr : 0)) / (float)nf;
+        got |= PATH_REC_START_FWD;
+    }
+    return got;
 }

@@ -110,3 +110,11 @@ void odom_shift_lat(float d_lat_cm)
     s_pose.y += d_lat_cm * c;
     bsp_irq_restore(pm);
 }
+
+void odom_shift_fwd(float d_fwd_cm)
+{
+    uint32_t pm = bsp_irq_save();
+    s_pose.x += d_fwd_cm * cosf(s_pose.th);
+    s_pose.y += d_fwd_cm * sinf(s_pose.th);
+    bsp_irq_restore(pm);
+}

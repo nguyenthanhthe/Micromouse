@@ -19,6 +19,7 @@ void odom_add_gyro(float d_theta_rad);                        /* main loop */
 void odom_set_gyro_rate(float gyro_z_rads);                   /* feed latest yaw rate for slip check */
 void odom_get(pose_t *out);
 void odom_shift_lat(float d_lat_cm);   /* wall re-localization: nudge along the car's left axis */
+void odom_shift_fwd(float d_fwd_cm);   /* front ToF re-localization: nudge along the car's heading */
 
 float wrap_pi(float a);
 

@@ -49,6 +49,18 @@ void path_rec_clear(void);
  * was driven. 0 when the taught and live readings can not be trusted. */
 float path_rec_tof_fix(uint8_t side, float s_cm, uint16_t range_mm);
 
+/* Replay, one front sample (PATH_REC_TOF_FRONT_L/R) at arc length s: how far
+ * (cm, + = forward) to shift the odometry along the car. Only where the taught
+ * reading closed on a face straight ahead; 0 otherwise. */
+float path_rec_front_fix(uint8_t front, float s_cm, uint16_t range_mm);
+
+/* Standing on the start, live readings in path_rec_image_t.tof order (left diag,
+ * right diag, front left, front right): where the car stands against where the
+ * path was taught, + = left / forward, cm. Returns which of the two it found. */
+#define PATH_REC_START_LAT 1U
+#define PATH_REC_START_FWD 2U
+uint8_t path_rec_start_offset(const uint16_t live_mm[4], float *lat_cm, float *fwd_cm);
+
 /* A front sensor reads this at arc length s: true when the taught run saw nothing
  * like it around here, so it is something new and not what the path passed by. */
 bool path_rec_front_unexpected(uint8_t front, float s_cm, uint16_t range_mm);

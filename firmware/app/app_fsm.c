@@ -125,6 +125,10 @@ static bool s_rec_saved;            /* the recording is built and in flash: a re
 static float s_xte_max_cm;          /* worst cross-track of this run, for the FINISH line */
 static float s_tof_fix_cm;          /* total ToF shift of this run */
 static uint16_t s_tof_fix_n;
+static float s_fwd_fix_cm;          /* total along-track shift from the front sensors */
+static uint16_t s_fwd_fix_n;
+static uint32_t s_start_sum[4];     /* ToF averaged over the start countdown, path_rec order */
+static uint16_t s_start_cnt[4];
 static bool s_run_taught;           /* this run follows the taught path, or a detour off it */
 static float s_block_hx, s_block_hy; /* what the fronts last saw on the path ahead */
 static bool s_block_valid;
@@ -190,14 +194,27 @@ static bool taught_blocked(const pose_t *pose, uint8_t sensor, uint16_t range_mm
  * sensors read at this spot when the path was driven. */
 static void taught_tof_fix(const pose_t *pose, uint8_t sensor, uint16_t range_mm)
 {
-    if ((sensor != TOF_DIAG_LEFT && sensor != TOF_DIAG_RIGHT) || s_v_cmd < TOF_FIX_MIN_CMS || safety_guard_active() ||
-        s_pp.path != path_rec_path()) {
+    bool front = sensor == TOF_FRONT_LEFT || sensor == TOF_FRONT_RIGHT;
+
+    if ((!front && sensor != TOF_DIAG_LEFT && sensor != TOF_DIAG_RIGHT) || s_v_cmd < TOF_FIX_MIN_CMS ||
+        safety_guard_active() || s_pp.path != path_rec_path()) {
         return;                      /* the readings belong to the taught path, not to a detour */
     }
     float err = pose->th - path_heading_at(s_pp.path, s_pp.s);
 
     err = atan2f(sinf(err), cosf(err));
     if (fabsf(err) > TOF_FIX_MAX_HEADING) {
+        return;
+    }
+    if (front) {                     /* along the path: the short end of replay 08/11 */
+        float fwd = path_rec_front_fix(sensor == TOF_FRONT_LEFT ? PATH_REC_TOF_FRONT_L : PATH_REC_TOF_FRONT_R,
+                                       s_pp.s, range_mm);
+
+        if (fwd != 0.0f && fabsf(s_fwd_fix_cm + fwd) <= params()->fix_max_cm) {
+            s_fwd_fix_cm += fwd;
+            s_fwd_fix_n++;
+            odom_shift_fwd(fwd);
+        }
         return;
     }
     float step = path_rec_tof_fix(sensor == TOF_DIAG_LEFT ? 0U : 1U, s_pp.s, range_mm);
@@ -507,6 +524,10 @@ static bool begin_run(bool resume, uint8_t ckpt, const char *src)
         s_xte_max_cm = 0.0f;
         s_tof_fix_cm = 0.0f;
         s_tof_fix_n = 0U;
+        s_fwd_fix_cm = 0.0f;
+        s_fwd_fix_n = 0U;
+        memset(s_start_sum, 0, sizeof s_start_sum);
+        memset(s_start_cnt, 0, sizeof s_start_cnt);
         s_detour_n = 0U;
         s_block_valid = false;
         s_early_detour = s_early_off = false;
@@ -558,8 +579,8 @@ static void enter_recovery(const char *why)
         s_wait_release = true;
         ui_led_pattern(LED_PATTERN_FAST_STROBE);
         set_state(ST_RECOVERY);
-        hc05_printf("# RECOVERY (%s): taught path, %d cm along it, tof_fix=%dmm n=%u. Clear the way, then SW3 hold or $RESUME goes on from here\n",
-                    why, (int)s_pp.s, mm(s_tof_fix_cm), (unsigned)s_tof_fix_n);
+        hc05_printf("# RECOVERY (%s): taught path, %d cm along it, tof_fix=%dmm n=%u fwd_fix=%dmm n=%u. Clear the way, then SW3 hold or $RESUME goes on from here\n",
+                    why, (int)s_pp.s, mm(s_tof_fix_cm), (unsigned)s_tof_fix_n, mm(s_fwd_fix_cm), (unsigned)s_fwd_fix_n);
         return;
     }
     /* Default to the last checkpoint already behind the robot. A replanned
@@ -697,6 +718,37 @@ static void step_calibrate(void)
     }
 }
 
+/* Taught run, standing on the start: compare the countdown average with what
+ * the sensors read where teaching began and start the odometry where the car
+ * really is. Without it the diagonal fix only wakes after FIX_SPAN points, and
+ * replay 2 stopped on a 2-3 cm placement error. */
+#define START_CHECK_MAX_MM  1000U
+#define START_CHECK_MIN_N   10U
+static void taught_start_offset(void)
+{
+    uint16_t live[4];
+    float lat, fwd, cap = params()->fix_max_cm;
+
+    for (unsigned k = 0U; k < 4U; k++) {
+        live[k] = s_start_cnt[k] >= START_CHECK_MIN_N ? (uint16_t)(s_start_sum[k] / s_start_cnt[k]) : 0xFFFFU;
+    }
+    uint8_t got = path_rec_start_offset(live, &lat, &fwd);
+    bool use_lat = (got & PATH_REC_START_LAT) != 0U && fabsf(lat) <= cap;
+    bool use_fwd = (got & PATH_REC_START_FWD) != 0U && fabsf(fwd) <= cap;
+
+    hc05_printf("# START check: lat %dmm %s, fwd %dmm %s (L %u R %u FL %u FR %u mm)\n", mm(lat),
+                use_lat ? "used" : (got & PATH_REC_START_LAT) ? "TOO BIG, re-place the car" : "n/a", mm(fwd),
+                use_fwd ? "used" : (got & PATH_REC_START_FWD) ? "TOO BIG, re-place the car" : "n/a",
+                live[0], live[1], live[2], live[3]);
+    lat = use_lat ? lat : 0.0f;
+    fwd = use_fwd ? fwd : 0.0f;
+    s_tof_fix_cm = lat;              /* counts against the same FIX_MAX budget as the run */
+    s_fwd_fix_cm = fwd;
+    float c = cosf(s_start_pose.th), s = sinf(s_start_pose.th);
+    s_start_pose.x += fwd * c - lat * s;
+    s_start_pose.y += fwd * s + lat * c;
+}
+
 static void step_start_delay(void)
 {
     /* Wait for the finger to leave the button, then a 1.5 s settle time. */
@@ -712,7 +764,23 @@ static void step_start_delay(void)
     }
     if (s_release_ms < START_DELAY_MS) {
         ui_led_pattern(LED_PATTERN_COUNTDOWN);
+        if (s_run_taught && !s_resume && s_release_ms >= START_DELAY_MS / 2U) {
+            /* Hands off and still: average what the car sees, the way micromouse-hust
+             * waits for steady wall readings before it trusts them. */
+            const uint16_t *rng = sensor_hub_tof_ranges();
+            const uint8_t map[4] = { TOF_DIAG_LEFT, TOF_DIAG_RIGHT, TOF_FRONT_LEFT, TOF_FRONT_RIGHT };
+
+            for (unsigned k = 0U; k < 4U; k++) {
+                if (rng[map[k]] <= START_CHECK_MAX_MM) {   /* not 8190 / 0xFFFF out of range */
+                    s_start_sum[k] += rng[map[k]];
+                    s_start_cnt[k]++;
+                }
+            }
+        }
         return;
+    }
+    if (s_run_taught && !s_resume) {
+        taught_start_offset();
     }
     odom_reset(&s_start_pose);
     sensor_hub_set_stationary(false);
@@ -845,9 +913,9 @@ static void step_run(void)
         safety_guard_arm(false, false);
         ui_led_pattern(LED_PATTERN_SOLID);
         set_state(ST_FINISHED);
-        hc05_printf("# FINISH t=%lu.%lus line_events=%u tof_events=%u xte_max=%dmm end=%d,%dmm tof_fix=%dmm n=%u\n", UL(t / 1000U),
+        hc05_printf("# FINISH t=%lu.%lus line_events=%u tof_events=%u xte_max=%dmm end=%d,%dmm tof_fix=%dmm n=%u fwd_fix=%dmm n=%u\n", UL(t / 1000U),
                     UL(t % 1000U / 100U), safety_guard_line_events(), safety_guard_tof_events(),
-                    mm(s_xte_max_cm), mm(pose.x), mm(pose.y), mm(s_tof_fix_cm), (unsigned)s_tof_fix_n);
+                    mm(s_xte_max_cm), mm(pose.x), mm(pose.y), mm(s_tof_fix_cm), (unsigned)s_tof_fix_n, mm(s_fwd_fix_cm), (unsigned)s_fwd_fix_n);
         return;
     }
 

@@ -114,6 +114,99 @@ static void test_tof_fix(void)
     }
 }
 
+/* Straight 2 m with a face straight ahead at y = 150 cm: both fronts read
+ * (150 - y) cm on the approach. At the start the left diagonal reads 120 mm,
+ * the right 200, the fronts 300 (something stands ahead of the start). */
+static uint16_t front_range(float y)
+{
+    if (y < 4.0f) {
+        return 300U;
+    }
+    float d = (150.0f - y) * 10.0f;
+    return (d >= 30.0f && d <= 500.0f) ? (uint16_t)lroundf(d) : 65535U;
+}
+
+static void teach_face(void)
+{
+    path_rec_start();
+    for (int i = 0; i <= 2000; i++) {
+        float y = 0.1f * (float)i;
+        uint16_t f = front_range(y);
+
+        path_rec_set_tof(y < 4.0f ? 120U : 65535U, y < 4.0f ? 200U : 65535U, f, f);
+        path_rec_feed(0.0f, y);
+    }
+    path_rec_stop();
+    CHECK(path_rec_build() == NULL);
+}
+
+static void test_front_fix(void)
+{
+    teach_face();
+    /* As taught: nothing to do. Short: the car is further along. Long: behind. */
+    CHECK(path_rec_front_fix(PATH_REC_TOF_FRONT_L, 120.0f, 300U) == 0.0f);
+    CHECK(path_rec_front_fix(PATH_REC_TOF_FRONT_L, 120.0f, 280U) > 0.0f);
+    CHECK(path_rec_front_fix(PATH_REC_TOF_FRONT_R, 120.0f, 320U) < 0.0f);
+    /* Diagonals, far off readings, and stretches with no face ahead are not used. */
+    CHECK(path_rec_front_fix(0U, 120.0f, 280U) == 0.0f);
+    CHECK(path_rec_front_fix(PATH_REC_TOF_FRONT_L, 120.0f, 400U) == 0.0f);
+    CHECK(path_rec_front_fix(PATH_REC_TOF_FRONT_L, 60.0f, 280U) == 0.0f);
+    /* A diagonal box beside the path (teach_straight) never looks like a face. */
+    teach_straight();
+    CHECK(path_rec_front_fix(PATH_REC_TOF_FRONT_L, 80.0f, 100U) == 0.0f);
+
+    /* Closed loop: odometry 3 cm short or long of the truth, the face pulls it in. */
+    teach_face();
+    for (float e0 = -3.0f; e0 <= 3.0f; e0 += 6.0f) {
+        float belief = 60.0f, truth = 60.0f + e0;
+        const float step = 10.0f * 0.02f;           /* 10 cm/s, one front sample per 20 ms */
+
+        while (belief < 140.0f) {
+            belief += step;
+            truth += step;
+            float d = (150.0f - truth) * 10.0f;
+            uint16_t r = (d >= 30.0f && d <= 500.0f) ? (uint16_t)lroundf(d) : 65535U;
+
+            belief += path_rec_front_fix(PATH_REC_TOF_FRONT_L, belief, r);
+        }
+        printf("front fix: start error %.0f cm -> %.2f cm at the face\n", (double)e0, (double)(truth - belief));
+        CHECK(fabsf(truth - belief) < 0.5f);
+    }
+}
+
+static void test_start_offset(void)
+{
+    float lat, fwd;
+
+    path_rec_clear();
+    {
+        const uint16_t live[4] = { 120U, 200U, 300U, 300U };
+        CHECK(path_rec_start_offset(live, &lat, &fwd) == 0U);
+    }
+    teach_face();
+    {
+        const uint16_t live[4] = { 120U, 200U, 300U, 300U };    /* placed as taught */
+        CHECK(path_rec_start_offset(live, &lat, &fwd) == (PATH_REC_START_LAT | PATH_REC_START_FWD));
+        CHECK(fabsf(lat) < 0.05f && fabsf(fwd) < 0.05f);
+    }
+    {
+        /* Left and 2 cm forward. Lateral uses the smallest offset that fits (x sin 40),
+         * as path_rec_tof_fix does: 20 mm of range is 1.28 cm, the run fix does the rest. */
+        const uint16_t live[4] = { 100U, 220U, 280U, 280U };
+        CHECK(path_rec_start_offset(live, &lat, &fwd) == (PATH_REC_START_LAT | PATH_REC_START_FWD));
+        CHECK(fabsf(lat - 1.28f) < 0.05f && fabsf(fwd - 2.0f) < 0.1f);
+    }
+    {
+        const uint16_t live[4] = { 133U, 65535U, 65535U, 320U }; /* right by 0.8 cm, back 2 cm, one sensor each */
+        CHECK(path_rec_start_offset(live, &lat, &fwd) == (PATH_REC_START_LAT | PATH_REC_START_FWD));
+        CHECK(lat < -0.7f && lat > -0.95f && fabsf(fwd + 2.0f) < 0.1f);
+    }
+    {
+        const uint16_t live[4] = { 100U, 160U, 450U, 65535U };  /* diagonals disagree, front too far off */
+        CHECK(path_rec_start_offset(live, &lat, &fwd) == 0U);
+    }
+}
+
 static void test_params_image(void)
 {
     static float v[32];
@@ -376,6 +469,8 @@ int main(void)
 
     test_params_image();
     test_tof_fix();
+    test_front_fix();
+    test_start_offset();
     test_detour();
 
     printf("%d passed, %d failed\n", s_pass, s_fail);
