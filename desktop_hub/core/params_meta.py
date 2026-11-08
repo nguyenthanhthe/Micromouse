@@ -58,6 +58,8 @@ GROUPS = [
         _p("OMEGA_MAX", "Tốc độ quay tối đa", "rad/s", 0.1, 0.1, 10),
         _p("ALAT", "Gia tốc ngang tối đa", "cm/s²", 10, 50, 1000),
         _p("XTEK", "Hệ số kéo về đường", "", 0.05, 0, 1.5),
+        _p("GYRO_K", "Hệ số thang gyro", "", 0.001, 0.9, 1.1,
+           "Xoay tay 5 vòng: 1800 ÷ số độ xe đọc được, nhân với giá trị đang đặt"),
     ]},
     {"title": "VÒNG TỐC ĐỘ BÁNH", "params": [
         _p("KV", "KV", "V/(cm/s)", 0.001, 0, 0.5),

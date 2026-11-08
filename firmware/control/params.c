@@ -42,6 +42,7 @@ static const param_def_t k_defs[] = {
     P("EARLY_MAX", early_max_mm,     TAUGHT_EARLY_MAX_MM,      110.0f, 500.0f),
     P("FIX_GAIN",  fix_gain,         TAUGHT_FIX_GAIN,          0.0f,  0.2f),
     P("FIX_MAX",   fix_max_cm,       TAUGHT_FIX_MAX_CM,        0.0f,  15.0f),
+    P("GYRO_K",    gyro_scale,       IMU_GYRO_SCALE,           0.9f,  1.1f),
 };
 
 #define N_PARAMS ((uint8_t)(sizeof k_defs / sizeof k_defs[0]))
