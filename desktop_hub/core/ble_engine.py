@@ -760,12 +760,17 @@ class BleEngine:
             await asyncio.wait_for(
                 client.write_gatt_char(char, frame, response=False), timeout=0.25)
             self.tx += 1
-        except Exception:
-            try:
-                resp = "write-without-response" not in char.properties
-                await asyncio.wait_for(
-                    client.write_gatt_char(char, frame, response=resp), timeout=0.25)
-                self.tx += 1
-            except Exception as e:
+        except Exception as e:
+            if "write-without-response" in char.properties:
+                # ponytail: resending the same stale frame the same way doubled the gap to >= 0.5 s,
+                # exactly the car's failsafe; drop it, the next tick carries a fresh one.
                 self.tx_dropped += 1
                 log.warning("ghi GATT thất bại: %r", e)
+                return
+            try:
+                await asyncio.wait_for(
+                    client.write_gatt_char(char, frame, response=True), timeout=0.25)
+                self.tx += 1
+            except Exception as e2:
+                self.tx_dropped += 1
+                log.warning("ghi GATT thất bại: %r", e2)
