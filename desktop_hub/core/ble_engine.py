@@ -70,6 +70,7 @@ class BleEngine:
         self.ascii_total = 0                  # số dòng đã nhận từ đầu: deque đầy thì len() không tăng nữa
         self.taught = TaughtCollector()       # đường lái mẫu đang kéo về từ xe
         self.params: dict[str, float] = {}    # tham số xe đã báo ($P), mới nhất
+        self.param_index: dict[str, int] = {} # tên -> số thứ tự trên xe, cho $SET,#i khi dòng > 20 byte
         self._params_total: int | None = None  # số tham số trong $ACK,GET gần nhất
         self._ascii_buf = ""
         self._ascii_busy = False              #True: ticker ngưng heartbeat cho lệnh ASCII đi trọn
@@ -219,7 +220,7 @@ class BleEngine:
         loop = self._loop
         if loop is None:
             return
-        payload = self._ascii_frame(text)
+        payload = self._fit_ascii(text)
 
         async def _put() -> None:
             # Module clone rớt byte UART RX khi host bơm ghi liên tục, nên:
@@ -260,6 +261,18 @@ class BleEngine:
             self._chip_line(f"$ (mock) {text.strip()}")
             return
         asyncio.run_coroutine_threadsafe(_put(), loop)
+
+    def _fit_ascii(self, text: str) -> bytes:
+        """The BLE module takes one 20-byte packet per write and garbles a second one
+        (08/11: "TX=" inserted), so a long $SET goes as $SET,#<index> (firmware accepts it)."""
+        payload = self._ascii_frame(text)
+        parts = text.strip().split(",")
+        if len(payload) > 20 and len(parts) == 3 and parts[0].upper() == "$SET" \
+                and parts[1].upper() in self.param_index:
+            payload = self._ascii_frame(f"$SET,#{self.param_index[parts[1].upper()]},{parts[2]}")
+        if len(payload) > 20:
+            log.warning("lệnh ASCII %d byte > 20, module BLE sẽ làm hỏng: %s", len(payload), text.strip())
+        return payload
 
     def _chip_line(self, line: str) -> None:
         self.ascii_lines.append(line)
@@ -467,9 +480,11 @@ class BleEngine:
         except ValueError:
             return False
         parts = body[1:].split(",")
-        if parts[0] == "P" and len(parts) == 3:
+        if parts[0] == "P" and len(parts) in (3, 4):
             try:
                 self.params[parts[1]] = float(parts[2])
+                if len(parts) == 4:
+                    self.param_index[parts[1].upper()] = int(parts[3])
             except ValueError:
                 return False
             return True

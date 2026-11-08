@@ -1101,11 +1101,22 @@ static void send_param(uint8_t i)
     char v[16];
 
     link_format_float(v, sizeof v, params_value(i));
-    link_send("P,%s,%s", params_name(i), v);
+    link_send("P,%s,%s,%u", params_name(i), v, (unsigned)i);   /* index: the hub's $SET,#i for long lines */
 }
 
 static int param_index(const char *name)
 {
+    /* "#12": the BLE module splits writes at 20 bytes and garbles the second
+     * packet ("TX=" inserted), so the hub shortens long $SET lines to an index. */
+    if (name[0] == '#' && name[1] >= '0' && name[1] <= '9') {
+        int i = 0;
+        const char *p = name + 1;
+
+        for (; *p >= '0' && *p <= '9' && i < 100; p++) {
+            i = 10 * i + (*p - '0');
+        }
+        return *p == '\0' && i < (int)params_count() ? i : -1;
+    }
     for (uint8_t i = 0; i < params_count(); i++) {
         if (link_streq(name, params_name(i))) {
             return i;
@@ -1494,7 +1505,15 @@ static void on_link_command(const link_cmd_t *c)
         }
         bool running = s_state == ST_RUN || s_state == ST_START_DELAY;
         if (!(cmd->flags & CMD_NO_CSUM) && !(c->has_checksum && c->checksum_ok)) {
-            link_send("NAK,%s,CSUM", cmd->name);
+            /* The last field and the bytes after '*' as received: shows a byte lost or added in transit. */
+            const char *last = c->argc ? c->argv[c->argc - 1U] : "";
+            const char *tail = c->has_checksum ? last + strlen(last) + 1 : "";
+            char hex[17] = "";
+            for (uint8_t j = 0; tail[j] != '\0' && j < 8U; j++) {
+                hex[2U * j] = "0123456789ABCDEF"[(uint8_t)tail[j] >> 4];
+                hex[2U * j + 1U] = "0123456789ABCDEF"[(uint8_t)tail[j] & 15U];
+            }
+            link_send("NAK,%s,CSUM,%s,%s", cmd->name, last, hex);
         } else if (!(cmd->flags & CMD_ANY_STATE) && running) {
             link_send("NAK,%s,STATE", cmd->name);
         } else if ((cmd->flags & CMD_BENCH) && !LINK_BENCH_MODE) {

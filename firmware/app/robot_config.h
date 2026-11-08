@@ -29,8 +29,9 @@
 #define ENC_RIGHT_SIGN           (-1)
 #define IMU_GYRO_Z_SIGN          (+1)      /* +1 when a left (CCW) turn reads positive */
 /* 08/11/2026: 5 hand turns each way read 1726 and 1743 deg of 1800 (chip
- * scale error, the +-500 dps setting is right). Re-measure with $SET,GYRO_K. */
-#define IMU_GYRO_SCALE           1.038f
+ * scale error, the +-500 dps setting is right); at 1.038 they read 1806 and
+ * 1812. Mean of both sessions. Re-measure with $SET,GYRO_K. */
+#define IMU_GYRO_SCALE           1.035f
 
 /* ---- Wheel speed loop (200 Hz) ----------------------------------------
  * Feed-forward from the motor table at 6 V: stall 300 mA -> R = 20 ohm,

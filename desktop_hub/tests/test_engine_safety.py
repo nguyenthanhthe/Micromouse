@@ -147,3 +147,15 @@ def test_manager_survives_winrt_cancelled_connect():
     e._connect_once, e._sleep = connect_once, no_sleep
     asyncio.run(e._manager())
     assert len(calls) == 2
+
+
+def test_long_set_goes_by_index():
+    """08/11: the HM-10 garbles a second packet, so a $SET over 20 bytes must fit in one."""
+    e = BleEngine(mock=True)
+    line = "$P,DIAG_HALT,15.0,19"
+    cs = reduce(xor, line[1:].encode())
+    assert e._feed_param(f"{line}*{cs:02X}")
+    assert e.params["DIAG_HALT"] == 15.0 and e.param_index["DIAG_HALT"] == 19
+    out = e._fit_ascii("$SET,diag_halt,15.5")
+    assert out.startswith(b"$SET,#19,15.5*") and len(out) <= 20
+    assert e._fit_ascii("$SET,FENCE,22").startswith(b"$SET,FENCE,22*")   # short lines keep the name
