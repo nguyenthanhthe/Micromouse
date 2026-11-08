@@ -607,8 +607,12 @@ class BleEngine:
         while not self._stop.is_set():
             try:
                 client, char = await self._connect_once()
-            except Exception as e:
-                log.warning("kết nối thất bại: %s — thử lại sau %.2fs", e, self.backoff._delay)
+            except (Exception, asyncio.CancelledError) as e:
+                # Bleak/WinRT raises CancelledError when Windows aborts GATT discovery;
+                # uncaught it killed this thread for good (08/11). Re-raise only a real cancel.
+                if asyncio.current_task().cancelling():
+                    raise
+                log.warning("kết nối thất bại: %r — thử lại sau %.2fs", e, self.backoff._delay)
                 self.state = "scanning"
                 # Bảng GATT rỗng = module vừa sập: nghỉ 5 s cho nó khôi phục.
                 if self._gatt_broken:

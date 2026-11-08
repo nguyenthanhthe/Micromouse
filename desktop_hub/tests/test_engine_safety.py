@@ -125,3 +125,25 @@ def test_printable_frame_tail_does_not_eat_the_next_line():
     e._scan_ascii(b"# BENCH MODE: $SET accepted\n")
     assert e.taught.points == {0: (10, 20)}
     assert list(e.ascii_lines) == ["# boot: reset=SOFT, up 1 s", "# BENCH MODE: $SET accepted"]
+
+
+def test_manager_survives_winrt_cancelled_connect():
+    """08/11: Bleak/WinRT raised CancelledError mid-connect and the BLE thread died for good."""
+    import asyncio
+
+    e = BleEngine()
+    calls = []
+
+    async def connect_once():
+        calls.append(1)
+        if len(calls) == 1:
+            raise asyncio.CancelledError     # Windows aborted GATT discovery, not our task
+        e._stop.set()
+        raise ConnectionError("stop")
+
+    async def no_sleep(_s):
+        pass
+
+    e._connect_once, e._sleep = connect_once, no_sleep
+    asyncio.run(e._manager())
+    assert len(calls) == 2
