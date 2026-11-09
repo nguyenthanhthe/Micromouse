@@ -185,6 +185,20 @@ async def api_cmd(req: dict) -> JSONResponse:
     if low == "release":
         engine.arb.release()
         return JSONResponse({"ok": True, "sent": "RELEASE", "reply": ["# E-STOP released"]})
+    if low in ("path clear", "path reset"):
+        log_dir = HERE / "logs"
+        arch_dir = log_dir / "archive"
+        arch_dir.mkdir(exist_ok=True)
+        count = 0
+        for f in log_dir.glob("taught_*.json"):
+            try:
+                f.rename(arch_dir / f.name)
+                count += 1
+            except Exception:
+                pass
+        if hasattr(engine, "taught") and engine.taught is not None:
+            engine.taught.reset()
+        return JSONResponse({"ok": True, "sent": cmd, "reply": [f"# Đã xóa {count} file đường đi cũ trên Hub"]})
     if low == "path pull":
         loop = asyncio.get_running_loop()
         ok, text = await loop.run_in_executor(None, engine.pull_taught, HERE / "logs")
