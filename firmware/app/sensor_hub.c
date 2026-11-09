@@ -21,6 +21,10 @@
 #define IMU_FALLBACK_US    4000U    /* poll anyway if MPU_INT never fires */
 #define IMU_STALE_US       100000U  /* 100 ms without a gyro sample -> encoders only */
 #define IMU_MAX_DT_S       0.02f
+/* Zero-velocity update: both wheels still this long and a residual rate
+ * below ZUPT_MAX_RADS (2 dps) means the car is parked, not turning. */
+#define ZUPT_HOLD_MS       300U
+#define ZUPT_MAX_RADS      0.035f
 #define VBAT_PERIOD_MS     20U
 
 static vl53l0x_t s_tof[TOF_COUNT];
@@ -38,6 +42,8 @@ static float s_accel_g[3];                    /* latest sample, for tilt/pitch/r
 static uint32_t s_imu_last_us;
 static uint32_t s_tilt_since_ms;
 static bool s_tilted, s_picked_up;
+static int32_t s_zupt_l, s_zupt_r;
+static uint32_t s_zupt_ms;
 
 static float s_vbat = VBAT_NOMINAL_V;
 static uint32_t s_vbat_ms;
@@ -95,6 +101,23 @@ void sensor_hub_set_stationary(bool stationary)
     s_tilted = false;
 }
 
+/* True once neither encoder has moved for ZUPT_HOLD_MS and the gyro reads
+ * no real turn. Any wheel tick or a real rate restarts the hold. */
+static bool parked(float gyro_rads)
+{
+    int32_t l, r;
+    uint32_t ms = bsp_millis();
+
+    control_task_get_enc_totals(&l, &r);
+    if (l != s_zupt_l || r != s_zupt_r || fabsf(gyro_rads) > ZUPT_MAX_RADS) {
+        s_zupt_l = l;
+        s_zupt_r = r;
+        s_zupt_ms = ms;
+        return false;
+    }
+    return ms - s_zupt_ms >= ZUPT_HOLD_MS;
+}
+
 static void imu_service(void)
 {
     uint32_t now = bsp_micros();
@@ -120,6 +143,11 @@ static void imu_service(void)
 
     if (s_stationary) {
         mpu6050_bias_feed();
+    } else if (parked(m.gyro_z_rads)) {
+        /* Parked in MANUAL/RUN: hold yaw and keep tracking the bias as it
+         * drifts with temperature (the window spread check still rejects motion). */
+        mpu6050_bias_feed();
+        odom_set_gyro_rate(0.0f);
     } else if (dt < IMU_MAX_DT_S) {
         odom_set_gyro_rate(m.gyro_z_rads * params()->gyro_scale);
     }
