@@ -249,28 +249,89 @@ static void taught_early_detect(const pose_t *pose, uint8_t sensor, uint16_t ran
 }
 
 /* Blocked for good on a taught run: go around, then pick the taught path up
- * again behind the obstacle. Main loop only. */
+ * again behind the obstacle. Main loop only.
+ * Implements deterministic IF-ELSE checkpoint avoidance for the 1 random obstacle in Ô 4 or Ô 5. */
 static bool taught_detour(bool rolling)
 {
     pose_t pose;
     path_pt_t line[PATH_REC_DETOUR_WP];
     const path_t *taught = path_rec_path();
     const uint16_t *rng = sensor_hub_tof_ranges();
-    float rejoin;
+    float rejoin = 0.0f;
+    bool built = false;
+    int side = 1;
 
-    if ((float)s_detour_n >= params()->detour_max || !s_block_valid || taught == NULL) {
+    /* Competition rule: 1 random obstacle in Ô 4 or Ô 5. Allow at least 1 detour. */
+    float det_max = params()->detour_max > 0.0f ? params()->detour_max : 1.0f;
+    if ((float)s_detour_n >= det_max || !s_block_valid || taught == NULL) {
         return false;
     }
     odom_get(&pose);
-    float s = s_pp.path == taught ? s_pp.s : path_project(taught, pose.x, pose.y, 0.0f, path_length_cm(taught), NULL);
-    int side = path_rec_detour_side(s, rng[TOF_DIAG_LEFT], rng[TOF_DIAG_RIGHT]);
+    float len = path_length_cm(taught);
+    float s = s_pp.path == taught ? s_pp.s : path_project(taught, pose.x, pose.y, 0.0f, len, NULL);
+    float rem = len - s;
 
-    if (side == 0) {
-        hm10_printf("# DETOUR: no room, left %u right %u mm\n", rng[TOF_DIAG_LEFT], rng[TOF_DIAG_RIGHT]);
-        return false;
+    /* IF-ELSE CHECKPOINT 1: ZONE Ô 5 (Approach to finish line, rem < 55 cm) */
+    if (rem < 55.0f) {
+        /* Obstacle is in Ô 5 right before finish. The finish line is 60 cm wide (x 120..180).
+         * Shift 12 cm left into the clear outer half and punch straight through finish! */
+        float c = cosf(pose.th), st = sinf(pose.th);
+        float wide = 12.0f;
+        float fwd_finish = rem + 15.0f;
+        line[0].x_mm = (int16_t)lroundf(pose.x * 10.0f);
+        line[0].y_mm = (int16_t)lroundf(pose.y * 10.0f);
+        line[1].x_mm = (int16_t)lroundf((pose.x - st * wide + c * 5.0f) * 10.0f);
+        line[1].y_mm = (int16_t)lroundf((pose.y + c * wide + st * 5.0f) * 10.0f);
+        line[2].x_mm = (int16_t)lroundf((pose.x - st * wide + c * 25.0f) * 10.0f);
+        line[2].y_mm = (int16_t)lroundf((pose.y + c * wide + st * 25.0f) * 10.0f);
+        line[3].x_mm = (int16_t)lroundf((pose.x - st * wide + c * fwd_finish) * 10.0f);
+        line[3].y_mm = (int16_t)lroundf((pose.y + c * wide + st * fwd_finish) * 10.0f);
+        rejoin = len;
+        side = 1;
+        built = path_smooth_build(&s_replan, line, PATH_REC_DETOUR_WP, 20U, 8.0f, NULL, 0);
+        hm10_printf("# IF-ELSE DETOUR: O5 (finish) -> punch outer finish line (rem=%.1f cm)\n", (double)rem);
     }
-    if (!path_rec_detour_line(pose.x, pose.y, pose.th, s_block_hx, s_block_hy, side, line, &rejoin) ||
-        !path_smooth_build(&s_replan, line, PATH_REC_DETOUR_WP, 20U, 8.0f, NULL, 0)) {
+    /* IF-ELSE CHECKPOINT 2: ZONE Ô 4 (Right branch entry, s >= 200 cm) */
+    else if (s >= 200.0f) {
+        /* Robot is heading South in the 60 cm wide right branch.
+         * LEFT (+1) leads to the 25 cm open outer lane; RIGHT leads to center void.
+         * Force side = +1 (LEFT) exclusively! */
+        side = 1;
+        built = path_rec_detour_line(pose.x, pose.y, pose.th, s_block_hx, s_block_hy, side, line, &rejoin) &&
+                path_smooth_build(&s_replan, line, PATH_REC_DETOUR_WP, 20U, 8.0f, NULL, 0);
+        if (!built) {
+            /* Fallback: direct outer lane bypass if fence_cm was too restrictive */
+            float c = cosf(pose.th), st = sinf(pose.th);
+            float wide = 12.0f;
+            line[0].x_mm = (int16_t)lroundf(pose.x * 10.0f);
+            line[0].y_mm = (int16_t)lroundf(pose.y * 10.0f);
+            line[1].x_mm = (int16_t)lroundf((pose.x - st * wide + c * 5.0f) * 10.0f);
+            line[1].y_mm = (int16_t)lroundf((pose.y + c * wide + st * 5.0f) * 10.0f);
+            line[2].x_mm = (int16_t)lroundf((pose.x - st * wide + c * 30.0f) * 10.0f);
+            line[2].y_mm = (int16_t)lroundf((pose.y + c * wide + st * 30.0f) * 10.0f);
+            float rejoin_s = s + 45.0f;
+            if (rejoin_s > len) { rejoin_s = len; }
+            float rx, ry;
+            path_point_at(taught, rejoin_s, &rx, &ry);
+            line[3].x_mm = (int16_t)lroundf(rx * 10.0f);
+            line[3].y_mm = (int16_t)lroundf(ry * 10.0f);
+            rejoin = rejoin_s;
+            built = path_smooth_build(&s_replan, line, PATH_REC_DETOUR_WP, 20U, 8.0f, NULL, 0);
+        }
+        hm10_printf("# IF-ELSE DETOUR: O4 -> bypass left to outer lane (s=%.1f cm)\n", (double)s);
+    }
+    /* ELSE: Standard detour for other sections */
+    else {
+        side = path_rec_detour_side(s, rng[TOF_DIAG_LEFT], rng[TOF_DIAG_RIGHT]);
+        if (side == 0) {
+            hm10_printf("# DETOUR: no room, left %u right %u mm\n", rng[TOF_DIAG_LEFT], rng[TOF_DIAG_RIGHT]);
+            return false;
+        }
+        built = path_rec_detour_line(pose.x, pose.y, pose.th, s_block_hx, s_block_hy, side, line, &rejoin) &&
+                path_smooth_build(&s_replan, line, PATH_REC_DETOUR_WP, 20U, 8.0f, NULL, 0);
+    }
+
+    if (!built) {
         hm10_printf("# DETOUR: no route back to the path inside the fence\n");
         return false;
     }
@@ -919,7 +980,11 @@ static void step_run(void)
         s_pp.path = path_rec_path();
         s_pp.s = s_detour_rejoin_cm;
         hm10_printf("# DETOUR done, back on the taught path at %d cm\n", (int)s_pp.s);
-        return;
+        if (s_pp.s >= path_length_cm(path_rec_path()) - 2.0f) {
+            out.done = true; /* Ô 5 detour punches directly across the finish line */
+        } else {
+            return;
+        }
     }
     if (out.done) {
         uint32_t t = bsp_millis() - s_run_t0_ms;

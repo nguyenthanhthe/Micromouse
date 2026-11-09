@@ -169,7 +169,7 @@
 #define TAUGHT_FENCE_CM          15.0f     /* a detour may not plan further from the taught path */
 #define TAUGHT_FENCE_RUN_CM      18.0f     /* a run straying further stops: the software stand-in for tape */
 #define TAUGHT_DETOUR_SIDE_CM    12.0f     /* half a 10 cm cube, half the car and a margin */
-#define TAUGHT_DETOUR_MAX        0.0f      /* per run: 0 disables erratic dynamic spline detour */
+#define TAUGHT_DETOUR_MAX        1.0f      /* per run: allow 1 if-else detour for the 1 random obstacle in Lap 2 */
 #define TAUGHT_EARLY_MIN_MM      150.0f    /* front return seen in time to steer without stopping */
 #define TAUGHT_EARLY_MAX_MM      250.0f
 #define TAUGHT_FIX_GAIN          0.03f     /* ToF correction per sample, about 50 samples/s per sensor */
