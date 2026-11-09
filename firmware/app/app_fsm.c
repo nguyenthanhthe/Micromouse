@@ -443,7 +443,7 @@ static void enter_armed(void)
     ui_led_pattern(LED_PATTERN_SOLID);
     s_tlm_s_cm = s_tlm_xte_cm = 0.0f;
     set_state(ST_ARMED);
-    hm10_printf("# ARMED: SW3 hold 1.5 s = run, SW3 tap = %s\n", LINK_BENCH_MODE ? "MANUAL" : "part line");
+    hm10_printf("# ARMED: SW3 hold 0.5 s = run, SW3 tap = %s\n", LINK_BENCH_MODE ? "MANUAL" : "part line");
 }
 
 static void enter_manual(void)
@@ -628,7 +628,7 @@ static void step_armed(void)
 {
     itr1502_calibration_feed();
 
-    /* SW3/PB5 held for 1.5 s: START AUTONOMOUS RUN! (Standalone 1-button lifesaver) */
+    /* SW3/PB5 held for 0.5 s: START AUTONOMOUS RUN! (Standalone 1-button lifesaver) */
     if (ui_long_press(BTN_MODE)) {
         /* After an MCU reset (rule 5) the part line picked by taps must count:
          * SW4 is dead, so this hold is the only start there is. */
@@ -636,9 +636,9 @@ static void step_armed(void)
         return;
     }
     /* Echo the press itself: the operator sees on the hub that SW3 reaches
-     * the firmware before the 1.5 s hold completes. */
+     * the firmware before the 0.5 s hold completes. */
     if (ui_press_edge(BTN_MODE)) {
-        hm10_printf("# SW3 down: hold 1.5 s = run\n");
+        hm10_printf("# SW3 down: hold 0.5 s = run\n");
     }
 #if LINK_BENCH_MODE
     /* Bench only: SW3/PB5 click opens MANUAL mode. Discard clicks during state transition window (< 300ms) */

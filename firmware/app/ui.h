@@ -18,7 +18,7 @@ typedef enum { BTN_START = 0, BTN_MODE = 1, BTN_COUNT } button_t;
 #define UI_DEBOUNCE_MS     10U    /* snappy 10 ms debounce */
 #define UI_CLICK_MIN_MS    10U    /* minimum 10 ms click */
 #define UI_CLICK_MAX_MS    1000U  /* generous 1.0 s window for human button press */
-#define UI_LONG_PRESS_MS   1500U  /* held this long: long press */
+#define UI_LONG_PRESS_MS   500U   /* held 500 ms: snappy standalone run start */
 
 /* Call once per millisecond from the main loop. */
 void ui_update(void);

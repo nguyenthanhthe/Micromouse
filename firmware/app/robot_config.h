@@ -51,7 +51,7 @@
 #define LOOP_BUDGET_US           350U      /* 1 kHz tick must finish within this (reported in $L) */
 
 /* ---- Trajectory tracking ---------------------------------------------- */
-#define CRUISE_SPEED_CMS         28.0f     /* safe cruise: clean run beats speed */
+#define CRUISE_SPEED_CMS         10.0f     /* safe cruise: clean run beats speed (tested stable) */
 #define MIN_SPEED_CMS            6.0f
 #define ACCEL_CMS2               60.0f
 #define DECEL_CMS2               80.0f
@@ -164,12 +164,12 @@
 
 /* Taught run defaults: all of them can be changed from the hub ($SET, $SAVE). */
 #define TAUGHT_REC_MAX_CMS       15.0f     /* teaching speed cap: near the replay speed, same slip and ToF lag */
-#define TAUGHT_CORRIDOR_CM       5.0f      /* half corridor a front ToF return blocks; half the car is 4.1 */
+#define TAUGHT_CORRIDOR_CM       3.5f      /* half corridor a front ToF return blocks; tight to avoid false detects */
 #define TAUGHT_DIAG_HALT_MM      15.0f     /* diagonal halt: 28 mm is still 1.7 cm clear of the body */
 #define TAUGHT_FENCE_CM          15.0f     /* a detour may not plan further from the taught path */
 #define TAUGHT_FENCE_RUN_CM      18.0f     /* a run straying further stops: the software stand-in for tape */
 #define TAUGHT_DETOUR_SIDE_CM    12.0f     /* half a 10 cm cube, half the car and a margin */
-#define TAUGHT_DETOUR_MAX        2.0f      /* per run */
+#define TAUGHT_DETOUR_MAX        0.0f      /* per run: 0 disables erratic dynamic spline detour */
 #define TAUGHT_EARLY_MIN_MM      150.0f    /* front return seen in time to steer without stopping */
 #define TAUGHT_EARLY_MAX_MM      250.0f
 #define TAUGHT_FIX_GAIN          0.03f     /* ToF correction per sample, about 50 samples/s per sensor */
