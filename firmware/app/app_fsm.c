@@ -417,6 +417,20 @@ static void bypass_detect(uint8_t sensor, uint16_t range_mm, const pose_t *pose)
 }
 
 /* ------------------------------------------------------------------------ */
+static void rec_finish(void);
+static void enter_armed(void);
+
+/* Leaving MANUAL while teaching saves the path (pad Y, SW3, hub ARM): before
+ * this only BACK / $REC,STOP did, and Y threw the whole lap 1 away. */
+static void leave_manual(void)
+{
+    if (s_state == ST_MANUAL && path_rec_active()) {
+        rec_finish();                /* ends in ARMED through rec_park_wheels() */
+    } else {
+        enter_armed();
+    }
+}
+
 static void enter_armed(void)
 {
     control_task_set_mode(CONTROL_COAST);
@@ -1012,7 +1026,7 @@ static void step_manual(void)
         (void)ui_click(BTN_START);
         (void)ui_click(BTN_MODE);
     } else if (ui_click(BTN_START) || ui_click(BTN_MODE) || ui_long_press(BTN_MODE)) {
-        enter_armed();
+        leave_manual();
         return;
     }
     if (MANUAL_CMD_TIMEOUT_MS != 0U && s_manual_moving && now - s_manual_cmd_ms > MANUAL_CMD_TIMEOUT_MS) {
@@ -1045,7 +1059,7 @@ static void manual_command(char c)
     case 'Z': v = -speed; w = turn * 0.6f; break;
     case 'C': v = -speed; w = -turn * 0.6f; break;
     case ' ': break;                             /* brake / stop */
-    case 'M': enter_armed(); return;             /* remote exit to ARMED */
+    case 'M': leave_manual(); return;             /* remote exit to ARMED */
     case 'X': {
         uint32_t t = bsp_millis() - s_manual_t0_ms;
         hm10_printf("# MAPPING DONE t=%lu.%lus\n", UL(t / 1000U), UL(t % 1000U / 100U));
@@ -1692,7 +1706,7 @@ static bool hub_mode(uint8_t req, uint8_t arg)
         if (s_state == ST_RUN || s_state == ST_START_DELAY) {
             return false;            /* stop a run with BRAKE, not with a mode change */
         }
-        enter_armed();
+        leave_manual();
         return true;
     case BINLINK_MODE_MANUAL:
         if (s_state != ST_ARMED) {
