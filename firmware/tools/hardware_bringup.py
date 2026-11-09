@@ -7,7 +7,7 @@ Used during initial PCB assembly and bring-up to verify:
   4. Wheel Encoders (Resolution, 840 CPR, rotation direction & polarity)
   5. Motor Driver (DRV8833 low-speed spin & forward/reverse polarity)
   6. IMU (MPU-6050 Gyro zero-bias drift & tilt pickup safety guard)
-  7. Bluetooth HC-05 Ground Station Telemetry throughput
+  7. Bluetooth HM-10 Ground Station Telemetry throughput
 
 Usage:
   python firmware/tools/hardware_bringup.py [--port COM4] [--baud 9600]
@@ -47,7 +47,7 @@ class HardwareBringup:
         if not self.port:
             avail = scan_ports()
             if not avail:
-                print("[ERROR] No serial/COM ports found! Check USB-UART or Bluetooth HC-05.")
+                print("[ERROR] No serial/COM ports found! Check USB-UART or Bluetooth HM-10.")
                 return False
             # Prefer higher COM port typically assigned to Bluetooth SPP or ST-Link VCP
             bt_ports = [p for p in avail if "COM" in p and int(p.replace("COM", "")) >= 4]

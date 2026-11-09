@@ -4,7 +4,7 @@
 
 #include "bsp.h"
 #include "control_task.h"
-#include "hc05.h"
+#include "hm10.h"
 #include "odometry.h"
 #include "robot_config.h"
 #include "sensor_hub.h"
@@ -257,7 +257,7 @@ static void push_tlm(uint32_t now_ms, uint8_t fsm_state)
     frame[18] = s_rx_lost;
     frame[19] = binlink_crc8(&frame[2], 17U);
     (void)now_ms;
-    hc05_write((const char *)frame, BINLINK_TLM_LEN);
+    hm10_write((const char *)frame, BINLINK_TLM_LEN);
 }
 
 void binlink_service(uint32_t now_ms, uint8_t fsm_state)

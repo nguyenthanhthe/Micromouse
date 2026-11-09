@@ -75,7 +75,7 @@ bool bsp_i2c_read(uint8_t addr7, uint8_t reg, uint8_t *data, uint16_t len);
 uint32_t bsp_i2c_error_count(void);
 uint32_t bsp_i2c_busy_us(void);       /* cumulative time spent inside transfers */
 
-/* ---- USART1 (HC-05) ----------------------------------------------------- */
+/* ---- USART1 (HM-10) ----------------------------------------------------- */
 void   bsp_uart_init(uint32_t baud);
 int    bsp_uart_getc(void);                         /* -1 when empty */
 size_t bsp_uart_write(const void *data, size_t len); /* non-blocking, drops on overflow */

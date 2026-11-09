@@ -4,7 +4,7 @@
 #include <stdarg.h>
 
 #include "fmt.h"
-#include "hc05.h"
+#include "hm10.h"
 
 static char s_line[LINK_LINE_MAX + 1U];
 static uint8_t s_len;
@@ -148,7 +148,7 @@ void link_send(const char *fmt, ...)
     buf[k++] = hex[cs >> 4];
     buf[k++] = hex[cs & 0x0FU];
     buf[k++] = '\n';
-    hc05_write(buf, k);
+    hm10_write(buf, k);
 }
 
 bool link_parse_uint(const char *s, uint32_t *out)

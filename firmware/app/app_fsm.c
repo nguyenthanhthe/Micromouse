@@ -8,7 +8,7 @@
 #include "control_task.h"
 #include "drv8833.h"
 #include "golden_path.h"
-#include "hc05.h"
+#include "hm10.h"
 #include "link.h"
 #include "mpu6050.h"
 #include "nav_bridge.h"
@@ -266,12 +266,12 @@ static bool taught_detour(bool rolling)
     int side = path_rec_detour_side(s, rng[TOF_DIAG_LEFT], rng[TOF_DIAG_RIGHT]);
 
     if (side == 0) {
-        hc05_printf("# DETOUR: no room, left %u right %u mm\n", rng[TOF_DIAG_LEFT], rng[TOF_DIAG_RIGHT]);
+        hm10_printf("# DETOUR: no room, left %u right %u mm\n", rng[TOF_DIAG_LEFT], rng[TOF_DIAG_RIGHT]);
         return false;
     }
     if (!path_rec_detour_line(pose.x, pose.y, pose.th, s_block_hx, s_block_hy, side, line, &rejoin) ||
         !path_smooth_build(&s_replan, line, PATH_REC_DETOUR_WP, 20U, 8.0f, NULL, 0)) {
-        hc05_printf("# DETOUR: no route back to the path inside the fence\n");
+        hm10_printf("# DETOUR: no route back to the path inside the fence\n");
         return false;
     }
     if (!rolling) {
@@ -287,7 +287,7 @@ static bool taught_detour(bool rolling)
     s_detour_rejoin_cm = rejoin;
     s_block_valid = false;
     s_detour_n++;
-    hc05_printf("# DETOUR %u %s%s at %d cm, joins at %d cm, left %u right %u mm\n", (unsigned)s_detour_n,
+    hm10_printf("# DETOUR %u %s%s at %d cm, joins at %d cm, left %u right %u mm\n", (unsigned)s_detour_n,
                 side > 0 ? "left" : "right", rolling ? " rolling" : "", (int)s, (int)rejoin, rng[TOF_DIAG_LEFT], rng[TOF_DIAG_RIGHT]);
     return true;
 }
@@ -323,7 +323,7 @@ static bool nav_try_replan(void)
     path_point_at(&g_golden_path, path_length_cm(&g_golden_path), &gx_cm, &gy_cm);
     odom_get(&pose);
     if (!nav_grid_plan_cm(pose.x + ox, pose.y + oy, gx_cm + ox, gy_cm + oy, &wp)) {
-        hc05_printf("# REPLAN: no route (%uB planner RAM)\n", nav_grid_ram_bytes());
+        hm10_printf("# REPLAN: no route (%uB planner RAM)\n", nav_grid_ram_bytes());
         return false;
     }
     for (uint8_t i = 0; i < wp.n; i++) {
@@ -331,7 +331,7 @@ static bool nav_try_replan(void)
         line[i].y_mm = (int16_t)lroundf((wp.y_cm[i] - oy) * 10.0f);
     }
     if (!path_smooth_build(&s_replan, line, wp.n, 20U, 8.0f, NULL, 0)) {
-        hc05_printf("# REPLAN: smoothing failed\n");
+        hm10_printf("# REPLAN: smoothing failed\n");
         return false;
     }
     /* Park the wheels while the new path takes over, then hand it to the
@@ -345,7 +345,7 @@ static bool nav_try_replan(void)
     s_pp.s = 0.0f;
     s_v_cmd = 0.0f;
     s_replan_count++;
-    hc05_printf("# REPLAN %u: %u corners, %d cm to finish\n", (unsigned)s_replan_count,
+    hm10_printf("# REPLAN %u: %u corners, %d cm to finish\n", (unsigned)s_replan_count,
                 (unsigned)wp.n, (int)path_length_cm(&s_replan.path));
     return true;
 }
@@ -409,7 +409,7 @@ static void bypass_detect(uint8_t sensor, uint16_t range_mm, const pose_t *pose)
         s_pp.s = s;
         s_bypass_k = k;
         s_bypass_done = true;
-        hc05_printf("# BYPASS %u: join %d cm off the golden path, %d cm to go\n",
+        hm10_printf("# BYPASS %u: join %d cm off the golden path, %d cm to go\n",
                     (unsigned)k, (int)lroundf(dist_cm),
                     (int)(path_length_cm(&g_bypass_paths[k]) - s));
         return;
@@ -429,7 +429,7 @@ static void enter_armed(void)
     ui_led_pattern(LED_PATTERN_SOLID);
     s_tlm_s_cm = s_tlm_xte_cm = 0.0f;
     set_state(ST_ARMED);
-    hc05_printf("# ARMED: SW3 hold 1.5 s = run, SW3 tap = %s\n", LINK_BENCH_MODE ? "MANUAL" : "part line");
+    hm10_printf("# ARMED: SW3 hold 1.5 s = run, SW3 tap = %s\n", LINK_BENCH_MODE ? "MANUAL" : "part line");
 }
 
 static void enter_manual(void)
@@ -448,7 +448,7 @@ static void enter_manual(void)
     ui_led_pattern(LED_PATTERN_HEARTBEAT);
     ui_clear_events();
     set_state(ST_MANUAL);
-    hc05_printf("# MANUAL: SW3 tap = ARMED, W/A/S/D drive, Space stop, 1-9 speed\n");
+    hm10_printf("# MANUAL: SW3 tap = ARMED, W/A/S/D drive, Space stop, 1-9 speed\n");
 }
 
 /* On-site calibration: the car learns its gyro bias and the line threshold
@@ -468,7 +468,7 @@ static void enter_calibrate(void)
     ui_clear_events();
     ui_led_pattern(LED_PATTERN_STROBE);
     set_state(ST_CALIBRATE);
-    hc05_printf("# CALIBRATE: release the buttons, stand still (gyro), then slide over white and black (line)\n");
+    hm10_printf("# CALIBRATE: release the buttons, stand still (gyro), then slide over white and black (line)\n");
 }
 
 /* Rule 5 leaves the lateral position to the team, but the car resumes from the
@@ -479,7 +479,7 @@ static void print_part_line(uint8_t k)
 
     path_point_at(&g_golden_path, 0.1f * (float)g_golden_path.ckpt_s_mm[k], &x, &y);
     arena_origin_cm(&ox, &oy);
-    hc05_printf("# part line %u: axle at arena (%d, %d) cm, nose along the lane\n", (unsigned)k,
+    hm10_printf("# part line %u: axle at arena (%d, %d) cm, nose along the lane\n", (unsigned)k,
                 (int)lroundf(x + ox), (int)lroundf(y + oy));
 }
 
@@ -492,16 +492,16 @@ static bool begin_run(bool resume, uint8_t ckpt, const char *src)
     bool was_detour = s_pp.path == &s_replan.path;
 
     if (binlink_estop_active(bsp_millis())) {
-        hc05_printf("# RUN refused (%s): hub E-STOP latched, press A on the pad\n", src);
+        hm10_printf("# RUN refused (%s): hub E-STOP latched, press A on the pad\n", src);
         return false;
     }
-    hc05_printf("# RUN request from %s\n", src);
+    hm10_printf("# RUN request from %s\n", src);
     /* A taught path has no part lines: resume means "go on from where the car
      * stands", and only out of RECOVERY. */
     if (taught && s_state != ST_RECOVERY) {
         resume = false;
     }
-    hc05_printf("# path: %s, %d cm%s\n", taught ? "TAUGHT" : "golden", (int)path_length_cm(path), resume ? ", resume" : "");
+    hm10_printf("# path: %s, %d cm%s\n", taught ? "TAUGHT" : "golden", (int)path_length_cm(path), resume ? ", resume" : "");
     s_resume = resume;
     s_run_taught = taught;
     safety_guard_set_diag_halt(taught ? (uint16_t)params()->diag_halt_mm : 0U);
@@ -510,10 +510,10 @@ static bool begin_run(bool resume, uint8_t ckpt, const char *src)
     s_bypass_done = false;          /* a resume gets its own chance to see the cube */
     if (!resume) {
         bool floor_ok = itr1502_calibration_commit();
-        hc05_printf("# START: gyro bias %d mdps (%s), line thr %u (%s)\n",
+        hm10_printf("# START: gyro bias %d mdps (%s), line thr %u (%s)\n",
                     (int)lroundf(mpu6050_bias_dps() * 1000.0f), sensor_hub_gyro_ready() ? "ok" : "NOT READY",
                     itr1502_threshold(), floor_ok ? "calibrated" : "DEFAULT - check polarity");
-        hc05_printf("# origin (0,0) = here; arena = pose + (%d,%d) mm\n", g_path_origin_arena.x_mm,
+        hm10_printf("# origin (0,0) = here; arena = pose + (%d,%d) mm\n", g_path_origin_arena.x_mm,
                     g_path_origin_arena.y_mm);
         /* The path table is stored relative to its own first point, so the
          * run starts at (0, 0) wherever the team put the car down. */
@@ -544,7 +544,7 @@ static bool begin_run(bool resume, uint8_t ckpt, const char *src)
         /* Rule 5: the nose points along the lane, up to 41 deg off the path here. */
         s_start_pose.th = path_lane_heading(s_start_pose.x + ox, s_start_pose.y + oy);
         s_pp.s = s;
-        hc05_printf("# RESUME from part line %u\n", ckpt);
+        hm10_printf("# RESUME from part line %u\n", ckpt);
     }
     /* Fresh map for a new run; a resume keeps the dynamic ToF markings from
      * the interrupted one (they are what blocked us). Build at least once so
@@ -579,7 +579,7 @@ static void enter_recovery(const char *why)
         s_wait_release = true;
         ui_led_pattern(LED_PATTERN_FAST_STROBE);
         set_state(ST_RECOVERY);
-        hc05_printf("# RECOVERY (%s): taught path, %d cm along it, tof_fix=%dmm n=%u fwd_fix=%dmm n=%u. Clear the way, then SW3 hold or $RESUME goes on from here\n",
+        hm10_printf("# RECOVERY (%s): taught path, %d cm along it, tof_fix=%dmm n=%u fwd_fix=%dmm n=%u. Clear the way, then SW3 hold or $RESUME goes on from here\n",
                     why, (int)s_pp.s, mm(s_tof_fix_cm), (unsigned)s_tof_fix_n, mm(s_fwd_fix_cm), (unsigned)s_fwd_fix_n);
         return;
     }
@@ -605,7 +605,7 @@ static void enter_recovery(const char *why)
     s_wait_release = true;
     ui_led_pattern(LED_PATTERN_FAST_STROBE);   /* the error strobe */
     set_state(ST_RECOVERY);
-    hc05_printf("# RECOVERY (%s): put the car just past part line %u, MODE tap = next line, MODE hold = resume\n", why, s_ckpt);
+    hm10_printf("# RECOVERY (%s): put the car just past part line %u, MODE tap = next line, MODE hold = resume\n", why, s_ckpt);
     print_part_line(s_ckpt);
 }
 
@@ -624,7 +624,7 @@ static void step_armed(void)
     /* Echo the press itself: the operator sees on the hub that SW3 reaches
      * the firmware before the 1.5 s hold completes. */
     if (ui_press_edge(BTN_MODE)) {
-        hc05_printf("# SW3 down: hold 1.5 s = run\n");
+        hm10_printf("# SW3 down: hold 1.5 s = run\n");
     }
 #if LINK_BENCH_MODE
     /* Bench only: SW3/PB5 click opens MANUAL mode. Discard clicks during state transition window (< 300ms) */
@@ -682,7 +682,7 @@ static void step_calibrate(void)
 
             if (n >= CALIB_GYRO_SAMPLES || !sensor_hub_imu_ok() ||
                 s_calib_ms >= CALIB_GYRO_MS + CALIB_GYRO_GRACE_MS) {
-                hc05_printf("# gyro bias %d mdps (%u samples, %s)\n",
+                hm10_printf("# gyro bias %d mdps (%u samples, %s)\n",
                             (int)lroundf(mpu6050_bias_dps() * 1000.0f), (unsigned)n,
                             sensor_hub_gyro_ready() ? "ready" : "NOT READY");
                 /* The car is about to be moved by hand: stop the bias
@@ -702,7 +702,7 @@ static void step_calibrate(void)
         if (s_calib_ms >= CALIB_LINE_MS) {
             bool ok = itr1502_capture_commit();
 
-            hc05_printf("# line threshold %u (%s)\n", itr1502_threshold(),
+            hm10_printf("# line threshold %u (%s)\n", itr1502_threshold(),
                         ok ? "calibrated" : "FAILED - slide the whole car over white AND black");
             s_calib = CAL_DONE;
             s_calib_ms = 0;
@@ -736,7 +736,7 @@ static void taught_start_offset(void)
     bool use_lat = (got & PATH_REC_START_LAT) != 0U && fabsf(lat) <= cap;
     bool use_fwd = (got & PATH_REC_START_FWD) != 0U && fabsf(fwd) <= cap;
 
-    hc05_printf("# START check: lat %dmm %s, fwd %dmm %s (L %u R %u FL %u FR %u mm)\n", mm(lat),
+    hm10_printf("# START check: lat %dmm %s, fwd %dmm %s (L %u R %u FL %u FR %u mm)\n", mm(lat),
                 use_lat ? "used" : (got & PATH_REC_START_LAT) ? "TOO BIG, re-place the car" : "n/a", mm(fwd),
                 use_fwd ? "used" : (got & PATH_REC_START_FWD) ? "TOO BIG, re-place the car" : "n/a",
                 live[0], live[1], live[2], live[3]);
@@ -904,7 +904,7 @@ static void step_run(void)
     if (out.done && run_is_taught() && s_pp.path != path_rec_path()) {
         s_pp.path = path_rec_path();
         s_pp.s = s_detour_rejoin_cm;
-        hc05_printf("# DETOUR done, back on the taught path at %d cm\n", (int)s_pp.s);
+        hm10_printf("# DETOUR done, back on the taught path at %d cm\n", (int)s_pp.s);
         return;
     }
     if (out.done) {
@@ -913,7 +913,7 @@ static void step_run(void)
         safety_guard_arm(false, false);
         ui_led_pattern(LED_PATTERN_SOLID);
         set_state(ST_FINISHED);
-        hc05_printf("# FINISH t=%lu.%lus line_events=%u tof_events=%u xte_max=%dmm end=%d,%dmm tof_fix=%dmm n=%u fwd_fix=%dmm n=%u\n", UL(t / 1000U),
+        hm10_printf("# FINISH t=%lu.%lus line_events=%u tof_events=%u xte_max=%dmm end=%d,%dmm tof_fix=%dmm n=%u fwd_fix=%dmm n=%u\n", UL(t / 1000U),
                     UL(t % 1000U / 100U), safety_guard_line_events(), safety_guard_tof_events(),
                     mm(s_xte_max_cm), mm(pose.x), mm(pose.y), mm(s_tof_fix_cm), (unsigned)s_tof_fix_n, mm(s_fwd_fix_cm), (unsigned)s_fwd_fix_n);
         return;
@@ -1048,7 +1048,7 @@ static void manual_command(char c)
     case 'M': enter_armed(); return;             /* remote exit to ARMED */
     case 'X': {
         uint32_t t = bsp_millis() - s_manual_t0_ms;
-        hc05_printf("# MAPPING DONE t=%lu.%lus\n", UL(t / 1000U), UL(t % 1000U / 100U));
+        hm10_printf("# MAPPING DONE t=%lu.%lus\n", UL(t / 1000U), UL(t % 1000U / 100U));
         break;
     }
     default:
@@ -1063,7 +1063,7 @@ static void print_status(void)
 {
     const uint16_t *d = sensor_hub_tof_ranges();
 
-    hc05_printf("# state=%d vbat=%dmV imu=%d gyro_ready=%d tof_mask=0x%X d=%u,%u,%u,%u line=%u,%u thr=%u i2c_err=%lu hse=%d "
+    hm10_printf("# state=%d vbat=%dmV imu=%d gyro_ready=%d tof_mask=0x%X d=%u,%u,%u,%u line=%u,%u thr=%u i2c_err=%lu hse=%d "
                 "tlm=%lu bench=%d nav=%uB\n",
                 (int)s_state, (int)lroundf(sensor_hub_vbat() * 1000.0f), sensor_hub_imu_ok(), sensor_hub_gyro_ready(),
                 sensor_hub_tof_present_mask(), d[0], d[1], d[2], d[3], itr1502_raw(LINE_LEFT), itr1502_raw(LINE_RIGHT),
@@ -1375,7 +1375,7 @@ static void motor_test_tick(void)
     if (s_test_mot_on && bsp_millis() - s_test_mot_t0_ms >= 1500U) {
         s_test_mot_on = false;
         control_task_set_mode(CONTROL_COAST);
-        hc05_printf("# motor test: dead-man stop\n");
+        hm10_printf("# motor test: dead-man stop\n");
     }
 }
 
@@ -1459,7 +1459,7 @@ static void rec_finish(void)
 
     const char *why = path_rec_build();
     if (why != NULL) {
-        hc05_printf("# REC refused: %s (%u points). %s\n", why, (unsigned)path_rec_count(),
+        hm10_printf("# REC refused: %s (%u points). %s\n", why, (unsigned)path_rec_count(),
                     path_rec_path() != NULL ? "The previous path stays." : "No taught path.");
         link_send("NAK,REC,BUILD");
         return;
@@ -1469,7 +1469,7 @@ static void rec_finish(void)
     bool stored = bsp_store_write(BSP_STORE_PATH, REC_STORE_MAGIC, p->n, path_rec_crc(img), img, (uint32_t)sizeof(*img));
 
     s_rec_saved = true;
-    hc05_printf("# REC: taught path %u points, %d cm, flash %s. Put the car back on the same spot, $RUN replays it\n",
+    hm10_printf("# REC: taught path %u points, %d cm, flash %s. Put the car back on the same spot, $RUN replays it\n",
                 (unsigned)p->n, (int)path_length_cm(p), stored ? "ok" : "FAILED: lost at power off");
     link_send("ACK,REC,STOP,%u", (unsigned)p->n);
 }
@@ -1709,7 +1709,7 @@ static bool hub_mode(uint8_t req, uint8_t arg)
             const pose_t zero_pose = { 0.0f, 0.0f, START_HEADING_RAD };
             odom_reset(&zero_pose);
         }
-        hc05_printf("# gyro bias restart, yaw = 0\n");
+        hm10_printf("# gyro bias restart, yaw = 0\n");
         return true;
     default:
         return false;
@@ -1725,7 +1725,7 @@ static void hub_link_lost(void)
         control_task_set_mode(CONTROL_BRAKE);
         s_manual_moving = false;
     }
-    hc05_printf("# hub link lost (%s)\n", s_state == ST_MANUAL ? "MANUAL stopped" : "state kept");
+    hm10_printf("# hub link lost (%s)\n", s_state == ST_MANUAL ? "MANUAL stopped" : "state kept");
 }
 
 static const binlink_hooks_t s_binlink_hooks = {
@@ -1737,7 +1737,7 @@ static void service_link(uint32_t now)
     link_cmd_t cmd;
     int budget = 64;                 /* bounded: the tracker must keep running */
 
-    for (int c = hc05_read(); c >= 0 && budget > 0; c = hc05_read()) {
+    for (int c = hm10_read(); c >= 0 && budget > 0; c = hm10_read()) {
         budget--;
         if (binlink_rx_byte((uint8_t)c, now)) {
             continue;                /* sync / frame byte of the binary protocol */
@@ -1786,14 +1786,14 @@ void app_init(void)
     link_reset();
     drv8833_init();
     itr1502_init();
-    hc05_init();
+    hm10_init();
     safety_guard_init();
     ui_led_pattern(LED_PATTERN_SOLID);
     bsp_led_set(true);
     s_reset_cause = bsp_reset_cause_take();
-    hc05_printf("\n# Mircomouse firmware (" __DATE__ " " __TIME__ ")\n");
+    hm10_printf("\n# Mircomouse firmware (" __DATE__ " " __TIME__ ")\n");
     if (LINK_BENCH_MODE) {
-        hc05_printf("# BENCH MODE: $SET/$DEF/$CAL/$RUN accepted (LINK_BENCH_MODE 0 for competition)\n");
+        hm10_printf("# BENCH MODE: $SET/$DEF/$CAL/$RUN accepted (LINK_BENCH_MODE 0 for competition)\n");
     }
 
     sensor_hub_init();
@@ -1811,21 +1811,21 @@ void app_init(void)
         const uint32_t *st = bsp_store_read(BSP_STORE_PARAMS);
 
         if (st[0] == PARAM_STORE_MAGIC && params_import((const float *)&st[3], st[1], st[2])) {
-            hc05_printf("# saved params loaded\n");
+            hm10_printf("# saved params loaded\n");
         }
         st = bsp_store_read(BSP_STORE_PATH);
         if (st[0] == REC_STORE_MAGIC && path_rec_load((const path_rec_image_t *)&st[3], (uint16_t)st[1], st[2])) {
-            hc05_printf("# taught path loaded: %d cm\n", (int)path_length_cm(path_rec_path()));
+            hm10_printf("# taught path loaded: %d cm\n", (int)path_length_cm(path_rec_path()));
         }
     }
     if (!bsp_clock_is_hse()) {
-        hc05_printf("# WARNING: HSE failed, running on HSI\n");
+        hm10_printf("# WARNING: HSE failed, running on HSI\n");
     }
     if (!sensor_hub_imu_ok()) {
-        hc05_printf("# WARNING: MPU-6050 missing, heading from encoders only\n");
+        hm10_printf("# WARNING: MPU-6050 missing, heading from encoders only\n");
     }
     if (sensor_hub_tof_present_mask() != (1U << TOF_COUNT) - 1U) {
-        hc05_printf("# WARNING: ToF sensor(s) missing, mask=0x%X\n", sensor_hub_tof_present_mask());
+        hm10_printf("# WARNING: ToF sensor(s) missing, mask=0x%X\n", sensor_hub_tof_present_mask());
     }
 
     s_last_ms = s_last_step_ms = s_slow_ms = s_tlm_ms = bsp_millis();
@@ -1843,7 +1843,7 @@ static void report_boot(uint32_t now)
     }
     s_boot_report_ms = now;
     s_boot_reports--;
-    hc05_printf("# boot: reset=%s, up %lu s\n", s_reset_cause, UL(now / 1000U));
+    hm10_printf("# boot: reset=%s, up %lu s\n", s_reset_cause, UL(now / 1000U));
 }
 
 void app_loop(void)
@@ -1897,7 +1897,7 @@ void app_loop(void)
     if (s_state != ST_RUN && s_state != ST_MANUAL && now - s_slow_ms >= 1000U) {
         s_slow_ms = now;
         if (sensor_hub_vbat() > 5.0f && sensor_hub_vbat() < VBAT_LOW_V) {
-            hc05_printf("# WARNING: battery low %dmV\n", (int)lroundf(sensor_hub_vbat() * 1000.0f));
+            hm10_printf("# WARNING: battery low %dmV\n", (int)lroundf(sensor_hub_vbat() * 1000.0f));
         }
     }
 }

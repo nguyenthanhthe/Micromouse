@@ -32,7 +32,7 @@ void odom_get(pose_t *out) { out->x = 0.0f; out->y = 0.0f; out->th = 3.1416f; }
 
 static uint8_t s_tx[64];
 static size_t s_tx_len;
-void hc05_write(const char *data, size_t len)
+void hm10_write(const char *data, size_t len)
 {
     if (len <= sizeof s_tx) {
         memcpy(s_tx, data, len);

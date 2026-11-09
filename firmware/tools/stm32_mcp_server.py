@@ -5,7 +5,7 @@ machine. It downloads nothing and talks to no network service:
 
   * build   - CMake + Ninja with the GNU Arm toolchain bundled in STM32CubeIDE
   * flash   - STM32_Programmer_CLI (ST-Link over SWD, or USB DFU)
-  * serial  - pyserial (ST-Link VCP, USB-UART adapter, or the HC-05 COM port)
+  * serial  - pyserial (ST-Link VCP, USB-UART adapter, or the HM-10 COM port)
 
 Registered in the project's .mcp.json as server "stm32".
 

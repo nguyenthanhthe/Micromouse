@@ -8,7 +8,7 @@ Rules: [`docs/Luat thi Nhung.pdf`](../docs/Luat%20thi%20Nhung.pdf) (12/10/2026).
 | Folder | Contents |
 |---|---|
 | `bsp/` | clock (100 MHz HSE, HSI fallback), GPIO, TIM2 PWM, TIM3/TIM4 encoders, ADC1, I2C1, USART1, 1 kHz tick |
-| `drivers/` | `drv8833`, `vl53l0x`, `mpu6050`, `itr1502`, `hc05` |
+| `drivers/` | `drv8833`, `vl53l0x`, `mpu6050`, `itr1502`, `hm10` |
 | `control/` | `odometry`, `motor_pid`, `vel_profile`, `pure_pursuit`, `safety_guard` |
 | `navigation/` | `golden_path` (+ generated `_data.c`), `tof_ray` |
 | `app/` | `robot_config.h` (all tunables), `control_task` (1 kHz ISR), `sensor_hub`, `ui`, `app_fsm`, `main` |

@@ -182,9 +182,9 @@
 #define LINK_TLM_MAX_HZ          100U
 
 /* ---- Binary hub protocol (binlink.c) ------------------------------------ */
-#define BINLINK_FAILSAFE_MS      500U      /* no valid frame -> hook_link_lost() */
-#define BINLINK_DRIVE_MAX_CMS    40.0f     /* 100% wheel command at 200 Hz loop input */
-#define BINLINK_TURBO_CMS        60.0f     /* 100% with the turbo flag set */
+#define BINLINK_FAILSAFE_MS      1200U     /* no valid frame -> hook_link_lost() (relaxed from 500ms to tolerate BLE RF noise) */
+#define BINLINK_DRIVE_MAX_CMS    75.0f     /* 100% wheel command at 200 Hz loop input (6V rated motor top speed) */
+#define BINLINK_TURBO_CMS        90.0f     /* 100% with the turbo flag set */
 #define BINLINK_TURN_MAX_RADS    3.0f      /* full differential steering */
 
 /* ---- Start procedure ---------------------------------------------------

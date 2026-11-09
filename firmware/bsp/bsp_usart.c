@@ -1,10 +1,10 @@
-/* USART1 on PA9 (TX) / PA10 (RX) for the HC-05. Interrupt driven ring buffers:
+/* USART1 on PA9 (TX) / PA10 (RX) for the HM-10. Interrupt driven ring buffers:
  * writes never block the control code, they drop bytes when the link is slow.
  */
 #include "bsp.h"
 
 #define TX_SIZE 1024U   /* powers of two */
-#define RX_SIZE 128U
+#define RX_SIZE 256U
 
 static volatile uint8_t s_tx[TX_SIZE], s_rx[RX_SIZE];
 static volatile uint16_t s_tx_head, s_tx_tail, s_rx_head, s_rx_tail;
@@ -69,7 +69,7 @@ void USART1_IRQHandler(void)
     if (sr & (USART_SR_RXNE | USART_SR_ORE)) {
         uint8_t c = (uint8_t)USART1->DR;   /* reading DR also clears ORE */
         uint16_t next = (uint16_t)((s_rx_head + 1U) & (RX_SIZE - 1U));
-        if ((sr & USART_SR_RXNE) && next != s_rx_tail) {
+        if (next != s_rx_tail) {
             s_rx[s_rx_head] = c;
             s_rx_head = next;
         }

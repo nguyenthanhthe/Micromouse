@@ -20,7 +20,7 @@ static char s_tx[512];
 static size_t s_tx_len;
 
 /* Stand-in for the UART: capture what link_send() would transmit. */
-void hc05_write(const char *data, size_t len)
+void hm10_write(const char *data, size_t len)
 {
     if (s_tx_len + len < sizeof s_tx) {
         memcpy(s_tx + s_tx_len, data, len);

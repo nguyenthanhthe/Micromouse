@@ -7,7 +7,7 @@
  * Tools > Board: "Generic STM32F4 series", Board part number "Generic F411CEUx" (hoặc "BlackPill F411CE")
  *         USB support: "CDC (generic 'Serial' supersede U(S)ART)"
  *         Upload method: "STM32CubeProgrammer (DFU)" - hold BOOT0, tap NRST.
- * Console: the USB-C port and the HC-05 (115200) both work, at the same time.
+ * Console: the USB-C port and the HM-10 (115200) both work, at the same time.
  *
  * PUT THE CAR ON A STAND, WHEELS IN THE AIR, before any motor command.
  * Pin map: docs/GPIO_MAP.md.
@@ -15,7 +15,7 @@
 #include <Wire.h>
 
 /* `Serial` is never used: without USB CDC it is USART2 on PA2/PA3 = MOT_IN3/4. */
-HardwareSerial BT(PA10, PA9);          /* RX, TX - HC-05 on USART1 */
+HardwareSerial BT(PA10, PA9);          /* RX, TX - HM-10 on USART1 */
 #if defined(USBCON) && defined(USBD_USE_CDC)
 #define HAVE_USB 1
 #else

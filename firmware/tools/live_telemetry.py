@@ -1,6 +1,6 @@
 """Live Telemetry Ground Station for Mircomouse.
 
-Connects to the robot over Bluetooth HC-05 (or a USB-UART on J10), decodes the
+Connects to the robot over Bluetooth HM-10 (or a USB-UART on J10), decodes the
 checksummed sentence stream (docs/TELEMETRY_PROTOCOL.md), logs it and lets you
 send commands while it runs.
 
@@ -85,7 +85,7 @@ def main(argv=None) -> int:
 
     avail = list_ports()
     if not avail:
-        print("No COM ports found! Ensure Bluetooth HC-05 is paired or USB adapter is plugged in.")
+        print("No COM ports found! Ensure Bluetooth HM-10 is paired or USB adapter is plugged in.")
         return 1
 
     port = args.port

@@ -162,7 +162,7 @@ def on_robot(rep: Report, link: mm_link.Link, hz: int, seconds: float) -> None:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--offline", action="store_true", help="protocol checks only, no robot")
-    ap.add_argument("--port", default="", help="COM port of the HC-05 / USB-UART")
+    ap.add_argument("--port", default="", help="COM port of the HM-10 / USB-UART")
     ap.add_argument("--baud", type=int, default=9600)
     ap.add_argument("--hz", type=int, default=50, help="telemetry rate to test (0..100)")
     ap.add_argument("--seconds", type=float, default=3.0, help="telemetry measurement window")
