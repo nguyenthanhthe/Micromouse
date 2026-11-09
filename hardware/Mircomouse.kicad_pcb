@@ -8788,7 +8788,7 @@
 				)
 			)
 		)
-		(property "Value" "HC-05 BT"
+		(property "Value" "HM-10 BT"
 			(at 7.37 12.34 0)
 			(layer "F.SilkS")
 			(uuid "b7a8dc12-5f46-4029-ba06-9e45f5212490")
@@ -8810,7 +8810,7 @@
 				)
 			)
 		)
-		(property "Description" "Pin header 1x06 P2.54mm (HC-05 Bluetooth)"
+		(property "Description" "Pin header 1x06 P2.54mm (HM-10 Bluetooth)"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -9010,7 +9010,7 @@
 			(uuid "b82112b0-7687-471b-8ce5-5cc2d7c7a0a8")
 		)
 		(embedded_fonts no)
-		(model "${KIPRJMOD}/3dmodels/HC05_Modulo.STEP"
+		(model "${KIPRJMOD}/3dmodels/HM10_Modulo.STEP"
 			(offset
 				(xyz -38.5 21.5 40.5)
 			)

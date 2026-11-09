@@ -636,7 +636,7 @@
     (property "Value" "PinHeader_1x06" (at 0 -8.89 0) (show_name no) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Mircomouse:PinHeader_1x06_P2.54mm_Mircomouse" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))
     (property "Datasheet" "" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))
-    (property "Description" "Pin header 1x06 P2.54mm (HC-05 Bluetooth)" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))
+    (property "Description" "Pin header 1x06 P2.54mm (HM-10 Bluetooth)" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))
     (symbol "PinHeader_1x06_0_1"
       (rectangle (start -5.08 -7.62) (end 5.08 7.62) (stroke (width 0.254) (type default)) (fill (type background)))
       (pin passive line (at -8.89 6.35 0) (length 3.81) (name "1" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))

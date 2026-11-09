@@ -8,5 +8,5 @@ if idx != -1:
 
 # Find pins near (228.6 127)
 for l in text.splitlines():
-    if any(k in l for k in ['UART1', 'HC05', 'J10', '228.6']):
+    if any(k in l for k in ['UART1', 'HM10', 'J10', '228.6']):
         print(l)

@@ -650,7 +650,7 @@
 					)
 				)
 			)
-			(property "Description" "Pin header 1x06 P2.54mm (HC-05 Bluetooth)"
+			(property "Description" "Pin header 1x06 P2.54mm (HM-10 Bluetooth)"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -1786,7 +1786,7 @@
 				)
 			)
 		)
-		(property "Value" "HC05_Bluetooth"
+		(property "Value" "HM10_Bluetooth"
 			(at 119.38 96.52 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1817,7 +1817,7 @@
 				)
 			)
 		)
-		(property "Description" "Pin header 1x06 P2.54mm (HC-05 Bluetooth)"
+		(property "Description" "Pin header 1x06 P2.54mm (HM-10 Bluetooth)"
 			(at 119.634 99.314 0)
 			(show_name no)
 			(do_not_autoplace no)
