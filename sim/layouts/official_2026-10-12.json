@@ -22,13 +22,13 @@
     { "x": 175.0, "y": 25.0 },
     { "x": 145.0, "y": 15.0 }
   ],
-  "_random_rule": "Lượt 2: 1 vật ngẫu nhiên, bốc 1 trong 4 vị trí ĐÁNH DẤU SẴN trên sàn ở ô góc phải (ô 4) và ô đích (ô 5).",
-  "_random_warning": "PDF KHÔNG cho toạ độ 4 vị trí này. 4 điểm dưới đây là GIẢ ĐỊNH để simulator chạy được (vị trí 2 và 4 cố ý nằm ngay trên golden path để thử floodfill lại). Đo 4 dấu trên sàn ở lượt 1 rồi sửa vào đây và đặt random_candidates_measured = true.",
+  "_random_rule": "Lượt 2: Đúng 1 vật cản ngẫu nhiên duy nhất, bốc thăm vị trí trong khoảng Ô 4 (góc phải trên) hoặc Ô 5 (trước vạch đích).",
+  "_random_warning": "Theo luật thi cập nhật 12/10/2026, chỉ có 1 vật cản ngẫu nhiên ở Ô 4 hoặc Ô 5. 4 vị trí dưới đây là các vị trí ứng viên: 2 điểm tại Ô 4 và 2 điểm tại Ô 5.",
   "random_candidates_measured": false,
   "random_candidates": [
+    [140.0, 115.0],
     [155.0, 105.0],
-    [135.0, 65.0],
-    [165.0, 55.0],
-    [125.0, 35.0]
+    [125.0, 20.0],
+    [135.0, 15.0]
   ]
 }

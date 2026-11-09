@@ -901,7 +901,7 @@ function integrate(t, dt){
 
 /* ================= bản đồ: dữ liệu lấy từ repo qua /api/map ================= */
 let mapData = null;
-const LAYERS = [["cubes","Khối cố định",true],["random","4 ô ngẫu nhiên",true],["taught","Đường đã lái",true],
+const LAYERS = [["cubes","Khối cố định",true],["random","1 vật cản ngẫu nhiên (Lượt 2)",true],["taught","Đường đã lái",true],
                 ["golden","Đường golden",false],["parts","Vạch chia phần",false]];
 const layerOn = {};
 let savedLayers = {};
@@ -926,7 +926,7 @@ async function loadMap(){
     }
     mapData = await r.json();
     const notes = [];
-    if (!mapData.random_measured) notes.push("4 ô ngẫu nhiên là tọa độ giả định");
+    if (!mapData.random_measured) notes.push("Lượt 2: 1 vật cản ngẫu nhiên trong khoảng Ô 4 hoặc Ô 5");
     notes.push(mapData.taught ? "Đường đã lái: " + mapData.taught.name : "Chưa tải đường đã lái về Hub");
     $("map-source").textContent = notes.join(" · ");
   }catch(e){ $("map-source").textContent = "Không tải được dữ liệu bản đồ từ Hub"; }
@@ -994,7 +994,13 @@ function drawMap(){
     }
     if (layerOn.random){
       mctx.strokeStyle = COL.warn; mctx.setLineDash([3,3]);
-      for (const [cx, cy] of mapData.random) mctx.strokeRect(X(cx-5), Y(cy+5), 10*sc, 10*sc);
+      mctx.font = "bold 9px sans-serif";
+      mctx.fillStyle = COL.warn;
+      for (const [cx, cy] of mapData.random){
+        mctx.strokeRect(X(cx-5), Y(cy+5), 10*sc, 10*sc);
+        const tag = cy > 60 ? "Ô 4" : "Ô 5";
+        mctx.fillText(tag, X(cx-4), Y(cy+5) - 3);
+      }
       mctx.setLineDash([]);
     }
     if (layerOn.golden) drawPath(mapData.golden, X, Y, COL.dim, 1.5, [6,4]);
