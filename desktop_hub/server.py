@@ -149,6 +149,20 @@ async def api_profiles(req: dict) -> JSONResponse:
     return JSONResponse({"ok": True, "profiles": profiles})
 
 
+@app.post("/api/tuning")
+async def api_tuning(req: dict) -> JSONResponse:
+    """Tinh chỉnh trần tốc độ và độ nhạy lái cho chế độ MANUAL."""
+    assert engine is not None
+    sp = req.get("speed_limit")
+    ex = req.get("steer_expo")
+    engine.arb.set_tuning(speed_limit=sp, steer_expo=ex)
+    return JSONResponse({
+        "ok": True,
+        "speed_limit": engine.arb.speed_limit,
+        "steer_expo": engine.arb.steer_expo,
+    })
+
+
 @app.post("/api/cmd")
 async def api_cmd(req: dict) -> JSONResponse:
     """Nhận lệnh từ ô CLI của dashboard hoặc coding agent.
@@ -217,6 +231,7 @@ async def ws(sock: WebSocket) -> None:
                         rt=float(data.get("rt", 0.0)),
                         lt=float(data.get("lt", 0.0)),
                         buttons=dict(data.get("buttons", {})),
+                        hat=tuple(data.get("hat", (0, 0))),
                         ts=time.monotonic()
                     )
                     engine.arb.set_xbox(xb, source="web")

@@ -45,7 +45,8 @@ class XboxState:
     @property
     def active(self) -> bool:
         """Có bất kỳ input điều khiển nào (ngoài E-Stop) đang được chạm."""
-        return (self.stick_active(0.04) or self.lt > 0.1 or self.rt > 0.1
+        hat_active = hasattr(self, "hat") and self.hat != (0, 0)
+        return (self.stick_active(0.04) or hat_active or self.lt > 0.1 or self.rt > 0.1
                 or any(self.buttons.get(k, False) for k in ("LS", "RS", "LB", "RB")))
 
 
@@ -130,8 +131,8 @@ class XboxEngine:
             s.rt = max(0.0, min(1.0, c.get_axis(5) / 32767.0))
             btn_map = {
                 "A": 0, "B": 1, "X": 2, "Y": 3,
-                "LB": 4, "RB": 5, "BACK": 6, "START": 7,
-                "LS": 8, "RS": 9, "GUIDE": 10
+                "BACK": 4, "GUIDE": 5, "START": 6,
+                "LS": 7, "RS": 8, "LB": 9, "RB": 10
             }
             for name, idx in btn_map.items():
                 s.buttons[name] = bool(c.get_button(idx))

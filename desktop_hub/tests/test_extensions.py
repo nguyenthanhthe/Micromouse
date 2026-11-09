@@ -363,6 +363,33 @@ def test_engine_mock_logger_receives_rows(tmp_path):
     assert rows[1].split(",")[-3] == "80" and rows[1].split(",")[-2] == "0"
 
 
+def test_arb_tuning_rb_lb_step_10():
+    from core.xbox_engine import XboxState
+
+    arb = Arbitrator(speed_limit=70)
+    # Test LB -10%
+    arb.set_xbox(XboxState(connected=True, buttons={"LB": True}))
+    arb.tick()
+    assert arb.speed_limit == 60
+    # Test LB min clamp to 15%
+    for _ in range(10):
+        arb.set_xbox(XboxState(connected=True, buttons={"LB": False}))
+        arb.tick()
+        arb.set_xbox(XboxState(connected=True, buttons={"LB": True}))
+        arb.tick()
+    assert arb.speed_limit == 15
+    # Test RB +10%
+    arb.set_xbox(XboxState(connected=True, buttons={"RB": False}))
+    arb.tick()
+    arb.set_xbox(XboxState(connected=True, buttons={"RB": True}))
+    arb.tick()
+    assert arb.speed_limit == 25
+    # Test set_tuning API
+    arb.set_tuning(speed_limit=85, steer_expo=1.5)
+    assert arb.speed_limit == 85
+    assert arb.steer_expo == 1.5
+
+
 if __name__ == "__main__":
     import pytest
 

@@ -159,24 +159,44 @@ class Arbitrator:
                     self.run_requested = True
                 elif name == "X":             # X nút Calibrate Gyro MPU-6050 trên vạch xuất phát
                     self.calib_gyro_requested = True
-                elif name == "LB":            # Giảm tốc độ trần 5%
-                    self.speed_limit = max(15, self.speed_limit - 5)
-                elif name == "RB":            # Tăng tốc độ trần 5%
-                    self.speed_limit = min(80, self.speed_limit + 5)
+                elif name == "LB":            # Giảm tốc độ trần 10%
+                    self.speed_limit = max(15, self.speed_limit - 10)
+                elif name == "RB":            # Tăng tốc độ trần 10%
+                    self.speed_limit = min(100, self.speed_limit + 10)
 
         if self.estop_latched:
             self.source = "E-STOP"
             return Command(CMD_BRAKE)
 
         if xb is not None and xb.connected and xb.active:
-            thr = -xb.ly                                  # đẩy cần lên = tiến
-            # Lái theo góc quẹo: gạt cần sang trái -> quẹo trái, gạt sang phải -> quẹo phải
-            raw_x = xb.lx if abs(xb.lx) > abs(xb.rx) else xb.rx
+            # 1. Điều khiển manual: Ưu tiên cần PHẢI (Right Stick: ry, rx).
+            #    Cần trái có ngưỡng chết 0.25 để triệt tiêu hoàn toàn rung nhiễu/drift (0.116).
+            if abs(xb.ry) > 0.04:
+                thr = -xb.ry
+            elif abs(xb.ly) > 0.25:
+                thr = -xb.ly
+            else:
+                thr = 0.0
+
+            if abs(xb.rx) > 0.04:
+                raw_x = xb.rx
+            elif abs(xb.lx) > 0.25:
+                raw_x = xb.lx
+            else:
+                raw_x = 0.0
             steer = expo(raw_x, self.steer_expo)
+
+            # 2. Hỗ trợ song song 4 nút bấm điều hướng D-pad (hat: hat_x, hat_y)
+            if hasattr(xb, "hat") and xb.hat and xb.hat != (0, 0):
+                hat_x, hat_y = xb.hat
+                if hat_y != 0 and abs(thr) < 0.1:
+                    thr = float(hat_y)   # +1.0 tiến, -1.0 lùi
+                if hat_x != 0 and abs(steer) < 0.1:
+                    steer = float(hat_x) # +1.0 rẽ phải, -1.0 rẽ trái
 
             # Turbo tăng tốc mượt mà khi bóp cò RT (> 0.25)
             limit = (self.speed_limit / 100.0) * (1.6 if xb.rt > 0.25 else 1.0)
-            limit = min(0.80, limit)
+            limit = min(1.0, limit)
             self.source = "XBOX"
 
             k_steer = 0.40  # 40% hệ số quẹo êm: chống văng, chống xoay vòng tròn đột ngột

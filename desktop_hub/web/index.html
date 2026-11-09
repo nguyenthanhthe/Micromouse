@@ -167,6 +167,9 @@ body.stale .live{opacity:.4}
 #pr-body h3{margin:10px 0 2px; color:var(--primary); font-size:13px; font-weight:600; break-after:avoid}
 .prrow{display:grid; grid-template-columns:1fr 84px 50px; gap:8px; align-items:center; padding:3px 0; font-size:13px; break-inside:avoid}
 .prrow span:last-child{color:var(--dim); font-size:12px}
+#cap-pill{cursor:pointer; transition:border-color .15s, color .15s}
+#cap-pill:hover{border-color:var(--primary); color:var(--primary)}
+.btn-preset{flex:1; min-width:0; padding:4px 6px; font-size:12px; font-weight:500}
 input[type=number],select{height:28px; padding:0 6px; background:var(--sunken); border:1px solid var(--border); border-radius:5px; min-width:0}
 input[type=number]{width:100%}
 #pf-list{min-width:120px}
@@ -207,7 +210,7 @@ body[data-page="log"] #termhelp{display:block}
   <span id="fsm-chip" class="pill live" title="Trạng thái máy trạng thái trên xe">--</span>
   <span id="sw3-chip" class="pill live" title="Nút SW3 (PB5) trên xe, sáng khi đang nhấn">SW3</span>
   <span class="pill live" title="Pin 2S, thang 6,0 đến 8,4 V"><span id="vbat">--.-</span> V<span id="vbar"><div id="vfill"></div></span></span>
-  <span class="pill live" id="cap-pill" title="Trần tốc độ khi lái tay. LB/RB đổi 5 %, RT tăng tốc">Trần <b id="cap">--</b></span>
+  <span class="pill live" id="cap-pill" title="Trần tốc độ khi lái tay (bấm để chỉnh). LB/RB đổi 10 %, RT tăng tốc">Trần <b id="cap">--</b></span>
   <span class="pill live" id="pad-pill" title="Nguồn tay cầm"><span class="dot"></span><span id="xbs">Tay cầm</span></span>
   <span class="spacer"></span>
   <button id="btn-theme" class="icobtn" type="button"></button>
@@ -266,6 +269,31 @@ body[data-page="log"] #termhelp{display:block}
               <button class="btn act" id="btn-run" data-cmd="$RUN" title="Chạy lại đường đã lái (khi ARMED)">Chạy</button>
               <button class="btn act" id="btn-resume" data-cmd="$RESUME" title="Sau RECOVERY: dọn vật cản rồi chạy tiếp từ chỗ đang đứng">Chạy tiếp</button>
             </div></div>
+        </div>
+      </div>
+      <div class="card" id="card-tuning">
+        <div class="chead"><h2>Tốc độ lái tay (MANUAL)</h2><small id="tune-summary">Trần --%</small></div>
+        <div class="cbody">
+          <div class="kv">
+            <span class="k">Trần tốc độ tay cầm</span>
+            <span class="v"><b id="val-cap-pct">--</b>% &middot; <span id="val-cap-cms">--</span> cm/s</span>
+          </div>
+          <input type="range" id="range-cap" min="15" max="100" step="5" value="70" style="width:100%; margin:4px 0 8px; cursor:pointer">
+          <div class="btnrow" style="margin-bottom:10px">
+            <button class="btn btn-preset" type="button" data-cap="20" title="Chậm an toàn, thử nghiệm">20% (15 cm/s)</button>
+            <button class="btn btn-preset" type="button" data-cap="40" title="Vừa phải">40% (30 cm/s)</button>
+            <button class="btn btn-preset" type="button" data-cap="70" title="Mặc định mượt">70% (52 cm/s)</button>
+            <button class="btn btn-preset" type="button" data-cap="100" title="Tối đa xe">100% (75 cm/s)</button>
+          </div>
+          <div class="kv">
+            <span class="k">Độ nhạy quẹo (Steer Expo)</span>
+            <span class="v"><b id="val-expo">--</b></span>
+          </div>
+          <input type="range" id="range-expo" min="1.0" max="3.0" step="0.1" value="1.8" style="width:100%; margin:4px 0 8px; cursor:pointer">
+          <p class="note" style="margin-top:6px">
+            🎮 <b>Tay cầm:</b> LB/RB đổi trần 10%, RT bóp kích hoạt Turbo &times;1.6.<br>
+            ⌨️ <b>Phím lái:</b> W/A/S/D dùng vận tốc <code>MAN_V</code> trong tab Tham số.
+          </p>
         </div>
       </div>
       <div class="card">
@@ -374,7 +402,7 @@ const ARENA_W = 180, ARENA_H = 120;              // cm
 const TOF_ANG = [40,10,-10,-40];                  // deg, L->R
 const TOF_OFX = [4.95,5.56,5.78,5.84], TOF_OFY = [3.86,1.98,-0.65,-3.00]; // mũi xe, cm
 const TOF_LABEL = ["L40","L10","R10","R40"];
-const DRIVE_MAX_CMS = 40;                         // BINLINK_DRIVE_MAX_CMS
+const DRIVE_MAX_CMS = 75;                         // BINLINK_DRIVE_MAX_CMS (75 cm/s, turbo up to 90 cm/s)
 const $ = id => document.getElementById(id);
 const store = {
   get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
@@ -631,6 +659,70 @@ $("estop").addEventListener("click", async () => {
 });
 $("release").addEventListener("click", () => sendCmd("release"));
 
+/* ================= Tinh chỉnh Lái tay (MANUAL) ================= */
+let tuningInteracting = false;
+async function applyTuning(speed_limit, steer_expo){
+  try{
+    const res = await postJson("/api/tuning", {speed_limit, steer_expo}, 2000);
+    if (res && res.ok){
+      if (speed_limit !== undefined){
+        $("val-cap-pct").textContent = res.speed_limit;
+        $("val-cap-cms").textContent = Math.round(DRIVE_MAX_CMS * res.speed_limit / 100);
+        $("tune-summary").textContent = `Trần ${res.speed_limit}% · ${Math.round(DRIVE_MAX_CMS * res.speed_limit / 100)} cm/s`;
+      }
+      if (steer_expo !== undefined){
+        $("val-expo").textContent = Number(res.steer_expo).toFixed(1);
+      }
+    }
+  }catch(e){
+    tprint("Lỗi chỉnh tốc độ: " + e.message, "err");
+  }
+}
+const rCap = $("range-cap"), rExpo = $("range-expo");
+if (rCap){
+  rCap.addEventListener("input", e => {
+    tuningInteracting = true;
+    const val = parseInt(e.target.value);
+    $("val-cap-pct").textContent = val;
+    $("val-cap-cms").textContent = Math.round(DRIVE_MAX_CMS * val / 100);
+  });
+  rCap.addEventListener("change", e => {
+    tuningInteracting = false;
+    applyTuning(parseInt(e.target.value), undefined);
+  });
+}
+if (rExpo){
+  rExpo.addEventListener("input", e => {
+    tuningInteracting = true;
+    $("val-expo").textContent = Number(e.target.value).toFixed(1);
+  });
+  rExpo.addEventListener("change", e => {
+    tuningInteracting = false;
+    applyTuning(undefined, parseFloat(e.target.value));
+  });
+}
+document.querySelectorAll(".btn-preset").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const cap = parseInt(btn.dataset.cap);
+    if (rCap) rCap.value = cap;
+    $("val-cap-pct").textContent = cap;
+    $("val-cap-cms").textContent = Math.round(DRIVE_MAX_CMS * cap / 100);
+    applyTuning(cap, undefined);
+  });
+});
+$("cap-pill").addEventListener("click", () => {
+  if (document.body.dataset.page !== "run") location.hash = "#run";
+  setTimeout(() => {
+    const card = $("card-tuning");
+    if (card){
+      card.scrollIntoView({behavior: "smooth", block: "center"});
+      card.style.transition = "box-shadow 0.3s";
+      card.style.boxShadow = "0 0 0 2px var(--primary)";
+      setTimeout(() => { card.style.boxShadow = ""; }, 1500);
+    }
+  }, 100);
+});
+
 /* ================= ToF ================= */
 const tofFills = [], tofVals = [], miniTof = [];
 for (let i = 0; i < 4; i++){
@@ -725,6 +817,18 @@ function onStatus(d){
   refreshLink();
   /* --- thanh trên --- */
   $("cap").textContent = `${arb.speed_limit}% · ${Math.round(DRIVE_MAX_CMS * arb.speed_limit / 100)} cm/s`;
+  if (!tuningInteracting && arb){
+    if (rCap){
+      rCap.value = arb.speed_limit;
+      $("val-cap-pct").textContent = arb.speed_limit;
+      $("val-cap-cms").textContent = Math.round(DRIVE_MAX_CMS * arb.speed_limit / 100);
+      $("tune-summary").textContent = `Trần ${arb.speed_limit}% · ${Math.round(DRIVE_MAX_CMS * arb.speed_limit / 100)} cm/s`;
+    }
+    if (rExpo && arb.steer_expo !== undefined){
+      rExpo.value = arb.steer_expo;
+      $("val-expo").textContent = Number(arb.steer_expo).toFixed(1);
+    }
+  }
   const est = $("estop");
   est.classList.toggle("latched", !!arb.estop);
   est.textContent = arb.estop ? "ĐÃ CHỐT" : "E-STOP";
@@ -968,12 +1072,10 @@ function pollWebGamepad() {
     return;
   }
   hasWebGamepad = true;
-  let lx = gp.axes[0] || 0;
-  let ly = gp.axes[1] || 0;
+  let lx = 0; // Vô hiệu hóa cần trái bị drift/nhiễu
+  let ly = 0;
   let rx = (gp.axes.length > 2) ? gp.axes[2] : 0;
   let ry = (gp.axes.length > 3) ? gp.axes[3] : 0;
-  if (Math.abs(lx) < 0.12) lx = 0;
-  if (Math.abs(ly) < 0.12) ly = 0;
   if (Math.abs(rx) < 0.12) rx = 0;
   if (Math.abs(ry) < 0.12) ry = 0;
 
@@ -990,8 +1092,9 @@ function pollWebGamepad() {
   // ARMED/MANUAL rồi đổi ngược lại ngay.
   const pressed = i => !!(gp.buttons && gp.buttons[i] && gp.buttons[i].pressed);
   const btns = {A:pressed(0), B:pressed(1), X:pressed(2), Y:pressed(3), LB:pressed(4), RB:pressed(5), BACK:pressed(8), START:pressed(9)};
+  const hat = [(pressed(15) ? 1 : 0) - (pressed(14) ? 1 : 0), (pressed(12) ? 1 : 0) - (pressed(13) ? 1 : 0)];
 
-  showStick(lx, ly, rt);
+  showStick(rx, ry, rt);
 
   const now = performance.now();
   if (now - lastGpSend >= 30) {
@@ -1000,7 +1103,8 @@ function pollWebGamepad() {
       ws.send(JSON.stringify({
         type: "gamepad",
         name: gp.id,
-        lx: lx, ly: ly, rx: rx, ry: ry, rt: rt, lt: lt,
+        lx: 0, ly: 0, rx: rx, ry: ry, rt: rt, lt: lt,
+        hat: hat,
         buttons: btns
       }));
     }
@@ -1017,7 +1121,7 @@ function showStick(lx, ly, rt){
 function drawXbox(){
   if (hasWebGamepad || !last) return;
   const xb = last.arbitrator, st = xb.stick;
-  if (xb.xbox_connected && st) showStick(st.lx, st.ly, st.rt);
+  if (xb.xbox_connected && st) showStick(st.rx, st.ry, st.rt);
   else showStick(0, 0, 0);
 }
 

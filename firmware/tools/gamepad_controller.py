@@ -1,6 +1,6 @@
 """Xbox 360 / USB Gamepad & WASD Controller for Mircomouse.
 
-Connects to the robot via Bluetooth HC-05 (or USB-UART serial) and provides
+Connects to the robot via Bluetooth HM-10 (or USB-UART serial) and provides
 an arcade gaming control experience for Run 1 (Manual Mapping) and testing.
 
 Supports:
@@ -101,7 +101,7 @@ class GamepadController:
         if not self.port:
             ports = [p.device for p in serial.tools.list_ports.comports()]
             if not ports:
-                print("No COM ports found! Robot Bluetooth HC-05 must be paired.")
+                print("No COM ports found! Robot Bluetooth HM-10 must be paired.")
                 return False
             # Choose highest COM port typically assigned to Bluetooth SPP
             bt_ports = [p for p in ports if "COM" in p and int(p.replace("COM", "")) >= 4]
@@ -207,13 +207,16 @@ class GamepadController:
 
         # Check gamepad if available
         if self.joystick:
-            # Axis 0: Left Stick X (-1.0 to 1.0)
-            # Axis 1: Left Stick Y (-1.0 up to 1.0 down)
-            ax_x = self.joystick.get_axis(0)
-            ax_y = self.joystick.get_axis(1)
+            # Đọc cần PHẢI (Right Stick: Axis 2 = X, Axis 3 = Y) để loại bỏ hoàn toàn rung nhiễu cần trái
+            num_axes = self.joystick.get_numaxes()
+            if num_axes >= 4:
+                ax_x = self.joystick.get_axis(2)
+                ax_y = self.joystick.get_axis(3)
+            else:
+                ax_x, ax_y = 0.0, 0.0
 
             # Apply deadzone
-            deadzone = 0.22
+            deadzone = 0.15
             if abs(ax_x) < deadzone:
                 ax_x = 0.0
             if abs(ax_y) < deadzone:
@@ -222,7 +225,7 @@ class GamepadController:
             self.stick_x = ax_x
             self.stick_y = ax_y
 
-            # D-pad (hat)
+            # D-pad (hat 4 nút bấm điều hướng)
             hat_x, hat_y = 0, 0
             if self.joystick.get_numhats() > 0:
                 hat_x, hat_y = self.joystick.get_hat(0)
