@@ -547,10 +547,12 @@ class BleEngine:
             # Windows cache địa chỉ đôi khi lỗi: quét tìm MAC hoặc tên module.
             # Tín hiệu yếu (-80 dBm) cần cửa sổ scan dài, 3-5 s thường bỏ lỡ.
             dev = await BleakScanner.find_device_by_address(config.BLE_MAC, timeout=12.0)
-            if dev is None:
+            if dev is None and getattr(config, "BLE_NAME_HINTS", None):
                 devs = await BleakScanner.discover(timeout=10.0)
+                # Chỉ chấp nhận thiết bị khớp đúng tên độc quyền UET-Team16, không bao giờ nhận module generic
                 dev = next((d for d in devs
-                            if any(h.lower() in (d.name or "").lower()
+                            if any(h.lower() == (d.name or "").strip().lower() or
+                                   (d.name and d.name.strip().lower().startswith(h.lower()))
                                    for h in config.BLE_NAME_HINTS)), None)
             if dev is not None:
                 client = await try_connect(dev)
@@ -777,18 +779,20 @@ class BleEngine:
         try:
             # ponytail: HM-10/BT05 0xFFE1 accepts write-without-response reliably without blocking Windows ATT queue
             await asyncio.wait_for(
-                client.write_gatt_char(char, frame, response=False), timeout=0.25)
+                client.write_gatt_char(char, frame, response=False), timeout=0.08)
             self.tx += 1
+        except asyncio.TimeoutError:
+            self.tx_dropped += 1
+            # Windows ATT queue busy: drop stale frame quickly without sleeping so next tick sends fresh command
+            return
         except Exception as e:
             if "write-without-response" in char.properties:
-                # ponytail: resending the same stale frame the same way doubled the gap to >= 0.5 s,
-                # exactly the car's failsafe; drop it, the next tick carries a fresh one.
                 self.tx_dropped += 1
                 log.warning("ghi GATT thất bại: %r", e)
                 return
             try:
                 await asyncio.wait_for(
-                    client.write_gatt_char(char, frame, response=True), timeout=0.25)
+                    client.write_gatt_char(char, frame, response=True), timeout=0.10)
                 self.tx += 1
             except Exception as e2:
                 self.tx_dropped += 1

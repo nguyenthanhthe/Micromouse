@@ -21,7 +21,7 @@ async def main():
     print(f"Target MAC: {MAC}")
     
     # 1. Discover in loop
-    print("1. Scanning for HC-05 (BLE)...")
+    print("1. Scanning for HM-10 (BLE)...")
     device = None
     for attempt in range(5):
         devices = await BleakScanner.discover(timeout=3.0)
@@ -115,7 +115,7 @@ async def main():
         loss_rate = max(0.0, (expected_frames - actual_frames) / expected_frames * 100.0) if expected_frames > 0 else 0.0
 
         print("=" * 65)
-        print("  KET QUA TEST DO ON DINH & MAT GOI TIN BLE (HC-05):")
+        print("  KET QUA TEST DO ON DINH & MAT GOI TIN BLE (HM-10):")
         print(f"  * Thoi gian do lien tuc    : {total_time:.2f} s")
         print(f"  * Tong byte nhan duoc      : {raw_bytes_count} bytes")
         print(f"  * So khung nhi phan hop le : {actual_frames} frames (~{actual_frames/total_time:.1f} Hz)")

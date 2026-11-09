@@ -26,7 +26,7 @@ Kết quả ở `sim/out/`: `golden_path.png`, `run2_case1..4.png`, `scan_random
 |---|---|
 | Đo **4 vị trí bốc thăm** trên sàn (PDF không cho toạ độ) | `layouts/official_2026-10-12.json` → `random_candidates`, đặt `random_candidates_measured: true` |
 | Quay tay bánh xe 10 vòng, đếm phải ra **8400 xung** (bảng N20: 6 V / 500 rpm = hộp số 1:30) | `params.py` → `GEAR_RATIO` |
-| Đo bề rộng băng dính, bi đỡ, phần HC-05 thò ra sau, cửa sổ VL53L0X so với hàng chân | `params.py` → các dòng `# MEASURE:` |
+| Đo bề rộng băng dính, bi đỡ, phần HM-10 thò ra sau, cửa sổ VL53L0X so với hàng chân | `params.py` → các dòng `# MEASURE:` |
 | Xác nhận vạch chia ô góc (giả định chia đều: 2 tia 30° và 60° từ góc trong chữ U) | `arena.py` → `progress()` |
 
 Đã lấy từ PCB (không còn là giả định): trục bánh ở x = 130,7 mm trên board (giữa hai khoét bánh

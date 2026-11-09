@@ -2,7 +2,8 @@
 
 # ---- BLE: module AT-09/HM-10 cắm ở header J10 (USART1, 9600) ----
 BLE_MAC = "00:35:FF:19:73:FE"          # địa chỉ của module trên xe (BT05 / HM-10)
-BLE_NAME_HINTS = ("BT05", "HC-05", "AT-09", "HMSoft", "MLT-BT05", "JDY-31", "BLE")  # khi quét theo tên
+BLE_DEVICE_NAME = "UET-Team16"          # tên nhận diện độc quyền của xe
+BLE_NAME_HINTS = ("UET-Team16",)        # quét theo tên độc nhất, loại bỏ hoàn toàn rủi ro bắt nhầm module đội khác
 SERVICE_UUID = "ffe0"                  # 0xFFE0 chuẩn HM-10 (chuỗi ngắn, Bleak tự chuẩn hoá)
 CHAR_UUID = "ffe1"                     # 0xFFE1: write + notify
 # Các cặp UUID thay thế của firmware clone AT-09 (thử lần lượt khi connect)
@@ -15,7 +16,7 @@ UPLINK_TIMEOUT_MS = 1500               # quá lâu không có telemetry -> coi l
 HEARTBEAT_IDLE = True                  # vẫn gửi DRIVE 0,0 khi nhàn rỗi (nuôi failsafe 500 ms)
 
 # ---- Tự kết nối lại: Exponential Backoff (giây) ----
-# MAX >= 3 s: retry dồn dập (< 1 s) làm wedge module BLE clone (HC-05/HM-10)
+# MAX >= 3 s: retry dồn dập (< 1 s) làm wedge module BLE clone (HM-10)
 # sau vài chục lần connect — nó ngừng trả GATT table đến khi power-cycle.
 BACKOFF_BASE_S = 0.5
 BACKOFF_FACTOR = 1.6

@@ -83,7 +83,7 @@ public class BridgeService extends Service {
         createNotificationChannel();
         Notification notification = new Notification.Builder(this, CHANNEL_ID)
                 .setContentTitle("Micromouse BLE Bridge")
-                .setContentText("Piping HC-05 to TCP port " + TCP_PORT)
+                .setContentText("Piping HM-10 to TCP port " + TCP_PORT)
                 .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
                 .build();
         startForeground(1, notification);
@@ -275,10 +275,10 @@ public class BridgeService extends Service {
             public void onConnectionStateChange(BluetoothGatt gatt, int status, int newState) {
                 Log.i(TAG, "GATT state change status=" + status + " newState=" + newState);
                 if (newState == BluetoothProfile.STATE_CONNECTED) {
-                    Log.i(TAG, "Connected to HC-05! Discovering services...");
+                    Log.i(TAG, "Connected to HM-10! Discovering services...");
                     gatt.discoverServices();
                 } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
-                    Log.w(TAG, "Disconnected from HC-05, scheduling reconnect...");
+                    Log.w(TAG, "Disconnected from HM-10, scheduling reconnect...");
                     cleanupGatt();
                     scheduleReconnect();
                 }

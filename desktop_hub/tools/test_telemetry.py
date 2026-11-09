@@ -11,7 +11,7 @@ MAC = "D9:B1:C3:D6:3F:DA"
 CHAR_UUID = "0000ffe1-0000-1000-8000-00805f9b34fb"
 
 async def main():
-    print(f"Scanning for HC-05 ({MAC})...")
+    print(f"Scanning for HM-10 ({MAC})...")
     device = None
     for attempt in range(5):
         devices = await BleakScanner.discover(timeout=4.0)
