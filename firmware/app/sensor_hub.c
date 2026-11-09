@@ -51,13 +51,21 @@ static void tof_bringup(void)
         bsp_xshut_write(i, false);
         s_range[i] = VL53L0X_OUT_OF_RANGE;
     }
-    bsp_delay_ms(10);
+    bsp_delay_ms(30);   /* Hold shutdown 30ms to fully discharge internal state */
     s_tof_mask = 0;
     /* One at a time: each sensor boots at 0x29 and is moved to 0x30 + i. */
     for (uint8_t i = 0; i < TOF_COUNT; i++) {
         bsp_xshut_write(i, true);
-        bsp_delay_ms(5);
-        if (vl53l0x_init(&s_tof[i], (uint8_t)(TOF_BASE_ADDR + i), TOF_TIMING_BUDGET_US)) {
+        bsp_delay_ms(15);  /* Allow sensor internal oscillator & ROM boot */
+        bool ok = false;
+        for (uint8_t retry = 0; retry < 3; retry++) {
+            if (vl53l0x_init(&s_tof[i], (uint8_t)(TOF_BASE_ADDR + i), TOF_TIMING_BUDGET_US)) {
+                ok = true;
+                break;
+            }
+            bsp_delay_ms(10);
+        }
+        if (ok) {
             s_tof_mask |= (uint8_t)(1U << i);
             s_tof_due_us[i] = bsp_micros();          /* poll from the start */
         } else {

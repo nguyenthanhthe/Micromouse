@@ -252,13 +252,18 @@ bool vl53l0x_init(vl53l0x_t *dev, uint8_t new_addr, uint32_t timing_budget_us)
     s_ok = true;
 
     if (!bsp_i2c_read(dev->addr, IDENTIFICATION_MODEL_ID, &id, 1) || id != 0xEEU) {
-        return false;
+        /* Nếu không phản hồi ở 0x29 (ví dụ sau soft reset chip vẫn giữ địa chỉ new_addr), thử new_addr */
+        dev->addr = new_addr & 0x7FU;
+        if (!bsp_i2c_read(dev->addr, IDENTIFICATION_MODEL_ID, &id, 1) || id != 0xEEU) {
+            return false;
+        }
+    } else {
+        wr8(dev, I2C_SLAVE_DEVICE_ADDRESS, new_addr & 0x7FU);
+        if (!s_ok) {
+            return false;
+        }
+        dev->addr = new_addr & 0x7FU;
     }
-    wr8(dev, I2C_SLAVE_DEVICE_ADDRESS, new_addr & 0x7FU);
-    if (!s_ok) {
-        return false;
-    }
-    dev->addr = new_addr & 0x7FU;
 
     /* Data init: 2V8 I/O, standard I2C mode, capture the stop variable. */
     wr8(dev, VHV_CONFIG_PAD_SCL_SDA_EXTSUP_HV, rd8(dev, VHV_CONFIG_PAD_SCL_SDA_EXTSUP_HV) | 0x01U);

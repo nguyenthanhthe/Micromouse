@@ -69,8 +69,11 @@ static void gpio_init(void)
     HAL_GPIO_Init(GPIOA, &g);
     g.Pin = GPIO_PIN_10;
     HAL_GPIO_Init(GPIOB, &g);
-    /* XSHUT lines have 10k pull-ups to 3V3: drive them open-drain. */
-    g.Mode = GPIO_MODE_OUTPUT_OD;
+    /* XSHUT lines: drive push-pull so STM32 actively drives both HIGH (3V3)
+     * and LOW (0V) with crisp transitions for reliable power-up sequencing. */
+    g.Mode = GPIO_MODE_OUTPUT_PP;
+    g.Pull = GPIO_NOPULL;
+    g.Speed = GPIO_SPEED_FREQ_LOW;
     g.Pin = GPIO_PIN_12 | GPIO_PIN_13 | GPIO_PIN_14 | GPIO_PIN_15;
     HAL_GPIO_Init(GPIOB, &g);
 
