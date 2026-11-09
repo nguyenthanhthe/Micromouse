@@ -48,6 +48,12 @@
 #define VBAT_DIVIDER             4.03f     /* (100k + 33k) / 33k */
 #define VBAT_DIODE_DROP_V        0.0f      /* P-FET AO3401A (Q1) reverse protection, negligible drop */
 #define VBAT_LOW_V               6.6f
+/* ---- Battery protection (2S LiPo, no BMS). All checks need vbat > 5 V:
+ * on USB alone the divider reads ~0 V. ----------------------------------- */
+#define VBAT_PREFLIGHT_MIN_V     6.6f      /* resting floor to allow a run (3.3 V/cell) */
+#define VBAT_RUN_CUTOFF_V        6.1f      /* sustained in-run cut-off (~3.05 V/cell) */
+#define VBAT_BROWNOUT_CRITICAL_V 5.6f      /* stop at once */
+#define VBAT_SAG_DEBOUNCE_MS     300U      /* cornering sags last 100-200 ms */
 #define LOOP_BUDGET_US           350U      /* 1 kHz tick must finish within this (reported in $L) */
 
 /* ---- Trajectory tracking ---------------------------------------------- */

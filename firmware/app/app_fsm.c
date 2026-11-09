@@ -144,10 +144,24 @@ static bool s_early_detour, s_early_off; /* a new object seen in time / an early
 static int mm(float cm) { return (int)lroundf(cm * 10.0f); }
 static int cdeg(float rad) { return (int)lroundf(rad * 5729.578f); }
 
+static uint32_t s_vbat_sag_ms;       /* time spent under VBAT_RUN_CUTOFF_V in this state */
+
+static bool battery_low(void)
+{
+    float v = sensor_hub_vbat();
+
+    return v > 5.0f && v < VBAT_PREFLIGHT_MIN_V;   /* 5 V: USB bench, no pack */
+}
+
 static void set_state(state_t st)
 {
     s_state = st;
     s_state_ms = 0;
+    s_vbat_sag_ms = 0;
+    if (st != ST_RECOVERY) {         /* RECOVERY sheds these loads, every way out restores them */
+        drv8833_enable(true);
+        bsp_line_led_enable(true);
+    }
 }
 
 /* Arena frame = START frame + the published origin (cm). */
@@ -570,6 +584,13 @@ static bool begin_run(bool resume, uint8_t ckpt, const char *src)
         hm10_printf("# RUN refused (%s): hub E-STOP latched, press A on the pad\n", src);
         return false;
     }
+    /* The car stands still here, so this is the resting voltage of the pack. */
+    if (battery_low()) {
+        hm10_printf("# RUN REFUSED: battery low (%dmV < %dmV)\n", (int)lroundf(sensor_hub_vbat() * 1000.0f),
+                    (int)lroundf(VBAT_PREFLIGHT_MIN_V * 1000.0f));
+        ui_led_alarm(true);
+        return false;
+    }
     hm10_printf("# RUN request from %s\n", src);
     /* A taught path has no part lines: resume means "go on from where the car
      * stands", and only out of RECOVERY. */
@@ -649,6 +670,7 @@ static void enter_recovery(const char *why)
 
     safety_guard_arm(false, false);
     sensor_hub_set_stationary(true);
+    bsp_line_led_enable(false);      /* load shedding; the driver sleeps in step_recovery */
 
     if (run_is_taught()) {
         s_wait_release = true;
@@ -682,6 +704,33 @@ static void enter_recovery(const char *why)
     set_state(ST_RECOVERY);
     hm10_printf("# RECOVERY (%s): put the car just past part line %u, MODE tap = next line, MODE hold = resume\n", why, s_ckpt);
     print_part_line(s_ckpt);
+}
+
+/* In-run battery guard, every 10 ms step of RUN and MANUAL. A cornering sag
+ * (100-200 ms) recovers before the debounce ends; a pack that stays low is
+ * empty. nSLEEP goes low at once: no brake, but no current either. Returns
+ * true when the car was stopped. */
+static bool battery_cut(void)
+{
+    float v = sensor_hub_vbat();
+    const char *why = NULL;
+
+    if (v <= 5.0f) {
+        return false;                /* USB bench, no pack */
+    }
+    if (v < VBAT_BROWNOUT_CRITICAL_V) {
+        why = "battery brownout";
+    } else if (v >= VBAT_RUN_CUTOFF_V) {
+        s_vbat_sag_ms = 0;
+    } else if ((s_vbat_sag_ms += STEP_MS) >= VBAT_SAG_DEBOUNCE_MS) {
+        why = "battery depleted";
+    }
+    if (why == NULL) {
+        return false;
+    }
+    enter_recovery(why);
+    drv8833_enable(false);
+    return true;
 }
 
 /* ------------------------------------------------------------------------ */
@@ -885,6 +934,9 @@ static void step_run(void)
     }
     s_last_tracker_ms = bsp_millis();
 
+    if (battery_cut()) {
+        return;
+    }
     const params_t *p = params();
     pure_pursuit_out_t out;
     pose_t pose;
@@ -1042,6 +1094,10 @@ static void step_run(void)
 
 static void step_recovery(void)
 {
+    /* The brake has done its work after 1 s: sleep the driver (nSLEEP low). */
+    if (s_state_ms == 1000U) {       /* once: the bench $TEST,MOTOR may wake it again */
+        drv8833_enable(false);
+    }
     if (s_wait_release) {
         if (!ui_is_down(BTN_START) && !ui_is_down(BTN_MODE)) {
             s_wait_release = false;
@@ -1074,6 +1130,9 @@ static void step_manual(void)
 {
     uint32_t now = bsp_millis();
 
+    if (battery_cut()) {
+        return;
+    }
     if (path_rec_active()) {
         pose_t pose;
 
@@ -1403,6 +1462,7 @@ static void cmd_test(const link_cmd_t *c)
         } else {
             control_task_test_motor(0.0f, duty);
         }
+        drv8833_enable(true);        /* RECOVERY may have put the driver to sleep */
         s_test_mot_t0_ms = bsp_millis();
         s_test_mot_on = true;
         link_send("ACK,TEST,MOTOR,1500MS");
@@ -1697,6 +1757,9 @@ static void hub_drive(int8_t sl, int8_t sr, uint8_t flags)
         return;
     }
     if (s_state != ST_MANUAL) {
+        if (battery_low()) {
+            return;                  /* or a held stick restarts a car the battery guard just stopped */
+        }
         enter_manual();
     }
     float max_v = (flags & BINLINK_FLAG_TURBO) ? BINLINK_TURBO_CMS : BINLINK_DRIVE_MAX_CMS;
