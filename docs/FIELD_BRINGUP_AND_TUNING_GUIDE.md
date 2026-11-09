@@ -1,12 +1,12 @@
 # CẨM NANG THỰC CHIẾN NGÀY BRING-UP & TUNING PID — MICROMOUSE STM32F411CEU6
 
-> **Phạm vi:** carrier board + Blackpill V3.1 (STM32F411CEU6), DRV8833, 4× VL53L0X, MPU-6050, 2× ITR1502, HC-05, pin 2S LiPo 7,4 V.
+> **Phạm vi:** carrier board + Blackpill V3.1 (STM32F411CEU6), DRV8833, 4× VL53L0X, MPU-6050, 2× ITR1502, HM-10, pin 2S LiPo 7,4 V.
 > **Mục tiêu:** ngày cấp điện đầu tiên không cháy linh kiện, và tinh chỉnh PID đến chạy được trong ~1 giờ.
 > **Quy tắc vàng:** *Nguồn trước — tín hiệu sau. Nâng xe trước — đặt xe sau. Open-loop trước — closed-loop sau.*
 
 **Công cụ chuẩn bị:** VOM (đồng hồ vạn năng), ST-Link/USB, pin 2S + sạc, điện thoại có terminal Bluetooth (Serial Bluetooth Terminal), máy tính chạy `python firmware/tools/hardware_bringup.py`, băng keo giấy, kính lúp + mỏ hàn.
 
-**Bộ lệnh CLI dùng trong tài liệu** (gửi qua HC-05, cần checksum, chỉ nhận khi xe ở `ST_ARMED`):
+**Bộ lệnh CLI dùng trong tài liệu** (gửi qua HM-10, cần checksum, chỉ nhận khi xe ở `ST_ARMED`):
 
 | Lệnh | Phản hồi | Dùng để |
 |---|---|---|
@@ -61,10 +61,10 @@ Lặp lại bảng trên với **SW1 = ON** (mạch qua công tắc tổng — k
 | 3V3 (LM1117) | 3,20 – 3,35 V | tụt khi ToF đo: nguồn yếu |
 | Dòng tổng đứng yên (firmware chạy) | 60 – 150 mA | > 300 mA: DRV8833 cháy ngắn 1 kênh |
 
-4. Điện thoại kết nối HC-05 (PIN 1234), mở terminal, bấm RESET MCU:
+4. Thiết bị kết nối HM-10 (BLE), mở terminal, bấm RESET MCU:
    - Thấy `# Mircomouse firmware (...)` ⇒ firmware sống.
    - `?` hoặc `$STAT` → kiểm: `vbat` ≥ 7000 mV, `hse=1`, `imu=1`, `tof_mask=0xF`, `i2c_err=0`.
-   - Không phản hồi: kiểm jumper HC-05 (baud 115200), LED nhấp nháy của HC-05.
+   - Không phản hồi: kiểm jumper HM-10 (baud 115200), LED nhấp nháy của HM-10.
 
 ### 1.4. Test điểm nhiệt (sau 5 phút chạy idle)
 

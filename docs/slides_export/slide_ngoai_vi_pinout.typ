@@ -63,7 +63,7 @@
     [GPIO Output],
     [Chân XSHUT điều khiển khởi động tuần tự để cấu hình lại địa chỉ I2C (0x30, 0x31, 0x32, 0x33).],
 
-    [*Giao tiếp Bluetooth HC-05*],
+    [*Giao tiếp Bluetooth HM-10*],
     [PA9, PA10],
     [USART1 (TX, RX)],
     [Baudrate 115200 bps (8N1). Nhận lệnh điều khiển Lượt 1 và truyền telemetry thời gian thực 50 Hz.],

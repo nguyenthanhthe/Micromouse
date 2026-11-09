@@ -201,7 +201,7 @@ draw_block(84, 8, 12, 33, "TẢI TIÊU THỤ 3.3V", [
     "  (Gyro / Accel)",
     "• 2x Line ITR1502",
     "  (ADC1 2.4 MSPS)",
-    "• Bluetooth HC-05"
+    "• Bluetooth HM-10"
 ], header_bg='#1e293b', border_col='#0f172a')
 
 # -------------------------------------------------------------

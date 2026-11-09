@@ -210,7 +210,7 @@
         )
         #v(4.5pt)
         #card(
-          "MODULE BLUETOOTH HC-05 (UART1)",
+          "MODULE BLUETOOTH HM-10 (UART1)",
           (
             [Giao tiếp USART1 TX/RX (PA9/PA10, 115200 bps)],
             [Nhận lệnh lái tay quét bản đồ ở Lượt 1],

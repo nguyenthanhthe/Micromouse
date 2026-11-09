@@ -84,7 +84,7 @@ digraph Micromouse_System_Architecture {
                 • TIM3 &amp; TIM4: Bộ đếm phần cứng Encoder Mode TI12 (x4)<BR/>
                 • ADC1 12-bit SAR: Lấy mẫu kênh đôi siêu tốc 2.4 MSPS<BR/>
                 • Bus I2C1: Fast-Mode 400 kHz (Pull-up 4.7 kΩ ngoài)<BR/>
-                • USART1: Baudrate 115200 bps kết nối Bluetooth HC-05
+                • USART1: Baudrate 115200 bps kết nối Bluetooth HM-10
                 </TD></TR>
             </TABLE>>
         ];
@@ -132,7 +132,7 @@ digraph Micromouse_System_Architecture {
 
         BT [
             label = <<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#0284c7">
-                <TR><TD BGCOLOR="#0284c7"><FONT COLOR="#ffffff"><B>MODULE BLUETOOTH HC-05</B></FONT></TD></TR>
+                <TR><TD BGCOLOR="#0284c7"><FONT COLOR="#ffffff"><B>MODULE BLUETOOTH HM-10</B></FONT></TD></TR>
                 <TR><TD ALIGN="LEFT">• Giao tiếp USART1 (PA9/PA10, 115200 bps)<BR/>• Nhận lệnh lái tay quét bản đồ ở Lượt 1<BR/>• Truyền dữ liệu đo xa Telemetry 50 Hz</TD></TR>
             </TABLE>>
         ];

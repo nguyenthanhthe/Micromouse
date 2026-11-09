@@ -101,7 +101,7 @@
   [Phân áp đo pin 100k/33k]      ---(Analog IN4)------------->| ADC1 (PA4)
   [4x Laser ToF VL53L0X]         <--(I2C 400kHz + XSHUT)----->| I2C1 (PB8/9) + PB12..15
   [IMU 6-DoF MPU-6050]           <--(I2C 400kHz + EXTI13)---->| I2C1 (PB8/9) + PC13
-  [Bluetooth HC-05]              <--(UART 115200 bps)-------->| USART1 (PA9, PA10)
+  [Bluetooth HM-10]              <--(UART 115200 bps)-------->| USART1 (PA9, PA10)
   [2x Nút START / MODE]          ---(GPIO Pull-up)----------->| PA15, PB5
 ```
 
@@ -208,7 +208,7 @@ void drv8833_set(float left, float right)
 ##### A. Các tác vụ dùng INTERRUPT:
 1. **Ngắt Analog Watchdog (AWD) của ADC1 (Ưu tiên 0 — Cao nhất):** Phát hiện tức thời khi mắt dò vạch chớm chạm vạch băng dính đen, phanh xe trong $\approx 33\ \mu\text{s}$.
 2. **Ngắt định thời Timer TIM10 chu kỳ $1\text{ kHz}$ (Ưu tiên 1):** Đảm bảo chu kỳ lấy mẫu Odometry và vòng điều khiển PI vận tốc $200\text{ Hz}$ chính xác tuyệt đối (Deterministic).
-3. **Ngắt truyền nhận USART1 (Ưu tiên 3):** Đẩy dữ liệu vào/ra Ring Buffer của Bluetooth HC-05 không làm chặn (non-blocking) CPU.
+3. **Ngắt truyền nhận USART1 (Ưu tiên 3):** Đẩy dữ liệu vào/ra Ring Buffer của Bluetooth HM-10 không làm chặn (non-blocking) CPU.
 4. **Ngắt ngoài EXTI13 (Ưu tiên 4):** Nhận sườn lên Data Ready từ MPU-6050.
 
 ##### B. Các tác vụ dùng POLLING:
@@ -312,7 +312,7 @@ void sensor_hub_poll(void)
 1. **Tại sao chọn I2C cho 4x ToF VL53L0X và IMU MPU-6050?**
    - **Tiết kiệm chân:** Chỉ cần đúng 2 dây (`PB8` - SCL, `PB9` - SDA) để mắc song song cả 5 thiết bị. Nếu dùng SPI, cần tối thiểu $3 + 5\text{ (chân CS riêng)} = 8\text{ chân GPIO}$, gây thiếu chân nghiêm trọng trên chip.
    - **Khả năng đổi địa chỉ động:** Dùng 4 chân `XSHUT` (`PB12..PB15`) để lần lượt đổi địa chỉ 4 ToF từ `0x29` sang `0x30..0x33`. Tốc độ $400\text{ kHz}$ hoàn toàn đáp ứng chu kỳ lấy mẫu của cảm biến.
-2. **Tại sao chọn UART cho Bluetooth HC-05?**
+2. **Tại sao chọn UART cho Bluetooth HM-10?**
    - Phù hợp với chuẩn truyền thông nối tiếp điểm-điểm giữa vi điều khiển và máy tính/điện thoại ở tốc độ $115200\text{ bps}$.
    - Dữ liệu dạng ký tự ASCII dễ dàng gỡ lỗi (debug) và theo dõi telemetry trực tiếp.
 3. **Tại sao KHÔNG dùng SPI?**

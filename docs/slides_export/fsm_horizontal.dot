@@ -57,7 +57,7 @@ digraph Micromouse_FSM_Horizontal {
         color = "#4ade80";
         bgcolor = "#f0fdf4";
 
-        RUN1 [label="LƯỢT 1: LÁI TAY QUÉT MAP\n• Nhận lệnh UART HC-05\n• Ghi nhận tọa độ vật cản\n• Dựng bản đồ lưới sa bàn"];
+        RUN1 [label="LƯỢT 1: LÁI TAY QUÉT MAP\n• Nhận lệnh UART HM-10\n• Ghi nhận tọa độ vật cản\n• Dựng bản đồ lưới sa bàn"];
         RUN2 [label="LƯỢT 2: TỰ HÀNH TỐC ĐỘ\n• Nạp quỹ đạo Golden Path\n• Pure Pursuit (Ld 7.5..12cm)\n• Bám tâm ToF ±45° (Re-align)\n• Vận tốc hành trình 28 cm/s"];
     }
 

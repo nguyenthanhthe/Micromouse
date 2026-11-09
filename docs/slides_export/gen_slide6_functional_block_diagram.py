@@ -107,7 +107,7 @@ draw_card(35.0, 61.5, 30.0, 33.0, "STM32F411CEU6 (BLACK PILL V3.1)", [
     "• TIM3 & TIM4: Bộ đếm phần cứng Encoder Mode TI12 (x4)",
     "• ADC1 12-bit SAR: Lấy mẫu kênh đôi siêu tốc 2.4 MSPS",
     "• Bus I2C1: Fast-Mode 400 kHz (Pull-up 4.7 kΩ ngoài)",
-    "• USART1: Baudrate 115200 bps kết nối Bluetooth HC-05",
+    "• USART1: Baudrate 115200 bps kết nối Bluetooth HM-10",
     "• Mạch nạp SWD & cổng USB-C DFU tiêu chuẩn"
 ], "#0369a1", "#075985", font_size=8.3)
 
@@ -154,8 +154,8 @@ draw_card(73.5, 54.5, 22.5, 15.5, "2x ĐỘNG CƠ N20 & BÁNH XE", [
     "• Tốc độ cực đại: 83.8 cm/s @ 6V (An toàn: 28 cm/s)"
 ], "#1e293b", "#0f172a", font_size=8.2)
 
-# Ô 3.3: Bluetooth HC-05
-draw_card(73.5, 39.5, 22.5, 12.5, "MODULE BLUETOOTH HC-05", [
+# Ô 3.3: Bluetooth HM-10
+draw_card(73.5, 39.5, 22.5, 12.5, "MODULE BLUETOOTH HM-10", [
     "• Giao tiếp USART1 TX/RX (PA9/PA10, 115200 bps)",
     "• Nhận lệnh lái tay quét bản đồ ở Lượt 1",
     "• Truyền dữ liệu đo xa Telemetry 50 Hz"
@@ -262,7 +262,7 @@ ax.annotate('', xy=(73.5, 85.5), xytext=(65.0, 85.5),
             arrowprops=dict(arrowstyle='-|>', color='#be123c', lw=2.0, mutation_scale=12))
 ax.text(69.25, 87.0, "4x PWM 20kHz\n+ nSLEEP (PA5)", fontsize=7.2, fontweight='bold', color='#be123c', ha='center')
 
-# 2. MCU <-> Bluetooth HC-05 (GIAO TIẾP 2 CHIỀU)
+# 2. MCU <-> Bluetooth HM-10 (GIAO TIẾP 2 CHIỀU)
 ax.annotate('', xy=(73.5, 45.7), xytext=(65.0, 45.7),
             arrowprops=dict(arrowstyle='<|-|>', color='#0284c7', lw=1.8, mutation_scale=11))
 ax.text(69.25, 47.2, "USART1 TX/RX\n(115.2 kbps)", fontsize=7.2, fontweight='bold', color='#0284c7', ha='center')

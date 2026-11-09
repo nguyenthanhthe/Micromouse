@@ -1,4 +1,4 @@
-# Ground-station link protocol (HC-05, USART1)
+# Ground-station link protocol (HM-10, USART1)
 
 Firmware: `firmware/app/link.c` (framing/parser), `firmware/app/app_fsm.c` (sentences, commands).
 PC side: `firmware/tools/mm_link.py`, used by every tool and by the `stm32` MCP server.

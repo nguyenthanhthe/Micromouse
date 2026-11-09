@@ -1,4 +1,4 @@
-# Lộ Trình Nâng Cấp Thuật Toán & Trạm Giám Sát HC-05 (Khi Nhận Phần Cứng)
+# Lộ Trình Nâng Cấp Thuật Toán & Trạm Giám Sát HM-10 (Khi Nhận Phần Cứng)
 
 > **Dự án**: Micromouse Tốc Độ Cao – Điều Khiển Tự Hành & Giám Sát Telemetry  
 > **Tài liệu**: Kế hoạch kiểm thử & Nâng cấp thuật toán chuyên sâu  
@@ -74,24 +74,24 @@ Khác với cuộc thi Micromouse cổ điển (mê cung tường gỗ khép kí
 
 ---
 
-## 3. Kiến Trúc Trạm Đo & Giám Sát Telemetry Qua Bluetooth HC-05
+## 3. Kiến Trúc Trạm Đo & Giám Sát Telemetry Qua Bluetooth HM-10
 
 ```mermaid
 flowchart LR
     subgraph Micromouse ["Micromouse STM32F411"]
         Sensors["4x ToF + 2x ITR1502 + MPU6050"] --> Hub["Sensor Hub"]
         Hub --> FSM["App FSM (100Hz)"]
-        FSM --> HC05_TX["HC-05 TX (115200 bps)"]
-        HC05_RX["HC-05 RX"] --> FSM
+        FSM --> HM10_TX["HM-10 TX (115200 bps)"]
+        HM10_RX["HM-10 RX"] --> FSM
     end
 
-    subgraph WirelessLink ["Bluetooth SPP Link"]
-        HC05_TX -. "P, R, O packets (20-50Hz)" .-> PC_RX
-        PC_TX -. "W/A/S/D, 1-9, M, X" .-> HC05_RX
+    subgraph WirelessLink ["Bluetooth BLE Link"]
+        HM10_TX -. "P, R, O packets (20-50Hz)" .-> PC_RX
+        PC_TX -. "W/A/S/D, 1-9, M, X" .-> HM10_RX
     end
 
     subgraph GroundStation ["Ground Station (PC / Laptop)"]
-        PC_RX["Virtual COM Port"] --> TelemetryEngine["Live Telemetry Engine"]
+        PC_RX["Virtual COM / BLE Port"] --> TelemetryEngine["Live Telemetry Engine"]
         TelemetryEngine --> CSVLog["telemetry_YYYYMMDD.csv"]
         TelemetryEngine --> HUD["Arcade HUD Dashboard"]
         Gamepad["Xbox 360 USB Gamepad"] --> GamepadTool["gamepad_controller.py"]
@@ -99,7 +99,7 @@ flowchart LR
     end
 ```
 
-### 3.1. Đánh giá độ ổn định của HC-05
+### 3.1. Đánh giá độ ổn định của HM-10
 - **Băng thông**: Baudrate $115200\text{ bps} \approx 11.5\text{ KB/s}$. 
 - **Lưu lượng thực tế**: Gói tin Telemetry ($40\text{ bytes}$) gửi ở $20\text{ Hz}$ chỉ tiêu tốn $\approx 800\text{ bytes/s}$ ($< 8\%$ công suất kênh).
 - **Độ trễ truyền nhận**: Dưới $5\text{ ms}$, đáp ứng tức thời cho tay cầm điều khiển và an toàn phanh khẩn cấp.
@@ -120,7 +120,7 @@ Khi bạn chạy xe thực tế trên sàn 1:1, **bạn không cần phải đo�
 ```mermaid
 flowchart TD
     Step1["Bước 1: Smoke Test & Kiểm Tra Nguồn (Power-on Safety)"] --> Step2["Bước 2: Hiệu Chuẩn Cảm Biến Quang ITR1502 (2.4mm)"]
-    Step2 --> Step3["Bước 3: Lái Thử Bằng Gamepad & Kiểm Tra HC-05 (Run 1 Mapping)"]
+    Step2 --> Step3["Bước 3: Lái Thử Bằng Gamepad & Kiểm Tra HM-10 (Run 1 Mapping)"]
     Step3 --> Step4["Bước 4: Hiệu Chuẩn Odometry Bánh Xe & Gyro MPU-6050"]
     Step4 --> Step5["Bước 5: Tinh Chỉnh Vòng Điều Khiển PID & Pure Pursuit (Run 2)"]
     Step5 --> Step6["Bước 6: Thử Nghiệm Vật Cản Ngẫu Nhiên & Ngắt An Toàn ToF"]
@@ -140,7 +140,7 @@ flowchart TD
 - [ ] Kích hoạt thuật toán trọng số Center-of-Mass và xác nhận giá trị trả về tăng/giảm tuyến tính khi rê ngang qua vạch.
 
 ### Giai đoạn 3: Ghép đôi Bluetooth & Lái thử bằng Gamepad USB
-- [ ] Cắm HC-05, ghép đôi Bluetooth với máy tính (thường nhận diện cổng `COM4` hoặc `COM5`).
+- [ ] Cắm HM-10, kết nối Bluetooth với máy tính (qua Bleak hoặc cổng COM ảo).
 - [ ] Cắm tay cầm Xbox 360 vào laptop, chạy lệnh:
   ```powershell
   python firmware/tools/gamepad_controller.py

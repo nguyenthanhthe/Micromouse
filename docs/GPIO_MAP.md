@@ -52,12 +52,12 @@
 | **PB15** | Đổi địa chỉ ToF Chéo-Phải (-45°) | `XSHUT_4` | GPIO Output | Địa chỉ sau khởi tạo: `0x33` |
 | **PC13** | Ngắt dữ liệu IMU | `MPU_INT` | EXTI13 | Ngõ vào ngắt nhận tín hiệu Data Ready từ MPU6050 (địa chỉ I2C `0x68`). |
 
-### 1.5 Bluetooth HC-05 (Điều khiển không dây Lượt 1) & Đo Pin
+### 1.5 Bluetooth HM-10 (Điều khiển không dây Lượt 1) & Đo Pin
 
 | Chân MCU | Chức năng | Tên Net | Peripheral | Đánh giá kỹ thuật |
 |---|---|---|---|---|
-| **PA9** | UART TX | `UART1_TX` | **USART1_TX** (AF7) | Nối chân RX của HC-05. Tốc độ baud $115200\text{ bps}$, phục vụ nhận lệnh lái thủ công ở Lượt 1. |
-| **PA10** | UART RX | `UART1_RX` | **USART1_RX** (AF7) | Nối chân TX của HC-05. |
+| **PA9** | UART TX | `UART1_TX` | **USART1_TX** (AF7) | Nối chân RX của HM-10. Tốc độ baud $115200\text{ bps}$, phục vụ nhận lệnh lái thủ công ở Lượt 1. |
+| **PA10** | UART RX | `UART1_RX` | **USART1_RX** (AF7) | Nối chân TX của HM-10. |
 | **PA4** | Đo điện áp Pin LiPo | `VBAT_SENSE` | **ADC1_IN4** | Phân áp $R_1 = 100\text{ k}\Omega / R_2 = 33\text{ k}\Omega$ (hệ số chia 4.03). Mạch chống ngược pin dùng P-MOSFET Q2 (AO3401A) sụt áp $\approx 0\text{ V}$. Khi pin đầy $8.4\text{ V} \rightarrow 2.08\text{ V}$ an toàn. Ngưỡng báo pin yếu đặt tại $6.6\text{ V}$. |
 
 ### 1.6 Nút nhấn & LED chỉ thị

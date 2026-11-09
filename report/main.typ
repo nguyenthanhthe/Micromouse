@@ -46,7 +46,7 @@ Báo cáo phân biệt rõ ba mức độ kết quả: _đã thiết kế_ (mạ
 
 Báo cáo trình bày quá trình thiết kế một robot tự hành cỡ nhỏ cho bài thi của học phần Nhập môn Hệ thống nhúng: đi hết đường chữ U trên sa bàn 180 × 120 cm, vượt 8 vật cản tĩnh và 2 vật cản bốc thăm ngẫu nhiên, không để bánh xe ra khỏi vạch băng dính đen và đưa cả thân xe qua vạch đích.
 
-Về phần cứng, nhóm thiết kế bo mạch carrier 2 lớp kích thước 90,0 × 81,5 mm trên KiCad 10 cho kit STM32F411CEU6 (Black Pill V3.1, 100 MHz). Bo mạch tích hợp mạch cầu H DRV8833, hai động cơ N20 có encoder, bốn cảm biến khoảng cách laser VL53L0X đổi địa chỉ I2C động qua chân XSHUT, hai cảm biến dò vạch quang phản xạ SMD ITR1502SR40A đọc trực tiếp bằng ADC nội, cảm biến quán tính MPU-6050 và module Bluetooth HC-05. Bản mạch đã định tuyến xong, không còn đường nối hở và không có lỗi khoảng cách đồng, đã xuất bộ tệp Gerber để gia công.
+Về phần cứng, nhóm thiết kế bo mạch carrier 2 lớp kích thước 90,0 × 81,5 mm trên KiCad 10 cho kit STM32F411CEU6 (Black Pill V3.1, 100 MHz). Bo mạch tích hợp mạch cầu H DRV8833, hai động cơ N20 có encoder, bốn cảm biến khoảng cách laser VL53L0X đổi địa chỉ I2C động qua chân XSHUT, hai cảm biến dò vạch quang phản xạ SMD ITR1502SR40A đọc trực tiếp bằng ADC nội, cảm biến quán tính MPU-6050 và module Bluetooth HM-10. Bản mạch đã định tuyến xong, không còn đường nối hở và không có lỗi khoảng cách đồng, đã xuất bộ tệp Gerber để gia công.
 
 Về phần mềm, firmware viết bằng C không dùng hệ điều hành, tổ chức thành các tầng `bsp`, `drivers`, `control`, `navigation` và `app`; chiếm 40,6 KB Flash và 3,6 KB RAM. Do hai vật cản ngẫu nhiên chỉ có 3 × 3 = 9 cách bố trí, nhóm tính sẵn 9 quỹ đạo, dùng mảng cảm biến ToF nhận diện và xác thực vị trí khối hộp có vật cản rồi bám quỹ đạo tương ứng bằng thuật toán Pure Pursuit. Ngắt Analog Watchdog của ADC phanh xe ngay khi mắt dò vạch chạm băng dính.
 
@@ -58,7 +58,7 @@ Mô phỏng trên máy tính với chính mã nguồn dẫn đường của firm
 
 This report describes the design of a small autonomous robot for the final contest of the Introduction to Embedded Systems course: drive a U-shaped course on a 180 × 120 cm field, pass eight fixed obstacles and two randomly drawn ones, keep every wheel inside the black boundary tape and bring the whole body across the finish line.
 
-On the hardware side we designed a two-layer 90.0 × 81.5 mm carrier board in KiCad 10 for an STM32F411CEU6 module (Black Pill V3.1, 100 MHz). It carries a DRV8833 dual H-bridge, two N20 gear motors with quadrature encoders, four VL53L0X time-of-flight rangers re-addressed at boot through their XSHUT pins, two SMD ITR1502SR40A edge sensors read directly by the internal ADC, an MPU-6050 inertial unit and an HC-05 Bluetooth module. The board is fully routed with no unconnected nets and no copper-clearance violations, and its Gerber files have been exported.
+On the hardware side we designed a two-layer 90.0 × 81.5 mm carrier board in KiCad 10 for an STM32F411CEU6 module (Black Pill V3.1, 100 MHz). It carries a DRV8833 dual H-bridge, two N20 gear motors with quadrature encoders, four VL53L0X time-of-flight rangers re-addressed at boot through their XSHUT pins, two SMD ITR1502SR40A edge sensors read directly by the internal ADC, an MPU-6050 inertial unit and an HM-10 Bluetooth module. The board is fully routed with no unconnected nets and no copper-clearance violations, and its Gerber files have been exported.
 
 The firmware is bare-metal C organised into `bsp`, `drivers`, `control`, `navigation` and `app` layers, using 40.6 KB of Flash and 3.6 KB of RAM. Because the two random obstacles allow only 3 × 3 = 9 arrangements, nine trajectories are computed offline; the robot identifies and validates the occupied spot from its multi-ray ToF range readings and tracks the matching trajectory with a pure-pursuit controller. An ADC analog-watchdog interrupt brakes the motors as soon as an edge sensor reaches the tape.
 
@@ -274,7 +274,7 @@ STM32F411CEU6 dùng lõi ARM Cortex-M4 có khối dấu phẩy động đơn ch�
     [TIM10], [Ngắt 1 kHz], [Nhịp điều khiển thời gian thực],
     [ADC1], [12 bit, quét liên tục, có AWD], [Hai mắt dò vạch và điện áp pin],
     [I2C1], [400 kHz], [Bốn VL53L0X và MPU-6050],
-    [USART1], [115200 bps, ngắt thu phát], [Bluetooth HC-05],
+    [USART1], [115200 bps, ngắt thu phát], [Bluetooth HM-10],
     [EXTI13], [Sườn lên], [Tín hiệu dữ liệu sẵn sàng của MPU-6050],
   ),
   caption: [Các ngoại vi của STM32F411CEU6 được sử dụng],
@@ -314,7 +314,7 @@ Phần cứng được tổ chức quanh một bo mạch carrier: kit vi điều
         USB-C (DFU), SWD
       ]),
       khoi([KHỐI ĐỘNG LỰC], [Cầu H kép DRV8833], [nSLEEP #sym.arrow.l PA5], [2 × động cơ N20], [2 × encoder từ #sym.arrow.r TIM3/TIM4]),
-      khoi([GIAO TIẾP NGƯỜI DÙNG], [Nút START (PA15)], [Nút MODE (PB5)], [LED trạng thái (PB10)], [Bluetooth HC-05 (USART1)]),
+      khoi([GIAO TIẾP NGƯỜI DÙNG], [Nút START (PA15)], [Nút MODE (PB5)], [LED trạng thái (PB10)], [Bluetooth HM-10 (USART1)]),
       khoi([KHỐI CẢM BIẾN], [4 × VL53L0X (I2C1)], [XSHUT: PB12..PB15], [2 × ITR1502 #sym.arrow.r PB0, PB1], [LED phát IR: PA8 #sym.arrow.r Q2], [MPU-6050 (I2C1, PC13)]),
     )
   ],
@@ -334,7 +334,7 @@ Bảng 3.1 liệt kê các linh kiện chính theo đúng tệp mạch in hiện
     [J3 đến J6], [Module VL53L0X], [4], [Cấp 3,3 V; địa chỉ `0x30` đến `0x33`],
     [SENS1, SENS2], [ITR1502SR40A/TR8], [2], [Mắt quang SMD ở mũi bo, nhìn xuống sàn],
     [U2], [Module MPU-6050], [1], [Địa chỉ I2C `0x68`],
-    [J10], [Module Bluetooth HC-05], [1], [USART1, 115200 bps],
+    [J10], [Module Bluetooth HM-10], [1], [USART1, 115200 bps],
     [J12], [Module buck DC-DC 5 V / 3 A], [1], [17,5 × 12 mm, hàn trực tiếp],
     [Q1], [P-MOSFET AO3401A], [1], [Chống cắm ngược cực pin ($R_(D S(o n)) approx 40 "m"Omega$, sụt áp $approx 0 "V"$)],
     [SW1], [Công tắc gạt SS12D00], [1], [Công tắc nguồn],
@@ -424,7 +424,7 @@ Bảng 3.3 liệt kê toàn bộ chân vi điều khiển được sử dụng t
     [PA6], [`ENC_L_A`], [TIM3_CH1], [Encoder trái, pha A],
     [PA7], [`ENC_L_B`], [TIM3_CH2], [Encoder trái, pha B],
     [PA8], [`LINE_LED_EN`], [GPIO ra], [Kích hoạt N-MOSFET Q2 cấp nguồn LED phát hồng ngoại ITR1502],
-    [PA9], [`UART1_TX`], [USART1_TX], [Gửi dữ liệu đo về máy tính qua HC-05],
+    [PA9], [`UART1_TX`], [USART1_TX], [Gửi dữ liệu đo về máy tính qua HM-10],
     [PA10], [`UART1_RX`], [USART1_RX], [Nhận lệnh điều khiển thủ công ở lượt 1],
     [PA15], [`BTN_START`], [GPIO vào], [Nút xuất phát, tích cực mức thấp, kéo lên 10 kΩ],
     [PB0], [`LINE_SENS_L`], [ADC1_IN8], [Mắt dò vạch trái (ITR1502SR40A, mạch lặp cực phát)],
@@ -485,7 +485,7 @@ Firmware viết bằng C11, không dùng hệ điều hành thời gian thực, 
     [`app`], [`app_fsm`, `control_task`, `sensor_hub`, `ui`, `robot_config.h`], [Máy trạng thái thi đấu, tác vụ thời gian thực 1 kHz, phục vụ cảm biến, giao diện nút và LED, tập trung tham số cấu hình],
     [`navigation`], [`path_library_9cases`, `tof_voting`], [Thư viện 9 quỹ đạo tính sẵn, thuật toán nhận diện và xác định vị trí vật cản ToF],
     [`control`], [`odometry`, `motor_pid`, `vel_profile`, `pure_pursuit`, `safety_guard`], [Ước lượng trạng thái (odometry), điều khiển vòng kín tốc độ (PID), tạo biên dạng tốc độ, bám quỹ đạo Pure Pursuit và phản xạ an toàn],
-    [`drivers`], [`drv8833`, `vl53l0x`, `mpu6050`, `itr1502`, `hc05`], [Giao tiếp và điều khiển trực tiếp từng linh kiện ngoại vi],
+    [`drivers`], [`drv8833`, `vl53l0x`, `mpu6050`, `itr1502`, `hm10`], [Giao tiếp và điều khiển trực tiếp từng linh kiện ngoại vi],
     [`bsp`], [Xung nhịp, GPIO, PWM, encoder, ADC, I2C, USART, nhịp 1 kHz], [Khởi tạo xung nhịp, ngắt hệ thống, cấu hình và truy cập thanh ghi ngoại vi vi điều khiển],
   ),
   caption: [Các tầng của firmware],
@@ -806,7 +806,7 @@ Công việc còn lại được chia thành năm bước.
 
 *Bước 1: lắp ráp.* Hàn linh kiện dán theo thứ tự từ thấp tới cao, hàn các đế cắm, kiểm tra thông mạch và đo các đường nguồn khi chưa cắm kit và các module. Cắm kit, nạp firmware qua USB-C ở chế độ DFU hoặc qua ST-Link.
 
-*Bước 2: kiểm tra từng ngoại vi.* Gửi lệnh `?` qua Bluetooth để xem dòng trạng thái: cảm biến nào được tìm thấy, số đo thô của bốn ToF và hai mắt dò vạch, điện áp pin, số lỗi I2C. Lưu ý module HC-05 phải được đặt sẵn tốc độ 115200 bps bằng lệnh AT, vì tốc độ xuất xưởng thường là 9600 bps.
+*Bước 2: kiểm tra từng ngoại vi.* Gửi lệnh `?` qua Bluetooth để xem dòng trạng thái: cảm biến nào được tìm thấy, số đo thô của bốn ToF và hai mắt dò vạch, điện áp pin, số lỗi I2C. Lưu ý module HM-10 phải được đặt sẵn tốc độ 115200 bps bằng lệnh AT, vì tốc độ xuất xưởng thường là 9600 bps.
 
 *Bước 3: đo và hiệu chuẩn.* Bảng 5.4 liệt kê các tham số hiện đang là giả định.
 

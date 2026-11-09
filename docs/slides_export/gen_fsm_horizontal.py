@@ -96,7 +96,7 @@ ax.text(26, 38, "Sẵn sàng", fontsize=7.5, color='#0284c7', fontweight='bold',
 # Giai đoạn 3: Vận hành thi đấu (x: 46 -> 73)
 draw_stage(46, 8, 27, 78, "3. VẬN HÀNH THI ĐẤU", "#f0fdf4", "#16a34a")
 draw_card(48, 48, 23, 32, "RUN 1: QUÉT BẢN ĐỒ (3 PHÚT)", [
-    "• Điều khiển thủ công qua Bluetooth HC-05",
+    "• Điều khiển thủ công qua Bluetooth HM-10",
     "• Vận tốc quét an toàn: v = 20 cm/s",
     "• Thu thập cự ly ToF ghi nhận vật cản",
     "• Dựng bản đồ lưới sa bàn (Grid Map)",
