@@ -24,7 +24,7 @@ Bo mạch carrier 2 lớp kích thước $90.0 \times 81.5\text{ mm}$ được t
 
 ### Mặt trên bo mạch (Top Side - F.Cu)
 ![Mặt trên bo mạch Mircomouse](docs/img_pcb_top.png)
-*Hình 1.1: Bo mạch mặt trên tích hợp Kit STM32F411 Black Pill, Driver DRV8833, 2 động cơ N20 kèm encoder, mảng 4 cảm biến ToF, IMU MPU-6050, Bluetooth HC-05, công tắc trượt nguồn THT và 2 nút bấm cấu hình.*
+*Hình 1.1: Bo mạch mặt trên tích hợp Kit STM32F411 Black Pill, Driver DRV8833, 2 động cơ N20 kèm encoder, mảng 4 cảm biến ToF, IMU MPU-6050, Bluetooth HM-10, công tắc trượt nguồn THT và 2 nút bấm cấu hình.*
 
 ### Mặt dưới bo mạch (Bottom Side - B.Cu)
 ![Mặt dưới bo mạch Mircomouse](docs/img_pcb_bottom.png)
@@ -64,7 +64,7 @@ Công thức tính điểm Lượt 2 phạt cực nặng lỗi đè vạch ($-5$
 | **Cảm biến khoảng cách** | 4× **VL53L0X** Laser Time-of-Flight (ToF) | Mảng cánh cung đối xứng ($+45^\circ, +10^\circ, -10^\circ, -45^\circ$), đổi địa chỉ động `0x30..0x33` |
 | **Cảm biến dò vạch biên** | 2× **ITR1502SR40A** SMD quang phản xạ tại mũi xe | Đọc trực tiếp ADC1 12-bit, mạch cực phát chung (22k pull-down), ngắt AWD $\approx 33\ \mu\text{s}$, kích hoạt phát IR qua PA8 |
 | **Cảm biến quán tính** | **MPU-6050** 6-DoF IMU Module | Giao tiếp bus I2C1 chung, ngắt Data Ready qua `PC13` (EXTI13) |
-| **Truyền thông không dây** | Module Bluetooth **HC-05** | UART1 ($115200\text{ bps}$), nhận lệnh điều khiển thủ công ở Lượt 1 |
+| **Truyền thông không dây** | Module Bluetooth **HM-10** | UART1 ($115200\text{ bps}$), nhận lệnh điều khiển thủ công ở Lượt 1 |
 | **Khối nguồn** | Pin **Li-Po 2S** ($7.4\text{V} - 8.4\text{V}$) + Buck **MP1584EN** ($5\text{V}/3\text{A}$) | P-MOSFET AO3401A (Q1) chống cắm ngược; cầu phân áp đo pin $R_1=100\text{k}, R_2=33\text{k}$ |
 | **Quy tắc an toàn cơ khí** | 4 lỗ ốc gá động cơ $H_1 - H_4$ | Bán kính cách ly đồng $2.6\text{ mm}$, khoảng hở an toàn thực tế $> 1.45\text{ mm}$ |
 | **Kiểm tra quy tắc thiết kế** | **KiCad 10 DRC: 100% Pass** | **0 unconnected items** · **0 copper clearance violations** |
@@ -115,7 +115,7 @@ firmware/
 ├── app/               ← Vòng lặp chính, máy trạng thái FSM (app_fsm.c, robot_config.h)
 ├── bsp/               ← Tầng trừu tượng phần cứng (PWM, ADC, Encoder, I2C, UART, IWDG)
 ├── control/           ← PI vận tốc 200Hz, Pure Pursuit, profile tốc độ, guard an toàn, odometry
-├── drivers/           ← Trình điều khiển linh kiện (DRV8833, VL53L0X, ITR1502, MPU6050, HC-05)
+├── drivers/           ← Trình điều khiển linh kiện (DRV8833, VL53L0X, ITR1502, MPU6050, HM-10)
 ├── navigation/        ← Đường chạy vàng (golden path), suy rộng ToF, re-localization tường
 └── tools/             ← Bộ kiểm thử trên máy tính (host_sim.c, test_matrix.c)
 ```
