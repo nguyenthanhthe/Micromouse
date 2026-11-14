@@ -1,6 +1,6 @@
 # CHANGELOG
 
-Nhật ký dự án Micromouse, cập nhật 03/11/2026. Chỉ ghi kết quả đã kiểm tra được; số đo trên xe thật sẽ thêm khi có.
+Nhật ký dự án Micromouse, cập nhật 14/11/2026. Chỉ ghi kết quả đã kiểm tra được; số đo trên xe thật sẽ thêm khi có.
 
 ## Đã làm
 
@@ -93,6 +93,13 @@ Nhật ký dự án Micromouse, cập nhật 03/11/2026. Chỉ ghi kết quả �
 - Monte Carlo 40 lượt mỗi vị trí: 158/160 về đích, 143/160 chạy sạch.
 
 ### Tài liệu
+- Báo cáo kết thúc học phần Nhập môn Hệ thống nhúng (14/11/2026, `report/main.typ`, `report/diagrams.typ`, `report/uet_template.typ`, `report/Bao_Cao_Nhung_Micromouse.pdf`):
+  * Đối chiếu và hiệu đính 100% số liệu với mã nguồn firmware thực tế (HEAD `23c1d57`), sơ đồ mạch KiCad và các bài kiểm thử tự động.
+  * Bổ sung chi tiết kiến trúc xung nhịp (HSE 25 MHz -> PLL 100 MHz, Flash 3 wait states, APB1/APB2), ma trận Timer (TIM2 PWM 20 kHz, TIM3/4 encoder x4, TIM5 1 µs, TIM10 1 kHz control IRQ, IWDG ~200 ms/32 s stretch), bảng ngắt NVIC và cơ chế phân chia Polling / Interrupt / Zero-DMA.
+  * Cập nhật số liệu kích thước và bộ nhớ: 69 492 B Flash (26,51% của 256 KB ROM, bảo tồn Sector 6 và Sector 7), 54 508 B static RAM + 4 100 B stack = 58 608 B / 128 KB.
+  * Chuẩn hóa luật thi 12/10/2026: 17 vật cản tĩnh, 1 vật cản ngẫu nhiên tại 4 vị trí, 24 vạch tím chia phần, kích thước xe tối đa 15 × 10 cm, Điều 5 đặt xe sau vạch tím cuối cùng đã vượt.
+  * Xây dựng 4 sơ đồ vector CeTZ độ phân giải cao và 3 hình đồ họa kỹ thuật mới (sa bàn 2026, chiến lược dẫn đường, cấu hình cảm biến robot).
+  * Biên dịch Typst xuất bản PDF 52 trang chuẩn in ấn UET, vượt qua 3 vòng kiểm chứng chéo độc lập, 0 cảnh báo biên dịch Typst.
 - Slide giữa kỳ: thêm kiến trúc hệ thống, phần mềm 5 tầng, nhịp thời gian, hiện trạng; cập nhật số liệu theo firmware.
 - Sửa 3 lỗi hiển thị trên dashboard (vòng điều khiển trên xe không bị ảnh hưởng vì dùng tổng `int32`):
   - **Encoder tràn:** byte `int8` chỉ chứa ±127 xung/100 ms (±15,2 cm/s), nên ở 28 cm/s đẩy cần tới lại hiện khoảng −22. Giờ mỗi đơn vị là 4 xung (`BINLINK_ENC_SCALE`), đủ tới 60 cm/s; phần chưa gửi được chuyển sang khung sau nên tổng không trôi.

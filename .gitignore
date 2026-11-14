@@ -13,6 +13,7 @@ _autosave-*
 *.rpt
 
 # Thư mục xuất tạm (không cần version hoá)
+/dist/
 /export/
 /_out/
 /tmp/
