@@ -34,8 +34,9 @@ bool tof_ray_hits_static(const pose_t *pose, uint8_t sensor, uint16_t range_mm)
         float nearest = sqrtf((ex > 0.0f ? ex * ex : 0.0f) + (ey > 0.0f ? ey * ey : 0.0f));
         float half_width = atan2f(CUBE_DIAG_CM, sqrtf(vx * vx + vy * vy));
 
+        /* ponytail: 3 cm near-slack absorbs +-2 cm cube jitter without masking an adjacent 10 cm candidate cube */
         if (fabsf(atan2f(lateral, along)) <= TOF_HALF_FOV_RAD + half_width + CONE_SLACK_RAD &&
-            r >= nearest - TOF_STATIC_TOL_CM && r <= nearest + CUBE_DIAG_CM + TOF_STATIC_TOL_CM) {
+            r >= nearest - 3.0f && r <= nearest + CUBE_DIAG_CM + TOF_STATIC_TOL_CM) {
             return true;
         }
     }

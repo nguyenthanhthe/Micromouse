@@ -166,7 +166,9 @@
  * the laptop goes silent (an autonomous run keeps going). DRIVE is allowed
  * like the ASCII W/A/S/D keys: manual drive only, the safety guard still
  * owns ToF/tilt overrides. */
+#ifndef LINK_BENCH_MODE
 #define LINK_BENCH_MODE          1
+#endif
 
 /* Taught run defaults: all of them can be changed from the hub ($SET, $SAVE). */
 #define TAUGHT_REC_MAX_CMS       15.0f     /* teaching speed cap: near the replay speed, same slip and ToF lag */
@@ -183,7 +185,9 @@
 /* Binary MODE RUN/RESUME from the hub (the reliable, acknowledged start).
  * Independent of LINK_BENCH_MODE so a competition build can still start
  * from the hub if the jury allows it; 0 = SW3 is the only start. */
+#ifndef HUB_START_ENABLE
 #define HUB_START_ENABLE         1
+#endif
 #define LINK_TLM_DEFAULT_HZ      0U        /* 0: clean binary binlink only. Set >0 via $TLM command if needed */
 #define LINK_TLM_MAX_HZ          100U
 

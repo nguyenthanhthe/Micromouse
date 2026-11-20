@@ -148,7 +148,8 @@ int main(void)
     CHECK(!binlink_failsafe());
 
     /* Keys stay locked out after the session has gone quiet. */
-    CHECK(binlink_seen() && !binlink_active(t + 300U + BINLINK_FAILSAFE_MS + 1000U));
+    /* ponytail: measure silence after the t+2000 frame */
+    CHECK(binlink_seen() && !binlink_active(t + 2000U + BINLINK_FAILSAFE_MS + 1000U));
 
     /* ASCII '$' at a frame boundary is handed to the text parser. */
     CHECK(!binlink_rx_byte('$', t + 2010U));

@@ -72,20 +72,13 @@ private:
         uint16_t heads[64];      /* Dial buckets, f & 63              */
     };
 
-    /* A* state and the polyline extraction buffer never live together, so
-     * they share one union - the justmangoou/micromouse Scratch pattern. */
-    struct Extract {
-        uint16_t cells[kGridNX + kGridNY];   /* cell path, worst case */
-    };
-    union Scratch {
-        Search  s;
-        Extract e;
-    };
-
-    /* The scratch union must stay inside the ~36 KB RAM budget agreed for
-     * the planner (zero dynamic allocation). */
-    static_assert(sizeof(Scratch) <= 36u * 1024u,
-                  "A* scratch union exceeds the 36 KB RAM budget");
+    /* The search buffer must stay inside the ~36 KB RAM budget agreed for
+     * the planner (zero dynamic allocation). Extraction reuses s.nxt[]
+     * once the open list is dead so Search::g[] is never overwritten. */
+    static_assert(sizeof(Search) <= 36u * 1024u,
+                  "A* search state exceeds the 36 KB RAM budget");
+    static_assert(kCells >= kGridNX + kGridNY,
+                  "nxt[] must hold the worst-case extracted cell path");
 
     bool blocked(int ix, int iy) const;
     void setBlocked(int ix, int iy);
@@ -93,7 +86,7 @@ private:
     bool lineOfSight(int ax, int ay, int bx, int by, int &budget);
 
     uint8_t  occ_[(kCells + 7) / 8];     /* persistent occupancy, 875 B */
-    Scratch  scratch_;
+    Search   scratch_;
 };
 
 }  // namespace astar

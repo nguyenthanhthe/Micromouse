@@ -148,9 +148,7 @@ static uint32_t s_vbat_sag_ms;       /* time spent under VBAT_RUN_CUTOFF_V in th
 
 static bool battery_low(void)
 {
-    float v = sensor_hub_vbat();
-
-    return v > 5.0f && v < VBAT_PREFLIGHT_MIN_V;   /* 5 V: USB bench, no pack */
+    return sensor_hub_pack_present() && sensor_hub_vbat() < VBAT_PREFLIGHT_MIN_V;
 }
 
 static void set_state(state_t st)
@@ -285,45 +283,59 @@ static bool taught_detour(bool rolling)
     float s = s_pp.path == taught ? s_pp.s : path_project(taught, pose.x, pose.y, 0.0f, len, NULL);
     float rem = len - s;
 
-    /* IF-ELSE CHECKPOINT 1: ZONE Ô 5 (Approach to finish line, rem < 55 cm) */
-    if (rem < 55.0f) {
-        /* Obstacle is in Ô 5 right before finish. The finish line is 60 cm wide (x 120..180).
-         * Shift 12 cm left into the clear outer half and punch straight through finish! */
-        float c = cosf(pose.th), st = sinf(pose.th);
-        float wide = 12.0f;
-        float fwd_finish = rem + 15.0f;
+    /* ponytail: spatial + arc-length zone logic for right leg (O4/O5) */
+    if (pose.x > 85.0f && rem < 55.0f) {
+        /* IF-ELSE CHECKPOINT 1: ZONE Ô 5 (Approach to finish line, rem < 55 cm).
+         * If on inner/center corridor (pose.x < 128 cm), a 12 cm shift (~121 cm) hits static
+         * cube #17 at start-frame (125.5, 22.0) [x: 120.5..130.5]. Thread the 30 cm outer
+         * chute (x_start = 140 cm, arena x = 159.5 cm) between #16 (150.5, 42.0) and #17. */
         line[0].x_mm = (int16_t)lroundf(pose.x * 10.0f);
         line[0].y_mm = (int16_t)lroundf(pose.y * 10.0f);
-        line[1].x_mm = (int16_t)lroundf((pose.x - st * wide + c * 5.0f) * 10.0f);
-        line[1].y_mm = (int16_t)lroundf((pose.y + c * wide + st * 5.0f) * 10.0f);
-        line[2].x_mm = (int16_t)lroundf((pose.x - st * wide + c * 25.0f) * 10.0f);
-        line[2].y_mm = (int16_t)lroundf((pose.y + c * wide + st * 25.0f) * 10.0f);
-        line[3].x_mm = (int16_t)lroundf((pose.x - st * wide + c * fwd_finish) * 10.0f);
-        line[3].y_mm = (int16_t)lroundf((pose.y + c * wide + st * fwd_finish) * 10.0f);
+        if (pose.x < 128.0f) {
+            float y1 = pose.y - 8.0f;
+            float y2 = fminf(pose.y - 20.0f, 22.0f);
+            float yf = pose.y - (rem + 15.0f);
+            line[1].x_mm = (int16_t)lroundf(fmaxf(pose.x + 14.0f, 128.0f) * 10.0f);
+            line[1].y_mm = (int16_t)lroundf(y1 * 10.0f);
+            line[2].x_mm = 1400;
+            line[2].y_mm = (int16_t)lroundf(y2 * 10.0f);
+            line[3].x_mm = 1400;
+            line[3].y_mm = (int16_t)lroundf(yf * 10.0f);
+            side = 1;
+        } else {
+            float c = cosf(pose.th), st = sinf(pose.th);
+            side = -1; /* already on outer lane: shift inward (-x) away from outer tape (160.5 cm) */
+            float wide = -12.0f;
+            float fwd_finish = rem + 15.0f;
+            line[1].x_mm = (int16_t)lroundf((pose.x - st * wide + c * 6.0f) * 10.0f);
+            line[1].y_mm = (int16_t)lroundf((pose.y + c * wide + st * 6.0f) * 10.0f);
+            line[2].x_mm = (int16_t)lroundf((pose.x - st * wide + c * 22.0f) * 10.0f);
+            line[2].y_mm = (int16_t)lroundf((pose.y + c * wide + st * 22.0f) * 10.0f);
+            line[3].x_mm = (int16_t)lroundf((pose.x - st * wide + c * fwd_finish) * 10.0f);
+            line[3].y_mm = (int16_t)lroundf((pose.y + c * wide + st * fwd_finish) * 10.0f);
+        }
         rejoin = len;
-        side = 1;
         built = path_smooth_build(&s_replan, line, PATH_REC_DETOUR_WP, 20U, 8.0f, NULL, 0);
-        hm10_printf("# IF-ELSE DETOUR: O5 (finish) -> punch outer finish line (rem=%.1f cm)\n", (double)rem);
+        hm10_printf("# IF-ELSE DETOUR: O5 (finish) -> punch finish chute (rem=%d cm)\n", (int)lroundf(rem));
     }
-    /* IF-ELSE CHECKPOINT 2: ZONE Ô 4 (Right branch entry, s >= 200 cm) */
-    else if (s >= 200.0f) {
-        /* Robot is heading South in the 60 cm wide right branch.
-         * LEFT (+1) leads to the 25 cm open outer lane; RIGHT leads to center void.
-         * Force side = +1 (LEFT) exclusively! */
-        side = 1;
+    /* IF-ELSE CHECKPOINT 2: ZONE Ô 4 (Right branch upper half) */
+    else if (pose.x > 85.0f && (pose.y >= 45.0f || s >= 185.0f)) {
+        /* Heading South in the 60 cm wide right branch.
+         * If on inner/middle lane (pose.x < 128 cm), LEFT (+1) leads to the open outer lane
+         * while RIGHT (-1) leads toward the forbidden U-center tape (x_start = 91.8 cm). */
+        side = (pose.x < 128.0f) ? 1 : -1;
         built = path_rec_detour_line(pose.x, pose.y, pose.th, s_block_hx, s_block_hy, side, line, &rejoin) &&
                 path_smooth_build(&s_replan, line, PATH_REC_DETOUR_WP, 20U, 8.0f, NULL, 0);
         if (!built) {
-            /* Fallback: direct outer lane bypass if fence_cm was too restrictive */
             float c = cosf(pose.th), st = sinf(pose.th);
-            float wide = 12.0f;
+            float wide = 12.0f * (float)side;
             line[0].x_mm = (int16_t)lroundf(pose.x * 10.0f);
             line[0].y_mm = (int16_t)lroundf(pose.y * 10.0f);
-            line[1].x_mm = (int16_t)lroundf((pose.x - st * wide + c * 5.0f) * 10.0f);
-            line[1].y_mm = (int16_t)lroundf((pose.y + c * wide + st * 5.0f) * 10.0f);
-            line[2].x_mm = (int16_t)lroundf((pose.x - st * wide + c * 30.0f) * 10.0f);
-            line[2].y_mm = (int16_t)lroundf((pose.y + c * wide + st * 30.0f) * 10.0f);
-            float rejoin_s = s + 45.0f;
+            line[1].x_mm = (int16_t)lroundf((pose.x - st * wide + c * 6.0f) * 10.0f);
+            line[1].y_mm = (int16_t)lroundf((pose.y + c * wide + st * 6.0f) * 10.0f);
+            line[2].x_mm = (int16_t)lroundf((pose.x - st * wide + c * 28.0f) * 10.0f);
+            line[2].y_mm = (int16_t)lroundf((pose.y + c * wide + st * 28.0f) * 10.0f);
+            float rejoin_s = s + 42.0f;
             if (rejoin_s > len) { rejoin_s = len; }
             float rx, ry;
             path_point_at(taught, rejoin_s, &rx, &ry);
@@ -332,7 +344,7 @@ static bool taught_detour(bool rolling)
             rejoin = rejoin_s;
             built = path_smooth_build(&s_replan, line, PATH_REC_DETOUR_WP, 20U, 8.0f, NULL, 0);
         }
-        hm10_printf("# IF-ELSE DETOUR: O4 -> bypass left to outer lane (s=%.1f cm)\n", (double)s);
+        hm10_printf("# IF-ELSE DETOUR: O4 -> bypass %s (s=%d cm)\n", side > 0 ? "left" : "right", (int)lroundf(s));
     }
     /* ELSE: Standard detour for other sections */
     else {
@@ -712,13 +724,13 @@ static void enter_recovery(const char *why)
  * true when the car was stopped. */
 static bool battery_cut(void)
 {
+    if (!sensor_hub_pack_present()) {
+        return false;                /* USB bench, no pack seen since boot */
+    }
     float v = sensor_hub_vbat();
     const char *why = NULL;
 
-    if (v <= 5.0f) {
-        return false;                /* USB bench, no pack */
-    }
-    if (v < VBAT_BROWNOUT_CRITICAL_V) {
+    if (sensor_hub_vbat_fast() < VBAT_BROWNOUT_CRITICAL_V) {
         why = "battery brownout";
     } else if (v >= VBAT_RUN_CUTOFF_V) {
         s_vbat_sag_ms = 0;
@@ -1018,11 +1030,15 @@ static void step_run(void)
          * know how far it has strayed from where it was driven. */
         const path_t *tp = path_rec_path();
         float off = out.cross_track;
+        float fence = params()->fence_run_cm;
 
         if (s_pp.path != tp) {
             (void)path_project(tp, pose.x, pose.y, 0.0f, path_length_cm(tp), &off);
+            if (s_detour_rejoin_cm >= path_length_cm(tp) - 2.0f && fence < 38.0f) {
+                fence = 38.0f; /* ponytail: O5 outer-chute punch shifts ~31 cm across 60 cm finish lane */
+            }
         }
-        if (off > params()->fence_run_cm) {
+        if (off > fence) {
             enter_recovery("fence");
             return;
         }
@@ -1402,6 +1418,10 @@ static void cmd_save(const link_cmd_t *c)
     (void)c;
     if (s_state != ST_ARMED || n > sizeof v / sizeof v[0]) {
         link_send("NAK,SAVE,STATE");
+        return;
+    }
+    if (battery_low()) {
+        link_send("NAK,SAVE,VBAT");
         return;
     }
     params_export(v);
@@ -1915,7 +1935,7 @@ static void update_alarm(void)
 {
     bool alarm = s_state == ST_RECOVERY;
 
-    if (s_state != ST_CALIBRATE && sensor_hub_vbat() < VBAT_ERROR_V) {
+    if (s_state != ST_CALIBRATE && sensor_hub_pack_present() && sensor_hub_vbat() < VBAT_ERROR_V) {
         alarm = true;
     }
     ui_led_alarm(alarm);

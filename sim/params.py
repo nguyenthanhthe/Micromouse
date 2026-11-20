@@ -154,7 +154,7 @@ I2C_FREQ_HZ = 400_000
 # --------------------------------------------------------------------------
 # Control (firmware/app/robot_config.h)
 # --------------------------------------------------------------------------
-V_CRUISE = 28.0            # cm/s, firmware CRUISE_SPEED_CMS
+V_CRUISE = 10.0            # cm/s, firmware CRUISE_SPEED_CMS
 A_ACCEL = 60.0             # cm/s^2
 A_DECEL = 80.0
 A_LAT = 60.0               # cm/s^2 lateral limit used to slow down in curves

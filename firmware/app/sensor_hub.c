@@ -46,8 +46,15 @@ static int32_t s_zupt_l, s_zupt_r;
 static uint32_t s_zupt_ms;
 
 static float s_vbat = VBAT_NOMINAL_V;
+static float s_vbat_fast = VBAT_NOMINAL_V;
+static bool s_vbat_seeded, s_pack_seen;
 static uint32_t s_vbat_ms;
 static uint32_t s_tof_poll_us;
+
+static float vbat_read_v(void)
+{
+    return (float)bsp_adc_vbat() * (3.3f / 4095.0f) * VBAT_DIVIDER + VBAT_DIODE_DROP_V;
+}
 
 void bsp_mpu_int_callback(void) { s_imu_int = true; }
 
@@ -86,6 +93,12 @@ void sensor_hub_init(void)
     s_imu_ok = mpu6050_init();
     odom_use_gyro(s_imu_ok);
     s_imu_last_us = bsp_micros();
+    /* ponytail: seed VBAT from live ADC so boot status and USB detection are instant */
+    s_vbat = s_vbat_fast = vbat_read_v();
+    s_vbat_seeded = true;
+    s_pack_seen = s_vbat > 5.0f;
+    s_vbat_ms = bsp_millis();
+    control_task_set_vbat(s_vbat > 5.0f ? s_vbat : VBAT_NOMINAL_V);
 }
 
 void sensor_hub_on_tof_sample(tof_sample_fn fn) { s_tof_cb = fn; }
@@ -220,9 +233,18 @@ static void vbat_service(void)
         return;
     }
     s_vbat_ms = now;
-    float v = (float)bsp_adc_vbat() * (3.3f / 4095.0f) * VBAT_DIVIDER + VBAT_DIODE_DROP_V;
-    /* Argon: 95/5 EMA filter smooths out 20kHz PWM switching noise without hardware capacitor */
-    s_vbat += 0.05f * (v - s_vbat);
+    float v = vbat_read_v();
+    if (!s_vbat_seeded) {
+        s_vbat = s_vbat_fast = v;
+        s_vbat_seeded = true;
+    } else {
+        /* Argon: 95/5 EMA smooths 20kHz PWM noise; fast 35% EMA (~57 ms tau) catches brownouts */
+        s_vbat += 0.05f * (v - s_vbat);
+        s_vbat_fast += 0.35f * (v - s_vbat_fast);
+    }
+    if (s_vbat > 5.0f) {
+        s_pack_seen = true;
+    }
     /* On USB power alone the divider reads ~0 V: keep the loop gains sane. */
     control_task_set_vbat(s_vbat > 5.0f ? s_vbat : VBAT_NOMINAL_V);
 }
@@ -241,6 +263,8 @@ uint8_t sensor_hub_tof_present_mask(void) { return s_tof_mask; }
 uint32_t sensor_hub_tof_samples(void) { return s_tof_samples; }
 const uint16_t *sensor_hub_tof_ranges(void) { return s_range; }
 float sensor_hub_vbat(void) { return s_vbat; }
+float sensor_hub_vbat_fast(void) { return s_vbat_fast; }
+bool sensor_hub_pack_present(void) { return s_pack_seen; }
 bool sensor_hub_picked_up(void) { return s_picked_up; }
 
 /* Tilt from the gravity vector: x forward, y left, z up (robot frame).

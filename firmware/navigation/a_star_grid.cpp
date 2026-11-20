@@ -202,7 +202,7 @@ bool Planner::plan(float sx_cm, float sy_cm, float gx_cm, float gy_cm, Waypoints
         }
     }
 
-    Search &s = scratch_.s;
+    Search &s = scratch_;
     std::memset(s.state, 0, sizeof(s.state));
     std::memset(s.g, 0xFF, sizeof(s.g));
     std::memset(s.heads, 0xFF, sizeof(s.heads));
@@ -285,9 +285,9 @@ bool Planner::plan(float sx_cm, float sy_cm, float gx_cm, float gy_cm, Waypoints
     }
 
     /* Path extraction by walking downhill on g: no parent array needed.
-     * cells[0] = goal .. cells[n_cells-1] = start. The A* state is dead by
-     * now, so the extraction buffer shares the union with it. */
-    uint16_t *cells = scratch_.e.cells;
+     * cells[0] = goal .. cells[n_cells-1] = start. ponytail: reuse s.nxt[]
+     * (bucket links are dead after search) so s.g[] stays intact without UB. */
+    uint16_t *cells = s.nxt;
     int n_cells = 0;
     int cur = goal;
     while (cur != start) {

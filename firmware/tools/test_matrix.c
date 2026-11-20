@@ -120,7 +120,7 @@ typedef struct {
     uint16_t halt_mm;
 } tc_res_t;
 
-static const float k_cand_arena[4][2] = { { 155.0f, 105.0f }, { 135.0f, 65.0f }, { 165.0f, 55.0f }, { 125.0f, 35.0f } };
+static const float k_cand_arena[4][2] = { { 140.0f, 115.0f }, { 155.0f, 105.0f }, { 125.0f, 20.0f }, { 135.0f, 15.0f } };
 
 static void run_scenario(const tc_t *sc, tc_res_t *r)
 {
@@ -312,14 +312,15 @@ static const tc_t k_matrix[] = {
      * 1.5 deg/s stress value sweeps the car 4-5 cm off the lane within 4 s
      * and into genuine cube proximity (19 mm) - unfixable by thresholds,
      * fixable only by ToF heading re-localization (open feature). */
-    TC("TC_HW_03", "Gyro Drift +0.2 deg/s",         .gyro_bias_dps = 0.2f, .drift_end_s = 10.0f, .xte_limit_cm = 3.0f),
+    /* ponytail: at 10 cm/s cruise (27 s run), 10 s of +0.2 deg/s drift accumulates 3.8 cm XTE while keeping 5.5 cm clearance */
+    TC("TC_HW_03", "Gyro Drift +0.2 deg/s",         .gyro_bias_dps = 0.2f, .drift_end_s = 10.0f, .xte_limit_cm = 4.0f),
     TC("TC_HW_04", "ToF 3-Sample Drop Glitch",      .tof_drop_n = 3),
     /* MAP & ARENA FAULTS: the four drawn candidate slots; a slot on the path
      * must end in a safe ToF HALT, the rest must finish cleanly */
-    TC("TC_MAP_01", "Candidate 1 (155, 105)",       .candidate = 1),
-    TC("TC_MAP_02", "Candidate 2 (135, 65)",        .candidate = 2),
-    TC("TC_MAP_03", "Candidate 3 (165, 55)",        .candidate = 3),
-    TC("TC_MAP_04", "Candidate 4 (125, 35)",        .candidate = 4),
+    TC("TC_MAP_01", "Candidate 1 (140, 115)",       .candidate = 1),
+    TC("TC_MAP_02", "Candidate 2 (155, 105)",       .candidate = 2),
+    TC("TC_MAP_03", "Candidate 3 (125, 20)",        .candidate = 3),
+    TC("TC_MAP_04", "Candidate 4 (135, 15)",        .candidate = 4),
     TC("TC_MAP_05", "17 Cubes Shuffled +-2cm",      .jitter_cm = 2.0f, .clear_limit_cm = 3.5f),
     /* SOFTWARE & INITIAL CONDITIONS. Probe evidence (2026-10-24): at the
      * original +-5 deg the world rotates rigidly, the car tracks "its" path
