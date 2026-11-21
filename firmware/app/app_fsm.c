@@ -245,8 +245,9 @@ static void taught_tof_fix(const pose_t *pose, uint8_t sensor, uint16_t range_mm
  * would look like it stands on it. */
 static void taught_early_detect(const pose_t *pose, uint8_t sensor, uint16_t range_mm)
 {
-    if (s_early_off || (float)s_detour_n >= params()->detour_max || s_pp.path != path_rec_path() ||
-        (sensor != TOF_FRONT_LEFT && sensor != TOF_FRONT_RIGHT)) {
+    /* ponytail: competition rules guarantee zero random obstacles in O1-O3 (pose.x <= 85 cm) */
+    if (s_early_off || pose->x <= 85.0f || (float)s_detour_n >= params()->detour_max ||
+        s_pp.path != path_rec_path() || (sensor != TOF_FRONT_LEFT && sensor != TOF_FRONT_RIGHT)) {
         return;
     }
     if ((float)range_mm < params()->early_min_mm || (float)range_mm > params()->early_max_mm ||
@@ -283,18 +284,19 @@ static bool taught_detour(bool rolling)
     float s = s_pp.path == taught ? s_pp.s : path_project(taught, pose.x, pose.y, 0.0f, len, NULL);
     float rem = len - s;
 
-    /* ponytail: spatial + arc-length zone logic for right leg (O4/O5) */
-    if (pose.x > 85.0f && rem < 55.0f) {
-        /* IF-ELSE CHECKPOINT 1: ZONE Ô 5 (Approach to finish line, rem < 55 cm).
+    /* ponytail: spatial + arc-length zone logic for right leg (O4/O5); pose.y < 55 cm prevents long paths misclassifying O5 as O4 */
+    if (pose.x > 85.0f && (rem < 55.0f || pose.y < 55.0f)) {
+        /* IF-ELSE CHECKPOINT 1: ZONE Ô 5 (Approach to finish line, rem < 55 cm or pose.y < 55 cm).
          * If on inner/center corridor (pose.x < 128 cm), a 12 cm shift (~121 cm) hits static
          * cube #17 at start-frame (125.5, 22.0) [x: 120.5..130.5]. Thread the 30 cm outer
          * chute (x_start = 140 cm, arena x = 159.5 cm) between #16 (150.5, 42.0) and #17. */
+        float push = (rem < 55.0f ? rem : 55.0f) + 15.0f;
         line[0].x_mm = (int16_t)lroundf(pose.x * 10.0f);
         line[0].y_mm = (int16_t)lroundf(pose.y * 10.0f);
         if (pose.x < 128.0f) {
             float y1 = pose.y - 8.0f;
             float y2 = fminf(pose.y - 20.0f, 22.0f);
-            float yf = pose.y - (rem + 15.0f);
+            float yf = pose.y - push;
             line[1].x_mm = (int16_t)lroundf(fmaxf(pose.x + 14.0f, 128.0f) * 10.0f);
             line[1].y_mm = (int16_t)lroundf(y1 * 10.0f);
             line[2].x_mm = 1400;
@@ -306,7 +308,7 @@ static bool taught_detour(bool rolling)
             float c = cosf(pose.th), st = sinf(pose.th);
             side = -1; /* already on outer lane: shift inward (-x) away from outer tape (160.5 cm) */
             float wide = -12.0f;
-            float fwd_finish = rem + 15.0f;
+            float fwd_finish = push;
             line[1].x_mm = (int16_t)lroundf((pose.x - st * wide + c * 6.0f) * 10.0f);
             line[1].y_mm = (int16_t)lroundf((pose.y + c * wide + st * 6.0f) * 10.0f);
             line[2].x_mm = (int16_t)lroundf((pose.x - st * wide + c * 22.0f) * 10.0f);
@@ -319,7 +321,7 @@ static bool taught_detour(bool rolling)
         hm10_printf("# IF-ELSE DETOUR: O5 (finish) -> punch finish chute (rem=%d cm)\n", (int)lroundf(rem));
     }
     /* IF-ELSE CHECKPOINT 2: ZONE Ô 4 (Right branch upper half) */
-    else if (pose.x > 85.0f && (pose.y >= 45.0f || s >= 185.0f)) {
+    else if (pose.x > 85.0f && pose.y >= 55.0f) {
         /* Heading South in the 60 cm wide right branch.
          * If on inner/middle lane (pose.x < 128 cm), LEFT (+1) leads to the open outer lane
          * while RIGHT (-1) leads toward the forbidden U-center tape (x_start = 91.8 cm). */

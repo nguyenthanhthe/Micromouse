@@ -1,6 +1,6 @@
 # CHANGELOG
 
-Nhật ký dự án Micromouse, cập nhật 20/11/2026. Chỉ ghi kết quả đã kiểm tra được; số đo trên xe thật sẽ thêm khi có.
+Nhật ký dự án Micromouse, cập nhật 21/11/2026. Chỉ ghi kết quả đã kiểm tra được; số đo trên xe thật sẽ thêm khi có.
 
 ## Đã làm
 
@@ -10,6 +10,7 @@ Nhật ký dự án Micromouse, cập nhật 20/11/2026. Chỉ ghi kết quả �
 - SW3 (PB5): đo 3,27 V khi nhả, 0,0 V khi bấm. Mạch nút hoạt động đúng (active-low), phần cứng không hỏng.
 
 ### Firmware
+- Khắc phục lỗi né sớm ảo ở Ô 1–3 và nhận nhầm Ô 5 thành Ô 4 trên đường dạy dài (21/11/2026, `app_fsm.c`): phân tích `hub_20261121.log` cùng hai video chạy thử Lượt 2 trên đường dạy `404 cm` cho thấy thao tác `Y` + `X` (`CAL_GYRO`) giữ bias gyro ổn định `-454..-458 mdps`, nhưng `taught_early_detect()` kích hoạt né sớm ảo ở Ô 1 (`s = 23 cm`) và Ô 2 (`s = 87 cm`) trong khi luật thi đảm bảo Ô 1–3 không có vật ngẫu nhiên, còn `taught_detour()` khi ở Ô 5 (`s = 322 cm`, `rem = 82 cm >= 55 cm`) rơi vào nhánh Ô 4 và bẻ trái đâm vào `#17 (145, 15)`. Đã sửa: khóa `taught_early_detect()` khi `pose->x <= 85.0f`, phân vùng Ô 5 theo không gian `pose.y < 55.0f` với khoảng đâm đích `push` giới hạn (`min(rem, 55) + 15 cm`), và giữ nhánh Ô 4 ở `pose.x > 85.0f && pose.y >= 55.0f`. Đã kiểm tra: build ARM Release sạch (`ROM 69.068 B / 256 KB`, `RAM 58.616 B / 128 KB`, `0` heap, `0` soft-double), `check_firmware` 9/9 PASS, `host_sim matrix` 12/12 PASSED, `test_path_rec` 161/161, `test_binlink` 28/28. **Chưa nạp lên xe** (xe đang chạy không cắm dây ST-Link).
 - Sửa dấu thành phần D trong `motor_pid.c`, khóa ngắt lồng được trong `odometry.c`.
 - ToF lùi 50 ms khi I2C lỗi thật, không lùi khi cảm biến chỉ chưa có mẫu (`sensor_hub.c`).
 - Đồng bộ USART1 và công cụ về 9600 baud: BLE là đường điều khiển chính nên ưu tiên ổn định. Lệnh 30 Hz và telemetry 10 Hz đều dùng dưới 30 % băng thông.
