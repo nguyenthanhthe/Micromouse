@@ -1,7 +1,7 @@
 /******************************************************************************
  * cam_bien.c - CẢM BIẾN: 4 ToF, IMU, 2 mắt dò vạch, đo pin
  * Driver từng cảm biến + phần đọc chúng luân phiên ở vòng lặp chính (không đọc trong ngắt).
- * Gộp từ các file cũ: drivers/vl53l0x.c, drivers/mpu6050.c, drivers/itr1502.c, app/sensor_hub.c
+ * Gộp từ các file gốc: drivers/vl53l0x.c, drivers/mpu6050.c, drivers/itr1502.c, app/sensor_hub.c
  ******************************************************************************/
 
 #include <math.h>
@@ -9,7 +9,7 @@
 #include "xe.h"
 
 /* ===================================================================== */
-/* Cảm biến laser ToF VL53L0X  (file cũ: drivers/vl53l0x.c) */
+/* Cảm biến laser ToF VL53L0X  (file gốc: drivers/vl53l0x.c) */
 /* ===================================================================== */
 
 /* Trình tự khởi động theo API VL53L0X của ST (bản rút gọn trong thư viện Arduino
@@ -396,7 +396,7 @@ bool tof_doc(cam_bien_tof_t *thiet_bi, uint16_t *khoang_cach_mm)
 }
 
 /* ===================================================================== */
-/* Con quay / gia tốc MPU-6050  (file cũ: drivers/mpu6050.c) */
+/* Con quay / gia tốc MPU-6050  (file gốc: drivers/mpu6050.c) */
 /* ===================================================================== */
 
 #define IMU_DIA_CHI          0x68U
@@ -520,7 +520,7 @@ float imu_do_lech_dps(void) { return s_do_lech_tho / GYRO_LSB_MOI_DPS; }
 uint16_t imu_do_lech_so_mau(void) { return (uint16_t)(s_do_lech_so_mau > 0xFFFFU ? 0xFFFFU : s_do_lech_so_mau); }
 
 /* ===================================================================== */
-/* Mắt dò vạch ITR1502 (chưa lắp trên xe)  (file cũ: drivers/itr1502.c) */
+/* Mắt dò vạch ITR1502 (chưa lắp trên xe)  (file gốc: drivers/itr1502.c) */
 /* ===================================================================== */
 
 static volatile uint16_t s_nguong = VACH_NGUONG_MAC_DINH;
@@ -687,7 +687,7 @@ bool mat_vach_ghi_chot(void)
 }
 
 /* ===================================================================== */
-/* Đọc luân phiên ToF, IMU, pin ở vòng lặp chính  (file cũ: app/sensor_hub.c) */
+/* Đọc luân phiên ToF, IMU, pin ở vòng lặp chính  (file gốc: app/sensor_hub.c) */
 /* ===================================================================== */
 
 #define TOF_DIA_CHI_GOC      0x30U

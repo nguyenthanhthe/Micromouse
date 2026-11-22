@@ -2,7 +2,7 @@
  * phan_cung.c - PHẦN CỨNG CHIP STM32F411
  * Tầng thấp nhất: chỉ làm việc với thanh ghi và ngoại vi của chip.
  * Clock 100 MHz, chân GPIO, ngắt 1 kHz, watchdog, PWM, encoder, ADC, I2C, UART, lưu flash.
- * Gộp từ các file cũ: bsp/bsp_system.c, bsp/bsp_pwm.c, bsp/bsp_encoder.c, bsp/bsp_adc.c, bsp/bsp_i2c.c, bsp/bsp_usart.c, bsp/syscalls.c
+ * Gộp từ các file gốc: bsp/bsp_system.c, bsp/bsp_pwm.c, bsp/bsp_encoder.c, bsp/bsp_adc.c, bsp/bsp_i2c.c, bsp/bsp_usart.c, bsp/syscalls.c
  ******************************************************************************/
 
 #include <string.h>
@@ -13,7 +13,7 @@
 #include "xe.h"
 
 /* ===================================================================== */
-/* Clock, chân, ngắt 1 kHz, watchdog, flash, lý do reset  (file cũ: bsp/bsp_system.c) */
+/* Clock, chân, ngắt 1 kHz, watchdog, flash, lý do reset  (file gốc: bsp/bsp_system.c) */
 /* ===================================================================== */
 
 /* Cây xung nhịp, GPIO, bộ đếm thời gian và nhịp điều khiển 1 kHz. */
@@ -344,7 +344,7 @@ void DebugMon_Handler(void) {}
 void PendSV_Handler(void) {}
 
 /* ===================================================================== */
-/* PWM 20 kHz cho động cơ (TIM2)  (file cũ: bsp/bsp_pwm.c) */
+/* PWM 20 kHz cho động cơ (TIM2)  (file gốc: bsp/bsp_pwm.c) */
 /* ===================================================================== */
 
 /* TIM2 kênh 1..4 trên PA0..PA3: bốn ngõ PWM 20 kHz cùng pha cho DRV8833. */
@@ -382,7 +382,7 @@ void chip_pwm_dat(uint16_t chan1, uint16_t chan2, uint16_t chan3, uint16_t chan4
 }
 
 /* ===================================================================== */
-/* Đếm xung encoder 2 bánh (TIM3, TIM4)  (file cũ: bsp/bsp_encoder.c) */
+/* Đếm xung encoder 2 bánh (TIM3, TIM4)  (file gốc: bsp/bsp_encoder.c) */
 /* ===================================================================== */
 
 /* Giải mã encoder bằng phần cứng (x4): TIM3 ở PA6/PA7 (bánh trái), TIM4 ở PB6/PB7 (bánh phải). */
@@ -442,7 +442,7 @@ int16_t chip_encoder_phai_tang(void)
 }
 
 /* ===================================================================== */
-/* ADC đo pin và mắt dò vạch  (file cũ: bsp/bsp_adc.c) */
+/* ADC đo pin và mắt dò vạch  (file gốc: bsp/bsp_adc.c) */
 /* ===================================================================== */
 
 /* ADC1 chạy liên tục: nhóm thường là IN4 (PA4, cầu phân áp pin); nhóm chèn là IN8
@@ -521,7 +521,7 @@ void ADC_IRQHandler(void)
 }
 
 /* ===================================================================== */
-/* Bus I2C cho ToF và IMU  (file cũ: bsp/bsp_i2c.c) */
+/* Bus I2C cho ToF và IMU  (file gốc: bsp/bsp_i2c.c) */
 /* ===================================================================== */
 
 /* I2C1 ở PB8 (SCL) / PB9 (SDA), 400 kHz, dùng chung cho MPU-6050 và 4 VL53L0X. Truyền
@@ -639,7 +639,7 @@ uint32_t chip_i2c_so_loi(void) { return s_so_loi; }
 uint32_t chip_i2c_ban_us(void) { return s_ban_us; }
 
 /* ===================================================================== */
-/* UART nối Bluetooth  (file cũ: bsp/bsp_usart.c) */
+/* UART nối Bluetooth  (file gốc: bsp/bsp_usart.c) */
 /* ===================================================================== */
 
 /* USART1 ở PA9 (TX) / PA10 (RX) cho HM-10. Bộ đệm vòng chạy bằng ngắt: lệnh ghi không
@@ -730,7 +730,7 @@ void USART1_IRQHandler(void)
 }
 
 /* ===================================================================== */
-/* Hàm hệ thống tối thiểu cho thư viện C  (file cũ: bsp/syscalls.c) */
+/* Hàm hệ thống tối thiểu cho thư viện C  (file gốc: bsp/syscalls.c) */
 /* ===================================================================== */
 
 /* Các hàm newlib tối thiểu: firmware không đọc ghi file và tự định dạng chuỗi bằng

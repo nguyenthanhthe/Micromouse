@@ -2,14 +2,14 @@
  * dong_co.c - ĐỘNG CƠ: driver cầu H DRV8833
  * Tiến / lùi / phanh / thả trôi 2 động cơ N20.
  * Lưu ý: trên mạch thật, kênh "trái" lại nối bánh phải, nên hàm dong_co_dat() đảo kênh.
- * Gộp từ các file cũ: drivers/drv8833.c
+ * Gộp từ các file gốc: drivers/drv8833.c
  ******************************************************************************/
 
 
 #include "xe.h"
 
 /* ===================================================================== */
-/* Driver DRV8833  (file cũ: drivers/drv8833.c) */
+/* Driver DRV8833  (file gốc: drivers/drv8833.c) */
 /* ===================================================================== */
 
 /* Khởi tạo driver: thả trôi 2 động cơ và cho driver ngủ. */

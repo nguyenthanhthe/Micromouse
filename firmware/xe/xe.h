@@ -1,7 +1,7 @@
 /******************************************************************************
  * xe.h - KHAI BÁO CHUNG CHO TOÀN BỘ FIRMWARE XE MICROMOUSE
  * Mọi file .c chỉ cần #include "xe.h" là gọi được mọi hàm bên dưới.
- * File này gộp 24 file .h cũ (trước 22/11/2026); mỗi phần ghi rõ file cũ tương ứng.
+ * File này gộp 24 file .h của code chính; mỗi phần ghi rõ file gốc tương ứng.
  * Muốn biết một khối làm được gì: đọc phần tương ứng ở đây trước, rồi mới mở file .c.
  ******************************************************************************/
 #ifndef XE_H
@@ -10,7 +10,7 @@
 #include "cau_hinh.h"   /* mọi hằng số cấu hình xe */
 
 /* ===================================================================== */
-/* PHẦN CỨNG CHIP (clock, chân, timer, ADC, I2C, UART, flash)  (file cũ: bsp/bsp.h) */
+/* PHẦN CỨNG CHIP (clock, chân, timer, ADC, I2C, UART, flash)  (file gốc: bsp/bsp.h) */
 /* ===================================================================== */
 
 /* Tầng chip cho bo mạch Mircomouse (STM32F411CEU6 Black Pill V3.1). Bảng chân:
@@ -152,7 +152,7 @@ bool chip_ngat_1khz_qua_gio(void);   /* nhịp kế tiếp đã đang chờ */
 #endif
 
 /* ===================================================================== */
-/* ĐỘNG CƠ (driver DRV8833)  (file cũ: drivers/drv8833.h) */
+/* ĐỘNG CƠ (driver DRV8833)  (file gốc: drivers/drv8833.h) */
 /* ===================================================================== */
 
 /* Cầu H kép DRV8833 trên TIM2 kênh 1..4 (IN1..IN4), nSLEEP ở PA5. */
@@ -174,7 +174,7 @@ void dong_co_tha_troi(void);
 #endif
 
 /* ===================================================================== */
-/* CẢM BIẾN LASER ToF VL53L0X  (file cũ: drivers/vl53l0x.h) */
+/* CẢM BIẾN LASER ToF VL53L0X  (file gốc: drivers/vl53l0x.h) */
 /* ===================================================================== */
 
 /* Cảm biến khoảng cách thời gian bay VL53L0X (driver mức thanh ghi, chế độ đo liên tục). */
@@ -205,7 +205,7 @@ bool tof_doc(cam_bien_tof_t *thiet_bi, uint16_t *khoang_cach_mm);
 #endif
 
 /* ===================================================================== */
-/* CON QUAY / GIA TỐC MPU-6050  (file cũ: drivers/mpu6050.h) */
+/* CON QUAY / GIA TỐC MPU-6050  (file gốc: drivers/mpu6050.h) */
 /* ===================================================================== */
 
 /* MPU-6050 ở 0x68: tốc độ quay để tính hướng, gia tốc kế để phát hiện nhấc xe. */
@@ -242,7 +242,7 @@ uint16_t imu_do_lech_so_mau(void);        /* số mẫu đã nạp kể từ l�
 #endif
 
 /* ===================================================================== */
-/* MẮT DÒ VẠCH ITR1502  (file cũ: drivers/itr1502.h) */
+/* MẮT DÒ VẠCH ITR1502  (file gốc: drivers/itr1502.h) */
 /* ===================================================================== */
 
 /* Hai cảm biến quang phản xạ dán bề mặt ITR1502SR40A úp xuống sàn (ADC1 IN8 trái, IN9
@@ -303,7 +303,7 @@ void mat_vach_bat_ngat(bool on);
 #endif /* MAT_VACH_H */
 
 /* ===================================================================== */
-/* ĐỌC CẢM BIẾN Ở VÒNG LẶP CHÍNH  (file cũ: app/sensor_hub.h) */
+/* ĐỌC CẢM BIẾN Ở VÒNG LẶP CHÍNH  (file gốc: app/sensor_hub.h) */
 /* ===================================================================== */
 
 /* Phục vụ cảm biến trong vòng lặp chính: mọi thứ trên bus I2C cộng với pin. */
@@ -352,7 +352,7 @@ bool     cb_nghieng_do(float *goc_chuc_do, float *goc_lac_do);   /* false: khôn
 #endif
 
 /* ===================================================================== */
-/* BLUETOOTH HM-10  (file cũ: drivers/hm10.h) */
+/* BLUETOOTH HM-10  (file gốc: drivers/hm10.h) */
 /* ===================================================================== */
 
 /* Cầu BLE Bluetooth HM-10 trên USART1 (UART trong suốt). */
@@ -372,7 +372,7 @@ void bt_in(const char *dinh_dang, ...) __attribute__((format(printf, 1, 2)));
 #endif
 
 /* ===================================================================== */
-/* IN CHỮ THU GỌN  (file cũ: app/fmt.h) */
+/* IN CHỮ THU GỌN  (file gốc: app/fmt.h) */
 /* ===================================================================== */
 
 /* Bản printf thu gọn có giới hạn cho đường truyền telemetry. Hỗ trợ %d %i %u %x %X %c
@@ -394,7 +394,7 @@ int in_chuoi(char *bo_dem, size_t kich_thuoc, const char *dinh_dang, ...) __attr
 #endif
 
 /* ===================================================================== */
-/* GIAO THỨC LỆNH CHỮ $...*CS  (file cũ: app/link.h) */
+/* GIAO THỨC LỆNH CHỮ $...*CS  (file gốc: app/link.h) */
 /* ===================================================================== */
 
 /* Giao thức lệnh chữ với máy tính qua HM-10 (USART1). Kiểu ASCII giống NMEA, mỗi câu
@@ -455,7 +455,7 @@ int     lenh_chu_in_so_thuc(char *bo_dem, size_t kich_thuoc, float v);
 #endif
 
 /* ===================================================================== */
-/* GIAO THỨC NHỊ PHÂN VỚI DESKTOP HUB  (file cũ: app/binlink.h) */
+/* GIAO THỨC NHỊ PHÂN VỚI DESKTOP HUB  (file gốc: app/binlink.h) */
 /* ===================================================================== */
 
 /* Giao thức đóng khung nhị phân qua module BLE ở J10 (USART1, 9600 8N1). Chiều xuống 8
@@ -564,7 +564,7 @@ uint8_t hub_crc8(const uint8_t *du_lieu, uint32_t do_dai);
 #endif
 
 /* ===================================================================== */
-/* THAM SỐ CHỈNH ĐƯỢC QUA BLUETOOTH  (file cũ: control/params.h) */
+/* THAM SỐ CHỈNH ĐƯỢC QUA BLUETOOTH  (file gốc: control/params.h) */
 /* ===================================================================== */
 
 /* Các tham số chỉnh được lúc chạy. Giá trị mặc định lấy từ cau_hinh.h; Hub đổi chúng
@@ -625,7 +625,7 @@ uint32_t tham_so_crc(const float *in, uint32_t dem);
 #endif
 
 /* ===================================================================== */
-/* VỊ TRÍ XE (ODOMETRY)  (file cũ: control/odometry.h) */
+/* VỊ TRÍ XE (ODOMETRY)  (file gốc: control/odometry.h) */
 /* ===================================================================== */
 
 /* Định vị suy đoán: quãng đường lấy từ encoder bánh, hướng lấy từ gyro (mất IMU thì
@@ -664,7 +664,7 @@ float quy_ve_pi(float a);
 #endif
 
 /* ===================================================================== */
-/* BỘ PI TỐC ĐỘ BÁNH  (file cũ: control/motor_pid.h) */
+/* BỘ PI TỐC ĐỘ BÁNH  (file gốc: control/motor_pid.h) */
 /* ===================================================================== */
 
 /* Hai vòng tốc độ bánh độc lập: bù thuận chiều + PID, đầu ra là độ rộng xung PWM. */
@@ -687,7 +687,7 @@ float pid_banh_buoc(pid_banh_t *pid, float muc_tieu, float do_duoc, float dien_a
 #endif
 
 /* ===================================================================== */
-/* NHỊP ĐIỀU KHIỂN 1 kHz  (file cũ: app/control_task.h) */
+/* NHỊP ĐIỀU KHIỂN 1 kHz  (file gốc: app/control_task.h) */
 /* ===================================================================== */
 
 /* Tác vụ thời gian thực 1 kHz: encoder, odometry, bộ an toàn, vòng tốc độ bánh. */
@@ -735,7 +735,7 @@ void dk_thong_ke(thong_ke_dk_t *ra, bool dat_lai_cua_so);
 #endif
 
 /* ===================================================================== */
-/* ĐƯỜNG ĐI (kiểu dữ liệu + tra cứu)  (file cũ: navigation/golden_path.h) */
+/* ĐƯỜNG ĐI (kiểu dữ liệu + tra cứu)  (file gốc: navigation/golden_path.h) */
 /* ===================================================================== */
 
 /* Quỹ đạo Lượt 2 đi qua 17 khối cố định đã công bố. Bảng nằm trong du_lieu_duong_di.c,
@@ -802,7 +802,7 @@ float duong_chieu_xe(const duong_t *duong, float x_cm, float y_cm, float s_tu, f
 #endif
 
 /* ===================================================================== */
-/* BÁM ĐƯỜNG PURE PURSUIT  (file cũ: control/pure_pursuit.h) */
+/* BÁM ĐƯỜNG PURE PURSUIT  (file gốc: control/pure_pursuit.h) */
 /* ===================================================================== */
 
 /* Bộ bám đường Pure Pursuit. */
@@ -834,7 +834,7 @@ void bam_duong_cap_nhat(bam_duong_t *pp, const vi_tri_t *vi_tri, float nhin_truo
 #endif
 
 /* ===================================================================== */
-/* HỒ SƠ TỐC ĐỘ  (file cũ: control/vel_profile.h) */
+/* HỒ SƠ TỐC ĐỘ  (file gốc: control/vel_profile.h) */
 /* ===================================================================== */
 
 /* Hồ sơ tốc độ hình thang dọc theo một đường đã lưu. */
@@ -855,7 +855,7 @@ float ho_so_toc_do_tang_dan(float v_hien_thoi, float v_muc_tieu, float gia_toc, 
 #endif
 
 /* ===================================================================== */
-/* LÀM MƯỢT ĐƯỜNG  (file cũ: navigation/path_smooth.h) */
+/* LÀM MƯỢT ĐƯỜNG  (file gốc: navigation/path_smooth.h) */
 /* ===================================================================== */
 
 /* Bộ dựng cung chuyển tiếp mượt: đổi đường gấp khúc qua các điểm đến thành bảng điểm
@@ -896,7 +896,7 @@ bool lam_muot_dung(lam_muot_t *ra, const diem_duong_t *wp, uint16_t so_diem_den,
 #endif /* LAM_MUOT_H */
 
 /* ===================================================================== */
-/* HÌNH HỌC TIA ToF  (file cũ: navigation/tof_ray.h) */
+/* HÌNH HỌC TIA ToF  (file gốc: navigation/tof_ray.h) */
 /* ===================================================================== */
 
 /* Hình học của một mẫu ToF: tia của cảm biến kết thúc ở đâu. */
@@ -936,7 +936,7 @@ bool tof_canh_tuong_buoc(const tia_tof_t *tia, vi_tri_t *vi_tri_vao_ra, float dt
 #endif
 
 /* ===================================================================== */
-/* LỚP AN TOÀN (phanh, lùi, thử lại)  (file cũ: control/safety_guard.h) */
+/* LỚP AN TOÀN (phanh, lùi, thử lại)  (file gốc: control/safety_guard.h) */
 /* ===================================================================== */
 
 /* Các phản xạ an toàn cứng, được quyền đè bộ bám đường. - Vạch: ngắt canh gác ADC
@@ -998,7 +998,7 @@ uint8_t  an_toan_trang_thai(void);             /* trạng thái bên trong, ch�
 #endif
 
 /* ===================================================================== */
-/* LÁI MẪU RỒI CHẠY LẠI  (file cũ: navigation/path_rec.h) */
+/* LÁI MẪU RỒI CHẠY LẠI  (file gốc: navigation/path_rec.h) */
 /* ===================================================================== */
 
 /* Đường lái mẫu: trong lúc người điều khiển lái Lượt 1 bằng tay cầm, cứ mỗi
@@ -1095,7 +1095,7 @@ bool lai_mau_duong_ne(float x, float y, float th, float hx, float hy, int ben,
 #endif
 
 /* ===================================================================== */
-/* TÌM ĐƯỜNG A* TRÊN CHIP (giao diện C)  (file cũ: navigation/nav_bridge.h) */
+/* TÌM ĐƯỜNG A* TRÊN CHIP (giao diện C)  (file gốc: navigation/nav_bridge.h) */
 /* ===================================================================== */
 
 /* Cầu nối C sang bộ tìm đường A* viết bằng C++17 (ranh giới extern "C" của bản build
@@ -1157,7 +1157,7 @@ uint16_t luoi_so_byte_ram(void);
 #endif /* CAU_NOI_ASTAR_H */
 
 /* ===================================================================== */
-/* NÚT BẤM VÀ LED  (file cũ: app/ui.h) */
+/* NÚT BẤM VÀ LED  (file gốc: app/ui.h) */
 /* ===================================================================== */
 
 /* Giao diện hai nút: nhận dạng thao tác bấm và LED trạng thái. Nút được đọc qua tầng
@@ -1232,7 +1232,7 @@ void led_bao_loi(bool on);
 #endif
 
 /* ===================================================================== */
-/* MÁY TRẠNG THÁI  (file cũ: app/app_fsm.h) */
+/* MÁY TRẠNG THÁI  (file gốc: app/app_fsm.h) */
 /* ===================================================================== */
 
 /* Máy trạng thái thi đấu.

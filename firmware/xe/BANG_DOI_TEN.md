@@ -1,4 +1,4 @@
-# Bảng đổi tên: tên cũ (trước 22/11/2026, dùng trong báo cáo, slide, CHANGELOG cũ) -> tên tiếng Việt
+# Bảng đổi tên: tên trong code chính (tiếng Anh, dùng trong báo cáo, slide, CHANGELOG) -> tên trong bản tiếng Việt firmware/xe
 
 Giữ nguyên: tên thanh ghi theo datasheet VL53L0X/MPU-6050, tên thư viện ST/HAL/C, tên biến toán 1-2 chữ (x, y, v, w, dt...), và các chuỗi in ra Bluetooth (Hub đọc các chuỗi này).
 Tiền tố: `s_` = biến riêng của file (static), `g_` = biến dùng chung, `k_`/`k` = bảng hằng.

@@ -118,7 +118,7 @@ def test_good_taught_path_makes_a_table(tmp_path, good_path):
     rc, out = _gen(tmp_path, good_path)
     assert rc == 0
     text = out.read_text(encoding="utf-8")
-    assert "g_duong_chinh" in text and "g_duong_vong" in text
+    assert "g_golden_path" in text and "g_bypass_paths" in text
     assert "{ 195, -70 }" in text
 
 

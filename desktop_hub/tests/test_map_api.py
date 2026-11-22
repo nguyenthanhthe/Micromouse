@@ -14,7 +14,7 @@ def test_map_has_the_official_layout_and_the_golden_path(tmp_path):
     assert m["random_measured"] is False
     assert m["part_lines"]
     assert m["taught"] is None
-    assert m["golden"][0] == [19.5, -7.0]             # (0,0) của firmware là g_goc_duong_tren_san
+    assert m["golden"][0] == [19.5, -7.0]             # (0,0) của firmware là g_path_origin_arena
     assert 120.0 <= m["golden"][-1][0] <= 180.0       # kết thúc ở chân chữ U bên đích
 
 

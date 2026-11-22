@@ -1,5 +1,5 @@
 /******************************************************************************
- * cau_hinh.h - HẰNG SỐ CẤU HÌNH XE (file cũ: app/robot_config.h)
+ * cau_hinh.h - HẰNG SỐ CẤU HÌNH XE (file gốc: app/robot_config.h)
  * Kích thước bánh, chân cắm, ngưỡng ToF, tốc độ, hệ số PI...
  * Đây là file DUY NHẤT cần sửa khi chỉnh thông số xe.
  ******************************************************************************/

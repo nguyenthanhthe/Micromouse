@@ -8,11 +8,11 @@ project(mircomouse LANGUAGES C CXX ASM)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_EXTENSIONS ON)
 
-# Toàn bộ code của xe nằm trong xe/ (16 file, đọc xe/DOC_TRUOC.md trước).
-# Viết bằng C11, riêng bộ tìm đường A* (xe/tim_duong_astar.cpp) là C++17;
-# hai bên nối với nhau qua các hàm extern "C" khai báo trong xe/xe.h.
-# Kỷ luật C++: không exception, không RTTI, không hàm ảo, không cấp phát động
-# (bước kiểm tra heap sau khi build kiểm cả các hàm cấp phát của C++).
+# Hybrid architecture: C11 for bsp/ + drivers/ (BSP stays pure C), C++17 for
+# navigation/ (a_star_grid.cpp, nav_bridge.cpp). The bridge between the two
+# is the extern "C" API in nav_bridge.h. C++ discipline: no exceptions, no
+# RTTI, no virtuals on the real-time paths, no dynamic allocation (the
+# post-build heap check covers the C++ allocator symbols as well).
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -20,7 +20,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(VENDOR ${CMAKE_CURRENT_LIST_DIR}/vendor)
 set(MCU_DEFS STM32F411xE USE_HAL_DRIVER HSE_VALUE=25000000U)
 set(MCU_INCLUDES
-    ${CMAKE_CURRENT_LIST_DIR}/xe
+    ${CMAKE_CURRENT_LIST_DIR}/bsp
     ${VENDOR}/CMSIS/Include
     ${VENDOR}/CMSIS/Device/ST/STM32F4xx/Include
     ${VENDOR}/STM32F4xx_HAL_Driver/Inc)
@@ -37,13 +37,21 @@ target_compile_options(vendor PRIVATE -w)
 
 # --- Application -----------------------------------------------------------
 file(GLOB APP_SOURCES
-    ${CMAKE_CURRENT_LIST_DIR}/xe/*.c
-    ${CMAKE_CURRENT_LIST_DIR}/xe/*.cpp)
+    ${CMAKE_CURRENT_LIST_DIR}/bsp/*.c
+    ${CMAKE_CURRENT_LIST_DIR}/drivers/*.c
+    ${CMAKE_CURRENT_LIST_DIR}/control/*.c
+    ${CMAKE_CURRENT_LIST_DIR}/navigation/*.c
+    ${CMAKE_CURRENT_LIST_DIR}/navigation/*.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/app/*.c)
 
 add_executable(${PROJECT_NAME}.elf ${APP_SOURCES} $<TARGET_OBJECTS:vendor>)
 target_compile_definitions(${PROJECT_NAME}.elf PRIVATE ${MCU_DEFS})
 target_include_directories(${PROJECT_NAME}.elf PRIVATE
-    ${MCU_INCLUDES})
+    ${MCU_INCLUDES}
+    ${CMAKE_CURRENT_LIST_DIR}/drivers
+    ${CMAKE_CURRENT_LIST_DIR}/control
+    ${CMAKE_CURRENT_LIST_DIR}/navigation
+    ${CMAKE_CURRENT_LIST_DIR}/app)
 target_compile_options(${PROJECT_NAME}.elf PRIVATE
     -Wall -Wextra -Wshadow -Wdouble-promotion -Wno-unused-parameter -Werror)
 target_link_options(${PROJECT_NAME}.elf PRIVATE

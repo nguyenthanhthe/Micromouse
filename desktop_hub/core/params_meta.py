@@ -1,6 +1,6 @@
 """Mô tả tham số xe cho bảng chỉnh trên dashboard, và hồ sơ giá trị lưu trên máy tính.
 
-Tên phải khớp bảng k_bang_tham_so trong firmware/xe/dieu_khien_banh_xe.c (có test kiểm tra). Khoảng
+Tên phải khớp bảng k_defs trong firmware/control/params.c (có test kiểm tra). Khoảng
 min/max ở đây chỉ để gợi ý; xe vẫn tự từ chối giá trị ngoài khoảng của nó.
 """
 from __future__ import annotations

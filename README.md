@@ -88,10 +88,10 @@ Danh sách các chân ngoại vi vi điều khiển STM32F411CEU6 thực sự k�
 | **PA8** | `LINE_LED_EN` | GPIO Output | Kích hoạt N-MOSFET Q2 cấp nguồn LED phát hồng ngoại ITR1502 |
 | **PA9** | `UART1_TX` | **USART1_TX** (AF7) | Truyền dữ liệu telemetry Bluetooth ($115200\text{ baud}$) |
 | **PA10** | `UART1_RX` | **USART1_RX** (AF7) | Nhận lệnh điều khiển thủ công Lượt 1 từ máy tính |
-| **PA15** | `NUT_CHAY` | GPIO Input (Pull-up) | Nút nhấn xuất phát Lượt 2 (tích hợp chống dội $20\text{ ms}$) |
+| **PA15** | `BTN_START` | GPIO Input (Pull-up) | Nút nhấn xuất phát Lượt 2 (tích hợp chống dội $20\text{ ms}$) |
 | **PB0** | `LINE_SENS_L` | **ADC1_IN8** | Tín hiệu tương tự cảm biến dò vạch mép mũi trái |
 | **PB1** | `LINE_SENS_R` | **ADC1_IN9** | Tín hiệu tương tự cảm biến dò vạch mép mũi phải |
-| **PB5** | `NUT_CHE_DO` | GPIO Input (Pull-up) | Nút chọn chế độ hoạt động (Quét map / Đặt lại vị trí) |
+| **PB5** | `BTN_MODE` | GPIO Input (Pull-up) | Nút chọn chế độ hoạt động (Quét map / Đặt lại vị trí) |
 | **PB6** | `ENC_R_A` | **TIM4_CH1** (AF2) | Encoder Phải pha A (Giải mã phần cứng $\times 4$) |
 | **PB7** | `ENC_R_B` | **TIM4_CH2** (AF2) | Encoder Phải pha B |
 | **PB8** | `I2C1_SCL` | **I2C1_SCL** (AF4) | Xung nhịp I2C chung ($400\text{ kHz}$) cho 4 ToF & IMU |
@@ -112,7 +112,7 @@ Toàn bộ mã nguồn firmware nằm tại thư mục [`firmware/`](firmware/) 
 
 ```
 firmware/
-├── app/               ← Vòng lặp chính, máy trạng thái FSM (may_trang_thai.c, cau_hinh.h)
+├── app/               ← Vòng lặp chính, máy trạng thái FSM (app_fsm.c, robot_config.h)
 ├── bsp/               ← Tầng trừu tượng phần cứng (PWM, ADC, Encoder, I2C, UART, IWDG)
 ├── control/           ← PI vận tốc 200Hz, Pure Pursuit, profile tốc độ, guard an toàn, odometry
 ├── drivers/           ← Trình điều khiển linh kiện (DRV8833, VL53L0X, ITR1502, MPU6050, HM-10)

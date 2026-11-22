@@ -1,7 +1,7 @@
 /******************************************************************************
  * bam_duong.c - BÁM ĐƯỜNG: thuật toán chính Pure Pursuit
  * Mỗi 10 ms: tìm chỗ xe đang đứng trên đường, nhìn trước 7,5-12 cm, tính độ cong, chọn tốc độ.
- * Gộp từ các file cũ: control/pure_pursuit.c, control/vel_profile.c, navigation/golden_path.c, navigation/tof_ray.c
+ * Gộp từ các file gốc: control/pure_pursuit.c, control/vel_profile.c, navigation/golden_path.c, navigation/tof_ray.c
  ******************************************************************************/
 
 #include <math.h>
@@ -9,7 +9,7 @@
 #include "xe.h"
 
 /* ===================================================================== */
-/* Pure Pursuit (THUẬT TOÁN CHÍNH)  (file cũ: control/pure_pursuit.c) */
+/* Pure Pursuit (THUẬT TOÁN CHÍNH)  (file gốc: control/pure_pursuit.c) */
 /* ===================================================================== */
 
 #define TIM_PHIA_SAU_CM    12.0f   /* chừa chỗ để bắt lại đường sau khi bộ an toàn lùi xe */
@@ -95,7 +95,7 @@ void bam_duong_cap_nhat(bam_duong_t *pp, const vi_tri_t *vi_tri, float nhin_truo
 }
 
 /* ===================================================================== */
-/* Hồ sơ tốc độ (tăng / giảm tốc, chậm ở khúc cua)  (file cũ: control/vel_profile.c) */
+/* Hồ sơ tốc độ (tăng / giảm tốc, chậm ở khúc cua)  (file gốc: control/vel_profile.c) */
 /* ===================================================================== */
 
 #define TAM_NHIN_CM 45.0f
@@ -148,7 +148,7 @@ float ho_so_toc_do_tang_dan(float v_hien_thoi, float v_muc_tieu, float gia_toc, 
 }
 
 /* ===================================================================== */
-/* Tra cứu điểm, hướng, độ cong trên đường  (file cũ: navigation/golden_path.c) */
+/* Tra cứu điểm, hướng, độ cong trên đường  (file gốc: navigation/golden_path.c) */
 /* ===================================================================== */
 
 /* Chiều dài một đường đi (cm). */
@@ -303,7 +303,7 @@ float duong_chieu_xe(const duong_t *duong, float x_cm, float y_cm, float s_tu, f
 }
 
 /* ===================================================================== */
-/* Hình học tia ToF, so với 17 khối đã biết  (file cũ: navigation/tof_ray.c) */
+/* Hình học tia ToF, so với 17 khối đã biết  (file gốc: navigation/tof_ray.c) */
 /* ===================================================================== */
 
 #define KHOI_NUA_CM     5.0f

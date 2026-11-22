@@ -7,8 +7,12 @@ Rules: [`docs/Luat thi Nhung.pdf`](../docs/Luat%20thi%20Nhung.pdf) (12/10/2026).
 
 | Folder | Contents |
 |---|---|
-| `xe/` | toàn bộ code chạy trên xe: 16 file, tên và chú thích tiếng Việt. Đọc [`xe/DOC_TRUOC.md`](xe/DOC_TRUOC.md) trước; bảng đổi tên cũ → mới: [`xe/BANG_DOI_TEN.md`](xe/BANG_DOI_TEN.md) |
-| `tools/` | STM32 MCP server, golden-path generator, host tests (`chay_test_may_tinh.py`), fake chip layer for them |
+| `bsp/` | clock (100 MHz HSE, HSI fallback), GPIO, TIM2 PWM, TIM3/TIM4 encoders, ADC1, I2C1, USART1, 1 kHz tick |
+| `drivers/` | `drv8833`, `vl53l0x`, `mpu6050`, `itr1502`, `hm10` |
+| `control/` | `odometry`, `motor_pid`, `vel_profile`, `pure_pursuit`, `safety_guard` |
+| `navigation/` | `golden_path` (+ generated `_data.c`), `tof_ray` |
+| `app/` | `robot_config.h` (all tunables), `control_task` (1 kHz ISR), `sensor_hub`, `ui`, `app_fsm`, `main` |
+| `tools/` | STM32 MCP server, golden-path generator, host simulation |
 
 ## Build / flash
 
@@ -36,7 +40,7 @@ Bluetooth (BLE HM-10, 9600 8N1, the module factory default):
   progress and cross-track error, ToF, line, guard) and a `$L` loop-health line once a second,
   plus `# START …`, `# FINISH …` events.
 - `$` commands tune PID/speed/lookahead (`$SET,KP,0.05`), recalibrate, change the rate or start
-  a bench run without reflashing. Bench-only commands are locked with `CHE_DO_BAN_THU 0`
+  a bench run without reflashing. Bench-only commands are locked with `LINK_BENCH_MODE 0`
   (competition). Full sentence and command list: [docs/TELEMETRY_PROTOCOL.md](../docs/TELEMETRY_PROTOCOL.md).
 - `tools/live_telemetry.py` logs and lets you type commands. `tools/link_selftest.py --port COMx`
   verifies the link and the 350 µs loop budget on the robot.
@@ -66,17 +70,17 @@ completely; RECOVERY preselects that line (checkpoint table, 0 = start … 23).
 The random cube (rule 1: one of 4 marked spots, positions not published) is **not planned
 around** – its spots are unknown. The ToF guard handles it instead: every return is compared
 with the 17 known cubes; one that none of them explains and is closer than
-`TOF_VAT_LA_DUNG_MM` (110 mm) halts the car before it touches. If the way stays blocked it
-backs off and retries `AT_TOF_SO_LAN_THU` times, then waits in RECOVERY.
+`TOF_UNKNOWN_HALT_MM` (110 mm) halts the car before it touches. If the way stays blocked it
+backs off and retries `GUARD_TOF_MAX_RETRIES` times, then waits in RECOVERY.
 
 ## When the map or the robot geometry changes
 
 1. Edit `sim/layouts/official_2026-10-12.json` (cube centres, cm) or `sim/params.py`.
 2. `python firmware/tools/gen_golden_path.py` – plans with the simulator's solver, writes
-   `xe/du_lieu_duong_di.c`, prints the placement spot; fails loudly if the route is too tight.
-3. Check without hardware: `python firmware/tools/chay_test_may_tinh.py` (host_sim + matrix and the
-   other host tests). The built `host_sim` also takes `0.5 1.5` (car misplaced 0.5 cm / 1.5°) and
-   `0 0 135 65` (extra cube).
+   `navigation/golden_path_data.c`, prints the placement spot; fails loudly if the route is too tight.
+3. Check without hardware (run from `firmware/`):
+   `gcc -O2 -Iapp -Icontrol -Inavigation tools/host_sim.c navigation/*.c control/pure_pursuit.c control/vel_profile.c -lm -o build/host_sim && build/host_sim`
+   – also `build/host_sim 0.5 1.5` (car misplaced 0.5 cm / 1.5°) and `build/host_sim 0 0 135 65` (extra cube).
 4. Rebuild and flash.
 
 ## Motors
@@ -109,14 +113,14 @@ STM32CubeProgrammer installed; hold BOOT0, tap NRST). The console is on USB-C an
 | `i`, `x`, `m` | I2C scan, ToF XSHUT + addressing (0x30…0x33), MPU-6050 |
 | `1`–`9`, `l` `L` `r` `R` `f` `b` | duty, then one 2 s run; prints the encoder delta → `MOTOR_*_SIGN`, `ENC_*_SIGN` |
 | `z` | zero the counters; 10 wheel turns by hand must read 8400 |
-| `k` | duty sweep `K duty mV left right` (mm/s) → `PID_KV_V_MOI_CMS` (slope), `PID_KS_V` (offset) |
+| `k` | duty sweep `K duty mV left right` (mm/s) → `PID_KV_V_PER_CMS` (slope), `PID_KS_V` (offset) |
 
 The LED blinks at 1 Hz and stays on while a button is held. ToF *ranging* is not in the sketch:
 flash the real firmware and send `?`.
 
 ## Before the first drive
 
-Everything marked `ĐO` in `xe/cau_hinh.h`: motor/encoder/gyro signs, encoder counts per
+Everything marked `MEASURE` in `app/robot_config.h`: motor/encoder/gyro signs, encoder counts per
 wheel revolution (10 wheel turns by hand should count 8400), and the line-sensor polarity
-(`VACH_BANG_DINH_LA_THAP`). The ToF poses come from the PCB; the sensor window offset is still a guess.
-`CHỈNH` values (speed-loop gains, guard timings, ToF halt distances) are starting points.
+(`LINE_TAPE_IS_LOW`). The ToF poses come from the PCB; the sensor window offset is still a guess.
+`TUNE` values (speed-loop gains, guard timings, ToF halt distances) are starting points.

@@ -1,4 +1,4 @@
-"""Giao thức đóng gói nhị phân giữa Hub và STM32 (đối xứng với firmware/xe/bluetooth.c).
+"""Giao thức đóng gói nhị phân giữa Hub và STM32 (đối xứng với firmware/app/binlink.c).
 
 Downlink 8 byte  @30 Hz:  [AA 55 | CMD SL SR FLAGS SEQ | CRC8]   CRC8 trên 5 byte CMD..SEQ
 Uplink   20 byte @10 Hz:  [55 AA | PH PH RL RL EL ER T0 T1 T2 T3 VB ST YW YW TS AK LO | CRC8]

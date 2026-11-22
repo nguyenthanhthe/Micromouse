@@ -158,9 +158,9 @@ class BleEngine:
     @staticmethod
     def _ascii_frame(text: str) -> bytes:
         """'$PING' -> b'$PING*10': checksum XOR của thân lệnh KHÔNG gồm '$'
-        (bluetooth.c lưu line không có '$'), hex in hoa sau '*'.
+        (link.c lưu line không có '$'), hex in hoa sau '*'.
 
-        Giao thức $ của bluetooth.c bắt buộc checksum (trừ $STOP); nếu lệnh đã có
+        Giao thức $ của link.c bắt buộc checksum (trừ $STOP); nếu lệnh đã có
         '*' (tự kèm) thì giữ nguyên. $STOP gửi kèm csum vẫn hợp lệ.
         """
         t = text.rstrip("\r\n").strip()

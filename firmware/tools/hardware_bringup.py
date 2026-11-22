@@ -224,7 +224,7 @@ class HardwareBringup:
         if pose_y > 10:
             print("  -> [PASS] Motor and encoder polarity correct! Wheels spun forward (+Y).")
         elif pose_y < -10:
-            print("  -> [FAIL] REVERSED POLARITY! Wheels spun backward. Swap motor leads or invert in cau_hinh.h.")
+            print("  -> [FAIL] REVERSED POLARITY! Wheels spun backward. Swap motor leads or invert in robot_config.h.")
         else:
             print("  -> [WARN] Small or zero motion. Check DRV8833 nSLEEP pin and motor power supply.")
 

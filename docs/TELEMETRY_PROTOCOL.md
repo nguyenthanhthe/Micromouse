@@ -1,6 +1,6 @@
 # Ground-station link protocol (HM-10, USART1)
 
-Firmware: `firmware/xe/bluetooth.c` (framing/parser), `firmware/xe/may_trang_thai.c` (sentences, commands).
+Firmware: `firmware/app/link.c` (framing/parser), `firmware/app/app_fsm.c` (sentences, commands).
 PC side: `firmware/tools/mm_link.py`, used by every tool and by the `stm32` MCP server.
 
 ## Framing
@@ -43,8 +43,8 @@ A frame is about 100 bytes. At 50 Hz that is about 45% of the link. At 100 Hz it
 
 `$L,t_ms,max_us,avg_us,over_budget,overruns,bus_pm,tof_hz,i2c_err,vbat_mv,tx_drop,tlm_hz`
 
-- `max_us` / `trung_binh_us`: execution time of the 1 kHz control tick (TIM10 ISR) over the last second, measured with the DWT cycle counter. The budget is `VONG_LAP_NGAN_SACH_US` = 350 µs.
-- `qua_ngan_sach` / `overruns`: ticks longer than the budget, and ticks still running when the next one was due. Both count since boot and should stay at 0.
+- `max_us` / `avg_us`: execution time of the 1 kHz control tick (TIM10 ISR) over the last second, measured with the DWT cycle counter. The budget is `LOOP_BUDGET_US` = 350 µs.
+- `over_budget` / `overruns`: ticks longer than the budget, and ticks still running when the next one was due. Both count since boot and should stay at 0.
 - `bus_pm`: share of the last second the main loop spent inside I2C transfers, in per mille (412 = 41.2%).
 - `tof_hz`: fresh ToF samples per second, all sensors together (about 4 × 50 = 200 at a 20 ms budget).
 - `i2c_err`, `tx_drop`: I2C failures and UART bytes dropped on a full TX ring, both since boot.
@@ -70,24 +70,24 @@ A frame is about 100 bytes. At 50 Hz that is about 45% of the link. At 100 Hz it
 | `$MAN` | ARMED | enter manual mapping (Run 1), same as `M` |
 | `$ARM` | not running | back to ARMED |
 | `$SET,NAME,value` | not running, **bench** | `$P,NAME,<new>` + `$ACK,SET`, or `$NAK,SET,RANGE` |
-| `$DEF` | not running, **bench** | every parameter back to `cau_hinh.h` |
+| `$DEF` | not running, **bench** | every parameter back to `robot_config.h` |
 | `$CAL,LINE` | ARMED, **bench** | commit the floor calibration now: `$ACK,CAL,LINE,<threshold>` |
 | `$CAL,GYRO` | ARMED, **bench** | restart gyro-bias learning (keep the car still) |
 | `$RUN` | ARMED, **bench** | start Run 2 as if START had been pressed (300 ms settle) |
 
-"Not running" means any state except RUN and START_DELAY. **Bench** commands need `CHE_DO_BAN_THU 1` in `cau_hinh.h`, and the robot prints a `# BENCH MODE` banner at boot when it is on.
-Rule 8.2 allows Bluetooth only for map scanning and telemetry. **Set `CHE_DO_BAN_THU 0` for competition.**
+"Not running" means any state except RUN and START_DELAY. **Bench** commands need `LINK_BENCH_MODE 1` in `robot_config.h`, and the robot prints a `# BENCH MODE` banner at boot when it is on.
+Rule 8.2 allows Bluetooth only for map scanning and telemetry. **Set `LINK_BENCH_MODE 0` for competition.**
 
 ### Tunable parameters (`$GET` / `$SET`, RAM only: a reset restores the defaults)
 
 | Name | Default from | Range |
 |---|---|---|
-| `KV` `KS` `KP` `KI` | `PID_KV_V_MOI_CMS` `PID_KS_V` `PID_KP_V_MOI_CMS` `PID_KI_V_MOI_CM` | 0–0.5, 0–3, 0–1, 0–10 |
-| `SLEW` | `DONG_CO_TOC_DO_DOI_XUNG_MAX` | 0.01–2 |
-| `CRUISE` `ACCEL` `DECEL` | `TOC_DO_CHAY_CMS` `GIA_TOC_TANG_CMS2` `GIA_TOC_GIAM_CMS2` | 0–80, 1–500, 1–500 |
-| `LA_MIN` `LA_MAX` `LA_KV` | `NHIN_TRUOC_TOI_THIEU_CM` `NHIN_TRUOC_TOI_DA_CM` `NHIN_TRUOC_KV_S` | 2–30, 2–30, 0–2 |
-| `OMEGA_MAX` | `OMEGA_TOI_DA_RADS` | 0.1–10 |
-| `MAN_V` `MAN_W` | `LAI_TAY_TOC_DO_CMS` `LAI_TAY_QUAY_RADS` | 0–80, 0–10 |
+| `KV` `KS` `KP` `KI` | `PID_KV_V_PER_CMS` `PID_KS_V` `PID_KP_V_PER_CMS` `PID_KI_V_PER_CM` | 0–0.5, 0–3, 0–1, 0–10 |
+| `SLEW` | `MOTOR_SLEW_RATE_DUTY_MAX` | 0.01–2 |
+| `CRUISE` `ACCEL` `DECEL` | `CRUISE_SPEED_CMS` `ACCEL_CMS2` `DECEL_CMS2` | 0–80, 1–500, 1–500 |
+| `LA_MIN` `LA_MAX` `LA_KV` | `LOOKAHEAD_MIN_CM` `LOOKAHEAD_MAX_CM` `LOOKAHEAD_KV_S` | 2–30, 2–30, 0–2 |
+| `OMEGA_MAX` | `OMEGA_MAX_RADS` | 0.1–10 |
+| `MAN_V` `MAN_W` | `MANUAL_SPEED_CMS` `MANUAL_TURN_RADS` | 0–80, 0–10 |
 
 Values are written as plain decimals (`0.05`, `-1.5`, `28`). Exponents are rejected.
 

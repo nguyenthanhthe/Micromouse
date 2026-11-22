@@ -1,4 +1,4 @@
-"""Verify synchronization between firmware/xe/cau_hinh.h and sim/params.py.
+"""Verify synchronization between firmware/app/robot_config.h and sim/params.py.
 
 Usage:
     python firmware/tools/check_firmware.py
@@ -20,7 +20,7 @@ sys.path.insert(0, str(REPO))
 
 from sim import params as P  # noqa: E402
 
-ROBOT_CONFIG_H = REPO / "firmware" / "xe" / "cau_hinh.h"
+ROBOT_CONFIG_H = REPO / "firmware" / "app" / "robot_config.h"
 
 
 def extract_scalar(text: str, name: str) -> float:
@@ -48,32 +48,32 @@ def main() -> int:
     checks: list[tuple[str, float | list[float], float | list[float], float]] = []
 
     # 1. Drivetrain geometry
-    checks.append(("wheel_radius_cm", extract_scalar(content, "BAN_KINH_BANH_CM"), P.WHEEL_RADIUS, 1e-3))
-    checks.append(("wheel_track_cm", extract_scalar(content, "VET_BANH_CM"), P.WHEEL_BASE, 1e-3))
-    checks.append(("encoder_cpr", extract_scalar(content, "ENCODER_XUNG_MOI_VONG"),
+    checks.append(("wheel_radius_cm", extract_scalar(content, "WHEEL_RADIUS_CM"), P.WHEEL_RADIUS, 1e-3))
+    checks.append(("wheel_track_cm", extract_scalar(content, "WHEEL_TRACK_CM"), P.WHEEL_BASE, 1e-3))
+    checks.append(("encoder_cpr", extract_scalar(content, "ENC_COUNTS_PER_WHEEL_REV"),
                    P.GEAR_RATIO * P.ENCODER_PPR * P.ENCODER_QUADRATURE, 1e-1))
-    checks.append(("cruise_speed_cms", extract_scalar(content, "TOC_DO_CHAY_CMS"), P.V_CRUISE, 1e-2))
+    checks.append(("cruise_speed_cms", extract_scalar(content, "CRUISE_SPEED_CMS"), P.V_CRUISE, 1e-2))
 
     # 2. Line sensors
-    checks.append(("line_mount_x_cm", extract_scalar(content, "VACH_GAN_X_CM"), P.LINE_SENSORS[0][1], 1e-2))
-    checks.append(("line_mount_y_span_cm", extract_scalar(content, "VACH_GAN_Y_KHOANG_CM"),
+    checks.append(("line_mount_x_cm", extract_scalar(content, "LINE_MOUNT_X_CM"), P.LINE_SENSORS[0][1], 1e-2))
+    checks.append(("line_mount_y_span_cm", extract_scalar(content, "LINE_MOUNT_Y_SPAN_CM"),
                    abs(P.LINE_SENSORS[0][2] - P.LINE_SENSORS[1][2]), 1e-2))
 
     # 3. ToF array
-    fw_tof_x = extract_array(content, "TOF_GAN_X_CM")
+    fw_tof_x = extract_array(content, "TOF_MOUNT_X_CM")
     sim_tof_x = [m[1] for m in P.TOF_MOUNTS]
     checks.append(("tof_mount_x_cm", fw_tof_x, sim_tof_x, 1e-2))
 
-    fw_tof_y = extract_array(content, "TOF_GAN_Y_CM")
+    fw_tof_y = extract_array(content, "TOF_MOUNT_Y_CM")
     sim_tof_y = [m[2] for m in P.TOF_MOUNTS]
     checks.append(("tof_mount_y_cm", fw_tof_y, sim_tof_y, 1e-2))
 
-    fw_tof_rad = extract_array(content, "TOF_GOC_GAN_RAD")
+    fw_tof_rad = extract_array(content, "TOF_MOUNT_ANGLE_RAD")
     sim_tof_rad = [math.radians(m[3]) for m in P.TOF_MOUNTS]
     checks.append(("tof_mount_angle_rad", fw_tof_rad, sim_tof_rad, 1e-3))
 
     errors = 0
-    print("=== Verification: firmware/xe/cau_hinh.h vs sim/params.py ===")
+    print("=== Verification: firmware/app/robot_config.h vs sim/params.py ===")
     for label, fw, sim, tol in checks:
         if isinstance(fw, list) and isinstance(sim, list):
             diff = max(abs(a - b) for a, b in zip(fw, sim))

@@ -1,14 +1,14 @@
 /******************************************************************************
  * an_toan.c - AN TOÀN: phanh khi chạm vạch / gặp vật, lùi và thử lại
  * Chạy trong ngắt 1 kHz, được quyền giành bánh xe khỏi thuật toán bám đường.
- * Gộp từ các file cũ: control/safety_guard.c
+ * Gộp từ các file gốc: control/safety_guard.c
  ******************************************************************************/
 
 
 #include "xe.h"
 
 /* ===================================================================== */
-/* Lớp an toàn  (file cũ: control/safety_guard.c) */
+/* Lớp an toàn  (file gốc: control/safety_guard.c) */
 /* ===================================================================== */
 
 typedef enum {

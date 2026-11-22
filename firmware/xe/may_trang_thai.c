@@ -3,7 +3,7 @@
  * 7 trạng thái: ARMED, CALIBRATE, START_DELAY, RUN, RECOVERY, FINISHED, MANUAL.
  * buoc_chay(): mỗi 10 ms gọi bám đường, đổi đường vòng, A*, hàng rào ảo, về đích.
  * Ngoài ra: lái tay, hiệu chuẩn, bảo vệ pin, xử lý mọi lệnh từ Bluetooth, telemetry.
- * Gộp từ các file cũ: app/app_fsm.c
+ * Gộp từ các file gốc: app/app_fsm.c
  ******************************************************************************/
 
 #include <math.h>
@@ -12,7 +12,7 @@
 #include "xe.h"
 
 /* ===================================================================== */
-/* Máy trạng thái  (file cũ: app/app_fsm.c) */
+/* Máy trạng thái  (file gốc: app/app_fsm.c) */
 /* ===================================================================== */
 
 #define BUOC_MS 10U

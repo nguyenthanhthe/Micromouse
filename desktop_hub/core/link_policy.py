@@ -99,7 +99,7 @@ class ModeRequest:
 class ModeChannel:
     """Lệnh MODE không bao giờ mất: FIFO + gửi lại cùng token đến khi xe ACK.
 
-    Xe (bluetooth.c) chạy mỗi token đúng một lần, nên gửi lại bao nhiêu lần cũng
+    Xe (binlink.c) chạy mỗi token đúng một lần, nên gửi lại bao nhiêu lần cũng
     không thể khởi động hai lượt chạy. Kết quả (ok / refused / timeout) đi vào
     `results` để Hub in ra chip log.
     """

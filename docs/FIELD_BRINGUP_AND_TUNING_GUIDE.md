@@ -6,7 +6,7 @@
 
 **Công cụ chuẩn bị:** VOM (đồng hồ vạn năng), ST-Link/USB, pin 2S + sạc, điện thoại có terminal Bluetooth (Serial Bluetooth Terminal), máy tính chạy `python firmware/tools/hardware_bringup.py`, băng keo giấy, kính lúp + mỏ hàn.
 
-**Bộ lệnh CLI dùng trong tài liệu** (gửi qua HM-10, cần checksum, chỉ nhận khi xe ở `TT_SAN_SANG`):
+**Bộ lệnh CLI dùng trong tài liệu** (gửi qua HM-10, cần checksum, chỉ nhận khi xe ở `ST_ARMED`):
 
 | Lệnh | Phản hồi | Dùng để |
 |---|---|---|
@@ -89,13 +89,13 @@ Dùng **mặt muốt ngón tay** chạm 2–3 giây (chạm được ≥ 5 giây
 
 ## Chương 2 — PHÂN CỰC ĐỘNG CƠ & CHIỀU ENCODER (PHASE ALIGNMENT)
 
-### 2.1. Các macro quyết định dấu (trong `xe/cau_hinh.h`)
+### 2.1. Các macro quyết định dấu (trong `app/robot_config.h`)
 
 | Macro | Giá trị mặc định | Ý nghĩa |
 |---|---|---|
-| `DONG_CO_TRAI_DAU` / `DONG_CO_PHAI_DAU` | +1 / +1 | Dấu duty đưa vào DRV8833 |
-| `ENCODER_TRAI_DAU` / `ENCODER_PHAI_DAU` | +1 / **−1** | Dấu delta encoder (động cơ gá đối xứng nên 1 bên mặc định âm) |
-| `IMU_GYRO_Z_DAU` | +1 | +1 khi quay TRÁI (CCW) đọc dương |
+| `MOTOR_LEFT_SIGN` / `MOTOR_RIGHT_SIGN` | +1 / +1 | Dấu duty đưa vào DRV8833 |
+| `ENC_LEFT_SIGN` / `ENC_RIGHT_SIGN` | +1 / **−1** | Dấu delta encoder (động cơ gá đối xứng nên 1 bên mặc định âm) |
+| `IMU_GYRO_Z_SIGN` | +1 | +1 khi quay TRÁI (CCW) đọc dương |
 
 **Quy tắc ưu tiên sửa:** đảo **dây động cơ** tại đầu nối DRV8833 trước (vật lý, không lo quên); đảo encoder bằng **macro** (hàn lại dây encoder khó); tuyệt đối không "sửa cả hai" cho cùng 1 lỗi.
 
@@ -103,12 +103,12 @@ Dùng **mặt muốt ngón tay** chạm 2–3 giây (chạm được ≥ 5 giây
 
 | # | Triệu chứng | Chẩn đoán | Hành động |
 |---|---|---|---|
-| 1 | `$TEST,MOTOR,L,25` → bánh trái chạy **lùi** | Cực động cơ trái ngược | Đảo 2 dây motor trái tại AO1/AO2 của DRV8833. Nếu không tiện hàn: `DONG_CO_TRAI_DAU = -1` |
-| 2 | Cả 2 bánh tiến đúng, nhưng **đẩy xe tiến 10 cm** rồi `$TEST,ENC` → total **âm** | Encoder đếm ngược | Đảo dấu `ENCODER_TRAI_DAU` (hoặc `ENCODER_PHAI_DAU` — riêng từng bánh, kiểm bằng 1 bánh một) |
+| 1 | `$TEST,MOTOR,L,25` → bánh trái chạy **lùi** | Cực động cơ trái ngược | Đảo 2 dây motor trái tại AO1/AO2 của DRV8833. Nếu không tiện hàn: `MOTOR_LEFT_SIGN = -1` |
+| 2 | Cả 2 bánh tiến đúng, nhưng **đẩy xe tiến 10 cm** rồi `$TEST,ENC` → total **âm** | Encoder đếm ngược | Đảo dấu `ENC_LEFT_SIGN` (hoặc `ENC_RIGHT_SIGN` — riêng từng bánh, kiểm bằng 1 bánh một) |
 | 3 | Đẩy xe tiến: total **dương** nhưng khi chạy PID xe **tăng tốc mất kiểm soát / quay tròn** | Phản hồi âm quay thành dương: measured ngược dấu target → PID = tích cực | Nguyên nhân gốc là lỗi mục 2 chưa được sửa. KHÔNG tăng gain — quay lại mục 2 |
 | 4 | `$TEST,MOTOR,L,25` → bánh **phải** quay | Dây hai motor hoán đổi trên DRV8833 | Đổi 2 cặp dây A/B giữa hai kênh (không sửa code) |
 | 5 | Open-loop đúng, nhưng bật PID → **một bánh** chạy ngược, bánh kia đúng | Dây A/B của encoder BÁNH ĐÓ bị đảo (x4 đếm ngược) | Đổi dấu `ENC_..._SIGN` của bánh đó — hoặc hoán đổi 2 dây A/B |
-| 6 | Quay xe 90° trái: `$TEST,IMU` gyro **âm** / yaw giảm | Gyro ngược trục | `IMU_GYRO_Z_DAU = -1` |
+| 6 | Quay xe 90° trái: `$TEST,IMU` gyro **âm** / yaw giảm | Gyro ngược trục | `IMU_GYRO_Z_SIGN = -1` |
 | 7 | Đẩy xe tiến 10 cm: delta chỉ ~±5 thay vì ~835 | Encoder không đọc (1 kênh đứt) | Kiểm tra dây A hoặc B, kênh TIM3/TIM4, điện trở pull-up |
 
 ### 2.3. Quy trình xác minh 5 phút (bắt buộc trước khi bật PID)
@@ -118,7 +118,7 @@ Dùng **mặt muốt ngón tay** chạm 2–3 giây (chạm được ≥ 5 giây
 3. Đặt xe xuống sàn, **đẩy tiến đúng 10 cm** (kẻ vạch). Gõ `$TEST,ENC` hai lần liên tiếp:
    - Kỳ vọng: `delta ≈ +835` cho mỗi bánh (10 cm ÷ 0,01197 cm/count), total tăng cùng dấu.
    - Lặp khi **đẩy lùi 10 cm**: delta phải âm đúng bằng.
-4. Xoay xe 90° trái tại chỗ: `$TEST,IMU` → `gyro_z` dương trong lúc quay, `goc_quay_do` ≈ +90 sau khi dừng.
+4. Xoay xe 90° trái tại chỗ: `$TEST,IMU` → `gyro_z` dương trong lúc quay, `yaw_deg` ≈ +90 sau khi dừng.
 5. Đặt lại `$TEST,ENC` (tổng) — không cần, delta tự tính từ lần hỏi trước.
 
 > ⚠️ Nếu mục 3 sai dấu: KHÔNG bật PID (Chương 3). Sai dấu encoder + PID = xe húc tường ngay lập tức.
@@ -190,7 +190,7 @@ measured       ────────╲                  → bám nhanh, vư�
 3. Anti-windup đã tích hợp sẵn, không cần chỉnh: tích phân bị **kẹp theo headroom** sau feed-forward (back-calculation), **xóa khi đứng yên** (deadband 0,5 cm/s) và **xóa khi đảo chiều** — kiểm chứng: `$TEST,MOTOR,L,25` → `-25` liên tục, bánh phải đổi chiều gấp không húc qua.
 4. Chạy lại test pin sụt: đo với pin 7,0 V so với 8,4 V — sai số xác lập phải như nhau (đây chính là công của KI).
 
-> Sau khi ưng ý: ghi các giá trị vào `xe/cau_hinh.h` (tham số RAM sẽ mất khi reset) và chạy lại `build.sh`.
+> Sau khi ưng ý: ghi các giá trị vào `app/robot_config.h` (tham số RAM sẽ mất khi reset) và chạy lại `build.sh`.
 
 ---
 
@@ -223,4 +223,4 @@ Triết lý: **chạy chậm để tìm lỗi cơ khí/phân cực; chỉ tăng 
 | 2 — Sàn tự do | Giai đoạn 1 ×3 lần | 20 | 150 | Đi hết golden path chậm, không chạm cube |
 | 3 — Tốc độ chuẩn | Giai đoạn 2 | 28 | 350 | Xoá bộ số an toàn, về mặc định, đo thời gian |
 
-**Nguyên tắc dừng khẩn:** mọi hiện tượng bất thường (mùi, tiếng kêu lạ, duty max không di chuyển, `$L` báo `qua_ngan_sach` tăng) ⇒ `$STOP` (luôn được nhận, không cần checksum) ⇒ `SW1 = OFF` ⇒ chẩn đoán lại từ Chương 1.
+**Nguyên tắc dừng khẩn:** mọi hiện tượng bất thường (mùi, tiếng kêu lạ, duty max không di chuyển, `$L` báo `over_budget` tăng) ⇒ `$STOP` (luôn được nhận, không cần checksum) ⇒ `SW1 = OFF` ⇒ chẩn đoán lại từ Chương 1.

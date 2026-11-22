@@ -1,7 +1,7 @@
 /******************************************************************************
  * bluetooth.c - BLUETOOTH: module HM-10 và 2 giao thức với máy tính
  * Giao thức nhị phân (tay cầm Xbox qua Desktop Hub) và giao thức chữ $LỆNH,...*CS.
- * Gộp từ các file cũ: drivers/hm10.c, app/fmt.c, app/link.c, app/binlink.c
+ * Gộp từ các file gốc: drivers/hm10.c, app/fmt.c, app/link.c, app/binlink.c
  ******************************************************************************/
 
 #include <stdarg.h>
@@ -11,7 +11,7 @@
 #include "xe.h"
 
 /* ===================================================================== */
-/* Module HM-10  (file cũ: drivers/hm10.c) */
+/* Module HM-10  (file gốc: drivers/hm10.c) */
 /* ===================================================================== */
 
 /* Khởi động module Bluetooth HM-10, đặt tên UET-Team16. */
@@ -55,7 +55,7 @@ void bt_in(const char *dinh_dang, ...)
 }
 
 /* ===================================================================== */
-/* printf thu gọn  (file cũ: app/fmt.c) */
+/* printf thu gọn  (file gốc: app/fmt.c) */
 /* ===================================================================== */
 
 typedef struct {
@@ -178,7 +178,7 @@ int in_chuoi(char *bo_dem, size_t kich_thuoc, const char *dinh_dang, ...)
 }
 
 /* ===================================================================== */
-/* Giao thức chữ $...*CS  (file cũ: app/link.c) */
+/* Giao thức chữ $...*CS  (file gốc: app/link.c) */
 /* ===================================================================== */
 
 static char s_dong[LENH_CHU_DONG_TOI_DA + 1U];
@@ -404,7 +404,7 @@ int lenh_chu_in_so_thuc(char *bo_dem, size_t kich_thuoc, float v)
 }
 
 /* ===================================================================== */
-/* Giao thức nhị phân với Desktop Hub  (file cũ: app/binlink.c) */
+/* Giao thức nhị phân với Desktop Hub  (file gốc: app/binlink.c) */
 /* ===================================================================== */
 
 #define HUB_CHU_KY_TELEMETRY_MS   100U      /* telemetry 10 Hz - nhẹ tải cho module BLE clone, không tràn FIFO */

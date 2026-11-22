@@ -1,7 +1,7 @@
 /******************************************************************************
  * dieu_khien_banh_xe.c - ĐIỀU KHIỂN BÁNH XE: nhịp 1 kHz, vị trí xe, PI tốc độ, tham số
  * Ngắt 1 kHz đọc encoder -> tính vị trí xe -> 200 lần/giây chạy PI giữ tốc độ từng bánh -> ghi PWM.
- * Gộp từ các file cũ: app/control_task.c, control/motor_pid.c, control/odometry.c, control/params.c
+ * Gộp từ các file gốc: app/control_task.c, control/motor_pid.c, control/odometry.c, control/params.c
  ******************************************************************************/
 
 #include <math.h>
@@ -10,7 +10,7 @@
 #include "xe.h"
 
 /* ===================================================================== */
-/* Nhịp điều khiển 1 kHz (chạy trong ngắt TIM10)  (file cũ: app/control_task.c) */
+/* Nhịp điều khiển 1 kHz (chạy trong ngắt TIM10)  (file gốc: app/control_task.c) */
 /* ===================================================================== */
 
 #define VONG_TOC_DO_CHIA 5                 /* 1 kHz / 5 = 200 Hz */
@@ -259,7 +259,7 @@ void chip_adc_canh_gac_goi_lai(void)
 }
 
 /* ===================================================================== */
-/* Bộ PI tốc độ từng bánh  (file cũ: control/motor_pid.c) */
+/* Bộ PI tốc độ từng bánh  (file gốc: control/motor_pid.c) */
 /* ===================================================================== */
 
 /* Xoá trạng thái bộ PI của 1 bánh. */
@@ -366,7 +366,7 @@ float pid_banh_buoc(pid_banh_t *pid, float muc_tieu, float do_duoc, float dien_a
 }
 
 /* ===================================================================== */
-/* Vị trí xe x, y, góc (odometry)  (file cũ: control/odometry.c) */
+/* Vị trí xe x, y, góc (odometry)  (file gốc: control/odometry.c) */
 /* ===================================================================== */
 
 static volatile vi_tri_t s_vi_tri;
@@ -493,7 +493,7 @@ void odo_dich_doc(float d_doc_cm)
 }
 
 /* ===================================================================== */
-/* 29 tham số chỉnh qua Bluetooth  (file cũ: control/params.c) */
+/* 29 tham số chỉnh qua Bluetooth  (file gốc: control/params.c) */
 /* ===================================================================== */
 
 typedef struct {

@@ -55,7 +55,7 @@ def offline(rep: Report) -> None:
     rep.check("normalize spaces", mm_link.normalize_command("set kp 0.05") == "SET,KP,0.05")
     rep.check("normalize framed", mm_link.normalize_command("$SET,KP,0.05*42") == "SET,KP,0.05")
 
-    # Exactly what lenh_chu_gui() emits on the robot (verified in test_link.c).
+    # Exactly what link_send() emits on the robot (verified in test_link.c).
     s = mm_link.parse("$ACK,PING,1234*5D")
     rep.check("parse ACK", s is not None and s.checksum_ok and s.values == {"cmd": "PING", "args": ["1234"]})
     rep.check("parse bad checksum", not mm_link.parse("$ACK,PING,1234*5E").checksum_ok)

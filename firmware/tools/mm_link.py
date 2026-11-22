@@ -1,4 +1,4 @@
-"""Mircomouse ground-station link protocol - the PC side of firmware/xe/bluetooth.c.
+"""Mircomouse ground-station link protocol - the PC side of firmware/app/link.c.
 
 NMEA-style ASCII over the BLE HM-10 (9600 8N1), one sentence per line:
 
@@ -19,7 +19,7 @@ from operator import xor
 from typing import Callable, Optional
 
 # Field names, in wire order. Keep in step with send_telemetry() / loop_stats()
-# in firmware/xe/may_trang_thai.c.
+# in firmware/app/app_fsm.c.
 T_FIELDS = (
     "t_ms", "state", "x_mm", "y_mm", "th_cdeg", "tl_mms", "tr_mms", "vl_mms", "vr_mms",
     "s_mm", "xte_mm", "tof0", "tof1", "tof2", "tof3", "line_l", "line_r", "guard",

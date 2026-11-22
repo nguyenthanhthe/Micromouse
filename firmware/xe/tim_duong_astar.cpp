@@ -2,7 +2,7 @@
  * tim_duong_astar.cpp - TÌM ĐƯỜNG A* TRÊN CHIP (C++17)
  * Dùng khi xe bị chặn ngoài dự tính: lưới 100 x 70 ô, mỗi ô 2 cm, tìm đường ngắn nhất tới đích.
  * Không cấp phát động (không new/malloc): toàn bộ lưới là mảng tĩnh ~36 KB.
- * Gộp từ các file cũ: navigation/a_star_grid.hpp, a_star_grid.cpp, nav_bridge.cpp
+ * Gộp từ các file gốc: navigation/a_star_grid.hpp, a_star_grid.cpp, nav_bridge.cpp
  ******************************************************************************/
 
 #include <cstdint>
@@ -11,7 +11,7 @@
 
 
 /* ===================================================================== */
-/* Giao diện C cho phần còn lại của firmware  (file cũ: navigation/nav_bridge.h) */
+/* Giao diện C cho phần còn lại của firmware  (file gốc: navigation/nav_bridge.h) */
 /* ===================================================================== */
 
 /* Cầu nối C sang bộ tìm đường A* viết bằng C++17 (ranh giới extern "C" của bản build
@@ -72,7 +72,7 @@ uint16_t luoi_so_byte_ram(void);
 #endif /* CAU_NOI_ASTAR_H */
 
 /* ===================================================================== */
-/* Lớp lưới A* (khai báo)  (file cũ: navigation/a_star_grid.hpp) */
+/* Lớp lưới A* (khai báo)  (file gốc: navigation/a_star_grid.hpp) */
 /* ===================================================================== */
 
 /* Bộ tìm đường A* động trên lưới - C++17, không heap, không RTTI, không exception,
@@ -162,7 +162,7 @@ private:
 #endif /* TIM_DUONG_ASTAR_HPP */
 
 /* ===================================================================== */
-/* Lớp lưới A* (cài đặt)  (file cũ: navigation/a_star_grid.cpp) */
+/* Lớp lưới A* (cài đặt)  (file gốc: navigation/a_star_grid.cpp) */
 /* ===================================================================== */
 
 /* Bộ tìm đường A* động trên lưới - phần cài đặt. Kỷ luật tìm kiếm (ràng buộc firmware
@@ -508,7 +508,7 @@ bool BoTimDuong::tim_duong(float dau_x_cm, float dau_y_cm, float dich_x_cm, floa
 }  // namespace astar
 
 /* ===================================================================== */
-/* Cầu nối C <-> C++  (file cũ: navigation/nav_bridge.cpp) */
+/* Cầu nối C <-> C++  (file gốc: navigation/nav_bridge.cpp) */
 /* ===================================================================== */
 
 /* Cầu nối extern "C" giữa tầng ứng dụng viết C và bộ tìm đường A* viết C++17. Ở đây

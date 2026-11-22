@@ -1,12 +1,12 @@
-# Firmware xe Micromouse – đọc file này trước
+# Firmware xe Micromouse – bản tiếng Việt để đọc (thư mục riêng)
 
-Toàn bộ code chạy trên xe nằm trong thư mục này: **16 file**, tên hàm, tên biến và chú thích bằng tiếng Việt.
-Từ 22/11/2026 đây là code chính (trước đó là 61 file tiếng Anh trong `app/`, `bsp/`, `control/`, `drivers/`, `navigation/`).
+Thư mục này là **bản sao dễ đọc** của firmware: 16 file, tên hàm, tên biến và chú thích bằng tiếng Việt.
 
-- **Logic không đổi so với bản 61 file** (commit `d67e6e8`). Kiểm chứng:
+- **Code chính để build và nạp lên xe vẫn là code của Thế** trong `firmware/app`, `bsp`, `control`, `drivers`, `navigation` (61 file tiếng Anh). CMake, `flash.ps1` và mọi bài test vẫn dùng code đó; **thư mục `xe/` không được build, không ảnh hưởng gì tới xe**.
+- Chụp từ commit `d67e6e8` (21/11/2026). Code chính sửa sau ngày đó thì bản này **không tự cập nhật**.
+- **Logic giống code chính** ở commit đó. Kiểm chứng (22/11/2026, khi thử dùng bản này làm code chính):
   - Đổi tên và dịch chú thích: build ra file nạp **giống hệt từng byte** với bản gộp trước khi đổi tên.
-  - Gộp 61 file thành 16 làm trình biên dịch tối ưu khác đi một chút (ROM 69 232 B so với 69 068 B), nên mã máy không còn giống hệt bản cũ. Mọi test trên máy tính cho **kết quả giống hệt** bản cũ (host_sim ở cả 5 chế độ, matrix 12/12, test_path_rec 161/161, test_link 94/94, test_binlink 28/28, A*, test_path_smooth).
-  - **Vẫn phải chạy thử trên xe** trước khi tin bản này.
+  - Gộp 61 file thành 16: build ARM sạch; mọi test trên máy tính cho **kết quả giống hệt** code chính (host_sim ở cả 5 chế độ, matrix 12/12, test_path_rec 161/161, test_link 94/94, test_binlink 28/28, A*, test_path_smooth).
 - Tên không dấu (có dấu dễ lỗi trình biên dịch và git trên Windows). Đơn vị giữ ở cuối tên: `_cm`, `_mm`, `_ms`, `_us`, `_rad`, `_cms`.
 - Tiền tố: `s_` = biến riêng của một file (static), `g_` = biến dùng chung, `k_` / `k` = bảng hằng.
 - **Giữ nguyên tiếng Anh** (có lý do):
@@ -19,7 +19,7 @@ Từ 22/11/2026 đây là code chính (trước đó là 61 file tiếng Anh tro
 
 ## Danh sách file
 
-| File | Là gì | Thay cho (file cũ) |
+| File | Là gì | Tương ứng file gốc trong code chính |
 |---|---|---|
 | `main.c` | Điểm bắt đầu: dựng phần cứng → khởi động → lặp mãi | `app/main.c` |
 | `xe.h` | **Khai báo chung** cho cả xe: mọi `.c` chỉ cần `#include "xe.h"` | 24 file `.h` |
@@ -35,7 +35,7 @@ Từ 22/11/2026 đây là code chính (trước đó là 61 file tiếng Anh tro
 | `tim_duong_astar.cpp` | Tìm đường A* trên chip khi bị chặn (C++17) | `a_star_grid.hpp/.cpp`, `nav_bridge.cpp` |
 | `nut_bam_led.c` | Nút SW3 (bấm ngắn, giữ 0,5 s) và kiểu nháy LED | `ui.c` |
 | `may_trang_thai.c` | **Máy trạng thái 7 trạng thái**, `buoc_chay()` chạy tự động, lái tay, lệnh Bluetooth | `app_fsm.c` |
-| `du_lieu_duong_di.c` | Bảng đường đi tính sẵn. **Máy sinh, không sửa tay**: `python firmware/tools/gen_golden_path.py` | `golden_path_data.c` |
+| `du_lieu_duong_di.c` | Bảng đường đi tính sẵn, chép từ `golden_path_data.c` (do `gen_golden_path.py` sinh cho code chính) | `golden_path_data.c` |
 | `stm32f4xx_hal_conf.h` | Cấu hình thư viện ST – **phải giữ nguyên tên** vì thư viện ST tự tìm đúng tên này | `bsp/stm32f4xx_hal_conf.h` |
 
 Bỏ hẳn: `drivers/tcrt5000.h` (tên cũ không dùng nữa; các bí danh `tcrt_*` vẫn nằm trong `xe.h`).
@@ -52,9 +52,6 @@ Bỏ hẳn: `drivers/tcrt5000.h` (tên cũ không dùng nữa; các bí danh `tc
 
 Mẹo VS Code: **Ctrl+P** gõ tên file; **Ctrl+Shift+O** xem danh sách hàm trong file; **Ctrl+Click** tên hàm để nhảy tới nơi viết nó.
 
-## Build, test, nạp
+## Build thử bản này (không bắt buộc)
 
-- Build như trên xe: `cmake -S firmware -B firmware/build/Release -G Ninja -DCMAKE_BUILD_TYPE=Release` rồi `cmake --build firmware/build/Release`. Bản thi: trong PowerShell đặt `$env:CFLAGS="-DCHE_DO_BAN_THU=0"; $env:CXXFLAGS=$env:CFLAGS` rồi cấu hình CMake vào một thư mục build mới (cờ này trước đây tên `LINK_BENCH_MODE`).
-- Nạp từ laptop: `.\firmware\tools\flash.ps1` như cũ. CMake tự cấu hình lại vì `CMakeLists.txt` đã đổi.
-- Test trên máy tính (không cần xe): `python firmware/tools/chay_test_may_tinh.py`. Các test biên dịch với `-DCHAY_TREN_MAY_TINH`, và `firmware/tools/gia_lap_phan_cung.c` thay cho `phan_cung.c`.
-- Thêm file `.c` mới vào thư mục này thì CMake tự thấy khi cấu hình lại (`cmake -S firmware -B ...`).
+Bản này không có CMake riêng. Nếu muốn tự build để học: biên dịch 15 file `.c`/`.cpp` ở đây với thư viện ST trong `firmware/vendor` (cùng cờ trong `firmware/CMakeLists.txt`, thay các thư mục include bằng `firmware/xe`). Với test chạy trên máy tính, định nghĩa `CHAY_TREN_MAY_TINH` để `xe.h` bỏ thư viện ST. Cờ bản thi trong bản này tên là `CHE_DO_BAN_THU` (code chính: `LINK_BENCH_MODE`).

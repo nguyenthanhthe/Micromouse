@@ -1,7 +1,7 @@
 /******************************************************************************
  * lai_mau.c - LÁI MẪU RỒI CHẠY LẠI (Teach-and-Repeat)
  * Lượt 1 ghi lại đường người lái, Lượt 2 xe chạy lại; sửa lệch bằng ToF; đi vòng vật lạ.
- * Gộp từ các file cũ: navigation/path_rec.c, navigation/path_smooth.c
+ * Gộp từ các file gốc: navigation/path_rec.c, navigation/path_smooth.c
  ******************************************************************************/
 
 #include <math.h>
@@ -9,7 +9,7 @@
 #include "xe.h"
 
 /* ===================================================================== */
-/* Ghi, lưu, chạy lại đường lái mẫu  (file cũ: navigation/path_rec.c) */
+/* Ghi, lưu, chạy lại đường lái mẫu  (file gốc: navigation/path_rec.c) */
 /* ===================================================================== */
 
 #define DUNG_SO_DIEM_TOI_THIEU   5U      /* 10 cm: ngắn hơn là bấm nút nhầm */
@@ -470,7 +470,7 @@ uint8_t lai_mau_lech_cho_dat_xe(const uint16_t hien_thoi_mm[4], float *ngang_cm,
 }
 
 /* ===================================================================== */
-/* Làm mượt đường (bo góc, chia điểm đều)  (file cũ: navigation/path_smooth.c) */
+/* Làm mượt đường (bo góc, chia điểm đều)  (file gốc: navigation/path_smooth.c) */
 /* ===================================================================== */
 
 #define BO_GOC_TOI_THIEU_RAD 0.02f   /* dưới mức này chỗ nối coi là thẳng */
