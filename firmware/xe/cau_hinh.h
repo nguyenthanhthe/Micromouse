@@ -1,0 +1,202 @@
+/******************************************************************************
+ * cau_hinh.h - HẰNG SỐ CẤU HÌNH XE (file cũ: app/robot_config.h)
+ * Kích thước bánh, chân cắm, ngưỡng ToF, tốc độ, hệ số PI...
+ * Đây là file DUY NHẤT cần sửa khi chỉnh thông số xe.
+ ******************************************************************************/
+/* Hằng số của xe, cảm biến và chiến thuật - muốn chỉnh xe thì sửa đúng file này. ĐO =
+ * phải đo trên xe thật trước khi tin kết quả chạy. CHỈNH = điểm xuất phát hợp lý, sẽ
+ * còn đổi khi thử trên bàn. Đơn vị: cm, s, rad trừ khi tên ghi khác. */
+#ifndef CAU_HINH_H
+#define CAU_HINH_H
+
+/* ---- Bánh xe và động cơ (khớp sim/params.py) --------------------------- */
+#define BAN_KINH_BANH_CM          1.71f     /* 08/11/2026: đẩy 3 lần qua đoạn 100 cm dán băng dính, trung bình 7803 xung (trước để
+                                             * 1,6 nên đọc thiếu 7 %) */
+#define VET_BANH_CM           7.2f
+/* N20 6 V / 500 vòng/phút = hộp số 1:30 (bảng của người bán trong docs/): 7 xung/vòng
+ * x4 x 30. ĐO: quay tay một bánh 10 vòng, bộ đếm phải tăng 8400. */
+#define ENCODER_XUNG_MOI_VONG 840.0f
+#define CM_MOI_XUNG             (6.2831853f * BAN_KINH_BANH_CM / ENCODER_XUNG_MOI_VONG)
+
+/* ĐO: chọn +1/-1 sao cho lệnh "tiến" làm cả hai bánh tiến và cả hai encoder đếm lên.
+ * Kiểm bằng chương trình thử trên bàn (bench/bench.ino). Ghi chú phần cứng: kênh trái
+ * AO1/AO2 của DRV8833 bị ngược chiều so với kênh phải; đặt DONG_CO_TRAI_DAU = -1 để
+ * hai bánh cùng quay TIẾN. Chữ TRÁI trong bốn hằng số dấu này là kênh mà PCB ghi là
+ * trái (MOT_IN1/2, TIM3), nhưng thực tế nó lái bánh PHẢI của xe: trên xe, quay ngược
+ * kim đồng hồ làm góc quay tăng trong khi tốc độ "phải trừ trái" theo encoder lại
+ * giảm. dong_co_dat() và ngat_dieu_khien_1khz() đã đổi chéo kênh, nên mọi thứ phía
+ * trên hai hàm này là trái/phải thật. */
+#define DONG_CO_TRAI_DAU          (-1)
+#define DONG_CO_PHAI_DAU         (+1)
+#define ENCODER_TRAI_DAU            (+1)
+#define ENCODER_PHAI_DAU           (-1)
+#define IMU_GYRO_Z_DAU          (+1)      /* +1 khi rẽ trái (ngược kim đồng hồ) đọc ra số dương */
+/* 08/11/2026: quay tay 5 vòng mỗi chiều đọc được 1726 và 1743 độ trên 1800 (sai thang
+ * của chip, cài đặt +-500 độ/s là đúng); với 1,038 thì đọc 1806 và 1812. Lấy trung
+ * bình hai lần đo. Đo lại bằng $SET,GYRO_K. */
+#define IMU_GYRO_HE_SO           1.035f
+
+/* ---- Vòng tốc độ bánh (200 Hz) ----------------------------------------- Bù thuận
+ * chiều tính từ bảng động cơ ở 6 V: dòng kẹt 300 mA -> R = 20 ohm, không tải 30 mA ->
+ * mất 0,6 V cho ma sát, 5,4 V còn lại là sức phản điện động ở 500 vòng/phút = 83,8
+ * cm/s với bánh 32 mm. Lệnh `python -m sim.params` in ra các số này. */
+#define PID_KV_V_MOI_CMS         0.0645f   /* CHỈNH: sức phản điện động, vôn mỗi cm/s */
+#define PID_KS_V                 0.60f     /* CHỈNH: ma sát tĩnh, vôn */
+#define PID_KP_V_MOI_CMS         0.045f    /* CHỈNH: tỉ lệ theo KV, giữ hệ số vòng như trước */
+#define PID_KI_V_MOI_CM          0.50f     /* CHỈNH */
+#define PID_KD_V_S2_MOI_CM       0.0f      /* CHỈNH: đạo hàm theo giá trị đo (giảm dao động) */
+#define PID_VON_TOI_DA            6.0f      /* định mức động cơ; pin 2S lên tới 8,4 V */
+#define DONG_CO_TOC_DO_DOI_XUNG_MAX 0.20f     /* độ rộng xung đổi tối đa mỗi vòng 5 ms để tránh xung điện cảm */
+#define PIN_DANH_DINH_V           7.4f
+#define PIN_CAU_PHAN_AP             4.03f     /* (100k + 33k) / 33k */
+#define PIN_SUT_AP_DIODE_V        0.0f      /* P-MOSFET AO3401A (Q1) chống cắm ngược pin, sụt áp không đáng kể */
+#define PIN_YEU_V               6.6f
+/* ---- Bảo vệ pin (LiPo 2S, không có mạch BMS). Mọi kiểm tra chỉ chạy khi điện áp pin
+ * > 5 V: chỉ cắm USB thì cầu phân áp đọc ~0 V. ---------------- */
+#define PIN_TRUOC_CHAY_TOI_THIEU_V     6.6f      /* mức nghỉ tối thiểu để cho chạy (3,3 V/cell) */
+#define PIN_CAT_KHI_CHAY_V        6.1f      /* ngưỡng cắt khi đang chạy, phải kéo dài (~3,05 V/cell) */
+#define PIN_SUT_NGUY_HIEM_V 5.6f      /* dừng ngay lập tức */
+#define PIN_SUT_CHONG_DOI_MS     300U      /* sụt áp khi vào cua kéo dài 100-200 ms */
+#define VONG_LAP_NGAN_SACH_US           350U      /* nhịp 1 kHz phải chạy xong trong khoảng này (báo trong $L) */
+
+/* ---- Bám đường ----------------------------------------------------------- */
+#define TOC_DO_CHAY_CMS         10.0f     /* tốc độ chạy an toàn: chạy sạch quan trọng hơn chạy nhanh (đã thử ổn định) */
+#define TOC_DO_TOI_THIEU_CMS            6.0f
+#define GIA_TOC_TANG_CMS2               60.0f
+#define GIA_TOC_GIAM_CMS2               80.0f
+#define OMEGA_TOI_DA_RADS           3.0f
+#define NHIN_TRUOC_CM             10.0f     /* tầm nhìn trước mặc định */
+#define NHIN_TRUOC_TOI_THIEU_CM         7.5f      /* tầm nhìn ngắn ở khúc cua để không cắt góc */
+#define NHIN_TRUOC_TOI_DA_CM         12.0f     /* ổn định mượt trên đoạn thẳng */
+#define NHIN_TRUOC_KV_S           0.18f     /* tự co giãn: Ld = kẹp(MIN + KV * v, MIN, MAX) */
+#define XOAY_SAI_HUONG_RAD    1.05f     /* lệch hướng hơn mức này thì xoay tại chỗ trước */
+#define XOAY_OMEGA_RADS         2.0f
+/* Giới hạn gia tốc ngang (hướng tâm) khi vào cua: a_lat = v^2 / R <= 3,5 m/s^2 -> góc
+ * bo R = 8,0 cm chạy tối đa 52,9 cm/s. Ở tốc độ chạy hiện tại nó không tác dụng; tự có
+ * hiệu lực khi tăng CRUISE. */
+#define GIA_TOC_NGANG_TOI_DA_CMS2           350.0f    /* 3.5 m/s^2 */
+#define BD_HE_SO_LECH_NGANG              0.6f      /* tỉ lệ kéo về đường theo lệch ngang (0 = Pure Pursuit thuần) */
+
+/* ---- Mắt dò vạch (ITR1502SR40A trên ADC1 IN8/IN9) ---------------------- Cảm biến
+ * quang phản xạ dán bề mặt Everlight ITR1502SR40A/TR8 (SENS1, SENS2). Khoảng cách tới
+ * sàn tốt nhất: 4,0 mm (dùng được 1,0..6,0 mm). Nối vào ADC1_IN8 (PB0, trái) và
+ * ADC1_IN9 (PB1, phải). LED hồng ngoại bật qua PA8 (LINE_LED_EN -> MOSFET Q2). 1: mạch
+ * lấy ra ở chân emitter với điện trở 22k xuống GND: nền trắng đọc CAO, băng dính đen
+ * đọc THẤP. Vị trí so với tâm trục bánh: x = +4,87 cm, y = +/-3,27 cm (cách nhau 6,54
+ * cm). */
+#define BAT_BAO_VE_VACH        0         /* 0: tắt (chưa lắp cảm biến), 1: bật */
+/* 02/11: $TEST,BTN cho thấy PA15/SW4 bị giữ ở mức THẤP với CẢ HAI kiểu điện trở kéo -
+ * đường SW4 chập GND (nút kẹt hoặc sai đường mạch). SW3/PB5 đọc đúng, nên chức năng
+ * nút chuyển hết sang SW3: bấm ngắn = đổi SẴN SÀNG <-> LÁI TAY (chế độ bàn thử), giữ =
+ * chạy, đang chạy thì bấm = dừng khẩn. Sửa xong dây SW4 thì bật lại ở đây. */
+#define BAT_NUT_BAM           1
+#define VACH_BANG_DINH_LA_THAP         1
+#define VACH_NGUONG_MAC_DINH   1800      /* dùng tạm cho tới khi hiệu chuẩn nền */
+#define VACH_SO_MAU_XAC_NHAN     3         /* số mẫu 1 kHz liên tiếp */
+#define VACH_TAT_BAT_DAU_CM  25.0f     /* tắt bảo vệ khi đi qua vạch xuất phát */
+#define VACH_TAT_KET_THUC_CM    32.0f     /* ... và vạch đích */
+#define VACH_GAN_X_CM          4.87f
+#define VACH_GAN_Y_KHOANG_CM     6.54f
+
+/* ---- Dãy cảm biến ToF ---------------------------------------------------- Thứ tự
+ * theo XSHUT_1..4 (J3: chéo trái +40 độ, J4: trước trái +10 độ, J5: trước phải -10 độ,
+ * J6: chéo phải -40 độ). Vị trí gắn tính so với tâm trục bánh (X=130,78 mm, Y=99,19
+ * mm): x tiến, y trái, góc ngược kim đồng hồ tính từ hướng thẳng (+X). */
+#define SO_TOF                4
+#define TOF_GAN_X_CM           { 4.95f,  5.56f,  5.78f,  5.84f }
+#define TOF_GAN_Y_CM           { 3.86f,  1.98f, -0.65f, -3.00f }
+#define TOF_GOC_GAN_RAD      { 0.6981f, 0.1745f, -0.1745f, -0.6981f }
+#define TOF_NUA_GOC_NHIN_RAD         0.218f    /* nón đo của VL53L0X: góc mở 25 độ */
+#define TOF_NGAN_SACH_THOI_GIAN_US     20000U
+#define TOF_HOP_LE_TOI_DA_MM         2000U
+/* Hai khoảng dừng. Xe biết bản đồ, nên tia chạm vào khối cố định là chuyện bình thường
+ * - dọc đường chính chúng có thể gần tới 82 mm, và dưới 40 mm khi xe lệch hướng vài độ
+ * (đặt xe lệch, gyro trôi). Chia theo hình học: hai ToF chéo +-40 độ chỉ phanh khi sắp
+ * quẹt sườn (28 mm), hai ToF trước +-10 độ giữ 40 mm để không đâm thẳng. Tia chạm mà
+ * bản đồ không giải thích được là khối ngẫu nhiên: dừng đủ sớm để kịp phanh
+ * (tools/test_matrix.c kiểm cả hai). */
+#define TOF_DUNG_MM              { 28U, 40U, 40U, 28U }   /* chéo trái, trước trái, trước phải, chéo phải */
+#define TOF_VAT_LA_DUNG_MM      110U      /* tia chạm không khối cố định nào giải thích được */
+#define TOF_SAI_SO_KHOI_CM        10.0f     /* CHỈNH: sai số odometry cho phép khi so với khối cố định */
+#define TOF_DUNG_THONG_THEM_MM  30U
+#define TOF_DUNG_SO_MAU         2
+#define TOF_KHOANG_HO_SUON_CM   8.5f      /* giữ khoảng hở tới khi trục bánh (sau 6,5 cm) đã qua vật */
+
+/* ---- Định vị lại bằng tường (cặp ToF chéo, XSHUT_1 + XSHUT_4) ----------- Khi xe
+ * chạy thẳng giữa hai tường, hai ToF chéo +-40 độ đo khoảng hở mỗi bên. Vị trí theo
+ * odometry được đẩy nhẹ về giữa hành lang với tốc độ TOF_CANH_LAI_HE_SO mỗi giây: tác
+ * động tích phân theo độ lệch đo được, nên sai số bám ổn định giảm về cỡ sai số lắp
+ * cảm biến chứ không còn mãi. Cửa sổ là khoảng hở VUÔNG GÓC (tia x sin 40 độ): trong ô
+ * 16,8 cm, xe ở giữa đọc 45/54 mm và một bên ra khỏi cửa sổ khi lệch tâm quá ~2 cm,
+ * lúc đó tắt việc sửa (Pure Pursuit lo các sai lệch lớn). ĐO giá trị y lúc lắp - độ
+ * lệch tâm được bù bằng (TOF_GAN_Y_CM[0] + TOF_GAN_Y_CM[3]) / 2. */
+#define TOF_CANH_LAI_HE_SO         1.5f      /* 1/s: hằng số thời gian sửa vị trí ~0,7 s */
+#define TOF_CANH_LAI_OMEGA_TOI_DA    0.4f      /* rad/s: tạm dừng đẩy khi đang quay */
+#define TOF_CANH_LAI_BUOC_TOI_DA_CM  0.1f      /* mức đẩy tối đa mỗi lần gọi */
+#define TOF_TUONG_TOI_THIEU_MM          25        /* cửa sổ khoảng hở vuông góc */
+#define TOF_TUONG_TOI_DA_MM          65
+
+/* ---- Bộ an toàn ----------------------------------------------------------- */
+#define AT_PHANH_MS           80U       /* dừng dứt khoát trong 80 ms */
+#define AT_LUI_MS         150U      /* lùi ngắn có kiểm soát ~2 cm thay vì lùi mù 350 ms */
+#define AT_XOAY_MS           120U      /* xoay nhẹ 15 độ vào trong */
+#define AT_LUI_CMS        7.0f      /* tốc độ lùi có kiểm soát */
+#define AT_XOAY_CMS          6.0f      /* tốc độ bánh khi xoay vào trong */
+#define AT_TOF_CHAN_MS       1500U     /* bị chặn lâu như vậy -> lùi và thử lại */
+#define AT_TOF_SO_LAN_THU    3         /* rồi chờ đội (phục hồi) */
+#define AT_VACH_SO_LAN_THU   3U        /* số lần chạm vạch trước khi trả xe cho người điều khiển */
+#define NHAC_XE_NGHIENG_G            0.57f     /* ~35 độ; 0 = tắt phát hiện nhấc xe */
+#define NHAC_XE_NGHIENG_MS           150U
+
+/* ---- Lái tay ghi bản đồ (Lượt 1) ----------------------------------------- */
+#define LAI_TAY_TOC_DO_CMS         20.0f
+#define LAI_TAY_QUAY_RADS         2.0f
+#define LAI_TAY_HET_GIO_MS    1000U     /* buông tay là dừng; 0 = tắt */
+
+/* ---- Liên lạc với máy tính (docs/TELEMETRY_PROTOCOL.md) ------------------ Luật 8.2
+ * chỉ cho dùng Bluetooth để quét bản đồ và gửi telemetry. Chế độ bàn thử nhận thêm
+ * $SET/$DEF/$CAL/$RUN; chế độ nào thì khi xe đang chạy cũng chỉ nhận
+ * $STOP/$PING/$GET/$TLM/$STAT. Đặt CHE_DO_BAN_THU = 0 khi thi. Giao thức nhị phân với
+ * Hub (bluetooth.c, desktop_hub/): khung lái 30 Hz, telemetry 10 Hz, và cơ chế buông
+ * tay 500 ms dừng LÁI TAY khi laptop im lặng (chạy tự động vẫn tiếp tục). Lệnh LÁI
+ * được phép như phím chữ W/A/S/D: chỉ lái tay, bộ an toàn vẫn giữ quyền phanh theo
+ * ToF/độ nghiêng. */
+#ifndef CHE_DO_BAN_THU
+#define CHE_DO_BAN_THU          1
+#endif
+
+/* Mặc định khi chạy lại đường lái mẫu: đổi được hết từ Hub ($SET, $SAVE). */
+#define LM_GHI_TOC_DO_TOI_DA_CMS       15.0f     /* tốc độ tối đa khi lái mẫu: gần tốc độ chạy lại, cùng mức trượt và độ trễ ToF */
+#define LM_HANH_LANG_CM       3.5f      /* nửa hành lang mà tia ToF trước chạm vào thì coi là bị chặn; hẹp để tránh báo nhầm */
+#define LM_CHEO_DUNG_MM      15.0f     /* dừng theo ToF chéo: 28 mm vẫn còn cách thân xe 1,7 cm */
+#define LM_HANG_RAO_CM          15.0f     /* đường vòng không được đi xa đường lái mẫu hơn mức này */
+#define LM_HANG_RAO_CHAY_CM      18.0f     /* xe đi lệch xa hơn mức này thì dừng: hàng rào phần mềm thay cho vạch băng dính */
+#define LM_NE_SANG_BEN_CM    12.0f     /* nửa khối 10 cm, nửa xe và thêm lề */
+#define LM_SO_LAN_NE_TOI_DA        1.0f      /* mỗi lượt: cho phép 1 lần né kiểu if-else cho 1 vật ngẫu nhiên ở Lượt 2 */
+#define LM_SOM_TOI_THIEU_MM      150.0f    /* tia ToF trước thấy kịp để bẻ lái mà không phải dừng */
+#define LM_SOM_TOI_DA_MM      250.0f
+#define LM_HE_SO_SUA          0.03f     /* mức sửa ToF mỗi mẫu, khoảng 50 mẫu/s mỗi cảm biến */
+#define LM_SUA_TOI_DA_CM        4.0f      /* sai số đặt xe lớn nhất có thể; hơn nữa là số đo hỏng */
+/* Lệnh MODE RUN/RESUME nhị phân từ Hub (cách khởi động tin cậy, có xác nhận). Không
+ * phụ thuộc CHE_DO_BAN_THU để bản build thi vẫn khởi động được từ Hub nếu ban giám
+ * khảo cho phép; 0 = chỉ khởi động bằng SW3. */
+#ifndef HUB_DUOC_KHOI_CHAY
+#define HUB_DUOC_KHOI_CHAY         1
+#endif
+#define LENH_CHU_TELEMETRY_MAC_DINH_HZ      0U        /* 0: chỉ dùng giao thức nhị phân sạch. Cần thì đặt >0 bằng lệnh $TLM */
+#define LENH_CHU_TELEMETRY_TOI_DA_HZ          100U
+
+/* ---- Giao thức nhị phân với Hub (bluetooth.c) ---------------------------- */
+#define HUB_MAT_SONG_MS      1200U     /* không có khung hợp lệ -> hub_mat_ket_noi() (nới từ 500 ms để chịu được nhiễu sóng
+                                        * BLE) */
+#define HUB_LAI_TOI_DA_CMS    75.0f     /* 100% lệnh bánh ở đầu vào vòng 200 Hz (tốc độ tối đa của động cơ 6 V) */
+#define HUB_TANG_TOC_CMS        90.0f     /* 100% khi bật cờ tăng tốc */
+#define HUB_QUAY_TOI_DA_RADS    3.0f      /* lái vi sai hết cỡ */
+
+/* ---- Thủ tục xuất phát ---------------------------------------------------- Lượt
+ * chạy bắt đầu ở vị trí (0, 0, XP_HUONG_RAD): gốc toạ độ là chính chiếc xe lúc nhả nút
+ * START, +Y hướng thẳng phía trước. */
+#define XP_CHO_MS           1500U     /* chờ 1,5 s cho xe đứng yên sau khi nhả nút */
+#define XP_HUONG_RAD        1.5707963f
+
+#endif

@@ -5,7 +5,7 @@ $outputFile = Join-Path $firmwareDir "firmware_audit_bundle.md"
 
 Write-Host "Bundling firmware files for LLM audit..." -ForegroundColor Cyan
 
-$directories = @("bsp", "drivers", "control", "navigation", "app")
+$directories = @("xe")
 $files = Get-ChildItem -Path $firmwareDir -Include *.c, *.h -Recurse | Where-Object {
     $_.FullName -notmatch "vendor|build|\.git|bench"
 } | Sort-Object FullName

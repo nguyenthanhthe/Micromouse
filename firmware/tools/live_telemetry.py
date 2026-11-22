@@ -4,7 +4,7 @@ Connects to the robot over Bluetooth HM-10 (or a USB-UART on J10), decodes the
 checksummed sentence stream (docs/TELEMETRY_PROTOCOL.md), logs it and lets you
 send commands while it runs.
 
-Sentences from firmware/app/app_fsm.c:
+Sentences from firmware/xe/may_trang_thai.c:
   $T,...   state stream (pose, wheel targets/speeds, path s & cross-track, ToF, line, guard)
   $L,...   1 Hz loop budget, I2C load, link health
   $O,...   ToF hit in the odometry frame (manual mapping)

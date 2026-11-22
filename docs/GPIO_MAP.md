@@ -64,8 +64,8 @@
 
 | Chân MCU | Chức năng | Tên Net | Ghi chú |
 |---|---|---|---|
-| **PB5** | Nút chọn chế độ | `BTN_MODE` | GPIO Input, pull-up $10\text{ k}\Omega$ (R8). Chống dội 20ms bằng phần mềm (mức 0 = nhấn). |
-| **PA15** | Nút bấm xuất phát | `BTN_START` | GPIO Input, pull-up $10\text{ k}\Omega$ (R9). Cấu hình GPIO bình thường qua `HAL_GPIO_Init()` (mức 0 = nhấn). |
+| **PB5** | Nút chọn chế độ | `NUT_CHE_DO` | GPIO Input, pull-up $10\text{ k}\Omega$ (R8). Chống dội 20ms bằng phần mềm (mức 0 = nhấn). |
+| **PA15** | Nút bấm xuất phát | `NUT_CHAY` | GPIO Input, pull-up $10\text{ k}\Omega$ (R9). Cấu hình GPIO bình thường qua `HAL_GPIO_Init()` (mức 0 = nhấn). |
 | **PB10** | Đèn báo trạng thái MCU | `LED_STATUS` | GPIO Output, điều khiển LED2 trắng qua R17 $390\Omega$. Cực Catot nối PB10, Anot nối +3V3 (Active-Low: mức 0 = SÁNG, mức 1 = TẮT). |
 | — | Đèn báo nguồn 3.3V | `LED_PWR` | LED1 xanh lá nối cứng vào rail +3V3 qua R7 $470\Omega$. |
 
@@ -99,10 +99,10 @@
 | **7** | Pad 27 (PB0) | `LINE_SENS_L` | Pad 28 (PA10) | `UART1_RX` |
 | **8** | Pad 25 (PA7) | `ENC_L_B` | Pad 26 (PA11) | `NC` (USB D−) |
 | **9** | Pad 23 (PA6) | `ENC_L_A` | Pad 24 (PA12) | `NC` (USB D+) |
-| **10** | Pad 21 (PA5) | `MOT_EEP` | Pad 22 (PA15) | `BTN_START` |
+| **10** | Pad 21 (PA5) | `MOT_EEP` | Pad 22 (PA15) | `NUT_CHAY` |
 | **11** | Pad 19 (PA4) | `VBAT_SENSE` | Pad 20 (PB3) | `NC` |
 | **12** | Pad 17 (PA3) | `MOT_IN4` | Pad 18 (PB4) | `NC` |
-| **13** | Pad 15 (PA2) | `MOT_IN3` (TIM2_CH3) | Pad 16 (PB5) | `BTN_MODE` (Nút bấm) |
+| **13** | Pad 15 (PA2) | `MOT_IN3` (TIM2_CH3) | Pad 16 (PB5) | `NUT_CHE_DO` (Nút bấm) |
 | **14** | Pad 13 (PA1) | `MOT_IN2` (TIM2_CH2) | Pad 14 (PB6) | `ENC_R_A` (TIM4_CH1) |
 | **15** | Pad 11 (PA0) | `MOT_IN1` (TIM2_CH1) | Pad 12 (PB7) | `ENC_R_B` (TIM4_CH2) |
 | **16** | Pad 9 (NRST) | `NRST` (Reset ngoài) | Pad 10 (PB8) | `I2C1_SCL` (ToF/IMU) |
@@ -120,7 +120,7 @@
    - Trên **STM32F411 không có ngoại vi AFIO**. Chỉ cần dùng hàm chuẩn `HAL_GPIO_Init()`:
      ```c
      GPIO_InitTypeDef GPIO_InitStruct = {0};
-     GPIO_InitStruct.Pin = GPIO_PIN_15; // BTN_START
+     GPIO_InitStruct.Pin = GPIO_PIN_15; // NUT_CHAY
      GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
      GPIO_InitStruct.Pull = GPIO_PULLUP;
      HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
@@ -131,7 +131,7 @@
    - Channel 8 (`PB0`) và Channel 9 (`PB1`) đọc luân phiên. Do mạch dùng cấu hình cực phát chung (Emitter-Follower với trở pull-down xuống GND):
      * Mặt sàn gạch trắng phản xạ cao: Phototransistor dẫn mạnh, điện áp Emitter dâng cao $\rightarrow$ ADC $\approx 2500\text{--}3800$ (HIGH).
      * Băng dính đen hấp thụ ánh sáng: Phototransistor ngắt, trở kéo xuống GND $\rightarrow$ ADC $\approx 300\text{--}800$ (LOW).
-     * Ngưỡng phát hiện vạch đen (LINE_TAPE_IS_LOW = 1 trong firmware) đặt ở mức trung bình (ví dụ $\sim 1800$, tự động cân chỉnh lúc khởi động trong 30s đầu).
+     * Ngưỡng phát hiện vạch đen (VACH_BANG_DINH_LA_THAP = 1 trong firmware) đặt ở mức trung bình (ví dụ $\sim 1800$, tự động cân chỉnh lúc khởi động trong 30s đầu).
 3. **Cấu hình Encoder Phần cứng (TIM3 & TIM4):**
    - TIM3 đếm encoder động cơ trái qua PA6/PA7.
    - TIM4 đếm encoder động cơ phải qua PB6/PB7.

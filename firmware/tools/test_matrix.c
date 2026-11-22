@@ -12,24 +12,20 @@
  *   - belief pose : what the odometry reports (encoders + gyro, the only
  *                   thing pure pursuit, the guard and the realigner ever see)
  *
- * The ToF guard mirror follows safety_guard_tof_update() + on_tof_sample():
- * a return below TOF_HALT_MM or an unexplained return under
- * TOF_UNKNOWN_HALT_MM on TOF_HALT_SAMPLES consecutive samples blocks the car.
- * Keep this file in step with app/app_fsm.c step_run().
+ * The ToF guard mirror follows an_toan_cap_nhat_tof() + khi_co_mau_tof():
+ * a return below TOF_DUNG_MM or an unexplained return under
+ * TOF_VAT_LA_DUNG_MM on TOF_DUNG_SO_MAU consecutive samples blocks the car.
+ * Keep this file in step with xe/may_trang_thai.c buoc_chay().
  *
- * Build (see tools/host_sim.c header for the full gcc line): this file links
- * into the same host_sim binary.
+ * Build: python firmware/tools/chay_test_may_tinh.py host_sim (this file links
+ * into the same host_sim binary).
  */
 #include <math.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 
-#include "golden_path.h"
-#include "pure_pursuit.h"
-#include "robot_config.h"
-#include "tof_ray.h"
-#include "vel_profile.h"
+#include "xe.h"
 
 #define DT            0.01f
 #define TOF_PERIOD    3          /* steps between samples of one sensor (30 ms) */
@@ -40,8 +36,8 @@
 #define WHEEL_TAU_S   0.05f      /* plant: first-order wheel response */
 #define DEG2RAD       0.0174533f
 
-static const float k_mx[TOF_COUNT] = TOF_MOUNT_X_CM, k_my[TOF_COUNT] = TOF_MOUNT_Y_CM, k_ma[TOF_COUNT] = TOF_MOUNT_ANGLE_RAD;
-static const uint16_t k_halt_mm[TOF_COUNT] = TOF_HALT_MM;
+static const float k_mx[SO_TOF] = TOF_GAN_X_CM, k_my[SO_TOF] = TOF_GAN_Y_CM, k_ma[SO_TOF] = TOF_GOC_GAN_RAD;
+static const uint16_t k_dung_mm[SO_TOF] = TOF_DUNG_MM;
 
 typedef struct { float x, y; } cube_t;
 
@@ -103,7 +99,7 @@ typedef struct {
     float gyro_bias_dps, drift_end_s;/* gyro drift deg/s until drift_end_s */
     float gyro_fail_s;               /* > 0: gyro dead from here, encoder heading takes over */
     int   tof_drop_n;                /* > 0: every 2.5 s each sensor drops this many samples
-                                      * (stale-hold, as sensor_hub.c does before TOF_STALE_MS) */
+                                      * (stale-hold, as sensor_hub.c does before TOF_CU_MS) */
 
     /* map faults */
     int   candidate;                 /* 1..4: unannounced cube at the drawn arena slot, 0 = none */
@@ -126,11 +122,11 @@ static void run_scenario(const tc_t *sc, tc_res_t *r)
 {
     cube_t cubes[MAX_CUBES];
     int n = 0;
-    const float ox = 0.1f * g_path_origin_arena.x_mm, oy = 0.1f * g_path_origin_arena.y_mm;
+    const float ox = 0.1f * g_goc_duong_tren_san.x_mm, oy = 0.1f * g_goc_duong_tren_san.y_mm;
 
     s_rng = 20261012u;               /* same seed -> the same diced map every run */
-    for (int i = 0; i < g_static_cube_count; i++) {
-        cube_t c = { 0.1f * g_static_cubes[i].x_mm, 0.1f * g_static_cubes[i].y_mm };
+    for (int i = 0; i < g_so_khoi_co_dinh; i++) {
+        cube_t c = { 0.1f * g_khoi_co_dinh[i].x_mm, 0.1f * g_khoi_co_dinh[i].y_mm };
         if (sc->jitter_cm > 0.0f) {
             c.x += frand_sym(sc->jitter_cm);
             c.y += frand_sym(sc->jitter_cm);
@@ -150,48 +146,48 @@ static void run_scenario(const tc_t *sc, tc_res_t *r)
         }
     }
 
-    pure_pursuit_t pp = { &g_golden_path, 0.0f };
-    pure_pursuit_out_t out = { 0 };
-    pose_t truth = { 0.0f, 0.0f, START_HEADING_RAD };
-    pose_t belief = truth;
+    bam_duong_t pp = { &g_duong_chinh, 0.0f };
+    bam_duong_ra_t ra = { 0 };
+    vi_tri_t truth = { 0.0f, 0.0f, XP_HUONG_RAD };
+    vi_tri_t belief = truth;
     float v_cmd = 0.0f, v = 0.0f, w = 0.0f;      /* v, w: lagging body twist, drives the wheels */
     float wl = 0.0f, wr = 0.0f;                  /* per-wheel responses after the lag */
     float max_xte = 0.0f, min_clear = 1e9f, t = 0.0f;
-    uint16_t last_mm[TOF_COUNT];
-    float min_range[TOF_COUNT];
-    int dropped[TOF_COUNT], burst_of[TOF_COUNT];
+    uint16_t last_mm[SO_TOF];
+    float min_range[SO_TOF];
+    int dropped[SO_TOF], burst_of[SO_TOF];
     unsigned streak = 0;
 
-    for (int k = 0; k < TOF_COUNT; k++) {
+    for (int k = 0; k < SO_TOF; k++) {
         min_range[k] = TOF_RANGE_CM;
         last_mm[k] = 0xFFFFU;
         dropped[k] = 0;
         burst_of[k] = -1;
     }
 
-    int step;
-    for (step = 0; step < MAX_STEPS; step++, t += DT) {
-        if (out.done) { r->finished = true; break; }
+    int buoc;
+    for (buoc = 0; buoc < MAX_STEPS; buoc++, t += DT) {
+        if (ra.xong) { r->finished = true; break; }
         if (r->halted) break;
 
         /* --- sensors: beams from the TRUTH pose against the TRUTH world --- */
-        for (int k = 0; k < TOF_COUNT; k++) {
-            if ((step + k) % TOF_PERIOD) continue;
+        for (int k = 0; k < SO_TOF; k++) {
+            if ((buoc + k) % TOF_PERIOD) continue;
             float c = cosf(truth.th), s = sinf(truth.th);
             float px = truth.x + c * k_mx[k] - s * k_my[k], py = truth.y + s * k_mx[k] + c * k_my[k];
-            float best = TOF_RANGE_CM;
+            float tot_nhat = TOF_RANGE_CM;
             for (int f = -4; f <= 4; f++) {
-                float ang = truth.th + k_ma[k] + (float)f * (TOF_HALF_FOV_RAD / 4.0f);
+                float ang = truth.th + k_ma[k] + (float)f * (TOF_NUA_GOC_NHIN_RAD / 4.0f);
                 float dx = cosf(ang), dy = sinf(ang);
                 for (int i = 0; i < n; i++) {
                     float rr = ray_cube(px, py, dx, dy, cubes[i]);
-                    if (rr >= 0.0f && rr < best) best = rr;
+                    if (rr >= 0.0f && rr < tot_nhat) tot_nhat = rr;
                 }
             }
-            if (best < min_range[k]) min_range[k] = best;
+            if (tot_nhat < min_range[k]) min_range[k] = tot_nhat;
 
-            /* vl53l0x_poll() failure -> sensor_hub keeps the stale value until
-             * TOF_STALE_MS (200 ms): 3 dropped samples (90 ms) never go
+            /* tof_doc() failure -> sensor_hub keeps the stale value until
+             * TOF_CU_MS (200 ms): 3 dropped samples (90 ms) never go
              * out-of-range, they just stop refreshing. */
             if (sc->tof_drop_n > 0) {
                 int burst = (int)((t - 0.5f) / 2.5f);
@@ -199,69 +195,69 @@ static void run_scenario(const tc_t *sc, tc_res_t *r)
                 if (burst >= 0 && dropped[k] < sc->tof_drop_n) { dropped[k]++; continue; }
             }
 
-            uint16_t mm = best < TOF_RANGE_CM ? (uint16_t)(best * 10.0f) : 0xFFFFU;
+            uint16_t mm = tot_nhat < TOF_RANGE_CM ? (uint16_t)(tot_nhat * 10.0f) : 0xFFFFU;
             last_mm[k] = mm;
 
-            /* on_tof_sample(): an unexplained return under the unknown
+            /* khi_co_mau_tof(): an unexplained return under the unknown
              * threshold (the random cube - or a lost odometry) arms the guard */
-            if (mm < TOF_UNKNOWN_HALT_MM && !tof_ray_hits_static(&belief, (uint8_t)k, mm)) {
-                if (++streak >= TOF_HALT_SAMPLES) {
+            if (mm < TOF_VAT_LA_DUNG_MM && !tia_tof_cham_khoi_co_dinh(&belief, (uint8_t)k, mm)) {
+                if (++streak >= TOF_DUNG_SO_MAU) {
                     r->halted = true;
                     r->halt_sensor = k;
                     r->halt_mm = mm;
                 }
-            } else if (mm < k_halt_mm[k]) {
-                if (++streak >= TOF_HALT_SAMPLES) {
+            } else if (mm < k_dung_mm[k]) {
+                if (++streak >= TOF_DUNG_SO_MAU) {
                     r->halted = true;
                     r->halt_sensor = k;
                     r->halt_mm = mm;
                 }
-            } else if (k == TOF_COUNT - 1) {
+            } else if (k == SO_TOF - 1) {
                 streak = 0;
             }
         }
 
-        /* --- wall re-localization on the belief pose, as step_run() wires it --- */
-        tof_ray_t ray;
-        ray.omega_rads = w;
-        ray.d_left_mm = last_mm[TOF_DIAG_LEFT];
-        ray.d_right_mm = last_mm[TOF_DIAG_RIGHT];
-        if (tof_ray_hits_static(&belief, TOF_DIAG_LEFT, ray.d_left_mm)) ray.d_left_mm = VL53L0X_OUT_OF_RANGE;
-        if (tof_ray_hits_static(&belief, TOF_DIAG_RIGHT, ray.d_right_mm)) ray.d_right_mm = VL53L0X_OUT_OF_RANGE;
-        (void)tof_wall_realign_step(&ray, &belief, DT);
+        /* --- wall re-localization on the belief pose, as buoc_chay() wires it --- */
+        tia_tof_t tia;
+        tia.omega_rads = w;
+        tia.d_trai_mm = last_mm[TOF_CHEO_TRAI];
+        tia.d_phai_mm = last_mm[TOF_CHEO_PHAI];
+        if (tia_tof_cham_khoi_co_dinh(&belief, TOF_CHEO_TRAI, tia.d_trai_mm)) tia.d_trai_mm = TOF_NGOAI_TAM;
+        if (tia_tof_cham_khoi_co_dinh(&belief, TOF_CHEO_PHAI, tia.d_phai_mm)) tia.d_phai_mm = TOF_NGOAI_TAM;
+        (void)tof_canh_tuong_buoc(&tia, &belief, DT);
 
         /* --- control sees only the belief --- */
-        float cur_v = fabsf(v_cmd);
-        float lookahead = LOOKAHEAD_MIN_CM + LOOKAHEAD_KV_S * cur_v;
-        if (lookahead > LOOKAHEAD_MAX_CM) lookahead = LOOKAHEAD_MAX_CM;
-        if (lookahead < LOOKAHEAD_MIN_CM) lookahead = LOOKAHEAD_MIN_CM;
-        pure_pursuit_update(&pp, &belief, lookahead, v_cmd, &out);
+        float v_hien_tai = fabsf(v_cmd);
+        float nhin_truoc = NHIN_TRUOC_TOI_THIEU_CM + NHIN_TRUOC_KV_S * v_hien_tai;
+        if (nhin_truoc > NHIN_TRUOC_TOI_DA_CM) nhin_truoc = NHIN_TRUOC_TOI_DA_CM;
+        if (nhin_truoc < NHIN_TRUOC_TOI_THIEU_CM) nhin_truoc = NHIN_TRUOC_TOI_THIEU_CM;
+        bam_duong_cap_nhat(&pp, &belief, nhin_truoc, v_cmd, &ra);
 
         float txte;
-        (void)path_project(&g_golden_path, truth.x, truth.y, fmaxf(out.s - 15.0f, 0.0f), out.s + 15.0f, &txte);
+        (void)duong_chieu_xe(&g_duong_chinh, truth.x, truth.y, fmaxf(ra.s - 15.0f, 0.0f), ra.s + 15.0f, &txte);
         if (txte > max_xte) max_xte = txte;
         for (int i = 0; i < n; i++) {
             float d = dist_cube(truth.x, truth.y, cubes[i]);
             if (d < min_clear) min_clear = d;
         }
 
-        float v_target = vel_profile_limit(pp.path, out.s, CRUISE_SPEED_CMS, DECEL_CMS2, A_LAT_MAX_CMS2);
-        v_cmd = vel_profile_ramp(v_cmd, v_target, ACCEL_CMS2, DECEL_CMS2, DT);
+        float v_muc_tieu = ho_so_toc_do_gioi_han(pp.duong, ra.s, TOC_DO_CHAY_CMS, GIA_TOC_GIAM_CMS2, GIA_TOC_NGANG_TOI_DA_CMS2);
+        v_cmd = ho_so_toc_do_tang_dan(v_cmd, v_muc_tieu, GIA_TOC_TANG_CMS2, GIA_TOC_GIAM_CMS2, DT);
         float vc = v_cmd, wc;
-        if (fabsf(out.heading_err) > PIVOT_HEADING_ERR_RAD) {
+        if (fabsf(ra.sai_huong) > XOAY_SAI_HUONG_RAD) {
             vc = v_cmd = 0.0f;
-            wc = out.heading_err > 0.0f ? PIVOT_OMEGA_RADS : -PIVOT_OMEGA_RADS;
+            wc = ra.sai_huong > 0.0f ? XOAY_OMEGA_RADS : -XOAY_OMEGA_RADS;
         } else {
-            wc = vc * out.curvature;
-            if (fabsf(wc) > OMEGA_MAX_RADS) { wc = wc > 0.0f ? OMEGA_MAX_RADS : -OMEGA_MAX_RADS; vc = v_cmd = wc / out.curvature; }
+            wc = vc * ra.do_cong;
+            if (fabsf(wc) > OMEGA_TOI_DA_RADS) { wc = wc > 0.0f ? OMEGA_TOI_DA_RADS : -OMEGA_TOI_DA_RADS; vc = v_cmd = wc / ra.do_cong; }
         }
 
         /* --- plant: per-wheel 50 ms lag, then the faults --- */
-        float vl_t = vc - wc * (WHEEL_TRACK_CM * 0.5f), vr_t = vc + wc * (WHEEL_TRACK_CM * 0.5f);
+        float vl_t = vc - wc * (VET_BANH_CM * 0.5f), vr_t = vc + wc * (VET_BANH_CM * 0.5f);
         wl += (vl_t - wl) * (DT / WHEEL_TAU_S);
         wr += (vr_t - wr) * (DT / WHEEL_TAU_S);
         float al = (sc->motor_left_gain > 0.0f ? sc->motor_left_gain : 1.0f) * wl, ar = wr;      /* what the wheels actually do */
-        float v_true = (al + ar) * 0.5f, w_true = (ar - al) / WHEEL_TRACK_CM;
+        float v_true = (al + ar) * 0.5f, w_true = (ar - al) / VET_BANH_CM;
         if (t < sc->slip_dur_s) { v_true *= (1.0f - sc->slip_frac); w_true *= (1.0f - sc->slip_frac); }
 
         truth.x += v_true * cosf(truth.th) * DT;
@@ -270,11 +266,11 @@ static void run_scenario(const tc_t *sc, tc_res_t *r)
 
         /* odometry: encoders count the real wheel rotation (over-reporting is
          * exactly the slip), heading from the gyro until it fails */
-        float v_enc = (al + ar) * 0.5f, w_enc = (ar - al) / WHEEL_TRACK_CM;
+        float v_enc = (al + ar) * 0.5f, w_encoder = (ar - al) / VET_BANH_CM;
         belief.x += v_enc * cosf(belief.th) * DT;
         belief.y += v_enc * sinf(belief.th) * DT;
         if (sc->gyro_fail_s > 0.0f && t >= sc->gyro_fail_s) {
-            belief.th = wrap(belief.th + w_enc * DT);      /* encoder-only heading */
+            belief.th = wrap(belief.th + w_encoder * DT);      /* encoder-only heading */
         } else {
             float dps = t < sc->drift_end_s ? sc->gyro_bias_dps : 0.0f;
             belief.th = wrap(belief.th + (w_true + dps * DEG2RAD) * DT);
@@ -286,17 +282,17 @@ static void run_scenario(const tc_t *sc, tc_res_t *r)
 
     r->timeout = !r->finished && !r->halted;
     r->t = t;
-    r->s = out.s;
+    r->s = ra.s;
     r->max_xte = max_xte;
     r->min_clear = min_clear;
     r->halt_v = v;
 
     /* nose gap at the halt: closest cube surface ahead of the nose (truth) */
     if (r->halted) {
-        float gap = 1e9f;
+        float khe = 1e9f;
         float nx = truth.x + NOSE_CM * cosf(truth.th), ny = truth.y + NOSE_CM * sinf(truth.th);
-        for (int i = 0; i < n; i++) gap = fminf(gap, dist_cube(nx, ny, cubes[i]));
-        r->nose_gap = gap;
+        for (int i = 0; i < n; i++) khe = fminf(khe, dist_cube(nx, ny, cubes[i]));
+        r->nose_gap = khe;
     }
 }
 
@@ -341,25 +337,25 @@ static const tc_t k_matrix[] = {
 /* The candidate slots live on the right branch: which of them sit on the
  * golden path is decided by the run itself - a slot the car reaches must end
  * in a safe ToF HALT (nose gap > 4.0 cm), the rest must finish cleanly. */
-static bool tc_pass(const tc_t *sc, const tc_res_t *r, char *why, size_t why_sz)
+static bool tc_pass(const tc_t *sc, const tc_res_t *r, char *ly_do, size_t why_sz)
 {
-    why[0] = '\0';
-    if (r->timeout) { snprintf(why, why_sz, "timeout at s=%.0fcm", (double)r->s); return false; }
+    ly_do[0] = '\0';
+    if (r->timeout) { snprintf(ly_do, why_sz, "timeout at s=%.0fcm", (double)r->s); return false; }
 
     if (sc->candidate > 0) {
         if (r->halted) {
             if (r->nose_gap <= 4.0f) {
-                snprintf(why, why_sz, "halt too close: nose gap %.1fcm", (double)r->nose_gap);
+                snprintf(ly_do, why_sz, "halt too close: nose gap %.1fcm", (double)r->nose_gap);
                 return false;
             }
             return true;                          /* PASSED(H): stopped safely */
         }
-        if (!r->finished) { snprintf(why, why_sz, "no halt, no finish"); return false; }
+        if (!r->finished) { snprintf(ly_do, why_sz, "no halt, no finish"); return false; }
     } else if (r->halted) {
-        snprintf(why, why_sz, "false ToF HALT s%d %umm at t=%.1fs", r->halt_sensor, r->halt_mm, (double)r->t);
+        snprintf(ly_do, why_sz, "false ToF HALT s%d %umm at t=%.1fs", r->halt_sensor, r->halt_mm, (double)r->t);
         return false;
     } else if (!r->finished) {
-        snprintf(why, why_sz, "not finished");
+        snprintf(ly_do, why_sz, "not finished");
         return false;
     }
 
@@ -367,11 +363,11 @@ static bool tc_pass(const tc_t *sc, const tc_res_t *r, char *why, size_t why_sz)
         float xte_lim = sc->xte_limit_cm > 0.0f ? sc->xte_limit_cm : 2.5f;
         float clr_lim = sc->clear_limit_cm > 0.0f ? sc->clear_limit_cm : 4.6f;
         if (r->max_xte > xte_lim) {
-            snprintf(why, why_sz, "XTE %.1f > %.1fcm", (double)r->max_xte, (double)xte_lim);
+            snprintf(ly_do, why_sz, "XTE %.1f > %.1fcm", (double)r->max_xte, (double)xte_lim);
             return false;
         }
         if (r->min_clear < clr_lim) {
-            snprintf(why, why_sz, "clearance %.1f < %.1fcm", (double)r->min_clear, (double)clr_lim);
+            snprintf(ly_do, why_sz, "clearance %.1f < %.1fcm", (double)r->min_clear, (double)clr_lim);
             return false;
         }
     }
@@ -384,7 +380,7 @@ int run_test_matrix(void)
     int passed = 0;
     tc_res_t res[sizeof(k_matrix) / sizeof(k_matrix[0])];
     bool ok[sizeof(k_matrix) / sizeof(k_matrix[0])];
-    char why[sizeof(k_matrix) / sizeof(k_matrix[0])][96];
+    char ly_do[sizeof(k_matrix) / sizeof(k_matrix[0])][96];
 
     printf("================================================================================\n");
     printf("MICROMOUSE 3D VERIFICATION MATRIX REPORT (STM32F411 BARE-METAL C)\n");
@@ -395,10 +391,10 @@ int run_test_matrix(void)
     for (int i = 0; i < n_tc; i++) {
         memset(&res[i], 0, sizeof(res[i]));
         run_scenario(&k_matrix[i], &res[i]);
-        ok[i] = tc_pass(&k_matrix[i], &res[i], why[i], sizeof(why[i]));
-        const char *status = !ok[i] ? "FAILED" : res[i].halted ? "PASSED(H)" : "PASSED";
+        ok[i] = tc_pass(&k_matrix[i], &res[i], ly_do[i], sizeof(ly_do[i]));
+        const char *tinh_trang = !ok[i] ? "FAILED" : res[i].halted ? "PASSED(H)" : "PASSED";
         if (ok[i]) passed++;
-        printf("%-9s  %-34s %-9s %5.1fs    %4.1fcm     %4.1fcm\n", k_matrix[i].id, k_matrix[i].desc, status,
+        printf("%-9s  %-34s %-9s %5.1fs    %4.1fcm     %4.1fcm\n", k_matrix[i].id, k_matrix[i].desc, tinh_trang,
                (double)res[i].t, (double)res[i].max_xte, (double)res[i].min_clear);
     }
 
@@ -416,7 +412,7 @@ int run_test_matrix(void)
         } else {
             printf("TIMEOUT s=%.0fcm", (double)res[i].s);
         }
-        if (!ok[i]) printf("  -> FAIL: %s", why[i]);
+        if (!ok[i]) printf("  -> FAIL: %s", ly_do[i]);
         printf("\n");
     }
     return passed == n_tc ? 0 : 1;

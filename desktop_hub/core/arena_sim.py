@@ -22,7 +22,7 @@ from sim.robot import Pose, body_corners, wheel_points  # noqa: E402
 
 V_MAX_CMS = 40.0                # mirror BINLINK_DRIVE_MAX_CMS (firmware)
 W_MAX_RADS = 3.0                # full differential steering
-CM_PER_COUNT = 2 * math.pi * P.WHEEL_RADIUS / 840.0   # mirror robot_config.h
+CM_PER_COUNT = 2 * math.pi * P.WHEEL_RADIUS / 840.0   # mirror cau_hinh.h
 BLOCKERS_EXTRA = (P.FORBIDDEN,)  # vùng cấm chặn cứng như một khối lớn
 
 

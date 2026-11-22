@@ -112,10 +112,10 @@ Mỗi phép đo làm ít nhất 3 lần, cả hai chiều, và ghi số đo vào
 
 | Phép đo | Cách làm | Mục tiêu | Tham số chỉnh |
 |---|---|---|---|
-| Gyro đứng yên | Để yên 60 s, đọc `yaw` | Trôi ≤ 0,1°/s | Bias, `IMU_GYRO_Z_SIGN` |
-| Quãng đường | `$TEST,MOVE,100`, đo bằng thước | Sai ≤ 1 cm | `WHEEL_RADIUS_CM` |
+| Gyro đứng yên | Để yên 60 s, đọc `yaw` | Trôi ≤ 0,1°/s | Bias, `IMU_GYRO_Z_DAU` |
+| Quãng đường | `$TEST,MOVE,100`, đo bằng thước | Sai ≤ 1 cm | `BAN_KINH_BANH_CM` |
 | Đi thẳng | Như trên, đo độ lệch ngang | Lệch ≤ 1,5 cm | PI tốc độ, cân bằng hai bánh |
-| Quay | `$TEST,TURN,360` | Sai ≤ 2° | `WHEEL_TRACK_CM`, tỉ lệ gyro |
+| Quay | `$TEST,TURN,360` | Sai ≤ 2° | `VET_BANH_CM`, tỉ lệ gyro |
 | PI tốc độ | Theo Chương 3 của `FIELD_BRINGUP_AND_TUNING_GUIDE.md` | `v` bám lệnh, không rung, vượt dưới 10 % | `KP`, `KI`, `SLEW` |
 | ToF | Đặt khối 10 cm ở 10, 20, 30, 50 cm, đo cả 4 cảm biến | Sai ≤ 1,5 cm đến 30 cm | Gá cảm biến, ngưỡng |
 
@@ -171,7 +171,7 @@ Chỉ lên bậc sau khi bậc hiện tại đạt 3 lần liên tiếp không c
 
 Sửa vị trí theo ToF: lúc lái, xe ghi số đo 2 cảm biến chéo tại từng điểm trên đường (chỉ các số trong khoảng 3-50 cm). Lúc chạy lại, chênh lệch so với số đã ghi cho biết xe lệch ngang bao nhiêu, và xe chỉnh dần odometry theo đó. Bỏ qua khi chênh trên 6 cm (có thể là vật khác), ở mép vật, khi xe lệch hướng quá 15° hoặc đang đứng; tổng mức sửa tối đa 4 cm mỗi lượt. Dòng `# FINISH` và `# RECOVERY` báo `tof_fix` (tổng mức sửa) và `n` (số lần sửa). Đường cũ không còn đọc được sau khi đổi định dạng flash: phải lái mẫu lại, nếu không `$RUN` sẽ chạy golden path.
 
-Các giá trị trong phần này chỉnh được ở trang Tham số trên Hub, không cần nạp lại: đổi xong là có tác dụng ngay ở lượt sau, bấm Lưu vào xe để giữ qua lần tắt nguồn, hoặc lưu thành hồ sơ trên máy tính để đổi qua lại. Xe phải dừng thì mới đổi được; bản thi `LINK_BENCH_MODE = 0` khóa việc đổi.
+Các giá trị trong phần này chỉnh được ở trang Tham số trên Hub, không cần nạp lại: đổi xong là có tác dụng ngay ở lượt sau, bấm Lưu vào xe để giữ qua lần tắt nguồn, hoặc lưu thành hồ sơ trên máy tính để đổi qua lại. Xe phải dừng thì mới đổi được; bản thi `CHE_DO_BAN_THU = 0` khóa việc đổi.
 
 Khi đang ghi, tốc độ lái bị giới hạn 15 cm/s. Khi chạy lại, nếu 2 cảm biến phía trước thấy vật trên đường ở 15-25 cm mà lúc lái mẫu không thấy, xe vòng ngay khi đang chạy (log `# DETOUR ... rolling`). Hàng rào ảo: đường vòng không được cách đường đã lái quá 15 cm, và đang chạy mà lệch quá 18 cm thì vào RECOVERY `fence`. Hàng rào dựa vào odometry nên không phát hiện được xe đã đặt lệch từ đầu.
 
@@ -219,9 +219,9 @@ Rủi ro còn lại: đặt xe lệch 2° sẽ thành lệch khoảng 3,5 cm sau
 | # | Việc | Xong khi |
 |---|---|---|
 | 1 | Xác nhận giữ SW3 1,5 s khởi động được xe trên pin. Luật bắt buộc bấm nút trên xe; SW4 đang chập GND | 10/10 lần chạy bằng SW3 |
-| 2 | Hỏi giảng viên: Hub có được phép khởi động Lượt 2 không | Có câu trả lời, đặt `HUB_START_ENABLE` theo đó |
+| 2 | Hỏi giảng viên: Hub có được phép khởi động Lượt 2 không | Có câu trả lời, đặt `HUB_DUOC_KHOI_CHAY` theo đó |
 | 3 | Hỏi giảng viên: điểm tốc độ có trần 30 không. Bảng luật ghi t ≤ 60 s được +30, nhưng ví dụ Nhóm B 48 s lại được +32 | Có câu trả lời |
-| 4 | Đặt `LINK_BENCH_MODE = 0`, chạy lại toàn bộ kiểm thử, kiểm tra SW3 chọn vạch chia phần | Bản build thi đã gắn tag |
+| 4 | Đặt `CHE_DO_BAN_THU = 0`, chạy lại toàn bộ kiểm thử, kiểm tra SW3 chọn vạch chia phần | Bản build thi đã gắn tag |
 | 5 | Diễn tập đủ quy trình: 3 phút lái tay, khóa xe, bốc thăm, 4 phút tự chạy, không chạm xe, tắt laptop | 3 lần liên tiếp đạt |
 | 6 | Chuẩn bị đồ: pin dự phòng đã sạc, ST-Link, thước, dao, băng dính | Có danh sách đánh dấu sẵn |
 
@@ -232,7 +232,7 @@ Rủi ro còn lại: đặt xe lệch 2° sẽ thành lệch khoảng 3,5 cm sau
 3. Giữa hai lượt: không cần nạp gì. Đường đã nằm trong flash, tắt nguồn vẫn còn. Cách nạp lại theo tọa độ (`gen_golden_path.py`) chỉ là phương án dự phòng khi sân đúng tọa độ luật.
 4. Lượt 2: đặt xe vào đúng đồ gá, khóa xe, bốc thăm, giữ SW3 1,5 s theo hiệu lệnh, không chạm xe trừ khi kẹt.
 
-Quy trình này chưa diễn tập lần nào, các bước trên xe xem bảng ở mục Lái mẫu. Bản thi `LINK_BENCH_MODE = 0` khóa `$SET`, `$SAVE`, `$CAL`, nên phải đặt và lưu tham số (nhất là CRUISE) trước khi nạp bản đó, và kiểm tra nút CAL GYRO vẫn dùng được: nút này đi qua lệnh MODE.
+Quy trình này chưa diễn tập lần nào, các bước trên xe xem bảng ở mục Lái mẫu. Bản thi `CHE_DO_BAN_THU = 0` khóa `$SET`, `$SAVE`, `$CAL`, nên phải đặt và lưu tham số (nhất là CRUISE) trước khi nạp bản đó, và kiểm tra nút CAL GYRO vẫn dùng được: nút này đi qua lệnh MODE.
 
 ## Câu hỏi còn mở
 

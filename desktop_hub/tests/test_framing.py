@@ -18,7 +18,7 @@ from core.ipc import dispatch                                   # noqa: E402
 from core.link_policy import Backoff, Command, DropTailSlot, ModeChannel, RateLimiter  # noqa: E402
 
 
-# ---- bản sao Python của state machine C trong firmware/app/binlink.c -------
+# ---- bản sao Python của state machine C trong firmware/xe/bluetooth.c -------
 class CBinlinkParser:
     """Đối chứng: frame do Python đóng phải parse được đúng như C sẽ parse."""
 
@@ -356,9 +356,9 @@ if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-v"]))
 
 
-# ---- khung 20 byte do firmware C (tools/test_binlink.c) đóng --------------
+# ---- khung 20 byte do firmware C (tools/test_bluetooth.c) đóng --------------
 def test_frame_from_firmware_c():
-    """Khung in ra bởi firmware/tools/test_binlink.c: C và Python phải khớp từng byte."""
+    """Khung in ra bởi firmware/tools/test_bluetooth.c: C và Python phải khớp từng byte."""
     fr = bytes.fromhex("55AAFF8501C800000CFEFFFF4A8203840486045F")
     (t,) = F.TelemetryParser().feed(fr)
     assert (t.pitch_deg, t.roll_deg, t.yaw_deg) == (-12.3, 45.6, 90.0)
@@ -420,7 +420,7 @@ def test_mode_token_skips_last_ack():
 
 
 def test_firmware_token_dedup_model():
-    """Mô hình handle_mode() của binlink.c: một token chạy đúng một lần dù gửi lại 5 lần."""
+    """Mô hình xu_ly_che_do() của bluetooth.c: một token chạy đúng một lần dù gửi lại 5 lần."""
     runs, ack = [], 0
     ch = ModeChannel(F.CMD_MODE, seed_token=1)
     ch.request(F.MODE_RUN)
@@ -458,7 +458,7 @@ def test_mode_channel_survives_30pct_loss_both_ways():
         c = ch.due(t)
         if c is not None and rng.random() > 0.30:          # downlink tới xe
             tok = c.speed_r & 0x7F
-            if tok and tok != (fw_ack & 0x7F):             # binlink.c handle_mode()
+            if tok and tok != (fw_ack & 0x7F):             # bluetooth.c xu_ly_che_do()
                 executed.append(c.flags)
                 fw_ack = tok
         if t >= next_tlm:                                  # telemetry 10 Hz
@@ -595,7 +595,7 @@ def test_mode_token_above_100_survives_the_wire():
 
 
 def test_mode_channel_gets_ack_across_token_100_through_real_frames():
-    """Mô hình handle_mode() trên byte thật: mọi lệnh đều chạy và được ACK khi token đi qua 100."""
+    """Mô hình xu_ly_che_do() trên byte thật: mọi lệnh đều chạy và được ACK khi token đi qua 100."""
     ch = ModeChannel(F.CMD_MODE, seed_token=98)
     ack = 0
     for i in range(6):

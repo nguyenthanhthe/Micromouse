@@ -45,8 +45,8 @@ thưởng tốc độ, +10 chạy sạch, −5 cán vạch, −5 đổ khối, �
 ## Hộp đen CSV (`core/telemetry_logger.py`)
 
 `record --start` tạo `logs/flight_YYYYMMDD_HHMMSS.csv`, ghi 20 Hz đủ 13 cột
-`timestamp, pitch, roll, enc_l, enc_r, tof1..3, vbat, speed_l, speed_r, flags,
-fsm_state`. GUI: nút [🔴 Record] ↔ [⏹ Stop Recording] kèm số gói + thời gian.
+`timestamp, pitch, roll, encoder_trai, encoder_phai, tof1..3, vbat, speed_l, speed_r, flags,
+trang_thai_may`. GUI: nút [🔴 Record] ↔ [⏹ Stop Recording] kèm số gói + thời gian.
 
 ## CLI cho Agent
 
@@ -75,7 +75,7 @@ Agent khác có thể nói thẳng với hub qua TCP `127.0.0.1:7742`: một dò
 | Tần suất | `core/link_policy.py` | Rate limiter 30 Hz, không tích luỹ burst |
 | Đóng gói | `core/framing.py` | Khung nhị phân 8 byte + CRC8 (poly 0x07), không gửi ký tự rời rạc |
 | Kết nối | `core/ble_engine.py` | Backoff 0.15→1.0 s, quét lại theo MAC rồi theo tên, đọc RSSI phát hiện link chết |
-| Failsafe | firmware `app/binlink.c` | 500 ms không nhận khung hợp lệ → ngắt PWM, kéo phanh (CONTROL_BRAKE) |
+| Failsafe | firmware `app/binlink.c` | 500 ms không nhận khung hợp lệ → ngắt PWM, kéo phanh (DK_PHANH) |
 
 ## Web Dashboard + Hub CLI (localhost:8080)
 
@@ -158,8 +158,8 @@ Hai phía đối xứng: Python `core/framing.py` ↔ firmware `app/binlink.c`, 
 cross-verify bằng test host `firmware/tools/test_binlink.c` (khung C in ra
 được giải mã lại trong `tests/test_framing.py::test_frame_from_firmware_c`).
 
-Giao thức ASCII `$` cũ (link.c) vẫn sống chung cho `$SET`, `$STOP`, `$TEST`...:
-byte `$` ở lúc rảnh frame được `binlink_rx_byte` nhường cho parser ASCII.
+Giao thức ASCII `$` cũ (bluetooth.c) vẫn sống chung cho `$SET`, `$STOP`, `$TEST`...:
+byte `$` ở lúc rảnh frame được `hub_nhan_byte` nhường cho parser ASCII.
 
 ## Test
 

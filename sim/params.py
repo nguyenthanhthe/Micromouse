@@ -11,7 +11,7 @@ Sources
 * hardware/*.kicad_sch (Konnect netlist)  - rails, resistor values, pin map
 * docs/O1CN01*.{jpg,webp} (seller sheet)  - N20 gearmotor table, drawing, encoder
 * docs/GPIO_MAP.md                        - peripherals
-* firmware/app/robot_config.h             - controller limits
+* firmware/xe/cau_hinh.h             - controller limits
 
 Units: centimetres, seconds, degrees where noted.
 """
@@ -152,9 +152,9 @@ LINE_SENSORS = (
 I2C_FREQ_HZ = 400_000
 
 # --------------------------------------------------------------------------
-# Control (firmware/app/robot_config.h)
+# Control (firmware/xe/cau_hinh.h)
 # --------------------------------------------------------------------------
-V_CRUISE = 10.0            # cm/s, firmware CRUISE_SPEED_CMS
+V_CRUISE = 10.0            # cm/s, firmware TOC_DO_CHAY_CMS
 A_ACCEL = 60.0             # cm/s^2
 A_DECEL = 80.0
 A_LAT = 60.0               # cm/s^2 lateral limit used to slow down in curves
@@ -188,7 +188,7 @@ class HardwareParams:
     motor_usable_frac: float = MOTOR_USABLE_FRAC
     motor_tau: float = MOTOR_TAU
 
-    v_cruise: float = V_CRUISE
+    v_chay: float = V_CRUISE
     a_accel: float = A_ACCEL
     a_decel: float = A_DECEL
     a_lat: float = A_LAT
@@ -226,7 +226,7 @@ class HardwareParams:
 
     @property
     def kv_volts_per_cms(self) -> float:
-        """Back-EMF per wheel speed, firmware PID_KV_V_PER_CMS."""
+        """Back-EMF per wheel speed, firmware PID_KV_V_MOI_CMS."""
         return (self.motor_rated_v - self.ks_volts) / self.wheel_v_free
 
     @property
