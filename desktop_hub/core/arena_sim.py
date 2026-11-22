@@ -36,6 +36,13 @@ class ArenaSim:
         self.trail: list[tuple[float, float]] = []
         self.reset()
 
+    def set_layout(self, layout: A.Layout) -> None:
+        """Cập nhật sa bàn đang dùng từ bản đồ động (chạy trên Hub)."""
+        with self._lock:
+            self.layout = layout
+            self.blockers = tuple(ob.rect for ob in layout.obstacles()) + BLOCKERS_EXTRA
+            self.scorer = rules.Scorer(layout)
+
     # ---- vòng đời -----------------------------------------------------------
     def reset(self) -> None:
         x, y, th = A.START

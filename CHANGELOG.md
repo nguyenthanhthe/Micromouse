@@ -1,8 +1,18 @@
 # CHANGELOG
 
-Nhật ký dự án Micromouse, cập nhật 22/11/2026. Chỉ ghi kết quả đã kiểm tra được; số đo trên xe thật sẽ thêm khi có.
+Nhật ký dự án Micromouse, cập nhật 23/11/2026. Chỉ ghi kết quả đã kiểm tra được; số đo trên xe thật sẽ thêm khi có.
 
 ## Đã làm
+
+### Giao diện Hub Độc quyền Team 16 · UET & Studio Bản đồ Ảnh thực tế (23/11/2026)
+- **Đánh giá UI/UX & hệ thống thiết kế (`docs/HUB_UI_EVALUATION_TEAM16.md`, `desktop_hub/DESIGN.md`)**: kiểm tra toàn diện `web/index.html` theo chuẩn **Impeccable** (*Operate Mode*, *Craft Floor*, bộ quét 62 quy tắc) và **UI/UX Pro Max**. Đã xử lý triệt để toàn bộ lỗi baseline (`low-contrast`, `cramped-padding`, `nested-cards`, `skipped-heading`, `flat-type-hierarchy`, dùng emoji thay icon, phụ thuộc bản đồ hardcode).
+- **Bản sắc độc quyền Team 16 · UET & cảnh báo bảo vệ phần cứng**:
+  * Nâng cấp cả **Web Hub** (`desktop_hub/web/`) và **PyQt6 Hub** (`desktop_hub/ui/main_window.py`) với huy hiệu chính thức **Logo UET (`web/assets/logo_uet.svg`)**, bảng màu UET Carbon Navy (tối) / Exam-Hall Blueprint (sáng) đạt tương phản WCAG AA/AAA, hệ thống icon SVG đồng nhất không emoji, hộp thoại `<dialog>` chuẩn HTML5, giữ trọn nút `Xoá lịch sử, về xuất phát` (`yawOffset`) và cảnh báo đỏ `#rec-alert` khi `REC refused`, và tự lưu trữ 16 tệp font `.woff2` (**Be Vietnam Pro** + **JetBrains Mono**) trong `web/assets/fonts/` để chạy **100% offline** trong phòng thi.
+  * Thêm **thanh cảnh báo đỏ bất biến** luôn hiển thị ở mọi màn hình trên cả Web Hub lẫn PyQt6 Hub: **`CẢNH BÁO PHẦN CỨNG: Không làm hỏng phần cứng cho tới hôm thi`**, kèm nhắc trạng thái `SENS2 hỏng · Chỉ dùng SENS1 (PB0)` và ngưỡng `Pin 2S tối thiểu 6,6 V`.
+- **Khắc phục triệt để việc hardcode bản đồ — Studio Bản đồ Ảnh thực tế (`core/map_vision.py`, `core/map_manager.py`, `web/assets/map_studio.js`, `map_renderer.js`, `server.py`)**:
+  * Cho phép tải ảnh chụp sân thi đấu thực tế (kéo thả, chụp camera, dán `Ctrl+V`), tự xoay đúng hướng EXIF điện thoại, tự động phát hiện 4 góc biên ngoài, chỉnh tay 4 góc phối cảnh có **kính lúp 2.5×** và lưới chiếu U-arena trực tiếp, xoay `90°`, tăng sáng CLAHE và phẳng hóa chính xác về tỷ lệ `180 × 120 cm` (`1800 × 1200 px`).
+  * OpenCV phân đoạn màu trong không gian LAB kết hợp hình thái học để tự nhận diện các khối `10 × 10 cm` trong hành lang chữ U, kèm trình sửa bản đồ tương tác (Kéo/Thêm/Đặt khối ngẫu nhiên/Xóa, bắt lưới `5 cm`/`1 cm`/tự do, `Hoàn tác`/`Làm lại`, kiểm tra khe hở an toàn đối với quỹ đạo `taught`/`golden`, xuất JSON chuẩn `sim/layouts/`, lưu cục bộ trong `desktop_hub/logs/maps/` và đồng bộ tức thời sang cả trang **Chạy xe** lẫn `ArenaSim`).
+- **Kiểm tra đã thực hiện**: `pytest desktop_hub/tests -q` (**104/104 PASS**, gồm `test_map_studio.py` kiểm tra EXIF, biến dạng phối cảnh nghiêng, nhận diện khối, API CRUD và đồng bộ `ArenaSim`), `python firmware/tools/check_firmware.py` (**11/11 PASS**), `npx impeccable detect` trên `index.html` và toàn bộ 5 route trực tiếp (**0 lỗi**), và kiểm thử đầu-cuối Playwright (`1440×900` sáng/tối + `390×844` di động, **0 console/page error**, **0 overflow**).
 
 ### Phần cứng
 - PCB 2 lớp, nguồn tách động lực và logic, DRV8833, 2 động cơ N20 có encoder, Black Pill STM32F411 đã lắp.

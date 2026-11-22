@@ -36,6 +36,8 @@ QPushButton#btnRelease { background: #0a2418; border: 2px solid #00ff66; color: 
 QProgressBar { background: #0d1520; border: 1px solid #1e3448; border-radius: 4px; text-align: center; }
 QProgressBar::chunk { background: #00e5ff; }
 QLabel#hudTitle { color: #00e5ff; font-size: 15px; font-weight: bold; letter-spacing: 2px; }
+QLabel#hwGuardBanner { background: #991B1B; color: #FFFFFF; border: 2px solid #EF4444;
+                       border-radius: 6px; font-size: 13px; font-weight: bold; padding: 8px 12px; }
 QLabel#estopBanner { background: #4a0a1e; color: #ff5d78; border: 2px solid #ff2b4d;
                      font-size: 18px; font-weight: bold; padding: 8px; }
 """
@@ -50,7 +52,7 @@ class MainWindow(QMainWindow):
         self.engine = engine
         self.xbox = XboxEngine(config.XBOX_DEADZONE)
         self.kbd = KeyboardDriver()
-        self.setWindowTitle("MICROMOUSE AGENTIC CONTROL HUB" +
+        self.setWindowTitle("TEAM 16 · UET — MICROMOUSE COMMAND HUB" +
                             ("  [SIM SA BÀN CHỮ U]" if engine.mock else ""))
         self.setStyleSheet(QSS)
 
@@ -58,6 +60,11 @@ class MainWindow(QMainWindow):
         grid = QGridLayout(root)
         grid.setContentsMargins(8, 8, 8, 8)
         grid.setSpacing(8)
+
+        hw_guard = QLabel("⚠ CẢNH BÁO PHẦN CỨNG: Không làm hỏng phần cứng cho tới hôm thi — Bản độc quyền Team 16 · UET")
+        hw_guard.setObjectName("hwGuardBanner")
+        hw_guard.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        grid.addWidget(hw_guard, 0, 0, 1, 3)
 
         # ---- cột trái: HUD + trạng thái ----
         left = QVBoxLayout()
@@ -118,9 +125,9 @@ class MainWindow(QMainWindow):
         self.throttle_row, self.throttle_sl = throttle_slider()
         right.addWidget(self.throttle_row)
 
-        grid.addLayout(left, 0, 0)
-        grid.addLayout(center, 0, 1)
-        grid.addLayout(right, 0, 2)
+        grid.addLayout(left, 1, 0)
+        grid.addLayout(center, 1, 1)
+        grid.addLayout(right, 1, 2)
         grid.setColumnStretch(0, 0)
         grid.setColumnStretch(1, 1)
         grid.setColumnStretch(2, 0)
