@@ -107,7 +107,8 @@ void kh_dat_vat(ban_do_kh_t *bd, float x, float y, float s_goi_y)
     cong_diem(bd, x, y, s_goi_y, KH_CHAM_TOI_DA);
 }
 
-void kh_nap_tof(ban_do_kh_t *bd, const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_t khoang_cach_mm, float s_xe)
+void kh_nap_tof(ban_do_kh_t *bd, const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_t khoang_cach_mm, float s_xe,
+                bool ghi_cham)
 {
     float ox, oy, hx, hy;
 
@@ -119,7 +120,7 @@ void kh_nap_tof(ban_do_kh_t *bd, const vi_tri_t *vi_tri, uint8_t cam_bien, uint1
     float ux = (hx - ox) / 10.0f, uy = (hy - oy) / 10.0f;
     bool thay = khoang_cach_mm < 2000U;
     float r = 0.1f * (float)khoang_cach_mm;
-    bool cham = thay && khoang_cach_mm <= KH_TAM_MM;
+    bool cham = ghi_cham && thay && khoang_cach_mm <= KH_TAM_MM;
 
     /* Xoá: tia bay qua mà không chạm thì chỗ đó trống (vật bị nhấc, chân người đi qua). */
     float het = thay ? r - KH_XOA_CACH_CHAM_CM : KH_XOA_TOI_DA_CM;

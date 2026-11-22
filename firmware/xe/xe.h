@@ -1364,7 +1364,9 @@ void kh_bat_dau(ban_do_kh_t *bd, const duong_t *duong_day);
 float kh_lech(const ban_do_kh_t *bd, float x, float y, float s_goi_y, float *s_ra);
 /* Một số đo ToF (mm; >= 2000 = không thấy gì) của cảm biến `cam_bien` khi xe ở vi_tri,
  * s_xe = quãng của xe trên đường dạy. */
-void kh_nap_tof(ban_do_kh_t *bd, const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_t khoang_cach_mm, float s_xe);
+/* ghi_cham = false: chỉ xoá ô trống dọc tia, không ghi điểm chạm (vật Lượt 1 cũng thấy ở đây). */
+void kh_nap_tof(ban_do_kh_t *bd, const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_t khoang_cach_mm, float s_xe,
+                bool ghi_cham);
 /* Đánh dấu vật tại điểm (x, y) trên sân (test, hoặc vật đã biết). */
 void kh_dat_vat(ban_do_kh_t *bd, float x, float y, float s_goi_y);
 /* Tìm đường từ xe (vi_tri, s_xe) tới cuối đường dạy. false: không có đường qua. */

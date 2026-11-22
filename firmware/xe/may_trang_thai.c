@@ -593,6 +593,21 @@ static bool kh_buoc(const vi_tri_t *vi_tri)
     if (s_kh_co) {
         return false;
     }
+    /* Không có đường: thử cú luồn bản 22/11 (lùi, xoay, đi ngang, qua vật bằng ToF, về đường),
+     * cách đã chạy được trên xe. lm_dang_luon() lái bánh từ bước sau; luồn xong thì kế hoạch
+     * tìm lại đường như thường. */
+    if (s_luon.pha == LUON_KHONG && (float)s_so_lan_ne < tham_so_xe()->ne_toi_da) {
+        const duong_t *tp_luon = lai_mau_duong();
+        s_bd.duong = tp_luon;
+        s_bd.s = s_kh_s > 0.0f ? s_kh_s : 0.0f;
+        s_ne_gan_cb = TOF_TRUOC_TRAI;
+        if (lm_ne_gan()) {
+            s_kh_tren_day = true;
+            s_kh_co = false;
+            s_kh_ms = 0U;
+            return true;
+        }
+    }
     /* Không có đường: lùi chậm theo đoạn vừa đi (trống) cho rộng chỗ rồi tìm lại; không lùi
      * ra xa đường dạy. Hết KH_CHO_MS vẫn không có thì dừng hẳn. */
     if (s_kh_cho_ms != 0U && bay_gio - s_kh_cho_ms > KH_CHO_MS + (uint32_t)(1000.0f * KH_LUI_TIM_CM / KH_LUI_TIM_CMS)) {
@@ -1540,7 +1555,12 @@ static void khi_co_mau_tof(uint8_t cam_bien, uint16_t khoang_cach_mm)
         an_toan_tof_vat_la(cam_bien, vat_la);
         if (lai_mau && LM_KE_HOACH) {
             lm_sua_tof(&vi_tri, cam_bien, khoang_cach_mm);
-            kh_nap_tof(&s_kh, &vi_tri, cam_bien, khoang_cach_mm, s_kh_s);
+            /* Chỉ ghi vật MỚI: số đo khớp lúc lái Lượt 1 (cùng chỗ, cùng khoảng cách) là đồ
+             * vật vốn có, đường dạy đã đi qua an toàn. Ghi cả chúng thì nón 25 độ của ToF bắt
+             * mép đồ hai bên đường và lấp kín bản đồ (xe thật 23/11: 100 ô, "no way through"). */
+            static const uint8_t k_anh[SO_TOF] = { 0U, LAI_MAU_TOF_TRUOC_TRAI, LAI_MAU_TOF_TRUOC_PHAI, 1U };
+            bool moi = lai_mau_vat_la_phia_truoc(k_anh[cam_bien], s_kh_s, khoang_cach_mm);
+            kh_nap_tof(&s_kh, &vi_tri, cam_bien, khoang_cach_mm, s_kh_s, moi);
         } else if (lai_mau) {
             lm_sua_tof(&vi_tri, cam_bien, khoang_cach_mm);
             if (NE_SOM_TU_XA) {

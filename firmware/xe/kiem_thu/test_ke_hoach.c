@@ -202,7 +202,7 @@ static ket_qua_chay_t chay_bt(float x0, float th0_lech, bool biet_truoc)
         if (b % 3 == 0) {
             doc_tof(&vt, r);
             for (uint8_t i = 0; i < 4U; i++) {
-                kh_nap_tof(&s_bd, &vt, i, r[i], s_xe);
+                kh_nap_tof(&s_bd, &vt, i, r[i], s_xe, true);
             }
         }
         float d_xe = kh_lech(&s_bd, vt.x, vt.y, s_xe, &s_xe);
