@@ -1,4 +1,4 @@
-/* Bộ điều khiển chính của Team 16 · UET Micromouse Command Hub. */
+/* Bộ điều khiển chính của Team 16 · UET Micromouse Hub. */
 (function () {
   "use strict";
 
@@ -7,7 +7,7 @@
   const DRIVE_MAX_CMS = 75;
   const START_HEADING = Math.PI / 2;
   const TOF_LABEL = ["L40", "L10", "R10", "R40"];
-  const PAGES = ["run", "map", "sensors", "log", "params"];
+  const PAGES = ["run", "sensors", "log", "params"];
 
   const $ = id => document.getElementById(id);
   const store = {
@@ -36,15 +36,18 @@
   let estopFailed = false;
 
   let mapData = null;
-  let runPhotoImg = null;
-  let runPhotoUrl = null;
+  let selectedRandomIdx = (() => {
+    const raw = store.get("mm-rnd-idx");
+    const n = raw === null ? -1 : parseInt(raw, 10);
+    return Number.isInteger(n) && n >= -1 && n <= 3 ? n : -1;
+  })();
   const runView = window.MapRenderer.createViewState();
 
-  /* ==================== Theme ==================== */
+  /* ==================== Giao diện Sáng / Tối ==================== */
   const COL = {};
   function loadColors() {
     const cs = getComputedStyle(document.documentElement);
-    for (const k of ["bg", "panel", "sunken", "border", "select", "text", "ok", "warn", "danger", "primary", "dim", "dim2", "zone", "edge", "cube", "cube-line"]) {
+    for (const k of ["bg", "panel", "sunken", "border", "select", "text", "ok", "warn", "danger", "primary", "dim", "dim2", "zone", "edge", "cube", "cube-top", "cube-line"]) {
       COL[k] = cs.getPropertyValue("--" + k).trim();
     }
   }
@@ -208,7 +211,6 @@
     delete b.dataset.busy;
     refreshActions();
     await loadMap();
-    if (document.body.dataset.page === "map") studio.loadMap(mapData ? mapData.map_id : null, false);
   });
 
   function lineClass(l) {
@@ -254,16 +256,15 @@
     $("res-fix").textContent = fix[0] !== undefined ? `${fix[0]} mm, ${fix[1]} lần` : "--";
   }
 
-  /* ==================== Bản đồ trang Chạy xe & Studio ==================== */
+  /* ==================== Bản đồ trang Chạy xe ==================== */
   const LAYERS = [
-    ["photo", "Ảnh chụp sân", true],
     ["cubes", "Khối cố định", true],
-    ["random", "Vật cản ngẫu nhiên (Lượt 2)", true],
+    ["random", "Ô ngẫu nhiên", true],
     ["taught", "Đường đã lái", true],
-    ["golden", "Đường golden", false],
-    ["parts", "Vạch chia phần", false],
+    ["golden", "Golden", false],
+    ["parts", "Chia phần", false],
     ["tof", "Tia ToF", true],
-    ["grid", "Lưới tọa độ", true],
+    ["grid", "Lưới 10 cm", true],
   ];
   const layerOn = {};
   let savedLayers = {};
@@ -282,73 +283,85 @@
     $("layers").append(w);
   }
 
-  function syncRunPhoto(url) {
-    if (!url) {
-      runPhotoImg = null;
-      runPhotoUrl = null;
-      return;
+  function computeClearance(cubes, refPts, halfW = 5.0) {
+    if (!cubes || !cubes.length || !refPts || !refPts.length) {
+      return { min_clearance_cm: null, risky_cubes: [] };
     }
-    if (url === runPhotoUrl && runPhotoImg) return;
-    runPhotoUrl = url;
-    const img = new Image();
-    img.onload = () => { runPhotoImg = img; };
-    img.src = url + (url.includes("?") ? "&" : "?") + "_r=" + Date.now();
+    let best = Infinity;
+    const risky = [];
+    for (const [cx, cy] of cubes) {
+      const x0 = cx - 5, x1 = cx + 5, y0 = cy - 5, y1 = cy + 5;
+      let cmin = Infinity;
+      for (const [px, py] of refPts) {
+        const dx = Math.max(x0 - px, 0, px - x1);
+        const dy = Math.max(y0 - py, 0, py - y1);
+        const clr = Math.hypot(dx, dy) - halfW;
+        if (clr < cmin) cmin = clr;
+      }
+      if (cmin < best) best = cmin;
+      if (cmin < 2.5) {
+        risky.push({
+          x: cx,
+          y: cy,
+          clearance_cm: Math.round(cmin * 100) / 100,
+          level: cmin <= 0 ? "collision" : "tight",
+        });
+      }
+    }
+    risky.sort((a, b) => a.clearance_cm - b.clearance_cm);
+    return { min_clearance_cm: Math.round(best * 100) / 100, risky_cubes: risky };
   }
 
-  function renderRunMapControls() {
+  function applyRandomSelection() {
     if (!mapData) return;
-    const sel = $("run-map-select");
-    sel.innerHTML = "";
-    for (const m of (mapData.maps || [])) {
-      sel.add(new Option(`${m.name} (${m.cube_count})`, m.id));
-    }
-    sel.value = mapData.active_map_id || "official";
-    $("run-map-badge").textContent = mapData.source === "photo" ? "Ảnh thực tế" : (mapData.source === "custom" ? "Tùy chỉnh" : "Chuẩn 12/10");
-    $("mini-map").textContent = mapData.map_name || "Chuẩn 12/10";
+    const candidates = mapData.random || [];
+    if (selectedRandomIdx >= candidates.length) selectedRandomIdx = -1;
+    const placed = selectedRandomIdx >= 0 ? candidates[selectedRandomIdx] : null;
+    mapData.random_placed = placed;
+
+    const allCubes = placed ? [...mapData.cubes, placed] : mapData.cubes;
+    const refPts = (mapData.taught && mapData.taught.points && mapData.taught.points.length)
+      ? mapData.taught.points : mapData.golden;
+    mapData.clearance = computeClearance(allCubes, refPts);
 
     const clr = mapData.clearance;
     const clrEl = $("run-clearance");
     if (clr && typeof clr.min_clearance_cm === "number") {
       clrEl.textContent = `Khe hở: ${clr.min_clearance_cm.toFixed(1)} cm`;
-      clrEl.className = "map-badge " + (clr.min_clearance_cm <= 0 ? "clearance-bad" : (clr.min_clearance_cm < 2.5 ? "clearance-warn" : "clearance-ok"));
+      clrEl.className = "clr-tag mono " + (clr.min_clearance_cm <= 0 ? "clearance-bad" : (clr.min_clearance_cm < 2.5 ? "clearance-warn" : "clearance-ok"));
     } else {
       clrEl.textContent = "Khe hở: --";
-      clrEl.className = "map-badge";
+      clrEl.className = "clr-tag mono";
     }
 
-    // Nút chọn nhanh vị trí bốc thăm Lượt 2
     const bar = $("run-random-btns");
     bar.innerHTML = "";
-    const placed = mapData.random_placed;
-    const makeBtn = (label, pt) => {
+    const addRndBtn = (label, idx) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.className = "btn sm";
-      const on = pt === null ? !placed : (placed && Math.hypot(placed[0] - pt[0], placed[1] - pt[1]) < 1.0);
-      if (on) b.classList.add("active-tool");
+      b.className = "btn sm" + (selectedRandomIdx === idx ? " active-tool" : "");
       b.textContent = label;
-      b.addEventListener("click", async () => {
-        try {
-          const mid = mapData.active_map_id || "official";
-          const res = await fetch(`/api/maps/${mid}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ random_placed: pt }),
-          }).then(r => r.json());
-          if (!res.ok) throw new Error(res.error);
-          await loadMap();
-          if (document.body.dataset.page === "map") studio.loadMap(mid, false);
-        } catch (e) {
-          tprint("Không cập nhật được khối ngẫu nhiên: " + e.message, "err");
-        }
+      b.addEventListener("click", () => {
+        selectedRandomIdx = idx;
+        store.set("mm-rnd-idx", String(idx));
+        applyRandomSelection();
       });
       bar.appendChild(b);
     };
-    makeBtn("Chưa đặt", null);
-    (mapData.random || []).forEach((pt, idx) => {
+    addRndBtn("Chưa đặt", -1);
+    candidates.forEach((pt, idx) => {
       const zone = pt[1] > 60 ? "Ô4" : "Ô5";
-      makeBtn(`?${idx + 1} ${zone}`, pt);
+      addRndBtn(`?${idx + 1} ${zone}`, idx);
     });
+
+    const notes = [];
+    notes.push(`${mapData.layout_name || "official-2026-10-12"} · ${mapData.cubes.length} khối`);
+    if (placed) notes.push(`Lượt 2 (?${selectedRandomIdx + 1}): (${placed[0]}, ${placed[1]}) cm`);
+    else notes.push("Lượt 2: chọn vị trí bốc thăm tại Ô 4 hoặc Ô 5");
+    notes.push(mapData.taught ? "Đường lái mẫu: " + mapData.taught.name : "Chưa tải đường lái mẫu");
+    $("map-source").textContent = notes.join(" · ");
+    $("map-summary").textContent = notes.join(". ");
+    drawRunMap();
   }
 
   async function loadMap() {
@@ -361,30 +374,13 @@
         return;
       }
       mapData = await r.json();
-      syncRunPhoto(mapData.photo_url);
-      renderRunMapControls();
-      const notes = [];
-      notes.push(`${mapData.map_name} · ${mapData.cubes.length} khối`);
-      if (mapData.random_placed) notes.push(`Ngẫu nhiên Lượt 2: (${mapData.random_placed[0]}, ${mapData.random_placed[1]}) cm`);
-      else notes.push("Lượt 2: 1 khối ngẫu nhiên tại Ô 4 hoặc Ô 5");
-      notes.push(mapData.taught ? "Đường lái mẫu: " + mapData.taught.name : "Chưa tải đường lái mẫu");
-      $("map-source").textContent = notes.join(" · ");
-      $("map-summary").textContent = notes.join(". ");
+      $("run-layout-tag").textContent = `${mapData.layout_name || "official-2026-10-12"} · ${mapData.cubes.length} khối`;
+      $("mini-map").textContent = `12/10 · ${mapData.cubes.length}K`;
+      applyRandomSelection();
     } catch (e) {
       $("map-source").textContent = "Không tải được dữ liệu bản đồ từ Hub";
     }
   }
-
-  $("run-map-select").addEventListener("change", async e => {
-    try {
-      const res = await postJson(`/api/maps/${e.target.value}/activate`, {}, 4000);
-      if (!res.ok) throw new Error(res.error);
-      await loadMap();
-    } catch (err) {
-      tprint("Lỗi đổi bản đồ: " + err.message, "err");
-    }
-  });
-  $("btn-open-studio").addEventListener("click", () => { location.hash = "#map"; });
 
   const runCanvas = $("map");
   window.MapRenderer.attachPanZoom(runCanvas, runView);
@@ -413,8 +409,6 @@
       colors: COL,
       view: runView,
       mapData,
-      photoImg: runPhotoImg,
-      photoOpacity: mapData ? mapData.photo_opacity : 0.72,
       layers: layerOn,
       trail,
       pose,
@@ -424,15 +418,6 @@
     });
     $("pose-read").textContent = `x ${pose.x.toFixed(1)}  y ${pose.y.toFixed(1)} cm  θ ${(pose.th * 180 / Math.PI).toFixed(0)}°`;
   }
-
-  const studio = window.MapStudio.createStudio({
-    colors: () => COL,
-    tprint,
-    postJson,
-    askText,
-    askConfirm,
-    onMapChanged: async () => { await loadMap(); },
-  });
 
   /* ==================== Điều hướng trang ==================== */
   function showPage() {
@@ -447,7 +432,6 @@
       else a.removeAttribute("aria-current");
     });
     if (page === "params" && hubAlive) prLoad();
-    if (page === "map") studio.loadMap(mapData ? mapData.active_map_id : null, false);
     tlog.scrollTop = tlog.scrollHeight;
   }
 
@@ -715,10 +699,10 @@
     const age = ble ? ble.telemetry_age_ms : null;
     const fresh = connected && age !== null && age < 1000;
     const pill = $("link-pill");
-    pill.className = "pill " + (!hubAlive ? "bad" : fresh ? "ok" : "warn");
+    pill.className = "tcell " + (!hubAlive ? "bad" : fresh ? "ok" : "warn");
     $("ble-state").textContent = !hubAlive ? "Mất Hub" : !ble ? "Đang nối Hub" :
-      !connected ? "Xe chưa nối (" + ble.state + ")" : !fresh ? "Không có telemetry" :
-      ble.mock ? "Xe ảo" : "Đã kết nối";
+      !connected ? "Chưa nối (" + ble.state + ")" : !fresh ? "Chờ telemetry" :
+      ble.mock ? "Xe ảo (Mock)" : "BLE Sẵn sàng";
     $("hz").textContent = fresh ? (last.telemetry_hz || 0).toFixed(0) + " Hz" : "";
     document.body.classList.toggle("stale", !fresh);
     refreshActions();
@@ -784,13 +768,13 @@
 
     const est = $("estop");
     est.classList.toggle("latched", !!arb.estop);
-    est.textContent = arb.estop ? "ĐÃ CHỐT E-STOP" : "E-STOP";
+    $("estop-label").textContent = arb.estop ? "ĐÃ CHỐT E-STOP" : "E-STOP";
     $("release").classList.toggle("show", !!arb.estop);
 
     const pad = $("pad-pill");
     const padOk = arb.xbox_connected;
-    pad.className = "pill live " + (padOk ? "ok" : "warn");
-    $("xbs").textContent = padOk ? "Tay cầm: " + (arb.input === "web" ? "Trình duyệt" : "USB") : "Chưa có tay cầm";
+    pad.className = "tcell live " + (padOk ? "ok" : "warn");
+    $("xbs").textContent = padOk ? (arb.input === "web" ? "Trình duyệt" : "USB") : "Chưa có";
     pad.title = (d.hints || []).find(h => /tay cầm/i.test(h)) || "Nguồn tay cầm";
 
     if (t) {
@@ -798,10 +782,10 @@
       const pct = Math.max(0, Math.min(1, (t.vbat_v - 6.0) / 2.4));
       $("vfill").style.width = (pct * 100).toFixed(0) + "%";
       $("vfill").style.background = pct < 0.25 ? "var(--danger)" : "var(--ok)";
-      const chip = $("fsm-chip");
-      chip.textContent = t.state;
-      chip.className = "pill live s-" + t.state;
+      $("fsm-val").textContent = t.state;
+      $("fsm-chip").className = "tcell live s-" + t.state;
       $("sw3-chip").classList.toggle("down", !!t.btn_sw3);
+      $("sw3-val").textContent = t.btn_sw3 ? "NHẤN" : "NHẢ";
 
       if (t.state === "START_DELAY" && fsmPrev === "ARMED") {
         resetPose(false);
@@ -833,8 +817,8 @@
     const lp = $("line-pill"), ltop = $("line-top"), ml = $("mini-line");
     if (ln) {
       const tape = !!ln.left_tape;
-      lp.className = "pill live " + (tape ? "bad" : "ok");
-      ltop.textContent = `Vạch S1: ${ln.left_raw} (${tape ? "VẠCH ĐEN" : "TRẮNG"})`;
+      lp.className = "tcell live " + (tape ? "bad" : "ok");
+      ltop.textContent = `${ln.left_raw} · ${tape ? "ĐEN" : "TRẮNG"}`;
       ml.textContent = `${ln.left_raw} · ${tape ? "ĐEN" : "TRẮNG"}`;
       const thr = Math.max(100, Math.min(4000, ln.threshold || 1800));
       const fill = $("line1-fill");
@@ -852,8 +836,8 @@
       const thrIn = $("line-thr-in");
       if (document.activeElement !== thrIn) thrIn.value = thr;
     } else {
-      lp.className = "pill live";
-      ltop.textContent = "Vạch S1: --";
+      lp.className = "tcell live";
+      ltop.textContent = "--";
       ml.textContent = "--";
     }
 
@@ -955,7 +939,6 @@
       pollWebGamepad();
       const page = document.body.dataset.page;
       if (page === "run") drawRunMap();
-      if (page === "map") studio.draw();
       if (page === "sensors") { drawAvatar(); drawXbox(); }
     } catch (e) {
       if (String(e) !== frameError) {

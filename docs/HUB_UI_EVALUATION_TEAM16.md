@@ -1,40 +1,32 @@
-# Đánh giá UI/UX & Kiến trúc Thiết kế Micromouse Hub — Phiên bản Độc quyền Team 16 · UET
+# Đánh giá UI/UX & Kiến trúc Thiết kế Micromouse Hub — Team 16 · UET
 
-**Ngày đánh giá:** 23/11/2026  
-**Đối tượng:** `desktop_hub/web/index.html` (bản cũ) & `desktop_hub/server.py`  
-**Chuẩn tham chiếu:** [Impeccable](https://github.com/pbakaus/impeccable) (*Operate Mode*, *Craft Floor*, 62-rule detector) & [UI/UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) (*Autonomous Drone Fleet Manager / Operations Dashboard*, *GIS / Web Map*, *Vietnamese Typography*).
-
----
-
-## 1. Kết quả kiểm tra tự động (Baseline `npx impeccable detect`)
-
-Khi quét trực tiếp `desktop_hub/web/index.html` bằng bộ phát hiện lỗi thiết kế `impeccable detect`, bản cũ ghi nhận **4 lỗi vi phạm chuẩn**:
-
-1. **`[low-contrast]` (3.0:1 < chuẩn WCAG AA 4.5:1):** chữ phụ `#5e6774` trên nền tối `#181d25` quá mờ, đặc biệt khó đọc trong phòng thi nhiều ánh đèn hoặc màn hình laptop độ sáng vừa phải.
-2. **3× `[cramped-padding]` trên `.pill`:** thanh chip trạng thái (`#link-pill`, `#fsm-chip`, `#sw3-chip`, `#line-pill`, `#cap-pill`, `#pad-pill`) có chiều cao cố định `28px` không đủ khoảng đệm trên/dưới cho chữ `13px`, khiến chữ dính sát viền.
+**Ngày cập nhật:** 23/11/2026  
+**Đối tượng:** `desktop_hub/web/`, `desktop_hub/server.py`, `desktop_hub/ui/main_window.py`  
+**Chuẩn tham chiếu:** [Impeccable](https://github.com/pbakaus/impeccable) (*Operate Mode*, *Craft Floor*, bộ quét 62 quy tắc) & [UI/UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill).
 
 ---
 
-## 2. Đánh giá Heuristic (Nielsen) & Tải nhận thức (Cognitive Load)
+## 1. Kết luận kiến trúc bản đồ (Phương án 1)
 
-Theo rubric trong `impeccable/reference/critique-rubric.md`:
-
-| Tiêu chí | Bản cũ | Vấn đề gốc rễ | Giải pháp Team 16 · UET |
-|---|---|---|---|
-| **Visibility of System Status** | 2/4 | Trạng thái phần cứng (SENS2 hỏng, pin 2S, cảnh báo giữ gìn phần cứng tới ngày thi) bị trộn lẫn vào dòng chữ nhỏ trong thẻ hoặc mất khi chuyển tab. | Thanh **Cảnh báo đỏ cố định toàn cục** (`CẢNH BÁO PHẦN CỨNG: Không làm hỏng phần cứng cho tới hôm thi`) nằm ở vùng lưới riêng dưới Top Bar, hiện diện ở 100% mọi trang. |
-| **Match Between System & Real World** | 1/4 | **Bản đồ bị hardcode (`A.Layout.official()`)**: `server.py` luôn trả 17 khối tĩnh cố định ngày 12/10/2026. Hôm thi 01/12/2026 nếu sa bàn thực tế đặt lệch hoặc có vị trí vật cản ngẫu nhiên khác, Hub không thể cập nhật từ ảnh chụp thực tế. | **Studio Bản đồ Ảnh Thực Tế (`#map`)**: Chụp/tải ảnh sa bàn thật → tự sửa hướng EXIF → căn chỉnh **4 góc phối cảnh** có kính lúp 2.5× → biến đổi phối cảnh phẳng hóa về chuẩn `180 × 120 cm` (`1800 × 1200 px`) → OpenCV tự nhận diện khối `10×10 cm` → chỉnh tay kéo/thêm/xóa + kiểm tra khe hở quỹ đạo (`clearance`). |
-| **Aesthetic & Minimalist Design** | 2/4 | Dùng emoji (`🎮`, `⌨️`, `☀`, `☾`) lẫn với chữ, thiếu hệ thống icon SVG đồng nhất; dùng font hệ thống (`Segoe UI`/`Consolas`), phân cấp tiêu đề phẳng (không có `<h1>`), bảng avatar 3D mờ nhạt, chưa mang bản sắc riêng của **Team 16 · UET**. | Hệ thống icon SVG thuần nét `1.75px`, huy hiệu chính thức **Logo UET (ĐHQGHN)**, bộ font tự lưu cục bộ (**Be Vietnam Pro** + **JetBrains Mono**) tối ưu dấu tiếng Việt và bảng số `tabular-nums`, chạy **100% offline** trong phòng thi. |
-| **Flexibility & Efficiency** | 2/4 | Không zoom/pan được bản đồ, không xem được tọa độ con trỏ theo cm/Ô/Phần, nhật ký không lọc được theo ACK/Cảnh báo/Lỗi, bảng Tham số thiếu ô tìm kiếm nhanh. | Bản đồ HiDPI hỗ trợ Pan/Zoom, thanh tọa độ live (`X, Y cm · Ô · Phần`), bộ lọc log & tìm kiếm tham số tức thời, chọn nhanh vị trí bốc thăm Lượt 2 ngay trên trang Chạy xe. |
+- Không đưa OpenCV hay trình cân chỉnh phối cảnh ảnh nặng nề vào giao diện vận hành Hub (`desktop_hub`).
+- Giữ một nguồn chân lý duy nhất là file bố trí chuẩn [`sim/layouts/official_2026-10-12.json`](file:///d:/Project/Mircomouse/sim/layouts/official_2026-10-12.json) cho cả trình mô phỏng (`ArenaSim`) lẫn Web Hub (`/api/map`).
+- Hôm thi `01/12/2026`, ảnh chụp sân thật sẽ được cập nhật thẳng vào file bố trí chuẩn để giữ toàn bộ luồng vận hành gọn nhẹ với đúng **4 tab cốt lõi**: `Chạy xe`, `Cảm biến`, `Nhật ký`, `Tham số`.
 
 ---
 
-## 3. Quyết định Kiến trúc Giao diện (Impeccable *Operate Mode* + UI/UX Pro Max)
+## 2. Chống "AI Slop" & Bản sắc Kỹ thuật UET (*Pit-Wall & Drafting Instrument*)
 
-- **Chế độ bề mặt (*Operate Mode*):** Ưu tiên độ rõ ràng, quét thông tin tức thời, tính ổn định và điều khiển chuẩn (không trang trí thừa, không dùng neon glow hay gradient tím AI-slop).
-- **Bảng màu Độc quyền Team 16 · UET:**
-  - Nền tối mặc định (*UET Carbon Navy*): `#0B111B` / `#121A27` với điểm nhấn xanh UET `#4C9AFF` (nền chủ đạo `#00477F`) và chữ phụ đạt tối thiểu `5.1:1` – `7.6:1` tương phản.
-  - Nền sáng (*Exam-Hall Blueprint*): `#EEF2F7` / `#FFFFFF` với xanh dương UET `#002855` / `#00477F` phù hợp điều kiện ánh sáng phòng thi sáng gắt.
-  - Cảnh báo phần cứng bất biến: nền đỏ thẫm `#991B1B` / `#B91C1C`, chữ trắng `#FFFFFF` (tương phản `> 7.5:1`), viền `#EF4444`.
-- **Kiến trúc bản đồ động không phụ thuộc hardcode:**
-  - `desktop_hub/core/map_vision.py`: Giải mã + chuẩn hóa EXIF ảnh chụp điện thoại, phát hiện 4 góc sa bàn tự động, hiệu chỉnh phối cảnh (`warpPerspective` về `1800×1200 px`), cân bằng sáng CLAHE, và phân đoạn màu LAB + hình thái học phát hiện khối `10×10 cm` trong hành lang chữ U.
-  - `desktop_hub/core/map_manager.py`: Quản lý nhiều hồ sơ bản đồ dưới `desktop_hub/logs/maps/`, giữ nguyên bản đồ chuẩn `"official"` làm điểm tựa mặc định, đồng thời cho phép chuyển bản đồ kích hoạt tức thời sang cả **Web Dashboard** và **ArenaSim (`--mock`)**, xuất JSON cùng định dạng `sim/layouts/`, và tính khoảng hở an toàn (`clearance`) đối với quỹ đạo `taught` / `golden`.
+| Vấn đề thiết kế phổ thông | Giải pháp kiến trúc Team 16 · UET |
+|---|---|
+| Dải chip trạng thái dạng bong bóng bo tròn (`pill soup`) trôi nổi lặp đi lặp lại trên Header | Thay bằng **dải đo lường Pit-Wall liên tục (`.tele-strip`)** chia vạch mảnh `1px` như bảng khí tài phần cứng (`LIÊN KẾT · TRẠNG THÁI · SW3 · VẠCH S1 · PIN 2S · TRẦN LÁI · TAY CẦM`). |
+| Giao diện nền xanh dương SaaS đại trà, dán nhãn chữ tiếp thị kiểu *"Độc quyền"* | Khẳng định bản sắc bằng **cấu trúc cột trái UET Navy cố định (`#002855` / `#0B1F3A`)** mang huy hiệu chính thức **Logo UET (`logo_uet.svg`)**, mã stencil `TEAM 16 · F411 · ELT3240`, phím chọn vuông sắc `3px`, và nền **Carbon Graphite (Tối)** / **Bản vẽ Kỹ thuật lạnh (Sáng)**. |
+| Thiếu cảnh báo bảo vệ phần cứng ở màn hình chính và giao diện điều khiển tay | Đặt **dải cảnh báo đỏ bất biến (`#hw-guard-banner`)** trên 100% các tab (cả Web Hub lẫn PyQt6 `MainWindow`): **`CẢNH BÁO PHẦN CỨNG: Không làm hỏng phần cứng cho tới hôm thi`**, kèm nhắc `SENS2 NGẮT · CHỈ DÙNG SENS1 (PB0)` và `PIN 2S ≥ 6,6 V`. |
+| Thiếu công cụ xem nhanh bố trí Lượt 2 và thông số tia ToF trên sân | Trang **Chạy xe** hỗ trợ chọn nhanh khối bốc thăm Lượt 2 (`Chưa đặt`, `?1 Ô4`..`?4 Ô5`) ngay phía trên bản đồ để tính và tô cảnh báo **khe hở an toàn (`clearance`)** tức thời hoàn toàn phía client, đồng thời hiển thị **số cm trực tiếp ngay đầu mỗi tia ToF** trên canvas HiDPI có dấu căn bản vẽ (`+`) và thước khắc vạch `10 cm`. |
+
+---
+
+## 3. Tiêu chuẩn chất lượng & Khả năng sử dụng offline
+
+- **100% Offline:** Tự lưu trữ 16 tệp `.woff2` (**Be Vietnam Pro** tối ưu dấu tiếng Việt + **JetBrains Mono** `tabular-nums`) trong `desktop_hub/web/assets/fonts/` cùng `logo_uet.svg`.
+- **Tương phản WCAG AA/AAA (`>= 4.5:1`):** Mọi trạng thái tĩnh, `::placeholder`, và `:hover` ở cả hai chủ đề Tối/Sáng đều đạt chuẩn tương phản, không dùng chữ dưới `12px`, không dùng emoji thay vector SVG.
+- **Vận hành an toàn:** Bảo toàn đầy đủ nút `Xoá lịch sử, về xuất phát` (khớp `yawOffset`), cảnh báo đỏ `#rec-alert` khi `REC refused`, E-STOP ưu tiên cao ở góc trên phải, và hộp thoại `<dialog>` chuẩn HTML5 không chặn luồng phím.

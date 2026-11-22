@@ -1,4 +1,4 @@
-/* Trình kết xuất Sa bàn HiDPI 180 × 120 cm (dùng chung cho Chạy xe & Studio Bản đồ). */
+/* Trình kết xuất Sa bàn HiDPI 180 × 120 cm (Team 16 · UET Pit-Wall Drafting Table). */
 (function (global) {
   "use strict";
 
@@ -39,9 +39,9 @@
   }
 
   function computeTransform(W, H, view) {
-    const padL = 34;
+    const padL = 36;
     const padR = 16;
-    const padT = 18;
+    const padT = 22;
     const padB = 34;
     const baseScale = Math.min((W - padL - padR) / ARENA_W, (H - padT - padB) / (ARENA_H + 20));
     const sc = baseScale * (view ? view.zoom : 1.0);
@@ -75,6 +75,13 @@
     ctx.restore();
   }
 
+  function drawCrosshair(ctx, px, py, r) {
+    ctx.beginPath();
+    ctx.moveTo(px - r, py); ctx.lineTo(px + r, py);
+    ctx.moveTo(px, py - r); ctx.lineTo(px, py + r);
+    ctx.stroke();
+  }
+
   function drawArena(canvas, opts) {
     const wrap = canvas.parentElement;
     if (!wrap) return null;
@@ -99,28 +106,21 @@
     const mapData = opts.mapData;
 
     /* 1. Nền 5 tấm sàn 60×60 cm */
-    const tiles = [
-      [0, 60, "Ô 2"], [60, 60, "Ô 3"], [120, 60, "Ô 4"],
-      [0, 0, "Ô 1"], [120, 0, "Ô 5"],
+    const tileLabels = [
+      [56, 6, "Ô 1", "right"],
+      [56, 65, "Ô 2", "right"],
+      [64, 114, "Ô 3", "left"],
+      [176, 114, "Ô 4", "right"],
+      [176, 54, "Ô 5", "right"],
     ];
     ctx.fillStyle = COL.panel;
     ctx.fillRect(X(0), Y(ARENA_H), ARENA_W * sc, ARENA_H * sc);
 
-    /* 2. Lớp ảnh chụp thực tế (đã phẳng hóa 180×120 cm) */
-    if (layers.photo !== false && opts.photoImg && opts.photoImg.complete && opts.photoImg.naturalWidth > 0) {
-      ctx.save();
-      ctx.globalAlpha = typeof opts.photoOpacity === "number" ? opts.photoOpacity : 0.72;
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(opts.photoImg, X(0), Y(ARENA_H), ARENA_W * sc, ARENA_H * sc);
-      ctx.restore();
-    }
-
-    /* 3. Đường chia ô 60×60 + lưới tọa độ 10 cm */
+    /* 2. Lưới tọa độ 10 cm chuẩn bản vẽ kỹ thuật */
     if (layers.grid !== false) {
       ctx.save();
       ctx.strokeStyle = COL.border;
-      ctx.globalAlpha = opts.photoImg ? 0.35 : 0.45;
+      ctx.globalAlpha = 0.48;
       ctx.lineWidth = 0.8;
       ctx.beginPath();
       for (let x = 10; x < ARENA_W; x += 10) {
@@ -140,7 +140,7 @@
       ctx.restore();
     }
 
-    /* Ranh giới 60×60 & nhãn Ô 1..Ô 5 */
+    /* 3. Ranh giới 60×60, dấu căn (+) bản vẽ & nhãn Ô 1..Ô 5 */
     ctx.save();
     ctx.strokeStyle = COL.border;
     ctx.lineWidth = 1.2;
@@ -150,11 +150,19 @@
     ctx.strokeRect(X(120), Y(120), 60 * sc, 60 * sc);
     ctx.strokeRect(X(120), Y(60), 60 * sc, 60 * sc);
 
+    ctx.strokeStyle = COL.primary;
+    ctx.globalAlpha = 0.65;
+    ctx.lineWidth = 1.2;
+    for (const [fx, fy] of [[60, 60], [60, 120], [120, 60], [120, 120]]) {
+      drawCrosshair(ctx, X(fx), Y(fy), 5);
+    }
+    ctx.globalAlpha = 1;
+
     ctx.font = "600 12px 'Be Vietnam Pro', system-ui, sans-serif";
     ctx.fillStyle = COL.dim2;
-    ctx.textAlign = "right";
-    for (const [tx, ty, label] of tiles) {
-      ctx.fillText(label, X(tx + 57), Y(ty + 55));
+    for (const [lx, ly, label, align] of tileLabels) {
+      ctx.textAlign = align;
+      ctx.fillText(label, X(lx), Y(ly));
     }
     ctx.restore();
 
@@ -166,7 +174,7 @@
     ctx.rect(X(60), Y(60), 60 * sc, 60 * sc);
     ctx.clip();
     ctx.strokeStyle = COL.danger;
-    ctx.globalAlpha = 0.22;
+    ctx.globalAlpha = 0.24;
     ctx.lineWidth = 1.5;
     for (let d = -60; d <= 120; d += 8) {
       ctx.beginPath();
@@ -183,19 +191,19 @@
     ctx.strokeRect(X(60), Y(60), 60 * sc, 60 * sc);
     ctx.setLineDash([]);
     ctx.fillStyle = COL.danger;
-    ctx.font = "600 12px 'Be Vietnam Pro', system-ui, sans-serif";
+    ctx.font = "700 12px 'Be Vietnam Pro', system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText("CẤM ĐI TẮT", X(90), Y(32));
-    ctx.font = "500 12px 'Be Vietnam Pro', system-ui, sans-serif";
+    ctx.font = "500 12px 'JetBrains Mono', monospace";
     ctx.fillStyle = COL.dim;
-    ctx.fillText("60 × 60 cm", X(90), Y(24));
+    ctx.fillText("60 × 60 cm", X(90), Y(23));
     ctx.restore();
 
     /* 5. Vạch chia phần */
     if (mapData && layers.parts && mapData.part_lines) {
       ctx.save();
       ctx.strokeStyle = COL.primary;
-      ctx.globalAlpha = 0.45;
+      ctx.globalAlpha = 0.5;
       ctx.setLineDash([3, 4]);
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -235,7 +243,6 @@
     ctx.stroke();
     ctx.setLineDash([]);
 
-    /* Vạch đích kẻ ô 2 hàng giống sơ đồ luật thi */
     const segs = 12;
     const cw = (60 * sc) / segs;
     const ch = Math.max(3, 1.4 * sc);
@@ -249,7 +256,7 @@
     ctx.lineWidth = 1;
     ctx.strokeRect(X(120), Y(0) - ch, 60 * sc, ch * 2);
 
-    ctx.font = "600 12px 'Be Vietnam Pro', system-ui, sans-serif";
+    ctx.font = "700 12px 'Be Vietnam Pro', system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.fillStyle = COL.ok;
     ctx.fillText("XUẤT PHÁT", X(30), Y(-17));
@@ -257,8 +264,23 @@
     ctx.fillText("ĐÍCH", X(150), Y(-17));
     ctx.restore();
 
-    /* 8. Thước đo mét học thuật quanh mép trái & dưới */
+    /* 8. Thước đo mét khắc vạch quanh mép trái & mép trên */
     ctx.save();
+    ctx.strokeStyle = COL.dim2;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = 10; x <= ARENA_W; x += 10) {
+      const len = (x % 30 === 0) ? 5 : 2.5;
+      ctx.moveTo(X(x), Y(ARENA_H));
+      ctx.lineTo(X(x), Y(ARENA_H) - len);
+    }
+    for (let y = 0; y <= ARENA_H; y += 10) {
+      const len = (y % 30 === 0) ? 5 : 2.5;
+      ctx.moveTo(X(0), Y(y));
+      ctx.lineTo(X(0) - len, Y(y));
+    }
+    ctx.stroke();
+
     ctx.font = "500 12px 'JetBrains Mono', monospace";
     ctx.fillStyle = COL.dim2;
     ctx.textAlign = "center";
@@ -272,7 +294,7 @@
     }
     ctx.restore();
 
-    /* 9. Các khối vật cản & quỹ đạo */
+    /* 9. Các khối vật cản 10×10 cm & quỹ đạo */
     const riskyLookup = new Map();
     if (mapData && mapData.clearance && Array.isArray(mapData.clearance.risky_cubes)) {
       for (const rk of mapData.clearance.risky_cubes) {
@@ -283,16 +305,19 @@
     if (mapData) {
       if (layers.cubes !== false && Array.isArray(mapData.cubes)) {
         mapData.cubes.forEach(([cx, cy], idx) => {
-          const isSel = opts.selectedIdx === idx;
           const risk = riskyLookup.get(`${cx},${cy}`);
           const rx = X(cx - 5);
           const ry = Y(cy + 5);
           const rw = 10 * sc;
           ctx.save();
-          ctx.fillStyle = isSel ? COL.select : COL.cube;
+          ctx.fillStyle = COL.cube;
           ctx.fillRect(rx, ry, rw, rw);
-          ctx.strokeStyle = risk === "collision" ? COL.danger : isSel ? COL.primary : COL["cube-line"];
-          ctx.lineWidth = isSel || risk ? 2.2 : 1.2;
+          if (rw >= 12) {
+            ctx.fillStyle = COL["cube-top"] || COL.cube;
+            ctx.fillRect(rx + 1.5, ry + 1.5, Math.max(0, rw - 3), Math.max(0, rw * 0.28));
+          }
+          ctx.strokeStyle = risk === "collision" ? COL.danger : risk === "tight" ? COL.warn : COL["cube-line"];
+          ctx.lineWidth = risk ? 2.0 : 1.2;
           ctx.strokeRect(rx, ry, rw, rw);
           if (rw >= 14) {
             ctx.fillStyle = risk === "collision" ? COL.danger : COL.text;
@@ -305,7 +330,7 @@
         });
       }
 
-      /* 4 vị trí bốc thăm ứng viên */
+      /* 4 vị trí bốc thăm ứng viên Lượt 2 */
       if (layers.random !== false && Array.isArray(mapData.random)) {
         ctx.save();
         ctx.font = "600 12px 'JetBrains Mono', monospace";
@@ -323,18 +348,19 @@
         ctx.restore();
       }
 
-      /* Khối ngẫu nhiên đã chốt (Lượt 2) */
+      /* Khối ngẫu nhiên đã chọn cho Lượt 2 */
       if (layers.random !== false && mapData.random_placed) {
         const [rx0, ry0] = mapData.random_placed;
+        const rk = riskyLookup.get(`${rx0},${ry0}`);
         ctx.save();
-        ctx.fillStyle = COL.warn;
-        ctx.globalAlpha = 0.25;
+        ctx.fillStyle = rk === "collision" ? COL.danger : COL.warn;
+        ctx.globalAlpha = 0.28;
         ctx.fillRect(X(rx0 - 5), Y(ry0 + 5), 10 * sc, 10 * sc);
         ctx.globalAlpha = 1;
-        ctx.strokeStyle = COL.warn;
+        ctx.strokeStyle = rk === "collision" ? COL.danger : COL.warn;
         ctx.lineWidth = 2.4;
         ctx.strokeRect(X(rx0 - 5), Y(ry0 + 5), 10 * sc, 10 * sc);
-        ctx.fillStyle = COL.warn;
+        ctx.fillStyle = rk === "collision" ? COL.danger : COL.warn;
         ctx.font = "700 12px 'JetBrains Mono', monospace";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
@@ -355,7 +381,7 @@
       drawPath(ctx, opts.trail, X, Y, COL.primary, 2.2, null);
     }
 
-    /* 11. Thân xe & nón tia ToF */
+    /* 11. Thân xe, nón tia ToF & nhãn số đo cm ngay đầu tia */
     const tlm = opts.telemetry;
     const pose = opts.pose;
     if (tlm && pose) {
@@ -369,16 +395,19 @@
           const a = th + TOF_ANG[i] * Math.PI / 180;
           const [sx, sy] = R(TOF_OFX[i], TOF_OFY[i]);
           const len = (cm >= 255 ? 140 : cm) * sc;
+          const ex = sx + Math.cos(a) * len;
+          const ey = sy - Math.sin(a) * len;
           const a1 = a - 0.22;
           const a2 = a + 0.22;
           const col = opts.tofColor ? opts.tofColor(cm) : COL.ok;
+
           ctx.save();
           ctx.strokeStyle = col;
           ctx.globalAlpha = 0.85;
           ctx.lineWidth = 1.6;
           ctx.beginPath();
           ctx.moveTo(sx, sy);
-          ctx.lineTo(sx + Math.cos(a) * len, sy - Math.sin(a) * len);
+          ctx.lineTo(ex, ey);
           ctx.stroke();
 
           ctx.globalAlpha = 0.14;
@@ -389,11 +418,35 @@
           ctx.closePath();
           ctx.fillStyle = col;
           ctx.fill();
+
+          if (cm < 255 && len >= 18) {
+            ctx.globalAlpha = 0.96;
+            ctx.fillStyle = col;
+            ctx.beginPath();
+            ctx.arc(ex, ey, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            const tag = `${cm}`;
+            ctx.font = "600 12px 'JetBrains Mono', monospace";
+            const tw = Math.ceil(ctx.measureText(tag).width) + 8;
+            const thPx = 17;
+            const lx = Math.max(tw / 2 + 4, Math.min(W - tw / 2 - 4, ex));
+            const ly = Math.max(thPx / 2 + 4, Math.min(H - thPx / 2 - 4, ey));
+            ctx.fillStyle = COL.panel;
+            ctx.fillRect(lx - tw / 2, ly - thPx / 2, tw, thPx);
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 1;
+            ctx.strokeRect(lx - tw / 2, ly - thPx / 2, tw, thPx);
+            ctx.fillStyle = col;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(tag, lx, ly + 0.5);
+          }
           ctx.restore();
         });
       }
 
-      /* Thân xe 10×14 cm định hướng Team 16 */
+      /* Thân xe 10×14 cm Team 16 */
       const body = [[7, 0], [5, -4], [-6, -4], [-6, 4], [5, 4]].map(p => R(p[0], p[1]));
       ctx.save();
       ctx.fillStyle = COL.primary;
@@ -426,21 +479,6 @@
       ctx.restore();
     }
 
-    /* 12. Con trỏ xem trước khi đang chọn công cụ thêm khối trong Studio */
-    if (opts.ghostCube) {
-      const [gx, gy] = opts.ghostCube;
-      ctx.save();
-      ctx.strokeStyle = opts.ghostKind === "random" ? COL.warn : COL.primary;
-      ctx.fillStyle = opts.ghostKind === "random" ? COL.warn : COL.primary;
-      ctx.globalAlpha = 0.25;
-      ctx.fillRect(X(gx - 5), Y(gy + 5), 10 * sc, 10 * sc);
-      ctx.globalAlpha = 0.9;
-      ctx.setLineDash([4, 3]);
-      ctx.lineWidth = 1.8;
-      ctx.strokeRect(X(gx - 5), Y(gy + 5), 10 * sc, 10 * sc);
-      ctx.restore();
-    }
-
     return tf;
   }
 
@@ -459,7 +497,7 @@
     }, { passive: false });
 
     canvas.addEventListener("pointerdown", e => {
-      if (e.button === 1 || (e.button === 0 && e.altKey) || (e.button === 0 && !canvas.dataset.editorTool)) {
+      if (e.button === 1 || e.button === 0) {
         panning = true;
         startX = e.clientX;
         startY = e.clientY;

@@ -31,14 +31,13 @@ import threading
 import time
 from pathlib import Path
 
-from fastapi import FastAPI, File, Form, UploadFile, WebSocket, WebSocketDisconnect
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 import uvicorn
 
 import config
 from core import framing
-from core import map_manager
 from core.arbitrator import Arbitrator
 from core.ble_engine import BleEngine
 from core import params_meta
@@ -80,7 +79,7 @@ def start_xbox_thread(arb: Arbitrator, hz: float = config.XBOX_POLL_HZ) -> threa
 
 
 # ---- FastAPI ----------------------------------------------------------------
-app = FastAPI(title="Team 16 UET — Micromouse Hub", docs_url=None, redoc_url=None)
+app = FastAPI(title="Team 16 · UET — Micromouse Hub", docs_url=None, redoc_url=None)
 ASSETS_DIR = HERE / "web" / "assets"
 if ASSETS_DIR.is_dir():
     app.mount("/assets", StaticFiles(directory=str(ASSETS_DIR)), name="assets")
@@ -126,231 +125,57 @@ def _load_paths(root: Path, logs: Path) -> tuple[list[list[float]], dict | None]
     return golden, taught
 
 
-def map_payload(root: Path, logs: Path, map_id: str | None = None) -> dict:
-    """Dữ liệu bản đồ đang kích hoạt (chuẩn 12/10 hoặc bản đồ động từ ảnh chụp)."""
+def _compute_clearance(cubes: list[list[float]], ref_pts: list[list[float]], half_w: float = 5.0) -> dict:
+    """Tính khoảng hở nhỏ nhất từ quỹ đạo tham chiếu tới các khối 10×10 cm."""
+    if not cubes or not ref_pts:
+        return {"min_clearance_cm": None, "risky_cubes": []}
+    best = float("inf")
+    risky: list[dict] = []
+    for cx, cy in cubes:
+        x0, x1 = cx - 5.0, cx + 5.0
+        y0, y1 = cy - 5.0, cy + 5.0
+        cmin = float("inf")
+        for px, py in ref_pts:
+            dx = max(x0 - px, 0.0, px - x1)
+            dy = max(y0 - py, 0.0, py - y1)
+            clr = math.hypot(dx, dy) - half_w
+            if clr < cmin:
+                cmin = clr
+        if cmin < best:
+            best = cmin
+        if cmin < 2.5:
+            risky.append({
+                "x": cx, "y": cy,
+                "clearance_cm": round(cmin, 2),
+                "level": "collision" if cmin <= 0 else "tight",
+            })
+    risky.sort(key=lambda r: r["clearance_cm"])
+    return {"min_clearance_cm": round(best, 2), "risky_cubes": risky}
+
+
+def map_payload(root: Path, logs: Path) -> dict:
+    """Bản đồ chuẩn 12/10 (sim/layouts/official_2026-10-12.json) + đường trong firmware/logs."""
     from core.arena_sim import A                # nhẹ, nhưng chỉ nạp khi có người mở bản đồ
 
-    maps_dir = logs / "maps"
-    active_id, maps_list = map_manager.list_maps(maps_dir)
-    target_id = map_id or active_id
-    rec = map_manager.get_map(maps_dir, target_id)
+    lay = A.Layout.official()
+    cubes = [[ob.x, ob.y] for ob in lay.static_obstacles]
     golden, taught = _load_paths(root, logs)
     ref_pts = taught["points"] if (taught and taught.get("points")) else golden
-    clearance = map_manager.compute_clearance(rec["cubes"], rec["random_placed"], ref_pts)
     return {
-        "active_map_id": active_id,
-        "map_id": rec["id"],
-        "map_name": rec["name"],
-        "source": rec["source"],
-        "cubes": rec["cubes"],
-        "random": rec["random"],
-        "random_placed": rec["random_placed"],
-        "random_measured": rec["random_measured"],
-        "has_photo": rec["has_photo"],
-        "photo_url": rec["photo_url"],
-        "raw_photo_url": rec["raw_photo_url"],
-        "corners": rec["corners"],
-        "rotation": rec["rotation"],
-        "enhance": rec["enhance"],
-        "photo_opacity": rec["photo_opacity"],
-        "notes": rec["notes"],
-        "arena": {"width_cm": 180.0, "height_cm": 120.0, "forbidden": [60.0, 0.0, 120.0, 60.0]},
+        "layout_name": lay.name,
+        "cubes": cubes,
+        "random": [list(c) for c in lay.random_candidates],
+        "random_measured": lay.candidates_measured,
         "part_lines": A.part_lines(),
         "golden": golden,
         "taught": taught,
-        "maps": maps_list,
-        "clearance": clearance,
+        "clearance": _compute_clearance(cubes, ref_pts),
     }
 
 
-def _sync_sim_layout(logs: Path) -> None:
-    if engine is not None and engine.sim is not None:
-        active_id = map_manager.get_active_id(logs / "maps")
-        engine.sim.set_layout(map_manager.build_sim_layout(logs / "maps", active_id))
-
-
-def _map_err(exc: Exception, status: int) -> JSONResponse:
-    return JSONResponse({"ok": False, "error": str(exc)}, status_code=status)
-
-
 @app.get("/api/map")
-async def api_map(map_id: str | None = None) -> JSONResponse:
-    try:
-        return JSONResponse(_finite(map_payload(REPO_ROOT, LOGS_DIR, map_id=map_id)))
-    except FileNotFoundError as exc:
-        return _map_err(exc, 404)
-    except ValueError as exc:
-        return _map_err(exc, 400)
-
-
-@app.get("/api/maps")
-async def api_maps() -> JSONResponse:
-    active_id, maps = map_manager.list_maps(LOGS_DIR / "maps")
-    return JSONResponse({"ok": True, "active_map_id": active_id, "maps": maps})
-
-
-@app.post("/api/maps/upload")
-async def api_maps_upload(
-    file: UploadFile = File(...),
-    name: str = Form(""),
-    clone_official: bool = Form(False),
-) -> JSONResponse:
-    try:
-        raw = await file.read()
-        rec = map_manager.upload_photo_map(
-            LOGS_DIR / "maps", raw, name=name or Path(file.filename or "san_thi").stem,
-            clone_official=clone_official, activate=True,
-        )
-        _sync_sim_layout(LOGS_DIR)
-        return JSONResponse({"ok": True, "map": rec})
-    except ValueError as exc:
-        return _map_err(exc, 400)
-
-
-@app.post("/api/maps/create")
-async def api_maps_create(req: dict) -> JSONResponse:
-    try:
-        rec = map_manager.create_map(
-            LOGS_DIR / "maps",
-            name=str(req.get("name", "")),
-            clone_official=bool(req.get("clone_official", False)),
-            cubes=req.get("cubes"),
-            random_candidates=req.get("random"),
-            random_placed=req.get("random_placed"),
-            activate=bool(req.get("activate", True)),
-        )
-        _sync_sim_layout(LOGS_DIR)
-        return JSONResponse({"ok": True, "map": rec})
-    except ValueError as exc:
-        return _map_err(exc, 400)
-
-
-@app.post("/api/maps/{map_id}/calibrate")
-async def api_maps_calibrate(map_id: str, req: dict) -> JSONResponse:
-    try:
-        rec = map_manager.calibrate_photo_map(
-            LOGS_DIR / "maps",
-            map_id,
-            corners=req.get("corners"),
-            rotation=int(req.get("rotation", 0)),
-            enhance=bool(req.get("enhance", True)),
-            auto_corners=bool(req.get("auto_corners", False)),
-            auto_detect=bool(req.get("auto_detect", False)),
-            sensitivity=float(req.get("sensitivity", 0.5)),
-            snap_cm=float(req.get("snap_cm", 5.0)),
-        )
-        _sync_sim_layout(LOGS_DIR)
-        return JSONResponse({"ok": True, "map": rec})
-    except FileNotFoundError as exc:
-        return _map_err(exc, 404)
-    except ValueError as exc:
-        return _map_err(exc, 400)
-
-
-@app.post("/api/maps/{map_id}/detect")
-async def api_maps_detect(map_id: str, req: dict | None = None) -> JSONResponse:
-    body = req or {}
-    try:
-        res = map_manager.detect_obstacles(
-            LOGS_DIR / "maps",
-            map_id,
-            sensitivity=float(body.get("sensitivity", 0.5)),
-            snap_cm=float(body.get("snap_cm", 5.0)),
-            apply=bool(body.get("apply", True)),
-        )
-        _sync_sim_layout(LOGS_DIR)
-        return JSONResponse({"ok": True, "result": res})
-    except FileNotFoundError as exc:
-        return _map_err(exc, 404)
-    except ValueError as exc:
-        return _map_err(exc, 400)
-
-
-@app.put("/api/maps/{map_id}")
-async def api_maps_update(map_id: str, req: dict) -> JSONResponse:
-    try:
-        rec = map_manager.update_map(LOGS_DIR / "maps", map_id, req)
-        _sync_sim_layout(LOGS_DIR)
-        return JSONResponse({"ok": True, "map": rec})
-    except FileNotFoundError as exc:
-        return _map_err(exc, 404)
-    except ValueError as exc:
-        return _map_err(exc, 400)
-
-
-@app.post("/api/maps/{map_id}/activate")
-async def api_maps_activate(map_id: str) -> JSONResponse:
-    try:
-        active_id = map_manager.set_active_id(LOGS_DIR / "maps", map_id)
-        _sync_sim_layout(LOGS_DIR)
-        return JSONResponse({"ok": True, "active_map_id": active_id})
-    except FileNotFoundError as exc:
-        return _map_err(exc, 404)
-    except ValueError as exc:
-        return _map_err(exc, 400)
-
-
-@app.delete("/api/maps/{map_id}")
-async def api_maps_delete(map_id: str) -> JSONResponse:
-    try:
-        active_id = map_manager.delete_map(LOGS_DIR / "maps", map_id)
-        _sync_sim_layout(LOGS_DIR)
-        return JSONResponse({"ok": True, "active_map_id": active_id})
-    except ValueError as exc:
-        return _map_err(exc, 400)
-
-
-@app.get("/api/maps/{map_id}/image")
-async def api_maps_image(map_id: str) -> Response:
-    try:
-        data = map_manager.read_image_bytes(LOGS_DIR / "maps", map_id, "rectified")
-        return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
-    except FileNotFoundError as exc:
-        return _map_err(exc, 404)
-    except ValueError as exc:
-        return _map_err(exc, 400)
-
-
-@app.get("/api/maps/{map_id}/raw")
-async def api_maps_raw(map_id: str) -> Response:
-    try:
-        data = map_manager.read_image_bytes(LOGS_DIR / "maps", map_id, "raw")
-        return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
-    except FileNotFoundError as exc:
-        return _map_err(exc, 404)
-    except ValueError as exc:
-        return _map_err(exc, 400)
-
-
-@app.get("/api/maps/{map_id}/export")
-async def api_maps_export(map_id: str) -> JSONResponse:
-    try:
-        data = map_manager.export_layout_json(LOGS_DIR / "maps", map_id)
-        return JSONResponse(
-            content=data,
-            headers={"Content-Disposition": f'attachment; filename="{map_id}.json"'},
-        )
-    except FileNotFoundError as exc:
-        return _map_err(exc, 404)
-    except ValueError as exc:
-        return _map_err(exc, 400)
-
-
-@app.get("/api/maps/{map_id}/clearance")
-async def api_maps_clearance(map_id: str) -> JSONResponse:
-    try:
-        rec = map_manager.get_map(LOGS_DIR / "maps", map_id)
-        golden, taught = _load_paths(REPO_ROOT, LOGS_DIR)
-        return JSONResponse({
-            "ok": True,
-            "golden": map_manager.compute_clearance(rec["cubes"], rec["random_placed"], golden),
-            "taught": map_manager.compute_clearance(rec["cubes"], rec["random_placed"], taught["points"])
-            if taught else None,
-        })
-    except FileNotFoundError as exc:
-        return _map_err(exc, 404)
-    except ValueError as exc:
-        return _map_err(exc, 400)
+async def api_map() -> JSONResponse:
+    return JSONResponse(_finite(map_payload(REPO_ROOT, LOGS_DIR)))
 
 
 @app.get("/api/params")
@@ -554,7 +379,6 @@ def main() -> None:
                      steer_expo=config.DEFAULT_STEER_EXPO,
                      agent_max_duration=config.AGENT_MAX_DURATION_S)
     engine = BleEngine(arbitrator=arb, mock=args.mock, tcp_bridge=bridge_target)
-    _sync_sim_layout(log_dir)
     engine.start()
     start_xbox_thread(arb)
 

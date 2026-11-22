@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Team 16 · UET — Micromouse Command Hub</title>
+<title>Team 16 · UET — Micromouse Hub</title>
 <link rel="icon" type="image/svg+xml" href="/assets/logo_uet.svg">
 <script>
 (function () {
@@ -18,44 +18,96 @@
 </head>
 <body data-page="run">
 
-<header id="top">
+<aside id="side">
   <div id="brand">
-    <img src="/assets/logo_uet.svg" alt="Logo Trường Đại học Công nghệ ĐHQGHN" class="brand-logo" width="34" height="34">
+    <img src="/assets/logo_uet.svg" alt="Logo Trường Đại học Công nghệ ĐHQGHN" class="brand-logo" width="36" height="36">
     <div class="brand-copy">
-      <h1 class="brand-title">Micromouse Hub <span class="team-badge">Team 16 · UET</span></h1>
-      <span class="brand-sub">STM32F411 · ELT3240</span>
+      <h1 class="brand-title">Micromouse</h1>
+      <span class="brand-meta mono">TEAM 16 · ELT3240</span>
     </div>
   </div>
 
-  <span id="link-pill" class="pill bad" title="Trạng thái kết nối Hub, BLE và telemetry">
-    <span class="dot"></span><span id="ble-state">Đang nối Hub</span><span id="hz" class="hz-tag mono"></span>
-  </span>
-  <span id="fsm-chip" class="pill live" title="Trạng thái máy trạng thái trên xe">--</span>
-  <span id="sw3-chip" class="pill live" title="Nút bấm cứng SW3 (PB5) trên xe">SW3</span>
-  <span id="line-pill" class="pill live" title="Cảm biến vạch đen SENS1 (PB0)">
-    <span class="dot"></span><span id="line-top">Vạch S1: --</span>
-  </span>
-  <span class="pill live" title="Pin LiPo 2S (6,0 – 8,4 V)">
-    <span id="vbat" class="mono">--.-</span> V<span id="vbar"><span id="vfill"></span></span>
-  </span>
-  <button type="button" class="pill live pill-btn" id="cap-pill" title="Trần tốc độ lái tay (bấm để cuộn tới thanh chỉnh)">
-    Trần <strong id="cap" class="mono">--</strong>
-  </button>
-  <span class="pill live" id="pad-pill" title="Trạng thái tay cầm Xbox 360">
-    <span class="dot"></span><span id="xbs">Tay cầm</span>
-  </span>
+  <nav aria-label="Điều hướng Hub">
+    <div class="navgroup">VẬN HÀNH</div>
+    <a class="nav" href="#run">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+      <span>Chạy xe</span>
+    </a>
+    <a class="nav" href="#sensors">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+      <span>Cảm biến</span>
+    </a>
 
-  <span class="spacer"></span>
+    <div class="navgroup">HỆ THỐNG</div>
+    <a class="nav" href="#log">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+      <span>Nhật ký</span>
+    </a>
+    <a class="nav" href="#params">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+      <span>Tham số</span>
+    </a>
+  </nav>
 
-  <button id="btn-theme" class="icobtn" type="button" aria-label="Đổi giao diện sáng hoặc tối"></button>
-  <a id="repo-link" class="icobtn" href="https://github.com/nguyenthanhthe/Micromouse" target="_blank" rel="noopener noreferrer" title="Mã nguồn trên GitHub" aria-label="Mã nguồn trên GitHub">
-    <svg class="ico" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-  </a>
-  <button id="release" class="btn" type="button" title="Nhả chốt E-STOP (xe không tự chạy lại)">Nhả phanh</button>
-  <button id="estop" type="button" title="Phanh khẩn cấp và chốt (tay cầm: B)">
-    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-    E-STOP
-  </button>
+  <div id="mini" class="live">
+    <div class="mini-head mono">ĐO LƯỜNG TRỰC TIẾP</div>
+    <div class="kv"><span class="k">Sa bàn</span><span class="v mono" id="mini-map">12/10 · 17K</span></div>
+    <div class="kv"><span class="k">Yaw IMU</span><span class="v mono" id="mini-yaw">--</span></div>
+    <div class="kv"><span class="k">Encoder</span><span class="v mono" id="mini-enc">--</span></div>
+    <div class="kv"><span class="k">Vạch S1</span><span class="v mono" id="mini-line">--</span></div>
+    <div id="mini-tof"></div>
+  </div>
+</aside>
+
+<header id="top">
+  <div class="tele-strip" aria-label="Thông số trạng thái xe">
+    <div id="link-pill" class="tcell bad" title="Trạng thái kết nối Hub, BLE và telemetry">
+      <span class="tcell-lbl">LIÊN KẾT</span>
+      <span class="tcell-main"><span class="dot"></span><span id="ble-state">Đang nối Hub</span><span id="hz" class="tcell-sub mono"></span></span>
+    </div>
+
+    <div id="fsm-chip" class="tcell live" title="Máy trạng thái trên STM32">
+      <span class="tcell-lbl">TRẠNG THÁI</span>
+      <span class="tcell-main mono" id="fsm-val">--</span>
+    </div>
+
+    <div id="sw3-chip" class="tcell live" title="Nút bấm cứng SW3 (PB5) trên xe">
+      <span class="tcell-lbl">SW3 · PB5</span>
+      <span class="tcell-main mono" id="sw3-val">NHẢ</span>
+    </div>
+
+    <div id="line-pill" class="tcell live" title="Cảm biến vạch đen SENS1 (PB0)">
+      <span class="tcell-lbl">VẠCH S1</span>
+      <span class="tcell-main"><span class="dot"></span><span id="line-top" class="mono">--</span></span>
+    </div>
+
+    <div id="vbat-cell" class="tcell live" title="Pin LiPo 2S (6,0 – 8,4 V)">
+      <span class="tcell-lbl">PIN 2S</span>
+      <span class="tcell-main mono"><span id="vbat">--.-</span> V<span id="vbar"><span id="vfill"></span></span></span>
+    </div>
+
+    <button type="button" class="tcell tcell-btn live" id="cap-pill" title="Trần tốc độ lái tay (bấm để tới thanh chỉnh)">
+      <span class="tcell-lbl">TRẦN LÁI</span>
+      <span class="tcell-main mono" id="cap">--</span>
+    </button>
+
+    <div id="pad-pill" class="tcell live" title="Trạng thái tay cầm Xbox 360">
+      <span class="tcell-lbl">TAY CẦM</span>
+      <span class="tcell-main"><span class="dot"></span><span id="xbs">--</span></span>
+    </div>
+  </div>
+
+  <div class="top-actions">
+    <button id="btn-theme" class="icobtn" type="button" aria-label="Đổi giao diện sáng hoặc tối"></button>
+    <a id="repo-link" class="icobtn" href="https://github.com/nguyenthanhthe/Micromouse" target="_blank" rel="noopener noreferrer" title="Mã nguồn trên GitHub" aria-label="Mã nguồn trên GitHub">
+      <svg class="ico" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+    </a>
+    <button id="release" class="btn" type="button" title="Nhả chốt E-STOP (xe không tự chạy lại)">Nhả phanh</button>
+    <button id="estop" type="button" title="Phanh khẩn cấp và chốt (tay cầm: B)">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <span id="estop-label">E-STOP</span>
+    </button>
+  </div>
 </header>
 
 <div id="hw-guard-banner" role="status" aria-live="polite">
@@ -64,52 +116,12 @@
     <span class="guard-msg">CẢNH BÁO PHẦN CỨNG: Không làm hỏng phần cứng cho tới hôm thi</span>
   </div>
   <div class="guard-chips">
-    <span class="guard-chip">SENS2 hỏng · Chỉ dùng SENS1 (PB0)</span>
-    <span class="guard-chip">Pin 2S tối thiểu 6,6 V</span>
-    <span class="guard-chip">Độc quyền Team 16 · UET</span>
+    <span class="guard-chip mono">SENS2 NGẮT · CHỈ DÙNG SENS1 (PB0)</span>
+    <span class="guard-chip mono">PIN 2S ≥ 6,6 V</span>
   </div>
 </div>
 
 <div id="alert" role="alert"></div>
-
-<aside id="side">
-  <nav aria-label="Các trang điều khiển">
-    <div class="navgroup">VẬN HÀNH</div>
-    <a class="nav" href="#run">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
-      <span>Chạy xe</span>
-    </a>
-    <a class="nav" href="#map">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-      <span>Bản đồ ảnh</span>
-    </a>
-
-    <div class="navgroup">KIỂM TRA</div>
-    <a class="nav" href="#sensors">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
-      <span>Cảm biến</span>
-    </a>
-    <a class="nav" href="#log">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
-      <span>Nhật ký</span>
-    </a>
-
-    <div class="navgroup">CẤU HÌNH</div>
-    <a class="nav" href="#params">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
-      <span>Tham số</span>
-    </a>
-  </nav>
-
-  <div id="mini" class="live">
-    <div class="mini-head">Thông số nhanh</div>
-    <div class="kv"><span class="k">Bản đồ</span><span class="v" id="mini-map">Chuẩn 12/10</span></div>
-    <div class="kv"><span class="k">Yaw IMU</span><span class="v mono" id="mini-yaw">--</span></div>
-    <div class="kv"><span class="k">Encoder T/P</span><span class="v mono" id="mini-enc">--</span></div>
-    <div class="kv"><span class="k">Vạch S1</span><span class="v mono" id="mini-line">--</span></div>
-    <div id="mini-tof"></div>
-  </div>
-</aside>
 
 <main id="main">
   <!-- ========== 1. Chạy xe ========== -->
@@ -118,42 +130,39 @@
       <span id="rec-alert-text"></span>
       <button id="rec-alert-ok" class="btn sm" type="button">Đã hiểu</button>
     </div>
+
     <div id="mapcard" class="card">
       <div class="chead">
         <div class="map-head-left">
           <h2>Sa bàn 180 × 120 cm</h2>
-          <span id="run-map-badge" class="map-badge">Chuẩn 12/10</span>
+          <span id="run-layout-tag" class="mono meta">official-2026-10-12 · 17 khối</span>
         </div>
         <div class="map-head-right">
-          <label for="run-map-select" class="sr-only">Chọn bản đồ đang chạy</label>
-          <select id="run-map-select" title="Chuyển nhanh bản đồ"></select>
-          <button id="btn-open-studio" class="btn sm primary" type="button">Chụp / Sửa bản đồ</button>
+          <span id="run-clearance" class="clr-tag mono">Khe hở: --</span>
           <button id="run-zoom-out" class="btn sm" type="button" aria-label="Thu nhỏ bản đồ">−</button>
           <button id="run-zoom-reset" class="btn sm" type="button" title="Đặt lại khung nhìn">Vừa khung</button>
           <button id="run-zoom-in" class="btn sm" type="button" aria-label="Phóng to bản đồ">+</button>
         </div>
       </div>
 
-      <div id="layers" aria-label="Lớp hiển thị bản đồ"></div>
-
-      <div id="run-random-bar">
-        <div class="rand-group">
-          <span class="rand-label">Bốc thăm Lượt 2:</span>
+      <div id="map-strip">
+        <div id="layers" aria-label="Lớp hiển thị bản đồ"></div>
+        <div id="run-random-bar">
+          <span class="rand-label">Lượt 2:</span>
           <div id="run-random-btns" class="btnrow"></div>
         </div>
-        <span id="run-clearance" class="map-badge">Khe hở: --</span>
       </div>
 
       <div id="mapwrap" role="region" aria-label="Bản đồ sa bàn 180 nhân 120 cm và vị trí xe">
         <canvas id="map"></canvas>
-        <div id="run-cursor" class="canvas-hud-pill mono">X -- · Y -- cm</div>
+        <div id="run-cursor" class="canvas-hud mono">X -- · Y -- cm</div>
       </div>
 
       <div id="mapnote" class="note">
-        <span style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px">
-          <span id="pose-read" class="live mono">x -- y -- θ --</span>
+        <div class="pose-group">
+          <span id="pose-read" class="live mono">x --  y --  θ --</span>
           <button class="btn sm" id="btn-reset-trail" type="button" title="Đặt xe lại đúng chỗ xuất phát rồi bấm: xoá vệt đường, đưa xe về điểm xuất phát (19,5; −7 cm), lấy hướng hiện tại làm hướng thẳng. Chỉ đổi bản đồ trên Hub, không gửi gì xuống xe">Xoá lịch sử, về xuất phát</button>
-        </span>
+        </div>
         <span id="map-source"></span>
         <span id="map-summary" class="sr-only"></span>
       </div>
@@ -196,14 +205,14 @@
       </div>
 
       <div class="card" id="card-tuning">
-        <div class="chead"><h2>Tốc độ lái tay (MANUAL)</h2><small id="tune-summary">Trần --%</small></div>
+        <div class="chead"><h2>Tốc độ lái tay (MANUAL)</h2><small id="tune-summary" class="mono">Trần --%</small></div>
         <div class="cbody">
           <div class="kv">
             <label for="range-cap" class="k">Trần tốc độ tay cầm</label>
             <span class="v mono"><strong id="val-cap-pct">--</strong>% · <span id="val-cap-cms">--</span> cm/s</span>
           </div>
           <input type="range" id="range-cap" min="15" max="100" step="5" value="70">
-          <div class="btnrow" style="margin: 8px 0 12px">
+          <div class="btnrow preset-row">
             <button class="btn btn-preset" type="button" data-cap="20">20% (15)</button>
             <button class="btn btn-preset" type="button" data-cap="40">40% (30)</button>
             <button class="btn btn-preset" type="button" data-cap="70">70% (52)</button>
@@ -226,182 +235,20 @@
       </div>
 
       <div class="card">
-        <div class="chead"><h2>Lượt chạy gần nhất</h2><small id="res-time"></small></div>
+        <div class="chead"><h2>Lượt chạy gần nhất</h2><small id="res-time" class="mono"></small></div>
         <div class="cbody">
           <div class="kv"><span class="k">Kết quả</span><span class="v" id="res-state">Chưa có</span></div>
           <div class="kv"><span class="k">Thời gian</span><span class="v mono" id="res-t">--</span></div>
           <div class="kv"><span class="k">Lệch đường tối đa</span><span class="v mono" id="res-xte">--</span></div>
           <div class="kv"><span class="k">Điểm cuối</span><span class="v mono" id="res-end">--</span></div>
           <div class="kv"><span class="k">Sửa theo ToF</span><span class="v mono" id="res-fix">--</span></div>
-          <p class="note" style="margin-top:6px">Số xe tự ước lượng; sai số đích thực tế phải đo bằng&nbsp;thước.</p>
+          <p class="note res-foot">Số xe tự ước lượng; sai số đích thực tế phải đo bằng&nbsp;thước.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ========== 2. Studio Bản đồ Ảnh ========== -->
-  <section id="p-map" class="page">
-    <div id="studio-bar" class="card">
-      <label for="st-map-select" class="sr-only">Chọn bản đồ đang chỉnh sửa</label>
-      <select id="st-map-select"></select>
-      <span id="studio-dirty">Chưa lưu thay đổi</span>
-
-      <input type="file" id="st-file-in" accept="image/*" capture="environment" class="sr-only">
-      <button id="st-btn-upload" class="btn primary" type="button">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-        Tải ảnh / Chụp sân
-      </button>
-      <button id="st-btn-new-official" class="btn" type="button">Sao chép chuẩn</button>
-      <button id="st-btn-new-empty" class="btn" type="button">Tạo trống</button>
-      <span class="spacer"></span>
-      <button id="st-btn-activate" class="btn" type="button">Kích hoạt bản đồ</button>
-      <button id="st-btn-save" class="btn primary" type="button">Lưu bản đồ</button>
-      <button id="st-btn-export" class="btn" type="button">Xuất JSON</button>
-      <button id="st-btn-delete" class="btn danger-outline" type="button">Xóa</button>
-    </div>
-
-    <div id="studio-grid">
-      <div id="studio-canvas-card" class="card">
-        <div class="chead">
-          <div class="btnrow">
-            <button id="st-tab-calib" class="btn sm" type="button">Bước 1 · Căn 4 góc ảnh</button>
-            <button id="st-tab-edit" class="btn sm active-tool" type="button">Bước 2 · Sửa vật cản 180 × 120 cm</button>
-          </div>
-          <small id="st-readonly-note"></small>
-        </div>
-
-        <div id="st-drop-hint">
-          <span>Kéo thả ảnh chụp sân thi đấu vào đây, dán ảnh bằng <code class="mono">Ctrl+V</code>, hoặc bấm tải ảnh để thay thế bản đồ hardcode.</span>
-          <button id="st-btn-upload-inline" class="btn sm primary" type="button">Chọn ảnh ngay</button>
-        </div>
-
-        <!-- Bước 1: Hiệu chỉnh phối cảnh 4 góc -->
-        <div id="st-calib-pane" class="studio-pane">
-          <div class="studio-toolbar">
-            <button id="st-btn-rotate" class="btn sm" type="button">Xoay 90°</button>
-            <button id="st-btn-auto-corners" class="btn sm" type="button">Tự tìm 4 góc</button>
-            <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px">
-              <input type="checkbox" id="st-chk-enhance" checked> Tăng tương phản (CLAHE)
-            </label>
-            <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px">
-              <input type="checkbox" id="st-chk-autodetect-warp" checked> Tự nhận diện khối sau phẳng hóa
-            </label>
-            <span class="spacer"></span>
-            <button id="st-btn-warp" class="btn sm primary" type="button">Phẳng hóa 180 × 120 cm</button>
-          </div>
-          <div id="st-calib-wrap" role="region" aria-label="Khung căn 4 góc phối cảnh ảnh sa bàn">
-            <canvas id="calib-canvas"></canvas>
-          </div>
-          <div id="st-calib-footer" class="note">
-            <span>Kéo 4 điểm tròn vào đúng 4 góc ngoài của băng dính đen (TL 0,120 · TR 180,120 · BR 180,0 · BL 0,0). Lưới xanh và vùng cấm đỏ giúp căn khớp ngay trên ảnh nghiêng.</span>
-          </div>
-        </div>
-
-        <!-- Bước 2: Chỉnh sửa vật cản trên bản đồ -->
-        <div id="st-edit-pane" class="studio-pane active">
-          <div class="studio-toolbar">
-            <div id="st-tools" class="btnrow">
-              <button class="btn sm active-tool" type="button" data-tool="select">Chọn / Kéo</button>
-              <button class="btn sm" type="button" data-tool="add">Thêm khối 10×10</button>
-              <button class="btn sm" type="button" data-tool="random">Đặt khối ngẫu nhiên</button>
-              <button class="btn sm" type="button" data-tool="erase">Xóa khối</button>
-            </div>
-            <label for="st-snap" class="sr-only">Lưới bắt điểm</label>
-            <select id="st-snap" title="Bước lưới tọa độ">
-              <option value="5">Lưới 5 cm</option>
-              <option value="1">Lưới 1 cm</option>
-              <option value="0">Tự do (0.1 cm)</option>
-            </select>
-            <button id="st-btn-undo" class="btn sm" type="button" title="Hoàn tác (Ctrl+Z)">Hoàn tác</button>
-            <button id="st-btn-redo" class="btn sm" type="button" title="Làm lại (Ctrl+Y)">Làm lại</button>
-            <span class="spacer"></span>
-            <button id="st-zoom-out" class="btn sm" type="button" aria-label="Thu nhỏ">−</button>
-            <button id="st-zoom-reset" class="btn sm" type="button">Vừa khung</button>
-            <button id="st-zoom-in" class="btn sm" type="button" aria-label="Phóng to">+</button>
-          </div>
-
-          <div id="st-edit-wrap" role="region" aria-label="Trình chỉnh sửa bản đồ sa bàn">
-            <canvas id="studio-canvas"></canvas>
-            <div id="st-cursor" class="canvas-hud-pill mono">X: -- cm · Y: -- cm</div>
-          </div>
-
-          <div id="mapnote-studio" class="cbody" style="padding:8px 16px; border-top:1px solid var(--border);">
-            <span id="st-summary" class="note"></span>
-          </div>
-        </div>
-      </div>
-
-      <div id="studio-side">
-        <div class="card">
-          <div class="chead"><h2>Thông tin &amp; Nhận diện ảnh</h2></div>
-          <div class="cbody">
-            <div class="field-row">
-              <label for="st-name-in">Tên bản đồ</label>
-              <input type="text" id="st-name-in" maxlength="80">
-            </div>
-            <div class="field-row">
-              <div class="kv">
-                <label for="st-opacity" class="k">Độ đậm ảnh nền</label>
-                <span id="st-opacity-val" class="v mono">72%</span>
-              </div>
-              <input type="range" id="st-opacity" min="0" max="100" step="5" value="72">
-            </div>
-            <div class="field-row">
-              <div class="kv">
-                <label for="st-sens" class="k">Độ nhạy nhận diện khối (OpenCV)</label>
-                <span id="st-sens-val" class="v mono">0.50</span>
-              </div>
-              <input type="range" id="st-sens" min="0.10" max="0.90" step="0.05" value="0.50">
-            </div>
-            <button id="st-btn-detect" class="btn primary" type="button" style="width:100%">Tự nhận diện khối từ ảnh</button>
-            <p id="st-detect-msg" class="note" style="margin-top:8px"></p>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="chead"><h2>Kiểm tra khe hở quỹ đạo</h2></div>
-          <div class="cbody">
-            <div id="st-clearance-summary">Đang kiểm tra...</div>
-            <div id="st-clearance-list" class="risk-list"></div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="chead">
-            <h2>Danh sách vật cản</h2>
-            <small id="st-cube-count" class="mono">0 khối</small>
-          </div>
-          <div class="cbody">
-            <div class="kv" style="margin-bottom:8px">
-              <span class="k">Khối ngẫu nhiên (Lượt 2)</span>
-              <span class="v mono" id="st-random-read">Chưa đặt</span>
-            </div>
-            <button id="st-btn-clear-rnd" class="btn sm" type="button" style="margin-bottom:10px">Xóa khối ngẫu nhiên</button>
-
-            <div class="field-row">
-              <label for="st-add-x">Thêm khối theo tọa độ tâm (cm)</label>
-              <div class="inline-add">
-                <input type="number" id="st-add-x" min="5" max="175" step="5" placeholder="X (5..175)" aria-label="Tọa độ X khối mới">
-                <input type="number" id="st-add-y" min="5" max="115" step="5" placeholder="Y (5..115)" aria-label="Tọa độ Y khối mới">
-                <button id="st-btn-add-xy" class="btn sm" type="button">Thêm</button>
-              </div>
-            </div>
-
-            <div class="cube-table-wrap">
-              <table class="cube-table">
-                <thead>
-                  <tr><th>#</th><th>Tọa độ (cm)</th><th>Vị trí</th><th>Thao tác</th></tr>
-                </thead>
-                <tbody id="st-cube-tbody"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ========== 3. Cảm biến ========== -->
+  <!-- ========== 2. Cảm biến ========== -->
   <section id="p-sensors" class="page">
     <div class="card live">
       <div class="chead"><h2>ToF Laser (VL53L0X ×4)</h2><small>Đỏ &lt; 25 cm · Vàng &lt; 60 cm</small></div>
@@ -431,14 +278,14 @@
           <div id="avatar">
             <div class="face" data-f="top">
               <svg viewBox="0 0 116 136" aria-hidden="true">
-                <rect x="20" y="10" width="76" height="116" rx="10" fill="var(--bg)" stroke="var(--primary)" stroke-width="1.8"/>
+                <rect x="20" y="10" width="76" height="116" rx="6" fill="var(--bg)" stroke="var(--primary)" stroke-width="1.8"/>
                 <polygon points="58,15 49,33 67,33" fill="var(--primary)"/>
                 <rect x="11" y="24" width="12" height="24" rx="2" fill="var(--warn)"/>
                 <rect x="93" y="24" width="12" height="24" rx="2" fill="var(--warn)"/>
                 <circle cx="24" cy="18" r="4" fill="var(--ok)"/>
                 <line x1="88" y1="14" x2="96" y2="22" stroke="var(--danger)" stroke-width="2"/>
                 <line x1="96" y1="14" x2="88" y2="22" stroke="var(--danger)" stroke-width="2"/>
-                <rect x="33" y="42" width="50" height="44" rx="4" fill="var(--panel-elev)" stroke="var(--face-line)"/>
+                <rect x="33" y="42" width="50" height="44" rx="3" fill="var(--panel-elev)" stroke="var(--face-line)"/>
                 <text x="58" y="61" text-anchor="middle" font-size="10" font-weight="700" fill="var(--text)" font-family="monospace">F411</text>
                 <text x="58" y="75" text-anchor="middle" font-size="9" font-weight="600" fill="var(--primary)" font-family="sans-serif">UET-16</text>
                 <circle cx="30" cy="112" r="7" fill="var(--bg)" stroke="var(--dim)"/>
@@ -495,7 +342,7 @@
     </div>
   </section>
 
-  <!-- ========== 5. Tham số ========== -->
+  <!-- ========== 4. Tham số ========== -->
   <section id="p-params" class="page card">
     <div class="chead">
       <h2>Tham số cấu hình trên xe STM32</h2>
@@ -514,13 +361,13 @@
       <button class="btn" type="button" id="pf-save">Lưu hồ sơ</button>
       <button class="btn danger-outline" type="button" id="pf-del">Xoá</button>
     </div>
-    <div style="display:flex; flex-direction:column; min-height:0">
+    <div class="params-scroll">
       <div id="pr-note"></div>
       <div id="pr-body"></div>
     </div>
   </section>
 
-  <!-- ========== 4. Nhật ký (dùng chung với Chạy xe) ========== -->
+  <!-- ========== 3. Nhật ký (dùng chung với Chạy xe) ========== -->
   <section id="term" class="card">
     <div id="termhead">
       <h2>Nhật ký xe &amp; Lệnh ASCII</h2>
@@ -541,7 +388,6 @@
   </section>
 </main>
 
-<!-- Hộp thoại nhập liệu chuẩn HTML5 -->
 <dialog id="dlg-input" class="hub-dialog" aria-labelledby="dlg-input-title">
   <div class="dlg-head">
     <h2 id="dlg-input-title">Nhập tên</h2>
@@ -557,7 +403,6 @@
   </div>
 </dialog>
 
-<!-- Hộp thoại xác nhận chuẩn HTML5 -->
 <dialog id="dlg-confirm" class="hub-dialog" aria-labelledby="dlg-confirm-title">
   <div class="dlg-head">
     <h2 id="dlg-confirm-title">Xác nhận</h2>
@@ -573,7 +418,6 @@
 </dialog>
 
 <script src="/assets/map_renderer.js"></script>
-<script src="/assets/map_studio.js"></script>
 <script src="/assets/app.js"></script>
 </body>
 </html>

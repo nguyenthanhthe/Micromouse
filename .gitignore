@@ -49,7 +49,6 @@ desktop_hub/logs/*.log
 desktop_hub/logs/*.json
 desktop_hub/logs/*.txt
 desktop_hub/logs/archive/
-desktop_hub/logs/maps/
 
 # ===== Android bridge build outputs =====
 desktop_hub/android_bridge/bin/

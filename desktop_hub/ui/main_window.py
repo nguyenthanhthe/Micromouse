@@ -52,7 +52,7 @@ class MainWindow(QMainWindow):
         self.engine = engine
         self.xbox = XboxEngine(config.XBOX_DEADZONE)
         self.kbd = KeyboardDriver()
-        self.setWindowTitle("TEAM 16 · UET — MICROMOUSE COMMAND HUB" +
+        self.setWindowTitle("TEAM 16 · UET — MICROMOUSE HUB" +
                             ("  [SIM SA BÀN CHỮ U]" if engine.mock else ""))
         self.setStyleSheet(QSS)
 
@@ -61,7 +61,7 @@ class MainWindow(QMainWindow):
         grid.setContentsMargins(8, 8, 8, 8)
         grid.setSpacing(8)
 
-        hw_guard = QLabel("⚠ CẢNH BÁO PHẦN CỨNG: Không làm hỏng phần cứng cho tới hôm thi — Bản độc quyền Team 16 · UET")
+        hw_guard = QLabel("⚠ CẢNH BÁO PHẦN CỨNG: Không làm hỏng phần cứng cho tới hôm thi — SENS2 ngắt · Chỉ dùng SENS1 (PB0)")
         hw_guard.setObjectName("hwGuardBanner")
         hw_guard.setAlignment(Qt.AlignmentFlag.AlignCenter)
         grid.addWidget(hw_guard, 0, 0, 1, 3)
