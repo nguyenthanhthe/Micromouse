@@ -29,6 +29,7 @@ TESTS = {
     "host_sim":         ("c", ["-O2"], ["kiem_thu/host_sim.c", "kiem_thu/test_matrix.c"] + TANG_TREN, [[], ["matrix"]]),
     "test_mat_vach":    ("c", C_FLAGS, ["kiem_thu/test_mat_vach.c"] + TANG_TREN, [[]]),
     "test_path_rec":    ("c", C_FLAGS, ["kiem_thu/test_path_rec.c", "lai_mau.c"] + TANG_TREN, [[]]),
+    "test_ne_vat":      ("c", C_FLAGS, ["kiem_thu/test_ne_vat.c", "lai_mau.c"] + TANG_TREN, [[]]),
     "test_path_smooth": ("c", C_FLAGS, ["kiem_thu/test_path_smooth.c", "lai_mau.c"] + TANG_TREN, [[]]),
     "test_link":        ("c", C_FLAGS, ["kiem_thu/test_link.c", "bluetooth.c"] + TANG_TREN, [[]]),
     "test_binlink":     ("c", C_FLAGS, ["kiem_thu/test_binlink.c"], [[]]),      # tự include ../bluetooth.c

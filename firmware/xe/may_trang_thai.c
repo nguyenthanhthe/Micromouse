@@ -71,6 +71,8 @@ static bool s_luoi_san_sang;            /* đã vẽ các khối cố định v�
 #define VONG_TOI_THIEU_MM          150U   /* gần hơn mức này thì bộ an toàn lo */
 #define VONG_TOI_DA_MM          250U
 #define VONG_SO_MAU_XAC_NHAN 3U
+#define NE_SOM_SO_MAU_XAC_NHAN 5U   /* vật mới trên đường lái mẫu: số mẫu liên tiếp trước khi né khi đang chạy */
+#define NE_KHOANG_TRONG_TOI_THIEU_MM_MTT 150U   /* = NE_KHOANG_TRONG_TOI_THIEU_MM trong lai_mau.c: bên né phải trống ít nhất chừng này */
 #define VONG_SAI_SO_NOI_CM     8.0f   /* khoảng cách tối đa để chiếu xe lên đường vòng */
 #define VONG_SAI_SO_VI_TRI_CM     10.0f  /* từ điểm chạm tới tâm vị trí; nửa đường chéo khối là 7,1 cm */
 #define TOF_TRUOC_TRAI         1U     /* hai ToF trước +-10 độ, bảng vị trí gắn trong cau_hinh.h */
@@ -233,8 +235,9 @@ static void lm_sua_tof(const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_t khoang
  * biết nằm cạnh đường sẽ trông như đang nằm trên đường. */
 static void lm_phat_hien_som(const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_t khoang_cach_mm)
 {
-    /* ponytail: luật thi đảm bảo Ô 1-3 không có vật ngẫu nhiên (pose.x <= 85 cm) */
-    if (s_ne_som_tat || vi_tri->x <= 85.0f || (float)s_so_lan_ne >= tham_so_xe()->ne_toi_da ||
+    /* NE_THEO_TOA_DO_SAN_THI: luật thi đảm bảo Ô 1-3 không có vật ngẫu nhiên (x <= 85 cm).
+     * Tắt thì phát hiện ở mọi đoạn: sa bàn tập ở nhà và vật đặt bất kỳ đâu. */
+    if (s_ne_som_tat || (NE_THEO_TOA_DO_SAN_THI && vi_tri->x <= 85.0f) || (float)s_so_lan_ne >= tham_so_xe()->ne_toi_da ||
         s_bd.duong != lai_mau_duong() || (cam_bien != TOF_TRUOC_TRAI && cam_bien != TOF_TRUOC_PHAI)) {
         return;
     }
@@ -243,7 +246,9 @@ static void lm_phat_hien_som(const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_t 
         s_vong_chuoi[cam_bien] = 0;
         return;
     }
-    if (++s_vong_chuoi[cam_bien] >= VONG_SO_MAU_XAC_NHAN) {
+    /* Cần nhiều mẫu hơn đường vòng tính sẵn (3): phát hiện giờ chạy ở mọi đoạn đường nên
+     * phải chắc là vật thật (5 mẫu ~ 0,17 s, xe đi chưa tới 2 cm ở 10 cm/s). */
+    if (++s_vong_chuoi[cam_bien] >= NE_SOM_SO_MAU_XAC_NHAN) {
         s_vong_chuoi[cam_bien] = 0;
         s_ne_som = true;
     }
@@ -275,7 +280,7 @@ static bool lm_ne_vat(bool dang_lan)
 
     /* ponytail: phân vùng theo toạ độ + quãng đường cho nhánh phải (Ô 4/Ô 5); pose.y < 55
      * cm tránh việc đường dài nhận nhầm Ô 5 thành Ô 4 */
-    if (vi_tri.x > 85.0f && (con_lai < 55.0f || vi_tri.y < 55.0f)) {
+    if (NE_THEO_TOA_DO_SAN_THI && vi_tri.x > 85.0f && (con_lai < 55.0f || vi_tri.y < 55.0f)) {
         /* IF-ELSE CHECKPOINT 1: ZONE Ô 5 (Approach to finish line, rem < 55 cm or pose.y < 55 cm).
          * If on inner/center corridor (pose.x < 128 cm), a 12 cm shift (~121 cm) hits static
          * cube #17 at start-frame (125.5, 22.0) [x: 120.5..130.5]. Thread the 30 cm outer
@@ -311,7 +316,7 @@ static bool lm_ne_vat(bool dang_lan)
         bt_in("# IF-ELSE DETOUR: O5 (finish) -> punch finish chute (rem=%d cm)\n", (int)lroundf(con_lai));
     }
     /* IF-ELSE CHECKPOINT 2: ZONE Ô 4 (Right branch upper half) */
-    else if (vi_tri.x > 85.0f && vi_tri.y >= 55.0f) {
+    else if (NE_THEO_TOA_DO_SAN_THI && vi_tri.x > 85.0f && vi_tri.y >= 55.0f) {
         /* Đang đi về phía Nam trong nhánh phải rộng 60 cm. Nếu ở làn trong/giữa (pose.x < 128
          * cm), TRÁI (+1) dẫn ra làn ngoài trống, còn PHẢI (-1) dẫn về vạch giữa chữ U bị cấm
          * (x_start = 91,8 cm). */
@@ -347,6 +352,16 @@ static bool lm_ne_vat(bool dang_lan)
         }
         built = lai_mau_duong_ne(vi_tri.x, vi_tri.y, vi_tri.th, s_chan_hx, s_chan_hy, ben, dong, &nhap_lai) &&
                 lam_muot_dung(&s_tim_lai, dong, LAI_MAU_NE_SO_DIEM, 20U, 8.0f, NULL, 0);
+        if (!built) {
+            /* Bên đã chọn vượt hàng rào hoặc không nhập lại được đường: thử bên kia trước khi
+             * bỏ cuộc (dừng hẳn là mất cả lượt, đi vòng bên kia còn có cơ hội về đích). */
+            uint16_t mm_kia = ds_khoang_cach[ben > 0 ? TOF_CHEO_PHAI : TOF_CHEO_TRAI];
+            if (mm_kia >= (uint16_t)NE_KHOANG_TRONG_TOI_THIEU_MM_MTT) {
+                ben = -ben;
+                built = lai_mau_duong_ne(vi_tri.x, vi_tri.y, vi_tri.th, s_chan_hx, s_chan_hy, ben, dong, &nhap_lai) &&
+                        lam_muot_dung(&s_tim_lai, dong, LAI_MAU_NE_SO_DIEM, 20U, 8.0f, NULL, 0);
+            }
+        }
     }
 
     if (!built) {

@@ -173,12 +173,21 @@
 
 /* Mặc định khi chạy lại đường lái mẫu: đổi được hết từ Hub ($SET, $SAVE). */
 #define LM_GHI_TOC_DO_TOI_DA_CMS       15.0f     /* tốc độ tối đa khi lái mẫu: gần tốc độ chạy lại, cùng mức trượt và độ trễ ToF */
-#define LM_HANH_LANG_CM       3.5f      /* nửa hành lang mà tia ToF trước chạm vào thì coi là bị chặn; hẹp để tránh báo nhầm */
+/* Nửa hành lang mà tia ToF trước chạm vào thì coi là bị chặn. 22/11/2026: 3,5 -> 6,0 cm.
+ * Xe rộng 8,2 cm (nửa 4,1 cm): với 3,5 cm, vật lệch đường 4-6 cm vẫn quẹt thân xe mà
+ * không bị coi là cản đường, xe không phanh không né mà đâm thẳng vào. Vật lúc lái mẫu
+ * đã thấy vẫn bị lọc bỏ như cũ, nên hành lang rộng hơn không làm báo nhầm vật cũ. */
+#define LM_HANH_LANG_CM       6.0f
 #define LM_CHEO_DUNG_MM      15.0f     /* dừng theo ToF chéo: 28 mm vẫn còn cách thân xe 1,7 cm */
 #define LM_HANG_RAO_CM          15.0f     /* đường vòng không được đi xa đường lái mẫu hơn mức này */
 #define LM_HANG_RAO_CHAY_CM      18.0f     /* xe đi lệch xa hơn mức này thì dừng: hàng rào phần mềm thay cho vạch băng dính */
 #define LM_NE_SANG_BEN_CM    12.0f     /* nửa khối 10 cm, nửa xe và thêm lề */
-#define LM_SO_LAN_NE_TOI_DA        1.0f      /* mỗi lượt: cho phép 1 lần né kiểu if-else cho 1 vật ngẫu nhiên ở Lượt 2 */
+#define LM_SO_LAN_NE_TOI_DA        2.0f      /* mỗi lượt né tối đa 2 lần (thi chỉ có 1 vật ngẫu nhiên, dư 1 lần phòng né hụt) */
+/* 22/11/2026: 1 = dùng lại hai nhánh né của Thế gắn toạ độ sân thi chính thức (Ô 4 khi
+ * x > 85 cm, Ô 5 lách ra x = 140 cm) và chỉ phát hiện sớm khi x > 85 cm. Chỉ đúng khi
+ * sa bàn đúng toạ độ luật và xe đặt đúng chỗ xuất phát chuẩn. 0 = né theo khoảng trống
+ * đo được, ở mọi đoạn đường, trên sa bàn bất kỳ. */
+#define NE_THEO_TOA_DO_SAN_THI   0
 #define LM_SOM_TOI_THIEU_MM      150.0f    /* tia ToF trước thấy kịp để bẻ lái mà không phải dừng */
 #define LM_SOM_TOI_DA_MM      250.0f
 #define LM_HE_SO_SUA          0.03f     /* mức sửa ToF mỗi mẫu, khoảng 50 mẫu/s mỗi cảm biến */
