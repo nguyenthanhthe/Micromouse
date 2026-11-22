@@ -22,7 +22,7 @@ C_FLAGS = ["-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-Wdouble-promoti
 DEFS = ["-DCHAY_TREN_MAY_TINH", "-I."]
 # Các tầng phía trên chip mà test cần, cộng tầng chip giả.
 TANG_TREN = ["bam_duong.c", "du_lieu_duong_di.c", "dieu_khien_banh_xe.c", "an_toan.c",
-             "dong_co.c", "cam_bien.c", "kiem_thu/gia_lap_phan_cung.c"]
+             "dong_co.c", "cam_bien.c", "ke_hoach.c", "kiem_thu/gia_lap_phan_cung.c"]
 
 # tên: (ngôn ngữ, cờ, nguồn, các lần chạy)
 TESTS = {
@@ -30,6 +30,7 @@ TESTS = {
     "test_mat_vach":    ("c", C_FLAGS, ["kiem_thu/test_mat_vach.c"] + TANG_TREN, [[]]),
     "test_path_rec":    ("c", C_FLAGS, ["kiem_thu/test_path_rec.c", "lai_mau.c"] + TANG_TREN, [[]]),
     "test_ne_vat":      ("c", C_FLAGS, ["kiem_thu/test_ne_vat.c", "lai_mau.c"] + TANG_TREN, [[]]),
+    "test_ke_hoach":    ("c", C_FLAGS, ["kiem_thu/test_ke_hoach.c", "lai_mau.c"] + TANG_TREN, [[]]),
     "test_luon":        ("c", C_FLAGS, ["kiem_thu/test_luon.c", "lai_mau.c"] + TANG_TREN, [[]]),
     "test_path_smooth": ("c", C_FLAGS, ["kiem_thu/test_path_smooth.c", "lai_mau.c"] + TANG_TREN, [[]]),
     "test_link":        ("c", C_FLAGS, ["kiem_thu/test_link.c", "bluetooth.c"] + TANG_TREN, [[]]),

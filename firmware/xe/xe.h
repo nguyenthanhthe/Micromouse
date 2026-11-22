@@ -1314,4 +1314,62 @@ void vong_lap_chinh(void);
 
 #endif
 
+/* ===================================================================== */
+/* KẾ HOẠCH LƯỢT 2: BẢN ĐỒ VẬT CẢN DỌC ĐƯỜNG DẠY + TÌM ĐƯỜNG NGẮN NHẤT  (ke_hoach.c) */
+/* ===================================================================== */
+/* Lượt 2 không chép y đúc Lượt 1 nữa. Đường dạy chỉ là "trục": mọi thứ được đo theo
+ * toạ độ (s = quãng dọc đường dạy, d = lệch ngang có dấu, + = trái).
+ *   1. Bản đồ: mỗi số đo của 4 ToF đánh dấu ô chạm vào lưới (s, d) ô 2 x 2 cm, và xoá
+ *      các ô tia bay qua mà không chạm (vật bị nhấc đi / chân người đi qua). Nhìn thấy
+ *      bao nhiêu vật cũng được, cùng lúc.
+ *   2. Tìm đường: quy hoạch động (tràn ngược từ đích, cùng họ với flood fill / Dijkstra)
+ *      trên lưới (s, d, hướng) trong 150 cm phía trước: chi phí = độ dài + lệch khỏi đường
+ *      dạy + đổi hướng + đi sát vật. Thân xe được xét theo đúng hướng lúc đi chéo. Không
+ *      ô nào ra ngoài hàng rào quanh đường dạy (thay cho vạch biên mà ToF không thấy).
+ *   3. Bên gọi (may_trang_thai.c) làm mượt đường ra và cho Pure Pursuit bám; tính lại
+ *      mỗi KH_CHU_KY_MS hoặc ngay khi bản đồ đổi.
+ * Hàm thuần, không đụng phần cứng: kiem_thu/test_ke_hoach.c chạy cả lượt trong mô phỏng. */
+#ifndef KE_HOACH_H
+#define KE_HOACH_H
+
+#define KH_O_CM          2.0f    /* cạnh ô bản đồ */
+#define KH_SO_HANG       512     /* hàng theo s: 10 m đường dạy */
+#define KH_COT_GIUA      11      /* cột của d = 0 */
+#define KH_SO_COT        23      /* d = -22 .. +22 cm */
+#define KH_DIEM_TOI_DA   64      /* đỉnh đường gấp khúc trả ra */
+#define KH_LA_VAT        0x80U   /* bit trạng thái của ô: đang là vật */
+#define KH_THAY_THAT     0x40U   /* bit: tia ToF đã chạm đúng ô này (không chỉ là bề dày giả định) */
+#define KH_DA_XEM        0x20U   /* bit: đã có tia bay qua hoặc chạm ô này */
+
+typedef struct {
+    const duong_t *duong;               /* đường dạy */
+    float dai_cm;                       /* chiều dài đường dạy */
+    uint16_t so_hang;
+    uint8_t o[KH_SO_HANG][KH_SO_COT];   /* độ tin có vật: >= KH_NGUONG_VAT là vật */
+    bool da_doi;                        /* có ô đổi trạng thái vật / trống từ lần tìm trước */
+    uint16_t so_o_vat;                  /* đếm để báo */
+} ban_do_kh_t;
+
+typedef struct {
+    diem_duong_t diem[KH_DIEM_TOI_DA];  /* đường gấp khúc theo mm, điểm đầu ở chỗ xe */
+    uint16_t n;
+    bool tren_duong_day;                /* đường tốt nhất là chính đường dạy: bám nó luôn */
+    bool toi_dich;                      /* đường ra chạm cuối đường dạy */
+    float lech_max_cm;                  /* lệch xa nhất khỏi đường dạy trên đường ra */
+    bool bo_gia_dinh;                   /* chỉ có đường khi bỏ bề dày giả định sau mặt vật */
+} ket_qua_kh_t;
+
+void kh_bat_dau(ban_do_kh_t *bd, const duong_t *duong_day);
+/* Lệch ngang có dấu của (x, y) so với đường dạy, tìm quanh s_goi_y. *s_ra nhận s. */
+float kh_lech(const ban_do_kh_t *bd, float x, float y, float s_goi_y, float *s_ra);
+/* Một số đo ToF (mm; >= 2000 = không thấy gì) của cảm biến `cam_bien` khi xe ở vi_tri,
+ * s_xe = quãng của xe trên đường dạy. */
+void kh_nap_tof(ban_do_kh_t *bd, const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_t khoang_cach_mm, float s_xe);
+/* Đánh dấu vật tại điểm (x, y) trên sân (test, hoặc vật đã biết). */
+void kh_dat_vat(ban_do_kh_t *bd, float x, float y, float s_goi_y);
+/* Tìm đường từ xe (vi_tri, s_xe) tới cuối đường dạy. false: không có đường qua. */
+bool kh_tim(ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe, ket_qua_kh_t *ra);
+
+#endif
+
 #endif /* XE_H */

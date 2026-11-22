@@ -130,6 +130,15 @@ static uint8_t s_gan_chuoi[SO_TOF];  /* né khi tới gần: số mẫu liên ti
 static bool s_ne_gan;                /* đã đủ mẫu: vòng lặp chính phải né ngay */
 static uint8_t s_ne_gan_cb;          /* ToF nào báo cú né đó */
 static luon_t s_luon;
+/* Kế hoạch Lượt 2 (LM_KE_HOACH, ke_hoach.c): bản đồ ToF dọc đường dạy + tìm đường. */
+static ban_do_kh_t s_kh;
+static ket_qua_kh_t s_kh_ra;
+static float s_kh_s;                 /* quãng của xe trên đường dạy */
+static float s_kh_tien_s;            /* chỗ xa nhất đã tới trên đường dạy */
+static float s_kh_da_lui;            /* đã lùi bao xa vì không có đường (từ lần tiến gần nhất) */
+static uint32_t s_kh_ms, s_kh_tien_ms, s_kh_cho_ms;
+static bool s_kh_co, s_kh_tren_day, s_kh_toi_dich;
+static uint32_t s_kh_so_lan, s_kh_us_max;
 static uint8_t s_luon_doi;           /* số lần đổi hướng đã báo qua Bluetooth */                /* bộ luồn qua vật; pha LUON_KHONG khi không luồn */
 #define THAM_SO_MA_LUU   0x50415231U
 #define GHI_MA_LUU     0x54415549U   /* đổi theo anh_lai_mau_t: không được nạp ảnh cũ */
@@ -521,6 +530,86 @@ static bool lm_dang_luon(void)
     return true;
 }
 
+#if LM_KE_HOACH
+/* Một bước kế hoạch Lượt 2: tìm lại đường khi tới kỳ hoặc khi bản đồ đổi, chọn bám đường
+ * dạy hay đường kế hoạch. true = bước này đã tự lái bánh (không có đường: lùi chậm rồi
+ * đứng chờ) hoặc đã dừng lượt; bên gọi return. */
+static bool kh_buoc(const vi_tri_t *vi_tri)
+{
+    const duong_t *tp = lai_mau_duong();
+    uint32_t bay_gio = chip_mili_giay();
+    float d = kh_lech(&s_kh, vi_tri->x, vi_tri->y, s_kh_s, &s_kh_s);
+
+    if (s_kh_s > s_kh_tien_s + KH_TIEN_CM) {           /* có tiến: xoá đếm lùi và đếm chờ */
+        s_kh_tien_s = s_kh_s;
+        s_kh_tien_ms = bay_gio;
+        s_kh_da_lui = 0.0f;
+        s_kh_cho_ms = 0U;
+    }
+    if (bay_gio - s_kh_tien_ms > KH_KHONG_TIEN_MS) {
+        vao_phuc_hoi("no way through");
+        return true;
+    }
+    if (!s_kh_co || bay_gio - s_kh_ms >= KH_CHU_KY_MS || (s_kh.da_doi && bay_gio - s_kh_ms >= KH_CHU_KY_MIN_MS)) {
+        s_kh.da_doi = false;
+        s_kh_ms = bay_gio;
+        uint32_t c0 = chip_so_chu_ky();
+        bool co = kh_tim(&s_kh, vi_tri, s_kh_s, &s_kh_ra);
+        uint32_t mhz = chip_chu_ky_moi_us();
+        uint32_t us = mhz != 0U ? (chip_so_chu_ky() - c0) / mhz : 0U;
+        s_kh_us_max = us > s_kh_us_max ? us : s_kh_us_max;
+        s_kh_so_lan++;
+        if (!co) {
+            if (s_kh_co || s_kh_so_lan == 1U) {
+                bt_in("# PLAN: no way through at %d cm, backing up and looking again (%u obstacle cells)\n",
+                      (int)lroundf(s_kh_s), (unsigned)s_kh.so_o_vat);
+            }
+            if (s_kh_cho_ms == 0U) {
+                s_kh_cho_ms = bay_gio;
+            }
+            s_kh_co = false;
+        } else if (s_kh_ra.tren_duong_day) {
+            if (!s_kh_tren_day || s_bd.duong != tp) {
+                s_bd.duong = tp;
+                s_bd.s = s_kh_s > 0.0f ? s_kh_s : 0.0f;
+                bt_in("# PLAN back on the taught path at %d cm\n", (int)lroundf(s_bd.s));
+            }
+            s_kh_co = true;
+            s_kh_tren_day = true;
+            s_kh_toi_dich = true;
+        } else if (lam_muot_dung(&s_tim_lai, s_kh_ra.diem, s_kh_ra.n, 20U, 6.0f, NULL, 0)) {
+            if (s_kh_tren_day) {
+                bt_in("# PLAN around obstacles at %d cm: up to %d cm off the path, %u obstacle cells%s\n",
+                      (int)lroundf(s_kh_s), (int)lroundf(s_kh_ra.lech_max_cm), (unsigned)s_kh.so_o_vat,
+                      s_kh_ra.bo_gia_dinh ? ", tight (slow)" : "");
+            }
+            s_bd.duong = &s_tim_lai.duong;
+            s_bd.s = 0.0f;
+            s_kh_co = true;
+            s_kh_tren_day = false;
+            s_kh_toi_dich = s_kh_ra.toi_dich;
+        }
+    }
+    if (s_kh_co) {
+        return false;
+    }
+    /* Không có đường: lùi chậm theo đoạn vừa đi (trống) cho rộng chỗ rồi tìm lại; không lùi
+     * ra xa đường dạy. Hết KH_CHO_MS vẫn không có thì dừng hẳn. */
+    if (s_kh_cho_ms != 0U && bay_gio - s_kh_cho_ms > KH_CHO_MS + (uint32_t)(1000.0f * KH_LUI_TIM_CM / KH_LUI_TIM_CMS)) {
+        vao_phuc_hoi("no way through");
+        return true;
+    }
+    float v = 0.0f;
+    if (s_kh_da_lui < KH_LUI_TIM_CM && fabsf(d) < KH_LUI_RAO_CM) {
+        v = -KH_LUI_TIM_CMS;
+        s_kh_da_lui += KH_LUI_TIM_CMS * BUOC_DT;
+    }
+    s_v_lenh = 0.0f;
+    dk_dat_van_toc(v, 0.0f);
+    return true;
+}
+#endif
+
 /* Vẽ 17 khối cố định đã công bố vào lưới A*. */
 static void luoi_dung_khoi_co_dinh(void)
 {
@@ -766,6 +855,20 @@ static bool bat_dau_chay(bool chay_tiep, uint8_t moc, const char *nguon)
     memset(s_gan_chuoi, 0, sizeof s_gan_chuoi);
     s_ne_gan = false;
     s_luon.pha = LUON_KHONG;
+    if (lai_mau) {
+        kh_bat_dau(&s_kh, duong);
+        s_kh_s = 0.0f;
+        s_kh_tien_s = 0.0f;
+        s_kh_da_lui = 0.0f;
+        s_kh_ms = 0U;
+        s_kh_tien_ms = chip_mili_giay();
+        s_kh_cho_ms = 0U;
+        s_kh_co = false;
+        s_kh_tren_day = true;
+        s_kh_toi_dich = true;
+        s_kh_so_lan = 0U;
+        s_kh_us_max = 0U;
+    }
     if (!chay_tiep) {
         bool san_ok = mat_vach_hieu_chuan_chot();
         bt_in("# START: gyro bias %d mdps (%s), line thr %u (%s)\n",
@@ -1118,7 +1221,7 @@ static void buoc_chay(void)
     if (an_toan_tof_bo_cuoc()) {
         /* Bị chặn sau mọi lần thử lại: thử tìm đường vòng ngay trên chip trước khi trả lượt
          * chạy cho người điều khiển. */
-        if (chay_duong_lai_mau() ? !lm_ne_vat(false) : !thu_tim_duong_lai()) {
+        if (chay_duong_lai_mau() ? (!LM_KE_HOACH && !lm_ne_vat(false)) : !thu_tim_duong_lai()) {
             vao_phuc_hoi("blocked");
             return;
         }
@@ -1145,6 +1248,12 @@ static void buoc_chay(void)
     }
 
     odo_lay(&vi_tri);
+
+#if LM_KE_HOACH
+    if (chay_duong_lai_mau() && !an_toan_dang_giu_banh() && kh_buoc(&vi_tri)) {
+        return;
+    }
+#endif
 
     if (!chay_duong_lai_mau()) {
         /* Định vị lại bằng tường: khi cả hai tia ToF chéo thấy hai tường bên của hành lang thì
@@ -1206,7 +1315,16 @@ static void buoc_chay(void)
         }
     }
 
-    if (ra.xong && chay_duong_lai_mau() && s_bd.duong != lai_mau_duong()) {
+#if LM_KE_HOACH
+    if (ra.xong && chay_duong_lai_mau() && s_bd.duong != lai_mau_duong() && !s_kh_toi_dich) {
+        s_bd.duong = lai_mau_duong();     /* hết đường kế hoạch trước đích: tìm lại ngay */
+        s_bd.s = s_kh_s > 0.0f ? s_kh_s : 0.0f;
+        s_kh_ms = 0U;
+        s_kh_co = false;
+        return;
+    }
+#endif
+    if (!LM_KE_HOACH && ra.xong && chay_duong_lai_mau() && s_bd.duong != lai_mau_duong()) {
         s_bd.duong = lai_mau_duong();
         s_bd.s = s_ne_nhap_lai_cm;
         bt_in("# DETOUR done, back on the taught path at %d cm\n", (int)s_bd.s);
@@ -1222,6 +1340,10 @@ static void buoc_chay(void)
         an_toan_bat(false, false);
         led_kieu_nhay(LED_KIEU_SANG_LIEN);
         dat_trang_thai(TT_VE_DICH);
+        if (LM_KE_HOACH && chay_duong_lai_mau()) {
+            bt_in("# PLAN stats: %lu plans, longest %lu us, %u obstacle cells on the map\n", UL(s_kh_so_lan),
+                  UL(s_kh_us_max), (unsigned)s_kh.so_o_vat);
+        }
         bt_in("# FINISH t=%lu.%lus line_events=%u tof_events=%u xte_max=%dmm end=%d,%dmm tof_fix=%dmm n=%u fwd_fix=%dmm n=%u\n", UL(t / 1000U),
                     UL(t % 1000U / 100U), an_toan_so_lan_vach(), an_toan_so_lan_tof(),
                     mm(s_lech_ngang_max_cm), mm(vi_tri.x), mm(vi_tri.y), mm(s_tof_sua_cm), (unsigned)s_tof_sua_n, mm(s_sua_doc_cm), (unsigned)s_sua_doc_n);
@@ -1247,7 +1369,12 @@ static void buoc_chay(void)
         return;
     }
 
-    float v_muc_tieu = ho_so_toc_do_gioi_han(duong, ra.s, p->toc_do_chay_cms, p->gia_toc_giam_cms2, p->gia_toc_ngang_cms2);
+    float v_tran = p->toc_do_chay_cms;
+    if (LM_KE_HOACH && chay_duong_lai_mau() && s_bd.duong != lai_mau_duong()) {
+        float v_ne = s_kh_ra.bo_gia_dinh ? KH_V_NOI_CMS : KH_V_NE_CMS;   /* né vật: chậm lại */
+        v_tran = v_tran < v_ne ? v_tran : v_ne;
+    }
+    float v_muc_tieu = ho_so_toc_do_gioi_han(duong, ra.s, v_tran, p->gia_toc_giam_cms2, p->gia_toc_ngang_cms2);
     s_v_lenh = ho_so_toc_do_tang_dan(s_v_lenh, v_muc_tieu, p->gia_toc_tang_cms2, p->gia_toc_giam_cms2, BUOC_DT);
 
     float v = s_v_lenh, w;
@@ -1411,7 +1538,10 @@ static void khi_co_mau_tof(uint8_t cam_bien, uint16_t khoang_cach_mm)
                        (lai_mau ? (NE_SOM_TU_XA && lm_bi_chan(&vi_tri, cam_bien, khoang_cach_mm))
                                : !tia_tof_cham_khoi_co_dinh(&vi_tri, cam_bien, khoang_cach_mm) && !vong_giai_thich(&vi_tri, cam_bien, khoang_cach_mm));
         an_toan_tof_vat_la(cam_bien, vat_la);
-        if (lai_mau) {
+        if (lai_mau && LM_KE_HOACH) {
+            lm_sua_tof(&vi_tri, cam_bien, khoang_cach_mm);
+            kh_nap_tof(&s_kh, &vi_tri, cam_bien, khoang_cach_mm, s_kh_s);
+        } else if (lai_mau) {
             lm_sua_tof(&vi_tri, cam_bien, khoang_cach_mm);
             if (NE_SOM_TU_XA) {
                 lm_phat_hien_som(&vi_tri, cam_bien, khoang_cach_mm);

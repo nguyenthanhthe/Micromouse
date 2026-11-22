@@ -39,7 +39,7 @@ target_include_directories(vendor PUBLIC ${MCU_INCLUDES})
 target_compile_options(vendor PRIVATE -w)
 
 # --- Code của xe: chỉ các file nằm ngay trong thư mục này -------------------
-file(GLOB XE_SOURCES ${CMAKE_CURRENT_LIST_DIR}/*.c ${CMAKE_CURRENT_LIST_DIR}/*.cpp)
+file(GLOB XE_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_LIST_DIR}/*.c ${CMAKE_CURRENT_LIST_DIR}/*.cpp)
 
 add_executable(${PROJECT_NAME}.elf ${XE_SOURCES} $<TARGET_OBJECTS:vendor>)
 target_compile_definitions(${PROJECT_NAME}.elf PRIVATE ${MCU_DEFS})

@@ -205,6 +205,51 @@
  * xoay - đi ngang - xoay về - chạy qua vật giữ khoảng cách bằng ToF chéo - nhập lại đường. */
 #define XE_MUI_CM             6.3f  /* mũi xe trước trục bánh (sim/params.py) */
 #define XE_NUA_RONG_CM        4.1f  /* nửa bề rộng thân xe */
+#define XE_DUOI_CM            3.0f  /* đuôi xe sau trục bánh */
+
+/* ---- Kế hoạch Lượt 2 (ke_hoach.c): bản đồ ToF + tìm đường ngắn nhất -------------------
+ * LM_KE_HOACH = 1: Lượt 2 dùng bản đồ + tìm đường, thay cho cú né từng bước (lm_ne_gan /
+ * bộ luồn). Đặt 0 để quay về bản 22/11. */
+#define LM_KE_HOACH           1
+#define KH_K_TOI_DA           8     /* tâm xe lệch đường dạy tối đa 8 cột x 2 cm = 16 cm (hàng rào 18) */
+#define KH_DOC_TOI_DA         5     /* lệch tối đa 5 cột (10 cm) mỗi hàng 4 cm: chéo tới 68 độ, gần như xoay ngang */
+#define KH_HANG_CM            4.0f  /* khoảng cách hàng khi tìm đường: 1 cột / hàng = đi chéo 27 độ */
+#define KH_NHIN_CM            150.0f /* tìm đường trong chừng này phía trước */
+#define KH_TAM_MM             450U  /* ToF chạm xa hơn chừng này thì không ghi vào bản đồ (nón 25 độ) */
+#define KH_XOA_TOI_DA_CM      35.0f /* xoá ô trống dọc tia tới chừng này */
+#define KH_XOA_CACH_CHAM_CM   4.0f  /* không xoá sát điểm chạm */
+#define KH_SAU_CM             10.0f /* coi vật dày chừng này sau mặt ToF thấy (khối thi 10 cm): không quặt về sớm */
+#define KH_SAU_CHAC_CM        6.0f  /* ... trong đó chừng này đầu coi như chắc có vật; phần sau là giả định, bỏ được khi kẹt */
+#define KH_KE_CHUA_XEM        2     /* ô chưa xem trong chừng này ô (8 cm) cạnh ngang một vật: coi như có thể có vật */
+#define KH_SAU_COS            0.82f /* ... chỉ với tia lệch đường dạy dưới ~35 độ (cos) */
+#define KH_NGUONG_VAT         3     /* độ tin >= chừng này là vật */
+#define KH_NGUONG_TRONG       1     /* ô đang là vật chỉ thành trống khi độ tin tụt về chừng này */
+#define KH_CHAM_CONG          2     /* mỗi lần chạm cộng chừng này (2 lần chạm = vật) */
+#define KH_CHAM_TOI_DA        7     /* trần độ tin: một vật bị nhấc đi thì vài tia trống là xoá được */
+/* Thân xe (mũi 6,3, đuôi 3,0, nửa rộng 4,1) bọc bằng 3 hình tròn tâm trên trục dọc xe. */
+#define KH_TRON_U0_CM         (-1.45f)
+#define KH_TRON_U1_CM         1.65f
+#define KH_TRON_U2_CM         4.75f
+#define KH_TRON_R_CM          4.39f /* sqrt(1,55^2 + 4,1^2): phủ kín góc thân */
+#define KH_HO_CUNG_CM         1.0f  /* thân xe cách vật dưới chừng này: cấm */
+#define KH_HO_MEM_CM          4.0f  /* dưới chừng này: phạt, càng sát càng phạt */
+#define KH_CP_SAT             1.5f  /* phạt sát vật, mỗi cm thiếu mỗi cm đường */
+#define KH_CP_LECH            0.12f /* phạt lệch khỏi đường dạy, mỗi cm lệch mỗi cm đường */
+#define KH_CP_RE              3.0f  /* phạt mỗi nấc đổi hướng: đường mượt, ít lắc */
+#define KH_CP_DOC             4.0f  /* phạt đi dốc: (số cột mỗi hàng)^2 mỗi hàng; nên né sớm, chéo nhẹ */
+#define KH_CP_GIU             0.10f /* phạt khác đường lần trước, mỗi cm khác mỗi cm đường: không đổi ý */
+#define KH_CP_CUOI            1.0f  /* hàng cuối (chưa tới đích): mỗi cm lệch */
+#define KH_CP_DICH            60.0f /* hàng cuối là đích: phải về đúng điểm cuối */
+#define KH_V_NE_CMS           8.0f  /* tốc độ khi đi đường kế hoạch (né vật) */
+#define KH_V_NOI_CMS          5.0f  /* ... khi chỉ có đường lúc bỏ bề dày giả định: chậm để kịp thấy mặt bên */
+#define KH_CHU_KY_MS          150U  /* tìm lại đường ít nhất mỗi chừng này, ... */
+#define KH_CHU_KY_MIN_MS      50U   /* ... và khi bản đồ đổi, nhưng không dày hơn chừng này */
+#define KH_LUI_TIM_CM         25.0f /* không có đường: lùi chậm tối đa chừng này cho rộng chỗ rồi tìm lại */
+#define KH_LUI_RAO_CM         14.0f /* ... nhưng thôi lùi khi đã lệch đường dạy chừng này (lùi xiên đẩy xe ra ngoài) */
+#define KH_LUI_TIM_CMS        5.0f
+#define KH_KHONG_TIEN_MS      8000U /* quá chừng này không tiến thêm được trên đường dạy: dừng hẳn */
+#define KH_TIEN_CM            3.0f  /* tiến thêm chừng này mới tính là có tiến */
+#define KH_CHO_MS             3000U /* không có đường qua: đứng chờ (vật có thể được nhấc đi) rồi mới dừng hẳn */
 #define LUON_V_CMS            8.0f  /* tốc độ đi ngang và chạy qua vật */
 #define LUON_LUI_CMS          6.0f  /* tốc độ lùi */
 #define LUON_LUI_DU_MM        110U  /* lùi tới khi ToF trước đọc >= chừng này ... */
