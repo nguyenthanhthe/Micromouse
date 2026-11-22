@@ -322,7 +322,7 @@ static void test_detour(void)
     CHECK(lai_mau_vat_la_phia_truoc(LAI_MAU_TOF_TRUOC_PHAI, 60.0f, 220U));
     CHECK(lai_mau_vat_la_phia_truoc(LAI_MAU_TOF_TRUOC_TRAI, 60.0f, 120U));   /* much nearer than taught */
     CHECK(lai_mau_vat_la_phia_truoc(LAI_MAU_TOF_TRUOC_TRAI, 120.0f, 220U));  /* nothing taught here */
-    CHECK(!lai_mau_vat_la_phia_truoc(0U, 60.0f, 220U));                    /* not a front sensor */
+    CHECK(!lai_mau_vat_la_phia_truoc(4U, 60.0f, 220U));                    /* no such sensor (0-1 diag, 2-3 front) */
     teach_straight();
 
     /* Too near the end of the path to come back. */

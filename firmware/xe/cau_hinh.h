@@ -193,11 +193,30 @@
  * ngay: dừng, xoay tại chỗ, đi ngang, chạy qua vật, nhập lại đường dạy. Hướng né theo
  * việc cảm biến nào thấy vật (lai_mau_chon_ben_gan() trong lai_mau.c). */
 #define NE_GAN_KICH_MM        50U   /* ToF trước đọc <= chừng này: mũi xe cách vật ~4,4 cm (cảm biến lùi sau mũi ~0,6 cm); phanh xong còn ~2-3 cm */
-#define NE_GAN_SO_MAU         2U    /* số mẫu liên tiếp của cùng một ToF trước (~70 ms) */
+#define NE_GAN_CHEO_KICH_MM   70U   /* ToF chéo (nghiêng 40 độ) đọc <= chừng này: mặt vật cách mũi ~4 cm */
+#define NE_GAN_CHEO_THEM_CM   3.0f  /* tia chéo chạm mặt vật xa hơn mép vật: nới hành lang chừng này */
+#define NE_GAN_SO_MAU         2U   /* số mẫu liên tiếp của cùng một ToF trước (~70 ms) */
 #define NE_GAN_TRUOC_THAY_MM  90U   /* lúc quyết định hướng: ToF trước còn lại <= chừng này thì coi là cũng thấy vật */
 #define NE_GAN_CHEO_THAY_MM   100U  /* ToF chéo <= chừng này: phía đó cũng có vật, không né về phía đó */
 #define LM_TRUOC_DUNG_MM      25U   /* phanh cứng ToF trước khi chạy đường dạy (thay 40 mm) để không tranh với cú né ở 50 mm */
 #define NE_SOM_TU_XA          0     /* 1: dùng lại cách cũ: né sớm khi thấy vật 15-25 cm và dừng khi vật lạ <= 11 cm */
+/* Bộ "luồn" qua vật (lai_mau_luon_buoc() trong lai_mau.c), thay cho đường né vẽ sẵn: lùi -
+ * xoay - đi ngang - xoay về - chạy qua vật giữ khoảng cách bằng ToF chéo - nhập lại đường. */
+#define LUON_V_CMS            8.0f  /* tốc độ đi ngang và chạy qua vật */
+#define LUON_LUI_CMS          6.0f  /* tốc độ lùi */
+#define LUON_LUI_DU_MM        110U  /* lùi tới khi ToF trước đọc >= chừng này ... */
+#define LUON_LUI_TOI_DA_CM    8.0f  /* ... hoặc đã lùi chừng này */
+#define LUON_LUI_TOI_THIEU_CM 3.0f  /* luôn lùi ít nhất chừng này */
+#define LUON_LUI_CHEO_DU_MM   90U   /* và ToF chéo phía vật đã thấy đủ chỗ */
+#define LUON_GOC_RAD          1.40f /* xoay ra 80 độ so với hướng đường rồi đi ngang (gần vuông góc: ít tiến về phía vật) */
+#define LUON_XOAY_RADS        2.0f  /* tốc độ xoay tại chỗ tối đa */
+#define LUON_NGANG_THEM_CM    3.0f  /* đi ngang tới DET_SIDE + chừng này so với đường dạy */
+#define LUON_GIU_CHEO_MM      70U   /* lúc chạy qua: ToF chéo phía vật < chừng này thì bẻ ra xa */
+#define LUON_GIU_TRUOC_MM     60U   /* ... hoặc ToF trước phía vật < chừng này */
+#define LUON_HET_THAY_MM      250U  /* ToF chéo phía vật đọc xa hơn chừng này: không còn thấy vật */
+#define LUON_QUA_THEM_CM      8.0f  /* hết thấy vật rồi chạy thêm chừng này (đuôi xe qua hẳn mặt sau vật) */
+#define LUON_QUA_TOI_THIEU_CM 20.0f /* chạy qua ít nhất chừng này (khối 10 cm + thân xe 9,3 cm) */
+#define LUON_QUA_TOI_DA_CM    45.0f /* chạy qua tối đa chừng này rồi nhập lại dù vẫn thấy gì đó bên cạnh */
 #define LM_SOM_TOI_THIEU_MM      150.0f    /* tia ToF trước thấy kịp để bẻ lái mà không phải dừng */
 #define LM_SOM_TOI_DA_MM      250.0f
 #define LM_HE_SO_SUA          0.03f     /* mức sửa ToF mỗi mẫu, khoảng 50 mẫu/s mỗi cảm biến */

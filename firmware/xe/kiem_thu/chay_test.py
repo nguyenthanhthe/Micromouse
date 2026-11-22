@@ -30,6 +30,7 @@ TESTS = {
     "test_mat_vach":    ("c", C_FLAGS, ["kiem_thu/test_mat_vach.c"] + TANG_TREN, [[]]),
     "test_path_rec":    ("c", C_FLAGS, ["kiem_thu/test_path_rec.c", "lai_mau.c"] + TANG_TREN, [[]]),
     "test_ne_vat":      ("c", C_FLAGS, ["kiem_thu/test_ne_vat.c", "lai_mau.c"] + TANG_TREN, [[]]),
+    "test_luon":        ("c", C_FLAGS, ["kiem_thu/test_luon.c", "lai_mau.c"] + TANG_TREN, [[]]),
     "test_path_smooth": ("c", C_FLAGS, ["kiem_thu/test_path_smooth.c", "lai_mau.c"] + TANG_TREN, [[]]),
     "test_link":        ("c", C_FLAGS, ["kiem_thu/test_link.c", "bluetooth.c"] + TANG_TREN, [[]]),
     "test_binlink":     ("c", C_FLAGS, ["kiem_thu/test_binlink.c"], [[]]),      # tự include ../bluetooth.c
@@ -48,6 +49,7 @@ def compilers():
 
 
 def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8")   # console Windows cp1252 không in được tiếng Việt
     chon = sys.argv[1:] or list(TESTS)
     cc, cxx = compilers()
     OUT.mkdir(exist_ok=True)

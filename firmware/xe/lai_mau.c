@@ -43,8 +43,6 @@
 #define NE_NHAP_LAI_TOI_THIEU_CM 20.0f
 #define NE_NHAP_LAI_KHOANG_CM 8.0f    /* điểm nhập lại phải nằm xa hơn nhánh ngang đoạn này */
 #define NE_NHAP_LAI_TOI_DA_CM 35.0f   /* xa hơn mức này là bỏ qua những đoạn chưa ai lái: thà bỏ cuộc */
-#define NE_GAN_LE_CM          4.0f    /* né khi tới gần: chạy quá đuôi vật thêm chừng này rồi mới quay về */
-#define NE_GAN_NHAP_LAI_CM    12.0f   /* ... và nhập lại đường dạy xa hơn điểm cuối đoạn thẳng chừng này */
 #define NE_KHOANG_TRONG_TOI_THIEU_MM   150U
 #define NE_KHONG_CO_MM       600     /* giá trị coi là "không thấy gì" */
 #define NE_TROI_MM      30      /* dưới mức này là xe đang ở đúng chỗ lúc lái mẫu */
@@ -274,7 +272,7 @@ static int lm_gan_mm(uint8_t ben, float s_cm)
 /* ToF trước thấy vật mà lúc lái mẫu không có (vật mới chắn đường). */
 bool lai_mau_vat_la_phia_truoc(uint8_t phia_truoc, float s_cm, uint16_t khoang_cach_mm)
 {
-    if (!s_hop_le || (phia_truoc != LAI_MAU_TOF_TRUOC_TRAI && phia_truoc != LAI_MAU_TOF_TRUOC_PHAI)) {
+    if (!s_hop_le || phia_truoc > LAI_MAU_TOF_TRUOC_PHAI) {   /* 0, 1 = chéo trái/phải; 2, 3 = trước */
         return false;
     }
     int c = (int)lroundf(s_cm * 10.0f / (float)DUNG_BUOC_MM);
@@ -415,50 +413,134 @@ int lai_mau_chon_ben_gan(uint16_t cheo_trai, uint16_t truoc_trai, uint16_t truoc
     return ben;
 }
 
-/* Đường né ngay khi xe đã dừng sát vật: đi ngang ra một bên, chạy thẳng qua vật, nhập
- * lại đường dạy. Xe xoay tại chỗ ở đầu đoạn ngang (bộ bám đường tự xoay khi lệch hướng
- * quá lớn): góc thân xe quét bán kính ~7,5 cm quanh trục bánh, mặt vật cách trục bánh
- * >= 6,3 + 2 cm nên xoay không chạm. */
-bool lai_mau_duong_ne_gan(float x, float y, float th, int ben, float truoc_cm,
-                              diem_duong_t dong[LAI_MAU_NE_SO_DIEM], float *s_nhap_lai_cm)
+/* ---- Bộ "luồn" qua vật khi tới gần ------------------------------------------------ */
+static float goc_lech(float a)
 {
-    if (!s_hop_le || (ben != 1 && ben != -1)) {
-        return false;
-    }
-    float c = cosf(th), s = sinf(th);
-    float ngang = tham_so_xe()->ne_sang_ben_cm * (float)ben;
-    /* ToF trước nằm ~5,7 cm trước trục bánh; vật dày 10 cm; đuôi xe sau trục 3 cm; thêm lề. */
-    float qua = 5.7f + truoc_cm + 10.0f + 3.0f + NE_GAN_LE_CM;
-    float ax = x - s * ngang + c * 1.0f, ay = y + c * ngang + s * 1.0f;
-    float bx = ax + c * qua, by = ay + s * qua;
-    float do_dai = duong_chieu_dai_cm(&s_nhin);
-    float s_xe = duong_chieu_xe(&s_nhin, x, y, 0.0f, do_dai, NULL);
+    return atan2f(sinf(a), cosf(a));
+}
 
-    if (kc_hang_rao(ax, ay, s_xe) > tham_so_xe()->hang_rao_cm || kc_hang_rao(bx, by, s_xe + qua) > tham_so_xe()->hang_rao_cm) {
-        return false;
-    }
-    float s_b = duong_chieu_xe(&s_nhin, bx, by, s_xe, s_xe + qua + 30.0f, NULL);
-    float rs = s_b + NE_GAN_NHAP_LAI_CM;
+static float kep(float v, float m)
+{
+    return v > m ? m : (v < -m ? -m : v);
+}
 
-    if (rs > do_dai) {
-        rs = do_dai;
-    }
-    if (rs <= s_xe + 5.0f) {
-        return false;                  /* hết đường dạy phía sau vật */
-    }
-    float rx, ry;
+/* Bắt đầu luồn: nhớ chỗ đứng, hướng đường dạy và bên né. */
+void lai_mau_luon_bat_dau(luon_t *l, float x, float y, float th_duong, int ben)
+{
+    l->pha = LUON_LUI;
+    l->ben = ben >= 0 ? 1 : -1;
+    l->x0 = x;
+    l->y0 = y;
+    l->th0 = th_duong;
+    l->t = 0.0f;
+    l->vuot_tu = 0.0f;
+    l->mat_dau = -1e9f;
+    l->da_thay = false;
+}
 
-    duong_diem_tai(&s_nhin, rs, &rx, &ry);
-    dong[0].x_mm = (int16_t)lroundf(x * 10.0f);
-    dong[0].y_mm = (int16_t)lroundf(y * 10.0f);
-    dong[1].x_mm = (int16_t)lroundf(ax * 10.0f);
-    dong[1].y_mm = (int16_t)lroundf(ay * 10.0f);
-    dong[2].x_mm = (int16_t)lroundf(bx * 10.0f);
-    dong[2].y_mm = (int16_t)lroundf(by * 10.0f);
-    dong[3].x_mm = (int16_t)lroundf(rx * 10.0f);
-    dong[3].y_mm = (int16_t)lroundf(ry * 10.0f);
-    *s_nhap_lai_cm = rs;
-    return true;
+/* Xoay tại chỗ về hướng `dich`: true khi đã tới (lệch < 3 độ). */
+static bool xoay_toi(float th, float dich, float *v, float *w)
+{
+    float e = goc_lech(dich - th);
+
+    *v = 0.0f;
+    *w = kep(3.0f * e, LUON_XOAY_RADS);
+    if (fabsf(*w) < 0.6f) {
+        *w = e > 0.0f ? 0.6f : -0.6f;  /* đủ mạnh để thắng ma sát tĩnh */
+    }
+    return fabsf(e) < 0.05f;
+}
+
+/* Một bước luồn. Lệch ngang/dọc đo theo đường thẳng qua chỗ bắt đầu, hướng th0. */
+pha_luon_t lai_mau_luon_buoc(luon_t *l, float x, float y, float th, const uint16_t tof_mm[4], float dt,
+                             float *v, float *w)
+{
+    float c = cosf(l->th0), s = sinf(l->th0);
+    float doc = (x - l->x0) * c + (y - l->y0) * s;
+    float ngang = -(x - l->x0) * s + (y - l->y0) * c;      /* + = bên trái đường */
+    uint16_t truoc = tof_mm[1] < tof_mm[2] ? tof_mm[1] : tof_mm[2];
+    /* Phía có vật = phía ngược bên né: né trái thì vật ở bên phải xe. */
+    uint16_t cheo_vat = l->ben > 0 ? tof_mm[3] : tof_mm[0];
+    uint16_t truoc_vat = l->ben > 0 ? tof_mm[2] : tof_mm[1];
+
+    *v = 0.0f;
+    *w = 0.0f;
+    l->t += dt;
+    switch (l->pha) {
+    case LUON_LUI:
+        /* Lùi thẳng cho có chỗ xoay: phía sau là đoạn đường vừa đi qua nên trống. */
+        /* Luôn lùi ít nhất LUON_LUI_TOI_THIEU_CM: vật lệch hẳn sang bên thì ToF trước không
+         * thấy, nhưng góc mũi xe vẫn quét vào vật khi xoay. */
+        if ((doc <= -LUON_LUI_TOI_THIEU_CM && truoc >= LUON_LUI_DU_MM && cheo_vat >= LUON_LUI_CHEO_DU_MM) ||
+            doc <= -LUON_LUI_TOI_DA_CM || l->t > 2.5f) {
+            l->pha = LUON_XOAY_RA;
+            l->t = 0.0f;
+        } else {
+            *v = -LUON_LUI_CMS;
+            *w = kep(2.0f * goc_lech(l->th0 - th), 1.0f);
+        }
+        break;
+
+    case LUON_XOAY_RA:
+        if (xoay_toi(th, l->th0 + (float)l->ben * LUON_GOC_RAD, v, w) || l->t > 3.0f) {
+            l->pha = LUON_DI_NGANG;
+            l->t = 0.0f;
+        }
+        break;
+
+    case LUON_DI_NGANG:
+        if ((float)l->ben * ngang >= tham_so_xe()->ne_sang_ben_cm + LUON_NGANG_THEM_CM) {
+            l->pha = LUON_XOAY_VE;
+            l->t = 0.0f;
+        } else if (truoc < 60U || l->t > 4.0f) {
+            l->pha = LUON_THAT_BAI;          /* có vật khác chắn phía đi ngang */
+        } else {
+            *v = LUON_V_CMS;
+            *w = kep(2.5f * goc_lech(l->th0 + (float)l->ben * LUON_GOC_RAD - th), 1.5f);
+        }
+        break;
+
+    case LUON_XOAY_VE:
+        if (xoay_toi(th, l->th0, v, w) || l->t > 3.0f) {
+            l->pha = LUON_VUOT;
+            l->t = 0.0f;
+            l->vuot_tu = doc;
+        }
+        break;
+
+    case LUON_VUOT: {
+        float da_di = doc - l->vuot_tu;
+
+        if (cheo_vat < LUON_HET_THAY_MM || truoc_vat < LUON_HET_THAY_MM) {
+            l->da_thay = true;
+            l->mat_dau = -1e9f;
+        } else if (l->da_thay && l->mat_dau < -1e8f) {
+            l->mat_dau = doc;                /* vừa hết thấy vật */
+        }
+        bool qua = da_di >= LUON_QUA_TOI_THIEU_CM &&
+                   (!l->da_thay || (l->mat_dau > -1e8f && doc - l->mat_dau >= LUON_QUA_THEM_CM));
+        if (qua || da_di >= LUON_QUA_TOI_DA_CM) {
+            l->pha = LUON_XONG;
+            break;
+        }
+        if (tof_mm[1] < 40U && tof_mm[2] < 40U) {
+            l->pha = LUON_THAT_BAI;          /* chắn kín phía trước */
+            break;
+        }
+        *v = LUON_V_CMS;
+        /* Giữ hướng đường dạy; quá sát vật thì bẻ ra xa (về phía bên né). */
+        *w = kep(2.0f * goc_lech(l->th0 - th), 0.8f);
+        if (cheo_vat < LUON_GIU_CHEO_MM || truoc_vat < LUON_GIU_TRUOC_MM) {
+            *w = (float)l->ben * 0.9f;
+            *v = LUON_V_CMS * 0.6f;
+        }
+        break;
+    }
+
+    default:
+        break;
+    }
+    return l->pha;
 }
 
 /* So ToF chéo với lúc lái mẫu để sửa lệch ngang khi chạy lại. */

@@ -128,6 +128,8 @@ static uint8_t s_so_lan_ne;
 static bool s_ne_som, s_ne_som_tat; /* đã thấy kịp một vật mới / một lần né sớm đã thất bại */
 static uint8_t s_gan_chuoi[SO_TOF];  /* né khi tới gần: số mẫu liên tiếp mỗi ToF trước thấy vật mới <= NE_GAN_KICH_MM */
 static bool s_ne_gan;                /* đã đủ mẫu: vòng lặp chính phải né ngay */
+static uint8_t s_ne_gan_cb;          /* ToF nào báo cú né đó */
+static luon_t s_luon;                /* bộ luồn qua vật; pha LUON_KHONG khi không luồn */
 #define THAM_SO_MA_LUU   0x50415231U
 #define GHI_MA_LUU     0x54415549U   /* đổi theo anh_lai_mau_t: không được nạp ảnh cũ */
 #define TOF_SUA_HUONG_TOI_DA 0.26f   /* rad; lệch khỏi đường hơn mức này thì tia ToF rơi chỗ khác */
@@ -202,8 +204,8 @@ static void lm_sua_tof(const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_t khoang
     bool phia_truoc = cam_bien == TOF_TRUOC_TRAI || cam_bien == TOF_TRUOC_PHAI;
 
     if ((!phia_truoc && cam_bien != TOF_CHEO_TRAI && cam_bien != TOF_CHEO_PHAI) || s_v_lenh < TOF_SUA_TOC_DO_TOI_THIEU_CMS ||
-        an_toan_dang_giu_banh() || s_bd.duong != lai_mau_duong()) {
-        return;                      /* số đo thuộc về đường lái mẫu, không thuộc đường vòng */
+        an_toan_dang_giu_banh() || s_bd.duong != lai_mau_duong() || s_luon.pha != LUON_KHONG) {
+        return;                      /* số đo thuộc về đường lái mẫu, không thuộc đường vòng / lúc luồn */
     }
     float loi = vi_tri->th - duong_huong_tai(s_bd.duong, s_bd.s);
 
@@ -391,68 +393,113 @@ static bool lm_ne_vat(bool dang_lan)
 /* Né khi tới gần (22/11/2026): một ToF trước thấy vật mới (lúc dạy không có) nằm trên
  * đường, trong hành lang, ở <= NE_GAN_KICH_MM, đủ NE_GAN_SO_MAU mẫu liền nhau. Vật ở xa,
  * chân người đi qua hay vật cạnh đường không tính: chỉ thứ đã sát mũi xe mới là vật cản. */
+/* ToF chéo thấy vật mới sát mũi và điểm chạm nằm trong hành lang: vật lệch 7-9 cm mà hai
+ * ToF trước (chụm giữa) không thấy, nếu cứ chạy thẳng thì sườn xe quẹt vào. */
+static bool lm_cheo_chan(const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_t khoang_cach_mm)
+{
+    float hx, hy, d;
+
+    if (!lai_mau_vat_la_phia_truoc(cam_bien == TOF_CHEO_TRAI ? 0U : 1U, s_bd.s, khoang_cach_mm)) {
+        return false;
+    }
+    tia_tof_cham(vi_tri, cam_bien, khoang_cach_mm, &hx, &hy);
+    (void)duong_chieu_xe(s_bd.duong, hx, hy, s_bd.s, s_bd.s + LM_PHIA_TRUOC_CM, &d);
+    return d <= tham_so_xe()->hanh_lang_cm + NE_GAN_CHEO_THEM_CM;
+}
+
 static void lm_phat_hien_gan(const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_t khoang_cach_mm)
 {
-    if ((cam_bien != TOF_TRUOC_TRAI && cam_bien != TOF_TRUOC_PHAI) || s_bd.duong != lai_mau_duong() ||
+    bool truoc = cam_bien == TOF_TRUOC_TRAI || cam_bien == TOF_TRUOC_PHAI;
+
+    if (cam_bien >= SO_TOF || s_bd.duong != lai_mau_duong() || s_luon.pha != LUON_KHONG ||
         (float)s_so_lan_ne >= tham_so_xe()->ne_toi_da) {
         return;
     }
-    if (khoang_cach_mm > NE_GAN_KICH_MM || !lm_bi_chan(vi_tri, cam_bien, khoang_cach_mm)) {
+    bool chan = truoc ? (khoang_cach_mm <= NE_GAN_KICH_MM && lm_bi_chan(vi_tri, cam_bien, khoang_cach_mm))
+                      : (khoang_cach_mm <= NE_GAN_CHEO_KICH_MM && lm_cheo_chan(vi_tri, cam_bien, khoang_cach_mm));
+    if (!chan) {
         s_gan_chuoi[cam_bien] = 0;
         return;
     }
     if (++s_gan_chuoi[cam_bien] >= NE_GAN_SO_MAU) {
         s_gan_chuoi[cam_bien] = 0;
         s_ne_gan = true;
+        s_ne_gan_cb = cam_bien;
     }
 }
 
-/* Né ngay: chọn hướng theo cảm biến nào thấy vật, dựng đường đi ngang - qua vật - nhập
- * lại đường dạy, phanh rồi giao cho bộ bám đường (nó xoay tại chỗ trước vì đoạn đầu
- * vuông góc với hướng xe). false: không né được, bên gọi cho xe dừng. */
+/* Né ngay: chọn hướng theo cảm biến nào thấy vật, phanh, rồi giao bánh xe cho bộ luồn
+ * (lùi - xoay - đi ngang - xoay về - chạy qua giữ khoảng cách bằng ToF - nhập lại).
+ * false: không có bên nào để né, bên gọi cho xe dừng. */
 static bool lm_ne_gan(void)
 {
     const uint16_t *r = cb_tof_khoang_cach();
-    diem_duong_t dong[LAI_MAU_NE_SO_DIEM];
     vi_tri_t vi_tri;
-    float nhap_lai = 0.0f;
     int ben = lai_mau_chon_ben_gan(r[TOF_CHEO_TRAI], r[TOF_TRUOC_TRAI], r[TOF_TRUOC_PHAI], r[TOF_CHEO_PHAI]);
 
+    /* Chỉ một ToF chéo báo (vật lệch trong hành lang): né về phía kia nếu phía kia trống. */
+    if (ben == 0 && (s_ne_gan_cb == TOF_CHEO_TRAI || s_ne_gan_cb == TOF_CHEO_PHAI)) {
+        uint8_t ben_kia = s_ne_gan_cb == TOF_CHEO_TRAI ? TOF_CHEO_PHAI : TOF_CHEO_TRAI;
+        if (r[ben_kia] > NE_GAN_CHEO_THAY_MM) {
+            ben = s_ne_gan_cb == TOF_CHEO_TRAI ? -1 : 1;
+        }
+    }
     if (ben == 0) {
         bt_in("# DETOUR near: no way (DL %u FL %u FR %u DR %u mm)\n", r[TOF_CHEO_TRAI], r[TOF_TRUOC_TRAI],
               r[TOF_TRUOC_PHAI], r[TOF_CHEO_PHAI]);
         return false;
     }
     odo_lay(&vi_tri);
-    uint16_t gan = r[TOF_TRUOC_TRAI] < r[TOF_TRUOC_PHAI] ? r[TOF_TRUOC_TRAI] : r[TOF_TRUOC_PHAI];
-    float truoc_cm = (float)gan / 10.0f;
-    bool co = lai_mau_duong_ne_gan(vi_tri.x, vi_tri.y, vi_tri.th, ben, truoc_cm, dong, &nhap_lai) &&
-              lam_muot_dung(&s_tim_lai, dong, LAI_MAU_NE_SO_DIEM, 20U, 8.0f, NULL, 0);
-
-    if (!co && r[ben > 0 ? TOF_CHEO_PHAI : TOF_CHEO_TRAI] > NE_GAN_CHEO_THAY_MM) {
-        ben = -ben;                    /* bên này vượt hàng rào: thử bên kia nếu bên đó trống */
-        co = lai_mau_duong_ne_gan(vi_tri.x, vi_tri.y, vi_tri.th, ben, truoc_cm, dong, &nhap_lai) &&
-             lam_muot_dung(&s_tim_lai, dong, LAI_MAU_NE_SO_DIEM, 20U, 8.0f, NULL, 0);
-    }
-    if (!co) {
-        bt_in("# DETOUR near: no route back to the path inside the fence\n");
-        return false;
-    }
-    float s_xe = s_bd.s;               /* vị trí trên đường dạy lúc dừng lại */
     uint32_t pm = chip_ngat_tam_tat();
     dk_dat_van_toc(0.0f, 0.0f);
     dk_dat_che_do(DK_VAN_TOC);
     chip_ngat_khoi_phuc(pm);
     an_toan_dat_lai();
     s_v_lenh = 0.0f;
-    s_bd.duong = &s_tim_lai.duong;
-    s_bd.s = 0.0f;
-    s_ne_nhap_lai_cm = nhap_lai;
-    s_chan_hop_le = false;
+    lai_mau_luon_bat_dau(&s_luon, vi_tri.x, vi_tri.y, duong_huong_tai(lai_mau_duong(), s_bd.s), ben);
     s_so_lan_ne++;
-    bt_in("# DETOUR %u near %s at %d cm, joins at %d cm (DL %u FL %u FR %u DR %u mm)\n", (unsigned)s_so_lan_ne,
-          ben > 0 ? "left" : "right", (int)lroundf(s_xe), (int)lroundf(nhap_lai),
+    bt_in("# DETOUR %u near %s at %d cm (DL %u FL %u FR %u DR %u mm)\n", (unsigned)s_so_lan_ne,
+          ben > 0 ? "left" : "right", (int)lroundf(s_bd.s),
           r[TOF_CHEO_TRAI], r[TOF_TRUOC_TRAI], r[TOF_TRUOC_PHAI], r[TOF_CHEO_PHAI]);
+    return true;
+}
+
+static void vao_phuc_hoi(const char *ly_do);
+
+/* Đang luồn: bộ luồn lái bánh trực tiếp. true = bước này đã xử lý xong (bên gọi
+ * return), false = luồn xong, chạy tiếp theo đường dạy ngay trong bước này. */
+static bool lm_dang_luon(void)
+{
+    vi_tri_t vi_tri;
+    float v, w;
+
+    if (s_luon.pha == LUON_KHONG) {
+        return false;
+    }
+    if (an_toan_dang_giu_banh()) {
+        dk_dat_van_toc(0.0f, 0.0f);      /* bộ an toàn đang phanh / lùi: chờ nó xong */
+        return true;
+    }
+    odo_lay(&vi_tri);
+    pha_luon_t pha = lai_mau_luon_buoc(&s_luon, vi_tri.x, vi_tri.y, vi_tri.th, cb_tof_khoang_cach(), BUOC_DT, &v, &w);
+
+    if (pha == LUON_XONG) {
+        const duong_t *tp = lai_mau_duong();
+        float s_tu = s_bd.s;
+
+        s_luon.pha = LUON_KHONG;
+        s_bd.duong = tp;
+        s_bd.s = duong_chieu_xe(tp, vi_tri.x, vi_tri.y, s_tu, s_tu + 80.0f, NULL);
+        s_v_lenh = 0.0f;
+        bt_in("# DETOUR done, back on the taught path at %d cm\n", (int)lroundf(s_bd.s));
+        return false;
+    }
+    if (pha == LUON_THAT_BAI) {
+        s_luon.pha = LUON_KHONG;
+        vao_phuc_hoi("blocked while passing");
+        return true;
+    }
+    dk_dat_van_toc(v, w);
     return true;
 }
 
@@ -700,6 +747,7 @@ static bool bat_dau_chay(bool chay_tiep, uint8_t moc, const char *nguon)
     s_vong_xong = false;          /* lần chạy tiếp có cơ hội riêng để thấy khối */
     memset(s_gan_chuoi, 0, sizeof s_gan_chuoi);
     s_ne_gan = false;
+    s_luon.pha = LUON_KHONG;
     if (!chay_tiep) {
         bool san_ok = mat_vach_hieu_chuan_chot();
         bt_in("# START: gyro bias %d mdps (%s), line thr %u (%s)\n",
@@ -1065,10 +1113,13 @@ static void buoc_chay(void)
     }
     if (s_ne_gan) {
         s_ne_gan = false;
-        if (chay_duong_lai_mau() && s_bd.duong == lai_mau_duong() && !lm_ne_gan()) {
+        if (chay_duong_lai_mau() && s_bd.duong == lai_mau_duong() && s_luon.pha == LUON_KHONG && !lm_ne_gan()) {
             vao_phuc_hoi("blocked near");     /* kẹt hai bên / cả 4 ToF thấy vật: dừng, chờ đội */
             return;
         }
+    }
+    if (lm_dang_luon()) {
+        return;                               /* bộ luồn đang lái bánh */
     }
     if (an_toan_vach_bo_cuoc()) {
         vao_phuc_hoi("blocked");

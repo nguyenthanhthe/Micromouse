@@ -125,42 +125,7 @@ int main(void)
         printf("chọn hướng né theo cảm biến: %u trường hợp\n", (unsigned)(sizeof bang / sizeof bang[0]));
     }
 
-    /* ---- Né khi tới gần: xe dừng cách mặt vật 2-4 cm, đi ngang, qua vật, nhập lại ------- */
-    for (int g10 = 20; g10 <= 40; g10 += 10) {
-        float g = 0.1f * (float)g10;                      /* khoảng mũi xe tới mặt vật, cm */
-        const float y0 = 50.0f, mui = 6.3f, tof_x = 5.7f; /* mũi trước trục 6,3 cm; ToF trước 5,7 cm */
-        float mat = y0 + mui + g;                         /* mặt gần của khối */
-
-        /* Xoay tại chỗ: góc thân xe quét bán kính hypot(6,3; 4,1) = 7,5 cm quanh trục bánh. */
-        KIEM(hypotf(mui, NUA_XE_CM) < mui + g, "dừng cách %.1f cm: xoay tại chỗ chạm vật", (double)g);
-        for (int i = -4; i <= 4; i += 4) {
-            float cx = (float)i;
-            for (int ben = -1; ben <= 1; ben += 2) {
-                if ((cx > 0.0f && ben == -1) || (cx < 0.0f && ben == 1)) {
-                    continue;                              /* chỉ né về phía xa khối */
-                }
-                bool co = lai_mau_duong_ne_gan(0.0f, y0, 1.5707963f, ben, mat - y0 - tof_x, dong, &nhap_lai) &&
-                          lam_muot_dung(&ra, dong, LAI_MAU_NE_SO_DIEM, 20U, 8.0f, NULL, 0);
-                KIEM(co, "né gần (cách %.1f cm, lệch %d, bên %d): không dựng được đường", (double)g, i, ben);
-                if (!co) {
-                    continue;
-                }
-                float thong = 1e9f;
-                for (uint16_t k = 0U; k < ra.duong.n; k++) {
-                    float px = 0.1f * (float)ra.duong.diem[k].x_mm, py = 0.1f * (float)ra.duong.diem[k].y_mm;
-                    float dx = fabsf(px - cx) - NUA_KHOI_CM;
-                    float dy = py < mat ? mat - py : (py > mat + 10.0f ? py - mat - 10.0f : 0.0f);
-                    thong = fminf(thong, hypotf(dx > 0.0f ? dx : 0.0f, dy));
-                }
-                KIEM(thong >= NUA_XE_CM + 0.9f, "né gần (cách %.1f cm, lệch %d, bên %d): chỉ cách khối %.1f cm",
-                     (double)g, i, ben, (double)thong);
-                KIEM(nhap_lai > mat + 10.0f, "né gần: nhập lại ở %.0f cm, chưa qua khối (%.0f cm)", (double)nhap_lai,
-                     (double)(mat + 10.0f));
-                printf("né gần: dừng cách %.0f cm, khối lệch %+d, né %s: cách khối %.1f cm, nhập lại ở %.0f cm\n",
-                       (double)g, i, ben > 0 ? "trái" : "phải", (double)thong, (double)nhap_lai);
-            }
-        }
-    }
+    /* Cú luồn qua vật khi tới gần được mô phỏng đủ trong test_luon.c. */
 
     printf("test_ne_vat: %d đạt, %d hỏng\n", s_dat, s_hong);
     return s_hong ? 1 : 0;

@@ -1101,12 +1101,37 @@ bool lai_mau_duong_ne(float x, float y, float th, float hx, float hy, int ben,
  * bên / cả 4 ToF cùng thấy). Xem bảng trường hợp trong lai_mau.c. */
 int lai_mau_chon_ben_gan(uint16_t cheo_trai, uint16_t truoc_trai, uint16_t truoc_phai, uint16_t cheo_phai);
 
-/* Đường né ngay cho xe đang đứng ở (x, y, th) sát vật (mặt vật cách ToF trước
- * truoc_cm): đi ngang sang bên `ben` một đoạn DET_SIDE, chạy thẳng qua vật, rồi nhập
- * lại đường dạy phía sau vật. Ghi LAI_MAU_NE_SO_DIEM điểm (mm) và quãng đường nhập
- * lại. false: đường vượt hàng rào hoặc không còn đường dạy phía sau để nhập. */
-bool lai_mau_duong_ne_gan(float x, float y, float th, int ben, float truoc_cm,
-                              diem_duong_t dong[LAI_MAU_NE_SO_DIEM], float *s_nhap_lai_cm);
+/* Bộ "luồn" qua vật khi tới gần: điều khiển bánh trực tiếp theo ToF, không dùng đường vẽ
+ * sẵn. Các pha: lùi -> xoay ra -> đi ngang -> xoay về -> chạy qua (giữ khoảng cách bằng
+ * ToF chéo phía vật) -> xong (bên gọi nhập lại đường dạy). Hàm thuần, không đụng phần
+ * cứng: kiem_thu/test_luon.c chạy nó trong mô phỏng thân xe + tia ToF + khối 10 cm. */
+typedef enum {
+    LUON_KHONG = 0,
+    LUON_LUI,
+    LUON_XOAY_RA,
+    LUON_DI_NGANG,
+    LUON_XOAY_VE,
+    LUON_VUOT,
+    LUON_XONG,
+    LUON_THAT_BAI,
+} pha_luon_t;
+
+typedef struct {
+    pha_luon_t pha;
+    int ben;                  /* +1 né trái, -1 né phải */
+    float x0, y0, th0;        /* chỗ bắt đầu và hướng đường dạy ở đó */
+    float t;                  /* thời gian trong pha hiện tại, s */
+    float vuot_tu;            /* quãng dọc đường lúc bắt đầu chạy qua, cm */
+    float mat_dau;            /* quãng dọc lúc hết thấy vật, < -1e8 khi chưa */
+    bool da_thay;             /* lúc chạy qua đã thấy vật bên cạnh */
+} luon_t;
+
+/* Bắt đầu luồn từ (x, y) với th_duong = hướng đường dạy tại đó, né sang bên `ben`. */
+void lai_mau_luon_bat_dau(luon_t *l, float x, float y, float th_duong, int ben);
+/* Một bước (dt giây): vị trí xe và 4 số đo ToF (mm, 0xFFFF = không thấy) -> lệnh v
+ * (cm/s), w (rad/s, + = rẽ trái). Trả pha sau bước này (LUON_XONG / LUON_THAT_BAI là kết thúc). */
+pha_luon_t lai_mau_luon_buoc(luon_t *l, float x, float y, float th, const uint16_t tof_mm[4], float dt,
+                             float *v, float *w);
 
 #endif
 
