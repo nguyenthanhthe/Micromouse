@@ -24,7 +24,7 @@
 #define SO_KHOI_TOI_DA 10
 
 static int s_dat, s_hong;
-static double s_tg_tong, s_tg_max;
+static double s_tg_tong, s_tg_max, s_tg_max_co, s_tg_max_khong;
 static long s_so_tim;
 
 #define KIEM(dk, ...)                                                   \
@@ -189,7 +189,7 @@ typedef struct {
     bool ve_dich, cham, ra_rao, ket;
     float t, ho_min, lech_max, cach_dich, x_min, y_min, th_min, v_min, w_min;
     int giai_min;
-    unsigned so_lan_tim, so_phanh, so_khe;
+    unsigned so_lan_tim, so_phanh, so_khe, so_cam;
 } ket_qua_chay_t;
 
 static ban_do_kh_t s_bd;
@@ -202,8 +202,10 @@ static ket_qua_chay_t chay_bt(float x0, float th0_lech, bool biet_truoc)
     const duong_t *tp = lai_mau_duong();
     vi_tri_t vt = { x0, 0.0f, 1.5707963f + th0_lech };
     float v = 0.0f, w = 0.0f, s_xe = 0.0f, t_tim = -1.0f, cho = 0.0f, lui = 0.0f, da_lui = 0.0f;
-    float s_tien = 0.0f, t_tien = 0.0f;
-    int phanh_lien = 0;               /* chỗ xa nhất đã tới trên đường dạy, lúc tới */
+    float s_tien = 0.0f, t_tien = 0.0f;               /* chỗ xa nhất đã tới trên đường dạy, lúc tới */
+    int phanh_lien = 0;
+    bool da_cam = false;                               /* đã cấm trong lần bế tắc này */
+    bool het_khe = false;                              /* lần bế tắc này lách khe đã từ chối: không lách lại */
     uint16_t r[4] = { 8190U, 8190U, 8190U, 8190U };
     bam_duong_t pp = { tp, 0.0f };
     bool tren_day = true, toi_dich_ke = false;
@@ -236,6 +238,8 @@ static ket_qua_chay_t chay_bt(float x0, float th0_lech, bool biet_truoc)
             phanh_lien = 0;
             da_lui = 0.0f;
             cho = 0.0f;
+            da_cam = false;
+            het_khe = false;
         }
         if (t - t_tien > 0.001f * (float)KH_KHONG_TIEN_MS) {
             kq.ket = true;                             /* như buoc_chay: không tiến được thì dừng */
@@ -248,6 +252,9 @@ static ket_qua_chay_t chay_bt(float x0, float th0_lech, bool biet_truoc)
             lui -= 5.0f * DT;
         } else if (r[1] < 25U || r[2] < 25U || r[0] < 15U || r[3] < 15U) {
             kq.so_phanh++;
+            if (kh_cam_truoc(&s_bd, &vt, s_xe)) {      /* như buoc_chay: phanh gấp = lối này không lọt */
+                kq.so_cam++;
+            }
             if (++phanh_lien > 3) {                    /* an_toan.c: thử lại có hạn rồi bỏ cuộc */
                 kq.ket = true;
                 break;
@@ -260,11 +267,18 @@ static ket_qua_chay_t chay_bt(float x0, float th0_lech, bool biet_truoc)
                 s_bd.da_doi = false;
                 t_tim = t;
                 kq.so_lan_tim++;
-                clock_t c0 = clock();
+                struct timespec c0, c1;
+                timespec_get(&c0, TIME_UTC);
                 bool co = kh_tim(&s_bd, &vt, s_xe, &s_ra);
-                double ms = 1000.0 * (double)(clock() - c0) / (double)CLOCKS_PER_SEC;
+                timespec_get(&c1, TIME_UTC);
+                double ms = 1000.0 * (double)(c1.tv_sec - c0.tv_sec) + 1e-6 * (double)(c1.tv_nsec - c0.tv_nsec);
                 s_tg_tong += ms;
                 s_tg_max = ms > s_tg_max ? ms : s_tg_max;
+                if (co) {
+                    s_tg_max_co = ms > s_tg_max_co ? ms : s_tg_max_co;
+                } else {
+                    s_tg_max_khong = ms > s_tg_max_khong ? ms : s_tg_max_khong;
+                }
                 s_so_tim++;
                 if (!co) {
                     pp.duong = NULL;
@@ -284,17 +298,26 @@ static ket_qua_chay_t chay_bt(float x0, float th0_lech, bool biet_truoc)
             }
             float hd = duong_huong_tai(tp, s_xe < 0.0f ? 0.0f : s_xe) - fmaxf(-0.5f, fminf(0.5f, 0.08f * d_xe));
             float e_huong = atan2f(sinf(hd - vt.th), cosf(hd - vt.th));
-            if (pp.duong == NULL && kh_lach_khe(r, e_huong, d_xe, &vl, &wl)) {
+            if (pp.duong == NULL && s_ra.dang_thu) {
+                vl = 0.0f;                             /* còn lớp nới để thử: đứng yên một nhịp */
+                wl = 0.0f;
+            } else if (pp.duong == NULL && !het_khe && kh_lach_khe(r, e_huong, d_xe, &vl, &wl)) {
                 kq.so_khe++;                           /* bản đồ bế tắc, phía trước trống: lách khe */
+            } else if (pp.duong == NULL && !da_cam && kh_cam_truoc(&s_bd, &vt, s_xe)) {
+                da_cam = true;                         /* khe không lọt: cấm chỗ đó, tìm lối khác */
+                het_khe = true;
+                kq.so_cam++;
+                t_tim = -1.0f;
             } else if (pp.duong == NULL) {
+                het_khe = true;
                 /* không có đường: lùi chậm (tối đa KH_LUI_TIM_CM) cho rộng chỗ rồi tìm lại,
                  * sau đó đứng chờ (như buoc_chay) */
-                if (da_lui < KH_LUI_TIM_CM && fabsf(d_xe) < KH_LUI_RAO_CM) {
+                if (da_lui < KH_LUI_TIM_CM && fabsf(d_xe) < KH_LUI_RAO_CM && kh_lui_duoc(&s_bd, &vt, s_xe)) {
                     vl = -KH_LUI_TIM_CMS;
                     da_lui += KH_LUI_TIM_CMS * DT;
                 }
                 cho += DT;
-                if (cho > 0.001f * (float)KH_CHO_MS) {
+                if (cho > 0.001f * (float)KH_CHO_MS + KH_LUI_TIM_CM / KH_LUI_TIM_CMS) {   /* như kh_buoc */
                     kq.ket = true;
                     break;
                 }
@@ -350,9 +373,9 @@ static void bao(const char *ten, ket_qua_chay_t kq, bool phai_ve)
 {
     bool dat = !kq.cham && !kq.ra_rao && (phai_ve ? (kq.ve_dich && kq.cach_dich <= 3.0f) : (kq.ve_dich || kq.ket));
     printf("%-44s %s t=%5.1fs cách vật ít nhất %5.1f cm, lệch tối đa %4.1f cm, cách đích %4.1f cm, "
-           "tìm %u lần, phanh %u%s\n",
+           "tìm %u lần, phanh %u, cấm %u%s\n",
            ten, kq.ve_dich ? "VỀ ĐÍCH" : (kq.ket ? "KẸT    " : "HẾT GIỜ"), (double)kq.t, (double)kq.ho_min,
-           (double)kq.lech_max, (double)kq.cach_dich, kq.so_lan_tim, kq.so_phanh, dat ? "" : "  <-- HỎNG");
+           (double)kq.lech_max, (double)kq.cach_dich, kq.so_lan_tim, kq.so_phanh, kq.so_cam, dat ? "" : "  <-- HỎNG");
     if (kq.ho_min < 1.0f) {
         printf("    sát nhất ở (%.1f, %.1f) hướng %.0f độ, lệnh v %.1f w %.2f, lúc %s\n", (double)kq.x_min, (double)kq.y_min,
                (double)(kq.th_min * 57.3f), (double)kq.v_min, (double)kq.w_min,
@@ -425,6 +448,20 @@ int main(void)
         const float d[] = { -3.0f, 60.0f, 11.0f, 82.0f };
         dat_khoi(2, d);
         bao("2 vật so le (chắn làn né phải)", chay(0.0f, 0.0f), true);
+    }
+    /* Khe quá hẹp (10,5 cm) ngay trên đường, nhưng có lối vòng bên phải (trong hàng rào); khối
+     * phải hiện ra bất ngờ khi xe tới 55 cm: xe phải bỏ khe, tìm lối khác, không chạm. */
+    {
+        const float a[] = { -16.25f, 80.0f, 4.25f, 80.0f };
+        dat_khoi(2, a);
+        s_khoi[1].hien_khi_y = 55.0f;
+        bao("khe 10,5 cm không lọt, có lối vòng (vật hiện bất ngờ)", chay(0.0f, 0.0f), true);
+        const float b[] = { -4.25f, 80.0f, 16.25f, 80.0f };
+        dat_khoi(2, b);
+        /* Lối vòng trái chỉ dư ~1-2 cm ở sát hàng rào 16 cm, mà bản đồ ToF (nón 25 độ, ô 2 cm)
+         * ghi khối trái to hơn thật ~2-3 cm: xe không thấy lối, phải dừng an toàn, không chạm.
+         * (Bên phải xe thấy được vì 4 ToF gắn lệch về bên trái thân xe.) */
+        bao("khe 10,5 cm không lọt, lối vòng trái quá sát rào (phải dừng)", chay(0.0f, 0.0f), false);
     }
     /* Khe hẹp giữa hai khối ngay trên đường dạy: mặt trong cách nhau g cm (xe rộng 8,2). */
     for (int g10 = 140; g10 >= 105; g10 -= 5) {
@@ -503,6 +540,7 @@ int main(void)
     printf("bố trí ngẫu nhiên: %d bị chắn thật (dừng an toàn là đúng); %d / %d bố trí có đường qua thì về đích\n",
            so_ket_that, so_ve, so_kha_thi);
     KIEM(so_ve * 5 >= so_kha_thi * 4, "chỉ %d / %d bố trí có đường qua về được đích (cần >= 80%%)", so_ve, so_kha_thi);
+    printf("  lâu nhất khi có đường %.2f ms, khi bế tắc (thử đủ các lớp) %.2f ms\n", s_tg_max_co, s_tg_max_khong);
     printf("thời gian kh_tim trên máy tính: trung bình %.3f ms, lâu nhất %.2f ms (%ld lần)\n", s_tg_tong / (double)s_so_tim, s_tg_max, s_so_tim);
     printf("test_ke_hoach: %d đạt, %d hỏng\n", s_dat, s_hong);
     return s_hong ? 1 : 0;

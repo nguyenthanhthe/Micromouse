@@ -258,6 +258,10 @@
 #define KH_KHE_TRUOC_MM       60U   /* lách khe chỉ khi cả hai ToF trước đều xa hơn chừng này */
 #define KH_KHE_CHEO_MIN_MM    28U   /* ToF chéo dưới chừng này: khe hẹp hơn ~11,5 cm (dư < 1,5 cm mỗi bên), không chui */
 #define KH_KHE_RAO_CM         14.0f /* đã lệch đường dạy quá chừng này: không lách tiếp */
+#define KH_CAM_DAI_CM         8.0f  /* khe không lọt: cấm vùng dài chừng này trước mũi xe */
+#define KH_CAM_GAN_CM         20.0f /* chỉ cấm chỗ hẹp của đường "vừa đủ" khi nó ở trong chừng này trước xe ... */
+#define KH_CAM_GAN_NGANG_CM   6.0f  /* ... và lệch ngang với xe dưới chừng này */
+#define KH_CAM_TOI_DA         3U    /* mỗi lượt cấm tối đa chừng này lần */
 #define KH_KHE_BEN_MM         250U  /* số đo ToF xa hơn chừng này coi như trống khi căn giữa khe */
 #define KH_KHE_K_HUONG        1.5f  /* rad/s mỗi rad lệch hướng đường dạy */
 #define KH_KHE_K_BEN          0.006f /* rad/s mỗi mm chênh hai ToF chéo */
@@ -265,10 +269,13 @@
 #define KH_KHE_W_TOI_DA       1.0f
 #define KH_V_HEP_CMS          4.0f  /* ... khi chỉ có khe vừa đủ thân xe */
 #define KH_V_NOI_CMS          5.0f  /* ... khi chỉ có đường lúc bỏ bề dày giả định: chậm để kịp thấy mặt bên */
+#define KH_THU_LOP_THAP_LAN   1     /* đang đi ở lớp nới: cứ chừng này lần tìm thì thử lớp thận trọng hơn */
 #define KH_CHU_KY_MS          150U  /* tìm lại đường ít nhất mỗi chừng này, ... */
 #define KH_CHU_KY_MIN_MS      50U   /* ... và khi bản đồ đổi, nhưng không dày hơn chừng này */
 #define KH_LUI_TIM_CM         25.0f /* không có đường: lùi chậm tối đa chừng này cho rộng chỗ rồi tìm lại */
 #define KH_LUI_RAO_CM         14.0f /* ... nhưng thôi lùi khi đã lệch đường dạy chừng này (lùi xiên đẩy xe ra ngoài) */
+#define KH_LUI_SAU_CM         3.0f  /* lùi: vùng sau đuôi phải trống chừng này ... */
+#define KH_LUI_LE_CM          1.0f  /* ... và hai bên đuôi rộng thêm chừng này */
 #define KH_LUI_TIM_CMS        5.0f
 #define KH_KHONG_TIEN_MS      15000U /* quá chừng này không tiến thêm được trên đường dạy: dừng hẳn */
 #define KH_TIEN_CM            3.0f  /* tiến thêm chừng này mới tính là có tiến */

@@ -196,6 +196,11 @@ body[data-page="log"] #termhelp{display:block}
 #termlog{flex:1; min-height:0; overflow-y:auto; padding:6px 12px; font:12px/1.5 Consolas,"JetBrains Mono",monospace; overflow-wrap:anywhere}
 #termlog .in{color:var(--primary)} #termlog .ack{color:var(--ok)} #termlog .err{color:var(--danger)}
 #termlog .chip{color:var(--dim)} #termlog .warn{color:var(--warn)}
+/* Cảnh báo to khi xe từ chối lưu đường (REC refused): dễ lỡ chạy nhầm đường cũ. */
+#rec-alert{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:14px 16px;border-radius:10px;background:var(--stop);color:#fff;font-size:17px;font-weight:700;line-height:1.35}
+#rec-alert[hidden]{display:none}
+#rec-alert span{flex:1}
+#rec-alert button{background:#fff;color:var(--stop);border:0;border-radius:6px;padding:6px 12px;font-weight:700;cursor:pointer}
 #termrow{display:flex; align-items:center; border-top:1px solid var(--border)}
 #termrow span{padding-left:12px; color:var(--dim); font-family:Consolas,monospace}
 #termin{flex:1; min-width:0; background:transparent; border:none; outline:none; font:13px Consolas,"JetBrains Mono",monospace; padding:7px 8px}
@@ -253,6 +258,7 @@ body[data-page="log"] #termhelp{display:block}
 <main id="main">
   <!-- ========== 1. Chạy xe ========== -->
   <section id="p-run" class="page">
+    <div id="rec-alert" role="alert" hidden><span id="rec-alert-text"></span><button id="rec-alert-ok" type="button">Đã hiểu</button></div>
     <div id="mapcard" class="card">
       <div class="chead">
         <h2>Sa bàn 180 × 120 cm</h2>
@@ -573,8 +579,23 @@ function onChipLines(lines){
     if (l.startsWith("$ (mock)")) continue;
     tprint(l, lineClass(l));
     parseRunResult(l);
+    recAlert(l);
   }
 }
+/* Xe từ chối lưu đường thì đường cũ vẫn ở trong flash, bấm Chạy sẽ chạy đường cũ. Thường do
+ * bấm BACK lúc đang MANUAL mà chưa bấm "bắt đầu ghi" ở ARMED. Hiện to cho tới khi lưu được. */
+function recAlert(l){
+  const box = $("rec-alert");
+  if (/REC refused/.test(l)){
+    const why = (/REC refused: ([^.]*)/.exec(l) || [])[1] || "";
+    $("rec-alert-text").textContent = "ĐƯỜNG MỚI CHƯA ĐƯỢC LƯU" + (why ? " (" + why + ")" : "") +
+      ": xe vẫn giữ đường cũ, bấm Chạy sẽ chạy đường cũ. Bấm Y về ARMED, bấm BACK để BẮT ĐẦU ghi, lái, dừng hẳn, rồi bấm BACK để lưu.";
+    box.hidden = false;
+  } else if (/^# REC: taught path/.test(l)){
+    box.hidden = true;
+  }
+}
+$("rec-alert-ok").addEventListener("click", () => { $("rec-alert").hidden = true; });
 /* # FINISH t=12.9s line_events=0 tof_events=0 xte_max=4mm end=1,2mm tof_fix=0mm n=0 */
 function parseRunResult(l){
   const fin = /^# FINISH t=([\d.]+)s.*xte_max=(-?\d+)mm end=(-?\d+),(-?\d+)mm(?: tof_fix=(-?\d+)mm n=(\d+))?/.exec(l);

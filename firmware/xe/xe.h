@@ -1340,6 +1340,7 @@ void vong_lap_chinh(void);
 #define KH_LA_VAT        0x80U   /* bit trạng thái của ô: đang là vật */
 #define KH_THAY_THAT     0x40U   /* bit: tia ToF đã chạm đúng ô này (không chỉ là bề dày giả định) */
 #define KH_DA_XEM        0x20U   /* bit: đã có tia bay qua hoặc chạm ô này */
+#define KH_CAM           0x10U   /* bit: chỗ xe đã thử mà không lọt, cấm đi lại (tia ToF không xoá) */
 
 typedef struct {
     const duong_t *duong;               /* đường dạy */
@@ -1348,6 +1349,7 @@ typedef struct {
     uint8_t o[KH_SO_HANG][KH_SO_COT];   /* độ tin có vật: >= KH_NGUONG_VAT là vật */
     bool da_doi;                        /* có ô đổi trạng thái vật / trống từ lần tìm trước */
     uint16_t so_o_vat;                  /* đếm để báo */
+    uint8_t so_lan_cam;                 /* số lần đã cấm một khe không lọt (kh_cam_truoc) */
 } ban_do_kh_t;
 
 typedef struct {
@@ -1358,6 +1360,7 @@ typedef struct {
     float lech_max_cm;                  /* lệch xa nhất khỏi đường dạy trên đường ra */
     bool bo_gia_dinh;                   /* chỉ có đường khi bỏ bề dày giả định sau mặt vật */
     bool hep;                           /* chỉ có đường khi chấp nhận khe vừa đủ thân xe: chạy thật chậm */
+    bool dang_thu;                      /* kh_tim false nhưng còn lớp nới để thử: đứng yên, gọi lại ngay */
 } ket_qua_kh_t;
 
 void kh_bat_dau(ban_do_kh_t *bd, const duong_t *duong_day);
@@ -1375,6 +1378,10 @@ bool kh_tim(ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe, ket_qua_kh_t *r
 /* Lách khe khi bản đồ bế tắc: tof_mm 4 số đo, e_huong = góc cần quay tới hướng đường dạy.
  * true: ra lệnh v, w bò qua; false: có vật ngay trước mũi. */
 bool kh_lach_khe(const uint16_t tof_mm[4], float e_huong, float lech_cm, float *v, float *w);
+/* Khe không lọt: cấm vùng ngay trước mũi xe để lần tìm sau chọn lối khác. false: đã cấm đủ. */
+bool kh_cam_truoc(ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe);
+/* Lùi chậm có an toàn không (bản đồ không có vật sau đuôi và hai bên đuôi). */
+bool kh_lui_duoc(const ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe);
 
 #endif
 
