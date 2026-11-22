@@ -126,6 +126,7 @@ class ArenaSim:
         return {"pitch": pitch, "roll": roll, "yaw": yaw_rel,
                 "enc_l": el, "enc_r": er,
                 "tof": [max(3, min(255, int(round(d)))) for d in vals],
+                "line_tape": sensors.line_sensors(self.pose),
                 "vbat": 7.4, "status": st}
 
 

@@ -33,6 +33,13 @@ FLAG_TURBO, FLAG_AUTO, FLAG_REV = 0x01, 0x02, 0x04
 # ---- Uplink ----
 UP_SYNC = b"\x55\xAA"
 UP_LEN = 20
+LINE_SYNC = b"\x55\xAB"
+LINE_LEN = 10
+LINE_LEFT_TAPE = 0x01
+LINE_RIGHT_TAPE = 0x02
+LINE_GUARD_ARMED = 0x04
+LINE_GUARD_ACTIVE = 0x08
+LINE_RIGHT_OFF = 0x10
 SEQ_RESYNC = 64          # nhảy số >= 64 là xe/hub khởi động lại, không tính là mất gói
 ENC_SCALE = 4            # BINLINK_ENC_SCALE: int8 ±127 ứng với 60 cm/s
 ST_FAILSAFE, ST_LINK, ST_AUTO, ST_VBAT_LOW, ST_BTN_SW3 = 0x01, 0x02, 0x04, 0x08, 0x80
@@ -42,6 +49,7 @@ FSM_STATES = ("ARMED", "START_DELAY", "RUN", "RECOVERY", "FINISHED", "MANUAL", "
 KP_SCALE, KI_SCALE, KD_SCALE = 0.005, 0.05, 0.005
 
 _UP_BODY = struct.Struct(">hhbbBBBBBBhBBB")  # pitch, roll, enc_l, enc_r, tof0..3, vbat, status, yaw, tseq, ack, dn_lost = 17 byte
+_LINE_BODY = struct.Struct(">HHHB")          # left_raw, right_raw, threshold, flags = 7 byte
 
 
 def crc8(data: bytes, crc: int = 0) -> int:
@@ -137,8 +145,52 @@ class Telemetry:
         }
 
 
+@dataclass(slots=True)
+class LineTelemetry:
+    ts: float
+    left_raw: int
+    right_raw: int
+    threshold: int
+    flags: int = 0
+
+    @property
+    def left_tape(self) -> bool:
+        return bool(self.flags & LINE_LEFT_TAPE)
+
+    @property
+    def right_tape(self) -> bool:
+        return bool(self.flags & LINE_RIGHT_TAPE)
+
+    @property
+    def guard_armed(self) -> bool:
+        return bool(self.flags & LINE_GUARD_ARMED)
+
+    @property
+    def guard_active(self) -> bool:
+        return bool(self.flags & LINE_GUARD_ACTIVE)
+
+    @property
+    def right_disabled(self) -> bool:
+        return bool(self.flags & LINE_RIGHT_OFF)
+
+    def as_dict(self) -> dict:
+        return {
+            "ts": round(self.ts, 3),
+            "age_ms": round((time.monotonic() - self.ts) * 1000),
+            "left_raw": self.left_raw,
+            "right_raw": self.right_raw,
+            "threshold": self.threshold,
+            "flags": self.flags,
+            "left_tape": self.left_tape,
+            "right_tape": self.right_tape,
+            "guard_armed": self.guard_armed,
+            "guard_active": self.guard_active,
+            "right_disabled": self.right_disabled,
+        }
+
+
 class TelemetryParser:
-    """Bộ đệm dòng: tìm sync 0x55 0xAA, kiểm CRC, tự re-sync khi lỗi.
+    """Bộ đệm dòng: tìm sync 0x55 0xAA (20B) hoặc 0x55 0xAB (10B line), kiểm CRC, tự re-sync khi lỗi.
 
     BLE notify có thể gộp/nứt khung tuỳ ý — feed() nhận mảnh bất kỳ.
     """
@@ -149,6 +201,8 @@ class TelemetryParser:
         self._buf = bytearray()
         self.crc_errors = 0
         self.frames = 0
+        self.line_frames = 0
+        self.last_line: LineTelemetry | None = None
         self.lost = 0                      # khung uplink mất (hở số TS)
         self._last_tseq: int | None = None
 
@@ -158,13 +212,33 @@ class TelemetryParser:
             del self._buf[:-UP_LEN]        # giữ đuôi gần sync nhất
         out: list[Telemetry] = []
         while True:
-            i = self._buf.find(UP_SYNC)
-            if i < 0:
-                if len(self._buf) >= 2:
-                    del self._buf[:-2]     # nhiều nhất giữ 1 byte có thể là đầu sync
+            i_up = self._buf.find(UP_SYNC)
+            i_ln = self._buf.find(LINE_SYNC)
+            if i_up < 0 and i_ln < 0:
+                if self._buf and self._buf[-1] == 0x55:
+                    del self._buf[:-1]     # giữ 1 byte 0x55 có thể là đầu sync
+                else:
+                    self._buf.clear()
                 break
+            if i_up >= 0 and (i_ln < 0 or i_up <= i_ln):
+                i, is_line = i_up, False
+            else:
+                i, is_line = i_ln, True
             if i > 0:
                 del self._buf[:i]
+            if is_line:
+                if len(self._buf) < LINE_LEN:
+                    break
+                frame = bytes(self._buf[:LINE_LEN])
+                if crc8(frame[2:9]) == frame[9]:
+                    l_raw, r_raw, thr, fl = _LINE_BODY.unpack(frame[2:9])
+                    self.last_line = LineTelemetry(time.monotonic(), l_raw, r_raw, thr, fl)
+                    self.line_frames += 1
+                    del self._buf[:LINE_LEN]
+                else:
+                    self.crc_errors += 1
+                    del self._buf[:2]
+                continue
             if len(self._buf) < UP_LEN:
                 break
             frame = bytes(self._buf[:UP_LEN])
@@ -184,6 +258,13 @@ class TelemetryParser:
                 self.crc_errors += 1
                 del self._buf[:2]          # bỏ cặp sync hỏng, quét tiếp phía sau
         return out
+
+
+def pack_line_telemetry(lt: LineTelemetry) -> bytes:
+    """Đóng khung 10 byte [55 AB | L R THR FLAGS | CRC8] từ LineTelemetry."""
+    body = _LINE_BODY.pack(lt.left_raw & 0xFFFF, lt.right_raw & 0xFFFF,
+                           lt.threshold & 0xFFFF, lt.flags & 0xFF)
+    return LINE_SYNC + body + bytes((crc8(body),))
 
 
 def pack_telemetry(t: Telemetry, status: int | None = None) -> bytes:

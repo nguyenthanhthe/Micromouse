@@ -612,3 +612,48 @@ def test_mode_channel_gets_ack_across_token_100_through_real_frames():
 def test_pid_bytes_above_100_are_not_clamped():
     (f,) = _parse_all(F.build_command(F.CMD_SET_PID, 200, 150, 250, 0))
     assert (f["speed_l"] & 0xFF, f["speed_r"] & 0xFF, f["flags"]) == (200, 150, 250)
+
+
+# ---- khung 10 byte dò vạch (55 AB) từ firmware C và luồng xen kẽ -----------
+def test_line_frame_from_firmware_c():
+    """Khung in ra bởi firmware/tools/test_binlink.c (line_frame): C và Python khớp từng byte."""
+    fr = bytes.fromhex("55AB015E00000708155B")
+    p = F.TelemetryParser()
+    assert p.feed(fr) == []
+    assert p.line_frames == 1 and p.crc_errors == 0
+    lt = p.last_line
+    assert lt is not None
+    assert (lt.left_raw, lt.right_raw, lt.threshold) == (350, 0, 1800)
+    assert lt.left_tape and not lt.right_tape
+    assert lt.guard_armed and not lt.guard_active and lt.right_disabled
+    assert F.pack_line_telemetry(lt) == fr
+
+
+def test_line_telemetry_interleaved_split_and_bad_crc():
+    t1 = _sample_tlm(pitch_deg=1.5, tseq=10)
+    l1 = F.LineTelemetry(0.0, 2850, 0, 1800, F.LINE_GUARD_ARMED | F.LINE_RIGHT_OFF)
+    t2 = _sample_tlm(pitch_deg=-2.5, tseq=11)
+    l2 = F.LineTelemetry(0.0, 320, 0, 1600, F.LINE_LEFT_TAPE | F.LINE_GUARD_ACTIVE | F.LINE_RIGHT_OFF)
+
+    corrupt = bytearray(F.pack_line_telemetry(l1))
+    corrupt[3] ^= 0xFF
+    stream = (
+        F.pack_telemetry(t1)
+        + bytes(corrupt)
+        + F.pack_line_telemetry(l1)
+        + F.pack_telemetry(t2)
+        + F.pack_line_telemetry(l2)
+    )
+
+    p = F.TelemetryParser()
+    got = []
+    for i in range(len(stream)):
+        got += p.feed(stream[i:i + 1])
+
+    assert [round(x.pitch_deg, 1) for x in got] == [1.5, -2.5]
+    assert p.frames == 2
+    assert p.line_frames == 2
+    assert p.crc_errors == 1
+    assert p.last_line is not None
+    assert (p.last_line.left_raw, p.last_line.threshold) == (320, 1600)
+    assert p.last_line.left_tape and p.last_line.guard_active and p.last_line.right_disabled

@@ -82,10 +82,10 @@ def tof_readings(pose, obstacles, max_range: float = P.TOF_RANGE_EFFECTIVE, rng=
 
 
 def line_sensors(pose) -> list[bool]:
-    """ITR1502SR40A states, left then right: True = over black tape."""
+    """ITR1502SR40A states, left then right: True = over black tape (masked by P.LINE_ENABLED)."""
     c, s = math.cos(pose.th), math.sin(pose.th)
-    return [A.on_tape(pose.x + lx * c - ly * s, pose.y + lx * s + ly * c)
-            for _, lx, ly in P.LINE_SENSORS]
+    return [en and A.on_tape(pose.x + lx * c - ly * s, pose.y + lx * s + ly * c)
+            for (_, lx, ly), en in zip(P.LINE_SENSORS, P.LINE_ENABLED)]
 
 
 def outside_map(x: float, y: float) -> bool:

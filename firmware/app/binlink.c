@@ -5,11 +5,14 @@
 #include "bsp.h"
 #include "control_task.h"
 #include "hm10.h"
+#include "itr1502.h"
 #include "odometry.h"
 #include "robot_config.h"
+#include "safety_guard.h"
 #include "sensor_hub.h"
 
 #define BINLINK_TLM_PERIOD_MS   100U      /* 10 Hz uplink - nhe tai cho module BLE clone, khong tran FIFO */
+#define BINLINK_LINE_PERIOD_MS  200U      /* 5 Hz companion line frame (staggered 50 ms after 20B tlm) */
 #define BINLINK_SESSION_MS      1000U     /* keep the session while frames keep coming */
 #define BINLINK_VBAT_LOW_V      VBAT_LOW_V
 
@@ -20,6 +23,7 @@ static uint32_t s_last_frame_ms;
 static bool s_failsafe;
 static int32_t s_enc_last_l, s_enc_last_r;
 static uint32_t s_tlm_last_ms;
+static uint32_t s_line_last_ms;     /* last 55 AB line-sensor uplink frame */
 static uint32_t s_brake_ms;         /* last BRAKE frame (0 = none) */
 static uint8_t s_tlm_seq;           /* uplink frame counter */
 static uint8_t s_ack;               /* last MODE token handled, bit7 = refused */
@@ -59,6 +63,7 @@ void binlink_reset(void)
     s_failsafe = false;
     s_brake_ms = 0;
     s_rx_seq_ok = false;
+    s_line_last_ms = 0;
     control_task_get_enc_totals(&s_enc_last_l, &s_enc_last_r);
 }
 
@@ -260,6 +265,44 @@ static void push_tlm(uint32_t now_ms, uint8_t fsm_state)
     hm10_write((const char *)frame, BINLINK_TLM_LEN);
 }
 
+static void push_line_tlm(void)
+{
+    uint16_t l = itr1502_raw(LINE_LEFT);
+    uint16_t r = itr1502_raw(LINE_RIGHT);
+    uint16_t thr = itr1502_threshold();
+    uint8_t flags = 0U;
+    uint8_t frame[BINLINK_LINE_LEN];
+    uint8_t sg = safety_guard_state();
+
+    if (itr1502_on_tape(LINE_LEFT)) {
+        flags |= BINLINK_LINE_LEFT_TAPE;
+    }
+    if (itr1502_on_tape(LINE_RIGHT)) {
+        flags |= BINLINK_LINE_RIGHT_TAPE;
+    }
+    if (safety_guard_line_armed()) {
+        flags |= BINLINK_LINE_GUARD_ARMED;
+    }
+    if (sg >= 1U && sg <= 5U) {
+        flags |= BINLINK_LINE_GUARD_ACT;
+    }
+    if (!LINE_RIGHT_ENABLE) {
+        flags |= BINLINK_LINE_RIGHT_OFF;
+    }
+
+    frame[0] = BINLINK_LINE_SYNC0;
+    frame[1] = BINLINK_LINE_SYNC1;
+    frame[2] = (uint8_t)(l >> 8);
+    frame[3] = (uint8_t)(l & 0xFFU);
+    frame[4] = (uint8_t)(r >> 8);
+    frame[5] = (uint8_t)(r & 0xFFU);
+    frame[6] = (uint8_t)(thr >> 8);
+    frame[7] = (uint8_t)(thr & 0xFFU);
+    frame[8] = flags;
+    frame[9] = binlink_crc8(&frame[2], 7U);
+    hm10_write((const char *)frame, BINLINK_LINE_LEN);
+}
+
 void binlink_service(uint32_t now_ms, uint8_t fsm_state)
 {
     /* Failsafe: the laptop went silent -> tell the app once (it stops MANUAL). */
@@ -271,9 +314,13 @@ void binlink_service(uint32_t now_ms, uint8_t fsm_state)
         }
     }
 
-    /* ponytail: stream 10 Hz telemetry continuously so live sensor bringup works immediately */
+    /* ponytail: stream 10 Hz telemetry continuously; stagger 5 Hz line frame so TX never bursts */
     if (now_ms - s_tlm_last_ms >= BINLINK_TLM_PERIOD_MS) {
         s_tlm_last_ms = now_ms;
         push_tlm(now_ms, fsm_state);
+    } else if (now_ms - s_line_last_ms >= BINLINK_LINE_PERIOD_MS &&
+               now_ms - s_tlm_last_ms >= 50U) {
+        s_line_last_ms = now_ms;
+        push_line_tlm();
     }
 }

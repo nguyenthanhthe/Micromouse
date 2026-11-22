@@ -180,18 +180,23 @@ class HardwareBringup:
         line_r_black = int(st.get("line", "0,0").split(",")[1]) if "line" in st else 0
         print(f"  -> Black tape reading   : Left={line_l_black}, Right={line_r_black}")
 
-        # Evaluate contrast
-        if line_l_white > 0 and line_r_white > 0:
+        # Evaluate contrast (SENS1 Left active; SENS2 Right closed if reading 0)
+        if line_l_white > 0:
             diff_l = abs(line_l_white - line_l_black)
-            diff_r = abs(line_r_white - line_r_black)
             contrast_l = (diff_l / max(line_l_white, line_l_black)) * 100.0
-            contrast_r = (diff_r / max(line_r_white, line_r_black)) * 100.0
-            print(f"\n  * Left Sensor Contrast  : {contrast_l:.1f}% (Delta = {diff_l})")
-            print(f"  * Right Sensor Contrast : {contrast_r:.1f}% (Delta = {diff_r})")
-            if contrast_l >= 50.0 and contrast_r >= 50.0:
+            print(f"\n  * Left Sensor (SENS1) Contrast : {contrast_l:.1f}% (Delta = {diff_l})")
+            if line_r_white > 0 or line_r_black > 0:
+                diff_r = abs(line_r_white - line_r_black)
+                contrast_r = (diff_r / max(line_r_white, line_r_black)) * 100.0
+                print(f"  * Right Sensor (SENS2) Contrast: {contrast_r:.1f}% (Delta = {diff_r})")
+                both_ok = contrast_l >= 50.0 and contrast_r >= 50.0
+            else:
+                print("  * Right Sensor (SENS2)         : CLOSED (disabled in firmware)")
+                both_ok = contrast_l >= 50.0
+            if both_ok:
                 print("  -> [PASS] Optical contrast is EXCELLENT (> 50%). Line tracking will be robust!")
             else:
-                print("  -> [WARN] Contrast is low. Verify ground clearance is within 2.0 - 2.8mm and check emitter resistors.")
+                print("  -> [WARN] Contrast is low. Verify ground clearance is within 2.0 - 4.0mm and check emitter resistors.")
 
     def test_encoder_and_motors(self):
         print("\n" + "=" * 65)

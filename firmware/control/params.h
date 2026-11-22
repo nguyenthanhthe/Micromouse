@@ -27,6 +27,7 @@ typedef struct {
     float detour_side_cm, detour_max, early_min_mm, early_max_mm;
     float fix_gain, fix_max_cm;
     float gyro_scale;                       /* yaw rate multiplier, measured by hand turns */
+    float line_en, line_thr;                /* ITR1502 line guard enable & ADC threshold */
 } params_t;
 
 const params_t *params(void);
