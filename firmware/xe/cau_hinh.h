@@ -188,6 +188,16 @@
  * sa bàn đúng toạ độ luật và xe đặt đúng chỗ xuất phát chuẩn. 0 = né theo khoảng trống
  * đo được, ở mọi đoạn đường, trên sa bàn bất kỳ. */
 #define NE_THEO_TOA_DO_SAN_THI   0
+/* 22/11/2026, né khi tới gần (theo ý Hưng): không phản ứng với vật ở xa (chân người, vật
+ * cạnh đường lọt vào nón 25 độ của ToF), chỉ khi vật mới đã ở sát mũi xe mới né, và né
+ * ngay: dừng, xoay tại chỗ, đi ngang, chạy qua vật, nhập lại đường dạy. Hướng né theo
+ * việc cảm biến nào thấy vật (lai_mau_chon_ben_gan() trong lai_mau.c). */
+#define NE_GAN_KICH_MM        50U   /* ToF trước đọc <= chừng này: mũi xe cách vật ~4,4 cm (cảm biến lùi sau mũi ~0,6 cm); phanh xong còn ~2-3 cm */
+#define NE_GAN_SO_MAU         2U    /* số mẫu liên tiếp của cùng một ToF trước (~70 ms) */
+#define NE_GAN_TRUOC_THAY_MM  90U   /* lúc quyết định hướng: ToF trước còn lại <= chừng này thì coi là cũng thấy vật */
+#define NE_GAN_CHEO_THAY_MM   100U  /* ToF chéo <= chừng này: phía đó cũng có vật, không né về phía đó */
+#define LM_TRUOC_DUNG_MM      25U   /* phanh cứng ToF trước khi chạy đường dạy (thay 40 mm) để không tranh với cú né ở 50 mm */
+#define NE_SOM_TU_XA          0     /* 1: dùng lại cách cũ: né sớm khi thấy vật 15-25 cm và dừng khi vật lạ <= 11 cm */
 #define LM_SOM_TOI_THIEU_MM      150.0f    /* tia ToF trước thấy kịp để bẻ lái mà không phải dừng */
 #define LM_SOM_TOI_DA_MM      250.0f
 #define LM_HE_SO_SUA          0.03f     /* mức sửa ToF mỗi mẫu, khoảng 50 mẫu/s mỗi cảm biến */

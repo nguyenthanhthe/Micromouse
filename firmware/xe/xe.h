@@ -977,6 +977,8 @@ lenh_an_toan_t an_toan_lenh(float *v_trai, float *v_phai);
 /* Khoảng cách mới nhất từ vòng lặp chính (0xFFFF = không thấy vật / không có cảm biến). */
 /* Khoảng dừng của ToF chéo thay cho TOF_DUNG_MM, 0 = quay về TOF_DUNG_MM. */
 void an_toan_dat_dung_cheo(uint16_t mm);
+/* Ngưỡng phanh cứng của 2 ToF trước thay cho TOF_DUNG_MM, 0 = quay về TOF_DUNG_MM. */
+void an_toan_dat_dung_truoc(uint16_t mm);
 /* Đưa số đo ToF vào lớp an toàn (quá gần thì phanh). */
 void an_toan_cap_nhat_tof(const uint16_t khoang_cach_mm[], uint8_t dem);
 /* Bên gọi biết bản đồ: đánh dấu cảm biến có tia chạm gần mà khối cố định không giải
@@ -1093,6 +1095,18 @@ int lai_mau_ben_ne(float s_cm, uint16_t trai_mm, uint16_t phai_mm);
 #define LAI_MAU_NE_SO_DIEM 4U
 bool lai_mau_duong_ne(float x, float y, float th, float hx, float hy, int ben,
                           diem_duong_t dong[LAI_MAU_NE_SO_DIEM], float *s_nhap_lai_cm);
+
+/* Né khi tới gần: chọn hướng theo cảm biến nào đang thấy vật (số đo mm của 4 ToF).
+ * +1 né trái, -1 né phải, 0 không né được (không có gì phía trước, hoặc kẹt cả hai
+ * bên / cả 4 ToF cùng thấy). Xem bảng trường hợp trong lai_mau.c. */
+int lai_mau_chon_ben_gan(uint16_t cheo_trai, uint16_t truoc_trai, uint16_t truoc_phai, uint16_t cheo_phai);
+
+/* Đường né ngay cho xe đang đứng ở (x, y, th) sát vật (mặt vật cách ToF trước
+ * truoc_cm): đi ngang sang bên `ben` một đoạn DET_SIDE, chạy thẳng qua vật, rồi nhập
+ * lại đường dạy phía sau vật. Ghi LAI_MAU_NE_SO_DIEM điểm (mm) và quãng đường nhập
+ * lại. false: đường vượt hàng rào hoặc không còn đường dạy phía sau để nhập. */
+bool lai_mau_duong_ne_gan(float x, float y, float th, int ben, float truoc_cm,
+                              diem_duong_t dong[LAI_MAU_NE_SO_DIEM], float *s_nhap_lai_cm);
 
 #endif
 

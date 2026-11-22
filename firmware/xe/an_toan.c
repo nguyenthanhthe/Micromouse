@@ -41,6 +41,7 @@ static volatile uint16_t s_vach_so_lan, s_tof_so_lan;
 static const uint16_t k_dung_mm[SO_TOF] = TOF_DUNG_MM;
 static bool s_vat_la_gan[SO_TOF];
 static uint16_t s_cheo_dung_mm;         /* 0 = TOF_DUNG_MM; hai ToF chéo là cảm biến đầu và cuối */
+static uint16_t s_truoc_dung_mm;        /* 0 = TOF_DUNG_MM; hai ToF trước (đường dạy: né ở 50 mm nên phanh cứng hạ xuống) */
 
 static void vao(trang_thai_an_toan_t st)
 {
@@ -248,6 +249,9 @@ void an_toan_tof_vat_la(uint8_t cam_bien, bool dong_lai)
 /* Đặt ngưỡng phanh cho 2 ToF chéo (đường lái mẫu dùng ngưỡng nhỏ hơn). */
 void an_toan_dat_dung_cheo(uint16_t mm) { s_cheo_dung_mm = mm; }
 
+/* Đặt ngưỡng phanh cứng cho 2 ToF trước, 0 = quay về TOF_DUNG_MM. */
+void an_toan_dat_dung_truoc(uint16_t mm) { s_truoc_dung_mm = mm; }
+
 /* Đưa số đo ToF vào lớp an toàn (quá gần thì phanh). */
 void an_toan_cap_nhat_tof(const uint16_t khoang_cach_mm[], uint8_t dem)
 {
@@ -255,7 +259,8 @@ void an_toan_cap_nhat_tof(const uint16_t khoang_cach_mm[], uint8_t dem)
 
     for (uint8_t i = 0; i < dem && i < SO_TOF; i++) {
         bool lm_cheo = s_cheo_dung_mm != 0U && (i == 0U || i == SO_TOF - 1U);
-        uint16_t dung = lm_cheo ? s_cheo_dung_mm : k_dung_mm[i];
+        bool lm_truoc = s_truoc_dung_mm != 0U && (i == 1U || i == 2U);
+        uint16_t dung = lm_cheo ? s_cheo_dung_mm : (lm_truoc ? s_truoc_dung_mm : k_dung_mm[i]);
         /* Chạy lại đường lái mẫu cố ý đi sát bên vật: nếu chờ ToF chéo đọc xa thêm 3 cm thì xe
          * từng đứng 11 s cạnh một cái chai. */
         uint16_t thong = lm_cheo ? dung : (uint16_t)(dung + TOF_DUNG_THONG_THEM_MM);

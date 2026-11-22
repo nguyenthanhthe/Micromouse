@@ -43,6 +43,8 @@
 #define NE_NHAP_LAI_TOI_THIEU_CM 20.0f
 #define NE_NHAP_LAI_KHOANG_CM 8.0f    /* điểm nhập lại phải nằm xa hơn nhánh ngang đoạn này */
 #define NE_NHAP_LAI_TOI_DA_CM 35.0f   /* xa hơn mức này là bỏ qua những đoạn chưa ai lái: thà bỏ cuộc */
+#define NE_GAN_LE_CM          4.0f    /* né khi tới gần: chạy quá đuôi vật thêm chừng này rồi mới quay về */
+#define NE_GAN_NHAP_LAI_CM    12.0f   /* ... và nhập lại đường dạy xa hơn điểm cuối đoạn thẳng chừng này */
 #define NE_KHOANG_TRONG_TOI_THIEU_MM   150U
 #define NE_KHONG_CO_MM       600     /* giá trị coi là "không thấy gì" */
 #define NE_TROI_MM      30      /* dưới mức này là xe đang ở đúng chỗ lúc lái mẫu */
@@ -366,6 +368,97 @@ bool lai_mau_duong_ne(float x, float y, float th, float hx, float hy, int ben,
             return true;
         }
     }
+}
+
+/* Né khi tới gần: chọn hướng theo cảm biến nào thấy vật. Thứ tự cảm biến: chéo trái
+ * (+40 độ), trước trái (+10), trước phải (-10), chéo phải (-40).
+ *
+ *   Thấy vật                         Né
+ *   chỉ trước trái (± chéo trái)     PHẢI  (vật lệch trái)
+ *   chỉ trước phải (± chéo phải)     TRÁI  (vật lệch phải)
+ *   hai trước                        bên chéo KHÔNG thấy vật; cả hai chéo trống thì bên
+ *                                    chéo đọc xa hơn (rộng hơn)
+ *   hai trước + chéo trái            PHẢI
+ *   hai trước + chéo phải            TRÁI
+ *   cả hai chéo (dù 1 hay 2 trước)   0: kẹt hai bên, không né
+ *   cả 4                             0: chắn kín
+ *   không ToF trước nào              0: vật ở bên cạnh, không chắn đường
+ */
+int lai_mau_chon_ben_gan(uint16_t cheo_trai, uint16_t truoc_trai, uint16_t truoc_phai, uint16_t cheo_phai)
+{
+    bool tt = truoc_trai <= NE_GAN_TRUOC_THAY_MM, tp = truoc_phai <= NE_GAN_TRUOC_THAY_MM;
+    bool ct = cheo_trai <= NE_GAN_CHEO_THAY_MM, cp = cheo_phai <= NE_GAN_CHEO_THAY_MM;
+    int ben;
+
+    if (!tt && !tp) {
+        return 0;
+    }
+    if (ct && cp) {
+        return 0;
+    }
+    if (tt && !tp) {
+        ben = -1;
+    } else if (tp && !tt) {
+        ben = 1;
+    } else if (ct) {
+        ben = -1;
+    } else if (cp) {
+        ben = 1;
+    } else {
+        ben = cheo_trai >= cheo_phai ? 1 : -1;
+    }
+    /* Bên định né mà ToF chéo bên đó cũng thấy vật thì đổi sang bên kia (bên kia trống,
+     * vì trường hợp kẹt cả hai bên đã bị loại ở trên). */
+    if ((ben > 0 && ct) || (ben < 0 && cp)) {
+        ben = -ben;
+    }
+    return ben;
+}
+
+/* Đường né ngay khi xe đã dừng sát vật: đi ngang ra một bên, chạy thẳng qua vật, nhập
+ * lại đường dạy. Xe xoay tại chỗ ở đầu đoạn ngang (bộ bám đường tự xoay khi lệch hướng
+ * quá lớn): góc thân xe quét bán kính ~7,5 cm quanh trục bánh, mặt vật cách trục bánh
+ * >= 6,3 + 2 cm nên xoay không chạm. */
+bool lai_mau_duong_ne_gan(float x, float y, float th, int ben, float truoc_cm,
+                              diem_duong_t dong[LAI_MAU_NE_SO_DIEM], float *s_nhap_lai_cm)
+{
+    if (!s_hop_le || (ben != 1 && ben != -1)) {
+        return false;
+    }
+    float c = cosf(th), s = sinf(th);
+    float ngang = tham_so_xe()->ne_sang_ben_cm * (float)ben;
+    /* ToF trước nằm ~5,7 cm trước trục bánh; vật dày 10 cm; đuôi xe sau trục 3 cm; thêm lề. */
+    float qua = 5.7f + truoc_cm + 10.0f + 3.0f + NE_GAN_LE_CM;
+    float ax = x - s * ngang + c * 1.0f, ay = y + c * ngang + s * 1.0f;
+    float bx = ax + c * qua, by = ay + s * qua;
+    float do_dai = duong_chieu_dai_cm(&s_nhin);
+    float s_xe = duong_chieu_xe(&s_nhin, x, y, 0.0f, do_dai, NULL);
+
+    if (kc_hang_rao(ax, ay, s_xe) > tham_so_xe()->hang_rao_cm || kc_hang_rao(bx, by, s_xe + qua) > tham_so_xe()->hang_rao_cm) {
+        return false;
+    }
+    float s_b = duong_chieu_xe(&s_nhin, bx, by, s_xe, s_xe + qua + 30.0f, NULL);
+    float rs = s_b + NE_GAN_NHAP_LAI_CM;
+
+    if (rs > do_dai) {
+        rs = do_dai;
+    }
+    if (rs <= s_xe + 5.0f) {
+        return false;                  /* hết đường dạy phía sau vật */
+    }
+    float rx, ry;
+
+    duong_diem_tai(&s_nhin, rs, &rx, &ry);
+    dong[0].x_mm = (int16_t)lroundf(x * 10.0f);
+    dong[0].y_mm = (int16_t)lroundf(y * 10.0f);
+    dong[1].x_mm = (int16_t)lroundf(ax * 10.0f);
+    dong[1].y_mm = (int16_t)lroundf(ay * 10.0f);
+    dong[2].x_mm = (int16_t)lroundf(bx * 10.0f);
+    dong[2].y_mm = (int16_t)lroundf(by * 10.0f);
+    dong[3].x_mm = (int16_t)lroundf(rx * 10.0f);
+    dong[3].y_mm = (int16_t)lroundf(ry * 10.0f);
+    *s_nhap_lai_cm = rs;
+    return true;
 }
 
 /* So ToF chéo với lúc lái mẫu để sửa lệch ngang khi chạy lại. */
