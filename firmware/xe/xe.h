@@ -264,6 +264,8 @@ uint16_t mat_vach_tho(ben_vach_t ben);
 bool     mat_vach_tren_bang_dinh(ben_vach_t ben);   /* so một mẫu với ngưỡng */
 /* Ngưỡng phân biệt sàn trắng / vạch đen đang dùng. */
 uint16_t mat_vach_nguong(void);
+/* true khi ngưỡng đã học từ nền thật (hiệu chuẩn thành công ít nhất một lần). */
+bool     mat_vach_da_hieu_chuan(void);
 
 /* Hiệu chuẩn nền bằng trung bình trượt trong pha trước xuất phát. Gọi hàm nạp đều đặn
  * khi xe trên nền trắng; hàm chốt khoá ngưỡng lại. Trả false khi hai bên trái phải

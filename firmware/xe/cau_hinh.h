@@ -84,7 +84,13 @@
  * lấy ra ở chân emitter với điện trở 22k xuống GND: nền trắng đọc CAO, băng dính đen
  * đọc THẤP. Vị trí so với tâm trục bánh: x = +4,87 cm, y = +/-3,27 cm (cách nhau 6,54
  * cm). */
-#define BAT_BAO_VE_VACH        0         /* 0: tắt (chưa lắp cảm biến), 1: bật */
+#define BAT_BAO_VE_VACH        1         /* 0: tắt, 1: bật (22/11/2026: đã hàn ITR) */
+/* 22/11/2026: chỉ mắt TRÁI (SENS1, PB0, ADC1_IN8) chạy được; mắt PHẢI (SENS2, PB1)
+ * hỏng. 0 = bỏ hẳn mắt phải: không đọc, không hiệu chuẩn, canh gác ADC chỉ trông kênh
+ * IN8 (mắt hỏng không làm xe phanh bậy). Xe chạy chữ U theo chiều kim đồng hồ nên vạch
+ * biên ngoài luôn nằm bên TRÁI xe: mắt trái canh đúng phía dễ văng ra nhất ở khúc cua.
+ * Thay mắt phải xong thì đặt lại 1. */
+#define MAT_VACH_PHAI_DUNG_DUOC  0
 /* 02/11: $TEST,BTN cho thấy PA15/SW4 bị giữ ở mức THẤP với CẢ HAI kiểu điện trở kéo -
  * đường SW4 chập GND (nút kẹt hoặc sai đường mạch). SW3/PB5 đọc đúng, nên chức năng
  * nút chuyển hết sang SW3: bấm ngắn = đổi SẴN SÀNG <-> LÁI TAY (chế độ bàn thử), giữ =

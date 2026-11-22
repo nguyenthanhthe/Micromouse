@@ -524,6 +524,7 @@ uint16_t imu_do_lech_so_mau(void) { return (uint16_t)(s_do_lech_so_mau > 0xFFFFU
 /* ===================================================================== */
 
 static volatile uint16_t s_nguong = VACH_NGUONG_MAC_DINH;
+static bool s_da_hieu_chuan;   /* ngưỡng đã học từ nền thật (không còn là số mặc định) */
 static uint32_t s_tong[2], s_dem;
 
 static void ap_cua_so(void)
@@ -540,6 +541,7 @@ void mat_vach_khoi_dong(void)
 {
     chip_led_do_vach_bat(true);
     s_nguong = VACH_NGUONG_MAC_DINH;
+    s_da_hieu_chuan = false;
     ap_cua_so();
     mat_vach_hieu_chuan_xoa();
 }
@@ -553,6 +555,9 @@ uint16_t mat_vach_tho(ben_vach_t ben)
 /* Mắt dò này đang ở trên vạch đen không (so với ngưỡng). */
 bool mat_vach_tren_bang_dinh(ben_vach_t ben)
 {
+    if (!MAT_VACH_PHAI_DUNG_DUOC && ben == VACH_PHAI) {
+        return false;                            /* mắt phải hỏng: không bao giờ tính là thấy vạch */
+    }
 #if VACH_BANG_DINH_LA_THAP
     return mat_vach_tho(ben) < s_nguong;
 #else
@@ -562,6 +567,10 @@ bool mat_vach_tren_bang_dinh(ben_vach_t ben)
 
 /* Ngưỡng phân biệt sàn trắng / vạch đen đang dùng. */
 uint16_t mat_vach_nguong(void) { return s_nguong; }
+
+/* Ngưỡng đã học từ nền thật chưa. Chưa thì không được bật phanh theo vạch: ngưỡng
+ * mặc định trên nền tối có thể biến cả sân thành "vạch" và xe phanh liên tục. */
+bool mat_vach_da_hieu_chuan(void) { return s_da_hieu_chuan; }
 
 /* Bắt đầu học độ sáng sàn trắng. */
 void mat_vach_hieu_chuan_xoa(void)
@@ -586,7 +595,8 @@ bool mat_vach_hieu_chuan_chot(void)
     if (s_dem < 50U) {
         return false;
     }
-    uint32_t l = s_tong[0] / s_dem, r = s_tong[1] / s_dem;
+    uint32_t l = s_tong[0] / s_dem;
+    uint32_t r = MAT_VACH_PHAI_DUNG_DUOC ? s_tong[1] / s_dem : l;   /* mắt phải hỏng: chỉ dùng mắt trái */
 #if VACH_BANG_DINH_LA_THAP
     uint32_t floor = l < r ? l : r;              /* lấy con tối hơn trong hai con */
     if (floor < 1500U) {
@@ -603,6 +613,7 @@ bool mat_vach_hieu_chuan_chot(void)
     s_nguong = (uint16_t)(floor + (4095U - floor) / 2U);
 #endif
     ap_cua_so();
+    s_da_hieu_chuan = true;
     return true;
 }
 
@@ -654,6 +665,11 @@ bool mat_vach_ghi_chot(void)
     if (s_ghi_dem < GHI_SO_MAU_TOI_THIEU) {
         return false;
     }
+    if (!MAT_VACH_PHAI_DUNG_DUOC) {
+        /* Mắt phải hỏng: coi như nó đọc y hệt mắt trái, các phép tính dưới chỉ còn mắt trái. */
+        s_ghi_min[1] = s_ghi_min[0];
+        s_ghi_max[1] = s_ghi_max[0];
+    }
     /* Cả hai mắt đều phải đã thấy vạch và thấy nền. */
     khoang_trai = (uint32_t)s_ghi_max[0] - (uint32_t)s_ghi_min[0];
     khoang_phai = (uint32_t)s_ghi_max[1] - (uint32_t)s_ghi_min[1];
@@ -683,6 +699,7 @@ bool mat_vach_ghi_chot(void)
     s_nguong = (uint16_t)(floor + (vach - floor) * 3U / 5U);
 #endif
     ap_cua_so();
+    s_da_hieu_chuan = true;
     return true;
 }
 

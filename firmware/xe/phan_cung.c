@@ -473,7 +473,13 @@ void chip_adc_khoi_dong(void)
     ADC1->JSQR = (1U << ADC_JSQR_JL_Pos) | (8U << ADC_JSQR_JSQ3_Pos) | (9U << ADC_JSQR_JSQ4_Pos);
     ADC1->LTR = 0;
     ADC1->HTR = 0x0FFFU;
+#if MAT_VACH_PHAI_DUNG_DUOC
     ADC1->CR1 = ADC_CR1_SCAN | ADC_CR1_JAUTO | ADC_CR1_JAWDEN;
+#else
+    /* Mắt phải hỏng: canh gác chỉ trông một kênh IN8 (mắt trái, AWDSGL + AWDCH = 8),
+     * nếu không số đọc bậy của mắt hỏng sẽ làm ngắt phanh xe liên tục. */
+    ADC1->CR1 = ADC_CR1_SCAN | ADC_CR1_JAUTO | ADC_CR1_JAWDEN | ADC_CR1_AWDSGL | (8U << ADC_CR1_AWDCH_Pos);
+#endif
     ADC1->CR2 = ADC_CR2_CONT | ADC_CR2_ADON;
     for (volatile uint32_t i = 0; i < 2000U; i++) {}  /* thời gian ổn định tSTAB */
     ADC1->SR = 0;

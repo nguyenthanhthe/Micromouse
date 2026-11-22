@@ -1,12 +1,12 @@
-# Firmware xe Micromouse – bản tiếng Việt để đọc (thư mục riêng)
+# Firmware xe Micromouse – bản tiếng Việt (thư mục riêng của Hưng)
 
-Thư mục này là **bản sao dễ đọc** của firmware: 16 file, tên hàm, tên biến và chú thích bằng tiếng Việt.
+Thư mục này là **bản firmware tiếng Việt tự build và tự nạp được**: 16 file, tên hàm, tên biến và chú thích bằng tiếng Việt.
 
-- **Code chính để build và nạp lên xe vẫn là code của Thế** trong `firmware/app`, `bsp`, `control`, `drivers`, `navigation` (61 file tiếng Anh). CMake, `flash.ps1` và mọi bài test vẫn dùng code đó; **thư mục `xe/` không được build, không ảnh hưởng gì tới xe**.
-- Chụp từ commit `d67e6e8` (21/11/2026). Code chính sửa sau ngày đó thì bản này **không tự cập nhật**.
-- **Logic giống code chính** ở commit đó. Kiểm chứng (22/11/2026, khi thử dùng bản này làm code chính):
-  - Đổi tên và dịch chú thích: build ra file nạp **giống hệt từng byte** với bản gộp trước khi đổi tên.
-  - Gộp 61 file thành 16: build ARM sạch; mọi test trên máy tính cho **kết quả giống hệt** code chính (host_sim ở cả 5 chế độ, matrix 12/12, test_path_rec 161/161, test_link 94/94, test_binlink 28/28, A*, test_path_smooth).
+- **Từ 22/11/2026 Hưng làm việc trong thư mục này.** Code của Thế trong `firmware/app`, `bsp`, `control`, `drivers`, `navigation` vẫn giữ nguyên, có CMake, `flash.ps1` và test riêng; hai bản không đụng nhau.
+- Gốc là code của Thế ở commit `d67e6e8` (21/11/2026). Thế sửa code chính sau ngày đó thì phải chép tay sang đây (bảng tên ở `BANG_DOI_TEN.md`).
+- **Khác code chính** (chỉ có ở đây):
+  - 22/11/2026: **chỉ dùng mắt dò vạch TRÁI** (SENS1). Mắt phải (SENS2) hỏng nên bị bỏ hẳn, kể cả trong ngắt canh gác ADC (`MAT_VACH_PHAI_DUNG_DUOC = 0` trong `cau_hinh.h`). Bảo vệ vạch bật (`BAT_BAO_VE_VACH = 1`) nhưng **chỉ khi mắt trái đã học được nền thật**; chưa học được thì xe chạy như trước, không phanh theo vạch. Câu `# START` báo `line thr ... (calibrated)` hoặc `(NOT CALIBRATED - line guard off)`.
+- **Logic còn lại giống code chính.** Kiểm chứng ngày 22/11/2026: đổi tên và dịch chú thích build ra file nạp giống hệt từng byte bản gộp trước khi đổi tên; mọi test trên máy tính cho kết quả giống hệt code chính (host_sim ở cả 5 chế độ, matrix 12/12, test_path_rec 161/161, test_link 94/94, test_binlink 28/28, A*, test_path_smooth). Gộp 61 file thành 16 làm mã máy khác bản của Thế, nên **phải chạy thử trên xe**.
 - Tên không dấu (có dấu dễ lỗi trình biên dịch và git trên Windows). Đơn vị giữ ở cuối tên: `_cm`, `_mm`, `_ms`, `_us`, `_rad`, `_cms`.
 - Tiền tố: `s_` = biến riêng của một file (static), `g_` = biến dùng chung, `k_` / `k` = bảng hằng.
 - **Giữ nguyên tiếng Anh** (có lý do):
@@ -52,6 +52,19 @@ Bỏ hẳn: `drivers/tcrt5000.h` (tên cũ không dùng nữa; các bí danh `tc
 
 Mẹo VS Code: **Ctrl+P** gõ tên file; **Ctrl+Shift+O** xem danh sách hàm trong file; **Ctrl+Click** tên hàm để nhảy tới nơi viết nó.
 
-## Build thử bản này (không bắt buộc)
+## Build, nạp, test
 
-Bản này không có CMake riêng. Nếu muốn tự build để học: biên dịch 15 file `.c`/`.cpp` ở đây với thư viện ST trong `firmware/vendor` (cùng cờ trong `firmware/CMakeLists.txt`, thay các thư mục include bằng `firmware/xe`). Với test chạy trên máy tính, định nghĩa `CHAY_TREN_MAY_TINH` để `xe.h` bỏ thư viện ST. Cờ bản thi trong bản này tên là `CHE_DO_BAN_THU` (code chính: `LINK_BENCH_MODE`).
+- **Build và nạp lên xe** (cắm ST-Link, bật xe): `.\firmware\xe\nap_xe.ps1`. Script tự tìm cmake, ninja, trình biên dịch ARM và STM32CubeProgrammer trong `C:\ST`, tự cấu hình lần đầu. Thư mục build là `firmware/xe/build/` (không đưa lên git).
+  - Chỉ build: `.\firmware\xe\nap_xe.ps1 -ChiBuild`.
+  - **Bản thi** (`CHE_DO_BAN_THU = 0`, khoá `$SET`, `$SAVE`, `$CAL`, `$RUN` dạng chữ): `.\firmware\xe\nap_xe.ps1 -Thi`.
+  - `-Xoa` xoá cả flash trước khi nạp: **mất luôn đường lái mẫu và tham số đã `$SAVE`**.
+- Nạp bản này xong thì **dạy lại đường (Lượt 1)** cho chắc: bảng đường lái mẫu cũ trong flash có thể không còn hợp lệ.
+- **Test trên máy tính** (không cần xe): `python firmware/xe/kiem_thu/chay_test.py`. Gồm host_sim + matrix 12 tình huống, `test_mat_vach` (mắt trái), `test_path_rec`, `test_path_smooth`, `test_link`, `test_binlink`, `test_a_star`. Test biên dịch với `-DCHAY_TREN_MAY_TINH`, và `kiem_thu/gia_lap_phan_cung.c` thay cho `phan_cung.c`.
+- Desktop Hub dùng được nguyên như cũ: chuỗi gửi qua Bluetooth và tên tham số `$SET` không đổi.
+- `du_lieu_duong_di.c` chép từ `golden_path_data.c` của code chính. Đổi bản đồ thì chạy `python firmware/tools/gen_golden_path.py` rồi chép bảng mới sang, đổi tên theo `BANG_DOI_TEN.md`.
+
+## Kiểm tra mắt vạch trên xe (làm trước khi chạy thật)
+
+1. Xe ở SẴN SÀNG, gửi `$TEST,LINE`: số đầu là mắt trái. Trên nền trắng phải cao (khoảng 2000–3500); đặt băng dính đen dưới góc mũi **TRÁI** thì số này phải tụt rất thấp (dưới 1/3 số nền). Số thứ hai (mắt phải) bỏ qua.
+2. Nếu đặt băng dính dưới góc mũi **PHẢI** mới làm số đầu tụt thì dây đang ngược bên: báo lại để đổi trong code.
+3. Chạy `$RUN` một đoạn ngắn: dòng `# START` phải ghi `calibrated`. Cho mắt trái chạm băng dính: xe phải phanh, lùi, xoay sang phải rồi chạy tiếp.

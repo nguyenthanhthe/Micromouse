@@ -616,7 +616,7 @@ static bool bat_dau_chay(bool chay_tiep, uint8_t moc, const char *nguon)
         bool san_ok = mat_vach_hieu_chuan_chot();
         bt_in("# START: gyro bias %d mdps (%s), line thr %u (%s)\n",
                     (int)lroundf(imu_do_lech_dps() * 1000.0f), cb_gyro_san_sang() ? "ok" : "NOT READY",
-                    mat_vach_nguong(), san_ok ? "calibrated" : "DEFAULT - check polarity");
+                    mat_vach_nguong(), san_ok ? "calibrated" : (mat_vach_da_hieu_chuan() ? "kept last" : "NOT CALIBRATED - line guard off"));
         bt_in("# origin (0,0) = here; arena = pose + (%d,%d) mm\n", g_goc_duong_tren_san.x_mm,
                     g_goc_duong_tren_san.y_mm);
         /* Bảng đường lưu tương đối so với điểm đầu của chính nó, nên lượt chạy bắt đầu ở (0,
@@ -1067,7 +1067,8 @@ static void buoc_chay(void)
     /* Bảo vệ vạch tắt khi mũi xe được phép đi qua vạch xuất phát và vạch đích; mọi chỗ
      * khác hễ có vạch dưới mắt là chạm biên. */
 #if BAT_BAO_VE_VACH
-    an_toan_bat(ra.s > VACH_TAT_BAT_DAU_CM && ra.quang_con_lai > VACH_TAT_KET_THUC_CM,
+    /* Chỉ khi mắt vạch đã học được nền thật: ngưỡng mặc định có thể phanh bậy cả lượt. */
+    an_toan_bat(mat_vach_da_hieu_chuan() && ra.s > VACH_TAT_BAT_DAU_CM && ra.quang_con_lai > VACH_TAT_KET_THUC_CM,
                      chay_duong_lai_mau() || ra.quang_con_lai > 10.0f);
 #else
     /* Đường lái mẫu có thể kết thúc ở bất kỳ đâu, kể cả ngay trước một vật: lượt né đầu
