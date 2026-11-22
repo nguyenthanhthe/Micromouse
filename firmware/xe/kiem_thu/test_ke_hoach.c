@@ -189,12 +189,13 @@ typedef struct {
     bool ve_dich, cham, ra_rao, ket;
     float t, ho_min, lech_max, cach_dich, x_min, y_min, th_min, v_min, w_min;
     int giai_min;
-    unsigned so_lan_tim, so_phanh, so_khe, so_cam;
+    unsigned so_lan_tim, so_phanh, so_khe, so_cam, so_thoat;
 } ket_qua_chay_t;
 
 static ban_do_kh_t s_bd;
 static ket_qua_kh_t s_ra;
 static lam_muot_t s_muot;
+static thoat_t s_th;
 
 static ket_qua_chay_t chay_bt(float x0, float th0_lech, bool biet_truoc)
 {
@@ -211,6 +212,7 @@ static ket_qua_chay_t chay_bt(float x0, float th0_lech, bool biet_truoc)
     bool tren_day = true, toi_dich_ke = false;
 
     kh_bat_dau(&s_bd, tp);
+    kh_thoat_dat_lai(&s_th);
     if (biet_truoc) {                                  /* bản đồ đúng từ đầu (đường thẳng dọc +Y) */
         for (int q = 0; q < s_so_khoi; q++) {
             for (float a = -NUA_KHOI; a <= NUA_KHOI + 0.01f; a += 1.0f) {
@@ -241,6 +243,9 @@ static ket_qua_chay_t chay_bt(float x0, float th0_lech, bool biet_truoc)
             da_cam = false;
             het_khe = false;
         }
+        if (s_th.pha != THOAT_KHONG) {
+            t_tien = t;                                /* bộ thoát có giới hạn thời gian riêng */
+        }
         if (t - t_tien > 0.001f * (float)KH_KHONG_TIEN_MS) {
             kq.ket = true;                             /* như buoc_chay: không tiến được thì dừng */
             break;
@@ -262,8 +267,9 @@ static ket_qua_chay_t chay_bt(float x0, float th0_lech, bool biet_truoc)
             lui = 3.0f;
             vl = 0.0f;
         } else {
-            if ((s_bd.da_doi && t - t_tim >= 0.001f * (float)KH_CHU_KY_MIN_MS) || t - t_tim >= 0.001f * (float)KH_CHU_KY_MS ||
-                pp.duong == NULL) {
+            bool dang_men = s_th.pha == THOAT_MEN || s_th.pha == THOAT_QUAY;
+            if (!dang_men && ((s_bd.da_doi && t - t_tim >= 0.001f * (float)KH_CHU_KY_MIN_MS) ||
+                              t - t_tim >= 0.001f * (float)KH_CHU_KY_MS || pp.duong == NULL)) {
                 s_bd.da_doi = false;
                 t_tim = t;
                 kq.so_lan_tim++;
@@ -310,18 +316,29 @@ static ket_qua_chay_t chay_bt(float x0, float th0_lech, bool biet_truoc)
                 t_tim = -1.0f;
             } else if (pp.duong == NULL) {
                 het_khe = true;
-                /* không có đường: lùi chậm (tối đa KH_LUI_TIM_CM) cho rộng chỗ rồi tìm lại,
-                 * sau đó đứng chờ (như buoc_chay) */
-                if (da_lui < KH_LUI_TIM_CM && fabsf(d_xe) < KH_LUI_RAO_CM && kh_lui_duoc(&s_bd, &vt, s_xe)) {
-                    vl = -KH_LUI_TIM_CMS;
-                    da_lui += KH_LUI_TIM_CMS * DT;
+                /* Không có đường: thoát kiểu Bug2 (như kh_buoc): lùi theo vệt, men vật, đổi phía. */
+                if (s_th.pha == THOAT_KHONG) {
+                    kh_thoat_bat_dau(&s_th, s_xe, r);
+                    kq.so_thoat++;
                 }
-                cho += DT;
-                if (cho > 0.001f * (float)KH_CHO_MS + KH_LUI_TIM_CM / KH_LUI_TIM_CMS) {   /* như kh_buoc */
+                pha_thoat_t ph = kh_thoat_buoc(&s_th, &s_bd, &vt, s_xe, d_xe, r, DT, &vl, &wl);
+                if (ph == THOAT_XONG) {
+                    s_th.pha = THOAT_KHONG;            /* gặp lại đường dạy: bám nó, tìm lại ngay */
+                    pp.duong = tp;
+                    pp.s = s_xe;
+                    tren_day = true;
+                    toi_dich_ke = true;
+                    t_tim = -1.0f;
+                } else if (ph == THOAT_HET) {
                     kq.ket = true;
                     break;
                 }
+                (void)da_lui;
+                (void)cho;
             } else {
+                if (s_th.pha == THOAT_LUI_VET) {
+                    s_th.pha = THOAT_KHONG;            /* đang lùi mà tìm được đường: đi đường đó */
+                }
                 bam_duong_ra_t ra;
                 bam_duong_cap_nhat(&pp, &vt, 7.5f, v, &ra);
                 if (ra.xong) {
@@ -340,6 +357,9 @@ static ket_qua_chay_t chay_bt(float x0, float th0_lech, bool biet_truoc)
                     wl = wl > 3.0f ? 3.0f : (wl < -3.0f ? -3.0f : wl);
                 }
             }
+        }
+        if (s_th.pha == THOAT_KHONG && vl > 0.5f) {
+            kh_vet_ghi(&s_th, vt.x, vt.y);
         }
         v += (vl - v) * DT / 0.06f;
         w += (wl - w) * DT / 0.06f;
@@ -373,9 +393,9 @@ static void bao(const char *ten, ket_qua_chay_t kq, bool phai_ve)
 {
     bool dat = !kq.cham && !kq.ra_rao && (phai_ve ? (kq.ve_dich && kq.cach_dich <= 3.0f) : (kq.ve_dich || kq.ket));
     printf("%-44s %s t=%5.1fs cách vật ít nhất %5.1f cm, lệch tối đa %4.1f cm, cách đích %4.1f cm, "
-           "tìm %u lần, phanh %u, cấm %u%s\n",
+           "tìm %u lần, phanh %u, cấm %u, thoát %u%s\n",
            ten, kq.ve_dich ? "VỀ ĐÍCH" : (kq.ket ? "KẸT    " : "HẾT GIỜ"), (double)kq.t, (double)kq.ho_min,
-           (double)kq.lech_max, (double)kq.cach_dich, kq.so_lan_tim, kq.so_phanh, kq.so_cam, dat ? "" : "  <-- HỎNG");
+           (double)kq.lech_max, (double)kq.cach_dich, kq.so_lan_tim, kq.so_phanh, kq.so_cam, kq.so_thoat, dat ? "" : "  <-- HỎNG");
     if (kq.ho_min < 1.0f) {
         printf("    sát nhất ở (%.1f, %.1f) hướng %.0f độ, lệnh v %.1f w %.2f, lúc %s\n", (double)kq.x_min, (double)kq.y_min,
                (double)(kq.th_min * 57.3f), (double)kq.v_min, (double)kq.w_min,

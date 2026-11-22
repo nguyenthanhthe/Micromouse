@@ -270,6 +270,17 @@
 #define KH_V_HEP_CMS          4.0f  /* ... khi chỉ có khe vừa đủ thân xe */
 #define KH_V_NOI_CMS          5.0f  /* ... khi chỉ có đường lúc bỏ bề dày giả định: chậm để kịp thấy mặt bên */
 #define KH_THU_LOP_THAP_LAN   1     /* đang đi ở lớp nới: cứ chừng này lần tìm thì thử lớp thận trọng hơn */
+#define KH_DOAN_S             0.45f /* men vật: thử trước mỗi lệnh trên bản đồ trong chừng này giây */
+#define KH_DOAN_LE_CM         0.5f  /* ... với thân xe nới thêm chừng này */
+#define KH_THOAT_LUI_CM       30.0f /* thoát: lùi theo vệt tối đa chừng này */
+#define KH_THOAT_V_CMS        4.0f  /* tốc độ lùi theo vệt và men vật */
+#define KH_THOAT_CACH_MM      60U   /* men vật: giữ ToF chéo phía vật đọc chừng này (thân xe cách mép ~3-4 cm) */
+#define KH_THOAT_MAT_MM       200U  /* ToF chéo phía vật xa hơn chừng này: mất mép vật, vòng vào */
+#define KH_THOAT_TRUOC_MM     80U   /* ToF trước dưới chừng này: vật ngay trước mặt, xoay ra */
+#define KH_THOAT_K            0.012f /* rad/s mỗi mm lệch khỏi KH_THOAT_CACH_MM */
+#define KH_THOAT_NHAP_CM      2.0f  /* Bug2: cách đường dạy dưới chừng này ... */
+#define KH_THOAT_QUA_CM       5.0f  /* ... và đã qua chỗ bị chặn chừng này thì nhập lại */
+#define KH_THOAT_MEN_MS       25000U /* men một phía tối đa chừng này rồi thử phía kia */
 #define KH_CHU_KY_MS          150U  /* tìm lại đường ít nhất mỗi chừng này, ... */
 #define KH_CHU_KY_MIN_MS      50U   /* ... và khi bản đồ đổi, nhưng không dày hơn chừng này */
 #define KH_LUI_TIM_CM         25.0f /* không có đường: lùi chậm tối đa chừng này cho rộng chỗ rồi tìm lại */

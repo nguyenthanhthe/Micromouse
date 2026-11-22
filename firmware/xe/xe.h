@@ -1380,6 +1380,37 @@ bool kh_tim(ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe, ket_qua_kh_t *r
 bool kh_lach_khe(const uint16_t tof_mm[4], float e_huong, float lech_cm, float *v, float *w);
 /* Khe không lọt: cấm vùng ngay trước mũi xe để lần tìm sau chọn lối khác. false: đã cấm đủ. */
 bool kh_cam_truoc(ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe);
+/* ---- Thoát khi bị bịt (kiểu Bug2): lùi theo vệt vừa đi, rồi men theo mép vật cản tới khi
+ * gặp lại đường dạy ở chỗ gần đích hơn; một phía không thoát thì quay lại thử phía kia. */
+#define KH_VET_N 64              /* vệt: 64 điểm cách 2 cm = 128 cm gần nhất */
+typedef enum {
+    THOAT_KHONG = 0,
+    THOAT_LUI_VET,               /* lùi theo đúng vệt vừa đi (chỗ đó chắc chắn trống) */
+    THOAT_MEN,                   /* men theo mép vật cản bằng ToF chéo */
+    THOAT_QUAY,                  /* quay đầu để men phía bên kia */
+    THOAT_XONG,                  /* đã gặp lại đường dạy, chỗ gần đích hơn chỗ bị chặn */
+    THOAT_HET,                   /* thử cả hai phía không thoát: dừng hẳn */
+} pha_thoat_t;
+typedef struct {
+    pha_thoat_t pha;
+    int tuong;                   /* phía có vật khi men: +1 bên trái, -1 bên phải */
+    int so_phia;                 /* đã thử bao nhiêu phía */
+    float s_cham;                /* quãng đường dạy chỗ bị chặn */
+    float t;                     /* thời gian trong pha, s */
+    float da_lui;                /* đã lùi theo vệt bao xa, cm */
+    float th_quay;               /* hướng cần quay tới khi đổi phía */
+    float vx[KH_VET_N], vy[KH_VET_N];
+    int vet_n, vet_cuoi;         /* số điểm vệt, chỉ số điểm mới nhất */
+    int vet_lui;                 /* đang lùi về điểm vệt này */
+} thoat_t;
+void kh_thoat_dat_lai(thoat_t *t);
+/* Ghi vệt khi xe đang tiến (bên gọi gọi mỗi bước, tự bỏ qua nếu chưa đi đủ 2 cm). */
+void kh_vet_ghi(thoat_t *t, float x, float y);
+void kh_thoat_bat_dau(thoat_t *t, float s_xe, const uint16_t tof_mm[4]);
+/* Một bước thoát: ra lệnh v, w. Trả pha sau bước (đổi pha thì bên gọi ghi log). */
+pha_thoat_t kh_thoat_buoc(thoat_t *t, const ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe, float d_xe,
+                          const uint16_t tof_mm[4], float dt, float *v, float *w);
+
 /* Lùi chậm có an toàn không (bản đồ không có vật sau đuôi và hai bên đuôi). */
 bool kh_lui_duoc(const ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe);
 

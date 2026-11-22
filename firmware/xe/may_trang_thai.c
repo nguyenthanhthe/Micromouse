@@ -138,7 +138,8 @@ static float s_kh_tien_s;            /* chỗ xa nhất đã tới trên đườ
 static float s_kh_da_lui;            /* đã lùi bao xa vì không có đường (từ lần tiến gần nhất) */
 static uint32_t s_kh_ms, s_kh_tien_ms, s_kh_cho_ms;
 static bool s_kh_co, s_kh_tren_day, s_kh_toi_dich;
-static bool s_kh_da_luon, s_kh_dang_khe, s_kh_da_bao, s_kh_het_khe;  /* đã thử cú luồn / đang lách khe trong lần bế tắc này */
+static bool s_kh_da_luon, s_kh_dang_khe, s_kh_da_bao, s_kh_het_khe;
+static thoat_t s_thoat;              /* thoát khi bị bịt: lùi theo vệt, men vật (kiểu Bug2) */  /* đã thử cú luồn / đang lách khe trong lần bế tắc này */
 static uint32_t s_kh_so_lan, s_kh_us_max;
 static uint8_t s_luon_doi;           /* số lần đổi hướng đã báo qua Bluetooth */                /* bộ luồn qua vật; pha LUON_KHONG khi không luồn */
 #define THAM_SO_MA_LUU   0x50415231U
@@ -549,14 +550,18 @@ static bool kh_buoc(const vi_tri_t *vi_tri)
         s_kh_da_luon = false;
         s_kh_het_khe = false;
     }
+    if (s_thoat.pha != THOAT_KHONG) {
+        s_kh_tien_ms = bay_gio;                        /* bộ thoát có giới hạn thời gian riêng */
+    }
     if (bay_gio - s_kh_tien_ms > KH_KHONG_TIEN_MS) {
         vao_phuc_hoi("no way through");
         return true;
     }
     /* Đang nới lớp (s_kh_ra.dang_thu): tìm lại ngay nhịp sau. Hết đường hẳn: chỉ thử lại mỗi
      * KH_CHU_KY_MIN_MS (trước đây mỗi 10 ms, chip bị kín việc đúng lúc cần phản ứng). */
-    if (s_kh_ra.dang_thu || bay_gio - s_kh_ms >= KH_CHU_KY_MS ||
-        ((!s_kh_co || s_kh.da_doi) && bay_gio - s_kh_ms >= KH_CHU_KY_MIN_MS)) {
+    bool dang_men = s_thoat.pha == THOAT_MEN || s_thoat.pha == THOAT_QUAY;
+    if (!dang_men && (s_kh_ra.dang_thu || bay_gio - s_kh_ms >= KH_CHU_KY_MS ||
+                      ((!s_kh_co || s_kh.da_doi) && bay_gio - s_kh_ms >= KH_CHU_KY_MIN_MS))) {
         s_kh.da_doi = false;
         s_kh_ms = bay_gio;
         uint32_t c0 = chip_so_chu_ky();
@@ -603,8 +608,15 @@ static bool kh_buoc(const vi_tri_t *vi_tri)
         }
     }
     if (s_kh_co) {
+        if (s_thoat.pha == THOAT_LUI_VET) {
+            s_thoat.pha = THOAT_KHONG;
+            bt_in("# ESCAPE: found a way while backing up, at %d cm\n", (int)lroundf(s_kh_s));
+        }
         s_kh_dang_khe = false;
         s_kh_da_bao = false;
+        if (s_v_lenh > 0.5f) {
+            kh_vet_ghi(&s_thoat, vi_tri->x, vi_tri->y);   /* vệt để lùi lại nếu bị bịt */
+        }
         return false;
     }
     /* Bế tắc nhưng ngay trước mũi vẫn trống: lách khe (bò chậm theo hướng đường dạy, ToF
@@ -654,20 +666,44 @@ static bool kh_buoc(const vi_tri_t *vi_tri)
             return true;
         }
     }
-    /* Không có đường: lùi chậm theo đoạn vừa đi (trống) cho rộng chỗ rồi tìm lại; không lùi
-     * ra xa đường dạy. Hết KH_CHO_MS vẫn không có thì dừng hẳn. */
-    if (s_kh_cho_ms != 0U && bay_gio - s_kh_cho_ms > KH_CHO_MS + (uint32_t)(1000.0f * KH_LUI_TIM_CM / KH_LUI_TIM_CMS)) {
-        vao_phuc_hoi("no way through");
+    /* Bị bịt: thoát kiểu Bug2 (ke_hoach.c): lùi theo đúng vệt vừa đi, rồi men theo mép vật
+     * cản tới khi gặp lại đường dạy ở chỗ gần đích hơn; một phía không thoát thì quay đầu thử
+     * phía kia; cả hai không thoát thì dừng hẳn. Mỗi lần đổi chế độ đều ghi log. */
+    {
+        static const char *const k_ten[] = { "-", "backing along the trail", "following the obstacle",
+                                             "turning around to try the other side", "back on the taught path", "no way out" };
+        const uint16_t *r = cb_tof_khoang_cach();
+        float v = 0.0f, w = 0.0f;
+        pha_thoat_t cu = s_thoat.pha;
+        if (cu == THOAT_KHONG) {
+            kh_thoat_bat_dau(&s_thoat, s_kh_s, r);
+        }
+        pha_thoat_t ph = kh_thoat_buoc(&s_thoat, &s_kh, vi_tri, s_kh_s, d, r, BUOC_DT, &v, &w);
+        if (ph != cu) {
+            bt_in("# ESCAPE: %s at %d cm, %d cm off the path%s%s (DL %u FL %u FR %u DR %u mm)\n", k_ten[ph],
+                  (int)lroundf(s_kh_s), (int)lroundf(d),
+                  ph == THOAT_MEN ? (s_thoat.tuong > 0 ? ", obstacle on the left" : ", obstacle on the right") : "",
+                  ph == THOAT_MEN && s_thoat.so_phia > 1 ? " (second side)" : "", r[TOF_CHEO_TRAI], r[TOF_TRUOC_TRAI],
+                  r[TOF_TRUOC_PHAI], r[TOF_CHEO_PHAI]);
+        }
+        if (ph == THOAT_XONG) {
+            s_thoat.pha = THOAT_KHONG;
+            s_bd.duong = tp;
+            s_bd.s = s_kh_s > 0.0f ? s_kh_s : 0.0f;
+            s_kh_co = true;
+            s_kh_tren_day = true;
+            s_kh_toi_dich = true;
+            s_kh_ms = 0U;                             /* tìm lại ngay từ chỗ đã thoát */
+            return false;
+        }
+        if (ph == THOAT_HET) {
+            vao_phuc_hoi("no way out (both sides tried)");
+            return true;
+        }
+        s_v_lenh = 0.0f;
+        dk_dat_van_toc(v, w);
         return true;
     }
-    float v = 0.0f;
-    if (s_kh_da_lui < KH_LUI_TIM_CM && fabsf(d) < KH_LUI_RAO_CM && kh_lui_duoc(&s_kh, vi_tri, s_kh_s)) {
-        v = -KH_LUI_TIM_CMS;
-        s_kh_da_lui += KH_LUI_TIM_CMS * BUOC_DT;
-    }
-    s_v_lenh = 0.0f;
-    dk_dat_van_toc(v, 0.0f);
-    return true;
 }
 #endif
 
@@ -931,6 +967,7 @@ static bool bat_dau_chay(bool chay_tiep, uint8_t moc, const char *nguon)
         s_kh_dang_khe = false;
         s_kh_da_bao = false;
         s_kh_het_khe = false;
+        kh_thoat_dat_lai(&s_thoat);
         memset(&s_kh_ra, 0, sizeof s_kh_ra);
         s_kh_so_lan = 0U;
         s_kh_us_max = 0U;

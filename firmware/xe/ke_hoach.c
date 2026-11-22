@@ -671,3 +671,211 @@ bool kh_lui_duoc(const ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe)
     }
     return true;
 }
+
+/* ================= Thoát khi bị bịt (kiểu Bug2) =================================== */
+/* Thân xe ở tư thế (x, y, th), nới thêm le_cm, có đè ô vật / ô cấm nào trên bản đồ không. */
+static bool than_trong(const ban_do_kh_t *bd, float x, float y, float th, float s_goi_y, float le_cm)
+{
+    float c = cosf(th), sn = sinf(th);
+    float u0 = -XE_DUOI_CM - le_cm, u1 = XE_MUI_CM + le_cm, w0 = XE_NUA_RONG_CM + le_cm;
+
+    for (float u = u0; u <= u1 + 0.01f; u += KH_O_CM) {
+        for (int bien = -1; bien <= 1; bien += 2) {
+            float w = (float)bien * w0;
+            float px = x + u * c - w * sn, py = y + u * sn + w * c, s;
+            float dd = kh_lech(bd, px, py, s_goi_y, &s);
+            int r = hang_cua(s), cc = cot_cua(dd);
+            if (r >= 0 && r < (int)bd->so_hang && cc >= 0 && cc < KH_SO_COT && (bd->o[r][cc] & (KH_LA_VAT | KH_CAM)) != 0U) {
+                return false;
+            }
+        }
+    }
+    for (float w = -w0; w <= w0 + 0.01f; w += KH_O_CM) {
+        for (int dau = 0; dau < 2; dau++) {
+            float u = dau ? u1 : u0;
+            float px = x + u * c - w * sn, py = y + u * sn + w * c, s;
+            float dd = kh_lech(bd, px, py, s_goi_y, &s);
+            int r = hang_cua(s), cc = cot_cua(dd);
+            if (r >= 0 && r < (int)bd->so_hang && cc >= 0 && cc < KH_SO_COT && (bd->o[r][cc] & (KH_LA_VAT | KH_CAM)) != 0U) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+/* Lệnh (v, w) có đưa thân xe đè lên vật đã biết trong KH_DOAN_S giây tới không. */
+static bool lenh_an_toan(const ban_do_kh_t *bd, const vi_tri_t *vt, float s_xe, float v, float w)
+{
+    float x = vt->x, y = vt->y, th = vt->th;
+    const float b = KH_DOAN_S / 3.0f;
+
+    for (int i = 0; i < 3; i++) {
+        x += v * cosf(th) * b;
+        y += v * sinf(th) * b;
+        th += w * b;
+        if (!than_trong(bd, x, y, th, s_xe, KH_DOAN_LE_CM)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* Men vật: thân xe không được thấy ở mọi phía (ToF chéo chỉ nhìn chéo ra trước), nên mỗi lệnh
+ * được thử trước trên bản đồ; đè vật thì thử đi thẳng, xoay ngược, xoay xuôi, không được thì
+ * đứng yên. Mô phỏng 23/11: không thử trước thì quẹo vào góc khối 7 lần. */
+static void chon_lenh_an_toan(const ban_do_kh_t *bd, const vi_tri_t *vt, float s_xe, float *v, float *w)
+{
+    const float thu[4][2] = { { *v, *w }, { *v, 0.0f }, { 0.0f, -*w }, { 0.0f, *w } };
+
+    for (int i = 0; i < 4; i++) {
+        if ((thu[i][0] != 0.0f || thu[i][1] != 0.0f) && lenh_an_toan(bd, vt, s_xe, thu[i][0], thu[i][1])) {
+            *v = thu[i][0];
+            *w = thu[i][1];
+            return;
+        }
+    }
+    *v = 0.0f;
+    *w = 0.0f;
+}
+static float goc_kep(float a, float m)
+{
+    return a > m ? m : (a < -m ? -m : a);
+}
+
+void kh_thoat_dat_lai(thoat_t *t)
+{
+    memset(t, 0, sizeof *t);
+}
+
+void kh_vet_ghi(thoat_t *t, float x, float y)
+{
+    if (t->vet_n > 0) {
+        float dx = x - t->vx[t->vet_cuoi], dy = y - t->vy[t->vet_cuoi];
+        if (dx * dx + dy * dy < KH_O_CM * KH_O_CM) {
+            return;
+        }
+    }
+    t->vet_cuoi = (t->vet_cuoi + 1) % KH_VET_N;
+    t->vx[t->vet_cuoi] = x;
+    t->vy[t->vet_cuoi] = y;
+    t->vet_n = t->vet_n < KH_VET_N ? t->vet_n + 1 : KH_VET_N;
+}
+
+/* Phía có vật để men: ToF chéo bên nào gần hơn; không thấy gì thì men để vật bên phải. */
+static int chon_tuong(const uint16_t tof_mm[4])
+{
+    return tof_mm[0] < tof_mm[3] ? 1 : -1;
+}
+
+void kh_thoat_bat_dau(thoat_t *t, float s_xe, const uint16_t tof_mm[4])
+{
+    t->s_cham = s_xe;
+    t->t = 0.0f;
+    t->da_lui = 0.0f;
+    t->so_phia = 1;
+    t->tuong = chon_tuong(tof_mm);
+    t->vet_lui = t->vet_cuoi;
+    t->pha = t->vet_n >= 2 ? THOAT_LUI_VET : THOAT_MEN;
+}
+
+pha_thoat_t kh_thoat_buoc(thoat_t *t, const ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe, float d_xe,
+                          const uint16_t tof_mm[4], float dt, float *v, float *w)
+{
+    *v = 0.0f;
+    *w = 0.0f;
+    t->t += dt;
+    switch (t->pha) {
+    case THOAT_LUI_VET: {
+        /* Lùi về điểm vệt phía sau; tới gần thì nhắm điểm trước nó nữa. */
+        float tx = t->vx[t->vet_lui], ty = t->vy[t->vet_lui];
+        float dx = tx - vi_tri->x, dy = ty - vi_tri->y, kc = sqrtf(dx * dx + dy * dy);
+        if (kc < 1.5f) {
+            int con = t->vet_n - 1;          /* số điểm còn phía sau tính từ điểm mới nhất */
+            int da = (t->vet_cuoi - t->vet_lui + KH_VET_N) % KH_VET_N;
+            if (da >= con) {
+                t->pha = THOAT_MEN;          /* hết vệt */
+                t->t = 0.0f;
+                break;
+            }
+            t->vet_lui = (t->vet_lui - 1 + KH_VET_N) % KH_VET_N;
+            break;
+        }
+        if (t->da_lui >= KH_THOAT_LUI_CM || t->t > KH_THOAT_LUI_CM / KH_THOAT_V_CMS + 3.0f ||
+            !kh_lui_duoc(bd, vi_tri, s_xe)) {
+            t->pha = THOAT_MEN;
+            t->t = 0.0f;
+            t->tuong = chon_tuong(tof_mm);
+            break;
+        }
+        /* Đuôi xe hướng về điểm vệt: hướng cần có = hướng tới điểm + pi. */
+        float can = atan2f(dy, dx) + 3.1415927f;
+        float e = atan2f(sinf(can - vi_tri->th), cosf(can - vi_tri->th));
+        *w = goc_kep(2.5f * e, 1.5f);
+        *v = fabsf(e) < 0.6f ? -KH_THOAT_V_CMS : 0.0f;   /* lệch nhiều thì xoay tại chỗ trước */
+        t->da_lui += fabsf(*v) * dt;
+        break;
+    }
+    case THOAT_MEN: {
+        /* Bug2: gặp lại đường dạy ở chỗ gần đích hơn chỗ bị chặn thì nhập lại. */
+        if (fabsf(d_xe) < KH_THOAT_NHAP_CM && s_xe > t->s_cham + KH_THOAT_QUA_CM) {
+            t->pha = THOAT_XONG;
+            break;
+        }
+        /* Ra tới hàng rào hoặc men quá lâu: phía này không thoát, quay đầu thử phía kia. */
+        if (fabsf(d_xe) > (float)KH_K_TOI_DA * KH_O_CM || t->t > 0.001f * (float)KH_THOAT_MEN_MS) {
+            if (t->so_phia >= 2) {
+                t->pha = THOAT_HET;
+                break;
+            }
+            t->so_phia++;
+            t->pha = THOAT_QUAY;
+            t->t = 0.0f;
+            t->th_quay = vi_tri->th + 3.1415927f;
+            t->tuong = -t->tuong;
+            break;
+        }
+        uint16_t cheo = t->tuong > 0 ? tof_mm[0] : tof_mm[3];
+        uint16_t truoc = tof_mm[1] < tof_mm[2] ? tof_mm[1] : tof_mm[2];
+        float tg = (float)t->tuong;
+        if (truoc < KH_THOAT_TRUOC_MM) {
+            *v = 0.0f;                       /* vật ngay trước mặt: xoay ra xa phía vật */
+            *w = -tg * 1.2f;
+        } else if (cheo > KH_THOAT_MAT_MM) {
+            *v = KH_THOAT_V_CMS;             /* mất mép vật: vòng vào phía vật */
+            *w = tg * 0.9f;
+        } else {
+            float e = (float)cheo - (float)KH_THOAT_CACH_MM;     /* xa quá thì quẹo vào */
+            *v = KH_THOAT_V_CMS;
+            *w = goc_kep(tg * KH_THOAT_K * e, 1.0f);
+        }
+        /* Không cho thân xe ra quá hàng rào: gần rào thì bẻ về phía đường dạy. */
+        if (fabsf(d_xe) > (float)KH_K_TOI_DA * KH_O_CM - 2.0f) {
+            float h_ve = duong_huong_tai(bd->duong, s_xe < 0.0f ? 0.0f : (s_xe > bd->dai_cm ? bd->dai_cm : s_xe)) -
+                         (d_xe > 0.0f ? 0.6f : -0.6f);
+            float e = atan2f(sinf(h_ve - vi_tri->th), cosf(h_ve - vi_tri->th));
+            *w = goc_kep(2.0f * e, 1.2f);
+        }
+        chon_lenh_an_toan(bd, vi_tri, s_xe, v, w);
+        break;
+    }
+    case THOAT_QUAY: {
+        float e = atan2f(sinf(t->th_quay - vi_tri->th), cosf(t->th_quay - vi_tri->th));
+        if (fabsf(e) < 0.15f || t->t > 4.0f) {
+            t->pha = THOAT_MEN;
+            t->t = 0.0f;
+            break;
+        }
+        *w = e > 0.0f ? 1.5f : -1.5f;
+        chon_lenh_an_toan(bd, vi_tri, s_xe, v, w);
+        if (*v == 0.0f && *w == 0.0f) {
+            t->pha = THOAT_MEN;              /* không xoay được tại chỗ: men tiếp phía mới */
+            t->t = 0.0f;
+        }
+        break;
+    }
+    default:
+        break;
+    }
+    return t->pha;
+}
