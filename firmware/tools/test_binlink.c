@@ -19,8 +19,22 @@
 static bool bsp_btn_mode_down(void) { return true; }
 
 #include "control_task.h"
+#include "itr1502.h"
 #include "odometry.h"
+#include "safety_guard.h"
 #include "sensor_hub.h"
+
+static uint16_t s_line_raw[2] = { 350U, 0U };
+static bool s_line_tape[2] = { true, false };
+static uint16_t s_line_thr = 1800U;
+static bool s_line_armed = true;
+static uint8_t s_sg_state;
+
+uint16_t itr1502_raw(line_side_t side) { return s_line_raw[side == LINE_LEFT ? 0 : 1]; }
+bool itr1502_on_tape(line_side_t side) { return s_line_tape[side == LINE_LEFT ? 0 : 1]; }
+uint16_t itr1502_threshold(void) { return s_line_thr; }
+bool safety_guard_line_armed(void) { return s_line_armed; }
+uint8_t safety_guard_state(void) { return s_sg_state; }
 
 static uint16_t s_tof[4] = { 123U, 2549U, 2550U, 0xFFFFU };
 const uint16_t *sensor_hub_tof_ranges(void) { return s_tof; }
@@ -73,6 +87,14 @@ static void tlm(uint32_t now)
     s_tx_len = 0;
     s_tlm_last_ms = now - 1000U;             /* force a frame now */
     binlink_service(now, 0U);
+}
+
+static void line_tlm(uint32_t now)
+{
+    s_tx_len = 0;
+    s_tlm_last_ms = now - 50U;               /* stagger window open, 20B frame not due */
+    s_line_last_ms = now - 250U;
+    binlink_service(now, 2U);
 }
 
 int main(void)
@@ -176,6 +198,24 @@ int main(void)
     /* Print one frame so framing.py can be checked against it. */
     tlm(t + 2100U);
     printf("frame:");
+    for (size_t i = 0; i < s_tx_len; i++) {
+        printf(" %02X", s_tx[i]);
+    }
+    printf("\n");
+
+    /* 10-byte 55 AB line-sensor uplink frame (SENS1 only: L=350, R=0, THR=1800, LEFT_TAPE|GUARD_ARMED|RIGHT_OFF). */
+    s_line_raw[0] = 350U; s_line_raw[1] = 0U;
+    s_line_tape[0] = true; s_line_tape[1] = false;
+    s_line_thr = 1800U; s_line_armed = true; s_sg_state = 0U;
+    line_tlm(t + 2550U);
+    CHECK(s_tx_len == BINLINK_LINE_LEN);
+    CHECK(s_tx[0] == BINLINK_LINE_SYNC0 && s_tx[1] == BINLINK_LINE_SYNC1);
+    CHECK(s_tx[9] == binlink_crc8(&s_tx[2], 7U));
+    CHECK((((uint16_t)s_tx[2] << 8) | s_tx[3]) == 350U);
+    CHECK((((uint16_t)s_tx[4] << 8) | s_tx[5]) == 0U);
+    CHECK((((uint16_t)s_tx[6] << 8) | s_tx[7]) == 1800U);
+    CHECK(s_tx[8] == (BINLINK_LINE_LEFT_TAPE | BINLINK_LINE_GUARD_ARMED | BINLINK_LINE_RIGHT_OFF));
+    printf("line_frame:");
     for (size_t i = 0; i < s_tx_len; i++) {
         printf(" %02X", s_tx[i]);
     }

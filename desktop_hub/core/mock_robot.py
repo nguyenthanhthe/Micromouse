@@ -19,9 +19,10 @@ PHYS_SUBSTEPS = 2                    # vật lý 40 Hz, telemetry 20 Hz
 
 
 class MockRobot:
-    def __init__(self, on_telemetry, sim: ArenaSim | None = None) -> None:
+    def __init__(self, on_telemetry, sim: ArenaSim | None = None, on_line_telemetry=None) -> None:
         self.sim = sim or ArenaSim()
         self.on_telemetry = on_telemetry
+        self.on_line_telemetry = on_line_telemetry
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self.ack = 0                     # token MODE vừa nhận (xe ảo nhận mọi yêu cầu)
@@ -76,6 +77,11 @@ class MockRobot:
             self.sim.step(dt / PHYS_SUBSTEPS)
         f = self.sim.telemetry_fields(dt)
         self.tseq = (self.tseq + 1) & 0xFF
+        if self.on_line_telemetry is not None:
+            tape_l = bool(f.get("line_tape", (False, False))[0])
+            flags = (framing.LINE_LEFT_TAPE if tape_l else 0) | framing.LINE_RIGHT_OFF
+            self.on_line_telemetry(framing.LineTelemetry(
+                t_now, 350 if tape_l else 3200, 0, 1800, flags))
         return Telemetry(t_now, f["pitch"], f["roll"], f["yaw"], f["enc_l"], f["enc_r"],
                          f["tof"][0], f["tof"][1], f["tof"][2], f["tof"][3],
                          f["vbat"], f["status"], self.tseq, self.ack, 0)

@@ -146,8 +146,9 @@ IMU_MODEL = "MPU6050"
 # positioned symmetrically at x = 4.87 cm ahead of the axle, y = +/-3.27 cm (span 6.54 cm).
 LINE_SENSORS = (
     ("L", 4.87, 3.27),     # SENS1 -> PB0 (ITR1502SR40A)
-    ("R", 4.87, -3.27),    # SENS2 -> PB1 (ITR1502SR40A)
+    ("R", 4.87, -3.27),    # SENS2 -> PB1 (ITR1502SR40A, disabled in hardware)
 )
+LINE_ENABLED = (True, False)  # SENS1 (PB0) active; SENS2 (PB1) hardware broken & disabled
 
 I2C_FREQ_HZ = 400_000
 

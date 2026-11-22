@@ -77,11 +77,15 @@
 /* ---- Line sensors (ITR1502SR40A on ADC1 IN8/IN9) ---------------------
  * Everlight ITR1502SR40A/TR8 SMD reflective photointerrupters (SENS1, SENS2).
  * Optimal ground clearance / focal distance: 4.0 mm (range 1.0..6.0 mm).
- * Mapped to ADC1_IN8 (PB0, Left) and ADC1_IN9 (PB1, Right).
+ * Mapped to ADC1_IN8 (PB0, Left = SENS1) and ADC1_IN9 (PB1, Right = SENS2).
  * IR LED emitters enabled via PA8 (LINE_LED_EN -> N-FET Q2).
  * 1: emitter-follower with 22k pull-down: white floor reads HIGH and black tape LOW.
- * Position from axle center: x = +4.87 cm, y = +/-3.27 cm (span 6.54 cm). */
-#define LINE_GUARD_ENABLE        0         /* 0: disabled (sensors not installed), 1: armed */
+ * Position from axle center: x = +4.87 cm, y = +/-3.27 cm (span 6.54 cm).
+ * 22/11/2026: SENS2 (PB1) hardware broken & closed; single-sensor SENS1 (PB0) active. */
+#define LINE_LEFT_ENABLE         1         /* SENS1 (PB0 / ADC1_IN8) fitted */
+#define LINE_RIGHT_ENABLE        0         /* SENS2 (PB1 / ADC1_IN9) hardware broken & closed */
+#define LINE_GUARD_ENABLE        1         /* compile-time ADC watchdog guard active for enabled sensor(s) */
+#define LINE_GUARD_DEFAULT_EN    0         /* runtime LINE_EN default (0 = safe until SENS1 calibrated on track) */
 /* 02/11: $TEST,BTN shows PA15/SW4 held LOW in BOTH pull configurations -
  * the SW4 net is shorted to GND (stuck button / wrong net). SW3/PB5 reads
  * correctly, so the physical button functions moved to SW3: tap = ARMED

@@ -14,6 +14,7 @@ void     itr1502_init(void);
 uint16_t itr1502_raw(line_side_t side);
 bool     itr1502_on_tape(line_side_t side);   /* one sample against the threshold */
 uint16_t itr1502_threshold(void);
+void     itr1502_set_threshold(uint16_t thr); /* clamped [100..4000], updates ADC watchdog window */
 
 /* Moving-average floor calibration during the pre-start phase. Call
  * feed() regularly over the white floor; commit() locks the threshold.

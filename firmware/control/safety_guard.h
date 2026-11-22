@@ -37,6 +37,7 @@ void safety_guard_tof_update(const uint16_t range_mm[], uint8_t count);
 void safety_guard_tof_unknown(uint8_t sensor, bool close);
 
 bool     safety_guard_active(void);
+bool     safety_guard_line_armed(void);
 uint16_t safety_guard_line_events(void);
 uint16_t safety_guard_tof_events(void);
 bool     safety_guard_tof_gave_up(void);       /* blocked after all retries */

@@ -64,6 +64,7 @@ class BleEngine:
         self.connected_since: float | None = None
         self.last_rx: float | None = None
         self.telemetry: framing.Telemetry | None = None
+        self.line_telemetry: framing.LineTelemetry | None = None
         self.parser = framing.TelemetryParser()
         self.rx_count = 0                     # tổng khung telemetry (BLE thật + mock)
         self.ascii_lines: deque[str] = deque(maxlen=100)   # các dòng ACK / '#...' từ chip
@@ -90,7 +91,8 @@ class BleEngine:
             from core.mock_robot import MockRobot
 
             self.sim = ArenaSim()
-            self.mock_robot = MockRobot(self._ingest_telemetry, sim=self.sim)
+            self.mock_robot = MockRobot(
+                self._ingest_telemetry, sim=self.sim, on_line_telemetry=self._ingest_line_telemetry)
 
     # ---- vòng đời ---------------------------------------------------------
     def start(self) -> None:
@@ -376,6 +378,7 @@ class BleEngine:
                 "mock": self.mock,
             },
             "telemetry": t.as_dict() if t is not None else None,
+            "line": self.line_telemetry.as_dict() if self.line_telemetry is not None else None,
             "arbitrator": self.arb.status(),
             "recorder": self.logger.status(),
             "arena": self.sim.snapshot() if self.sim is not None else None,
@@ -456,6 +459,10 @@ class BleEngine:
                     continue
                 if self._feed_param(line):
                     continue
+                if self._feed_line_ascii(line):
+                    self._chip_line(line)
+                    log.info("xe: %s", line)
+                    continue
                 if len(line) >= 3 and (line[0] in "#$" or line[:4] in ("ACK,", "NAK,")):
                     self._chip_line(line)
                     log.info("xe: %s", line)
@@ -492,11 +499,50 @@ class BleEngine:
             self._params_total = int(parts[2])
         return False
 
+    def _feed_line_ascii(self, line: str) -> bool:
+        """Fallback đọc số đo dò vạch từ $LINE,L,R,W[,THR,MASK]*CS hoặc # state=... line=L,R thr=T."""
+        if line.startswith("$LINE,"):
+            body, _, cs = line.partition("*")
+            if cs:
+                check = 0
+                for b in body[1:].encode("ascii", "replace"):
+                    check ^= b
+                try:
+                    if int(cs[:2], 16) != check:
+                        return False
+                except ValueError:
+                    return False
+            parts = body[1:].split(",")
+            try:
+                l_raw, r_raw = int(parts[1]), int(parts[2])
+                thr = int(parts[4]) if len(parts) >= 5 else int(self.params.get("LINE_THR", 1800))
+                mask = int(parts[5]) if len(parts) >= 6 else (framing.LINE_RIGHT_OFF | (0 if int(parts[3]) else framing.LINE_LEFT_TAPE))
+                self.line_telemetry = framing.LineTelemetry(time.monotonic(), l_raw, r_raw, thr, mask)
+                return True
+            except (IndexError, ValueError):
+                return False
+        if line.startswith("# state=") and " line=" in line:
+            try:
+                kv = dict(p.split("=", 1) for p in line[2:].split() if "=" in p)
+                l_raw, r_raw = map(int, kv["line"].split(",", 1))
+                thr = int(kv.get("thr", self.params.get("LINE_THR", 1800)))
+                fl = framing.LINE_RIGHT_OFF | (framing.LINE_LEFT_TAPE if l_raw < thr else 0)
+                self.line_telemetry = framing.LineTelemetry(time.monotonic(), l_raw, r_raw, thr, fl)
+                return True
+            except (KeyError, ValueError):
+                return False
+        return False
+
+    def _ingest_line_telemetry(self, lt: framing.LineTelemetry) -> None:
+        self.line_telemetry = lt
+
     def _on_notify(self, _sender, data: bytearray) -> None:
         if data:
             self.last_rx = time.monotonic()
         self._scan_ascii(bytes(data))
         frames = self.parser.feed(bytes(data))
+        if self.parser.last_line is not None:
+            self.line_telemetry = self.parser.last_line
         if frames:
             self._ingest_telemetry(frames[-1])
 

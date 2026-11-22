@@ -37,9 +37,19 @@
 
 #define BINLINK_FRAME_LEN       8U
 #define BINLINK_TLM_LEN         20U
+#define BINLINK_LINE_LEN        10U
 #define BINLINK_SYNC0           0xAAU
 #define BINLINK_SYNC1           0x55U
+#define BINLINK_LINE_SYNC0      0x55U
+#define BINLINK_LINE_SYNC1      0xABU
 #define BINLINK_ENC_SCALE       4     /* counts per EL/ER unit: +-127 reaches 60 cm/s, mirrored by framing.py */
+
+/* Companion 10-byte line-sensor uplink flags: [55 AB | L_hi L_lo R_hi R_lo THR_hi THR_lo FLAGS | CRC8] */
+#define BINLINK_LINE_LEFT_TAPE   0x01U
+#define BINLINK_LINE_RIGHT_TAPE  0x02U
+#define BINLINK_LINE_GUARD_ARMED 0x04U
+#define BINLINK_LINE_GUARD_ACT   0x08U
+#define BINLINK_LINE_RIGHT_OFF   0x10U
 
 #define BINLINK_CMD_DRIVE       0x01U
 #define BINLINK_CMD_BRAKE       0x02U

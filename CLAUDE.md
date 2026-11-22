@@ -9,7 +9,7 @@ This repository contains the complete firmware, digital-twin simulator, desktop 
 ### Target System
 - **MCU**: WeAct Blackpill V3.1 with STM32F411CEU6 (100 MHz, ARM Cortex-M4F, Single-Precision FPU FPv4-SP-D16, 512 KB Flash, 128 KB SRAM).
 - **Actuators**: DRV8833 dual H-bridge MOSFET driver + 2x N20 500 RPM gearmotors with magnetic quadrature encoders (840 ticks/wheel rev).
-- **Sensors**: 4x VL53L0X Time-of-Flight (ToF) Laser rangefinders (I2C 400 kHz), MPU-6050 6-DoF IMU (Yaw gyro), 2x ITR1502 infrared reflectance line sensors (ADC Analog Watchdog active brake) — **not fitted** (lost), `LINE_GUARD_ENABLE = 0`.
+- **Sensors**: 4x VL53L0X Time-of-Flight (ToF) Laser rangefinders (I2C 400 kHz), MPU-6050 6-DoF IMU (Yaw gyro), 1x ITR1502 infrared reflectance line sensor (**SENS1 Left / PB0 active**, ADC Analog Watchdog single-channel IN8; **SENS2 Right / PB1 hardware broken & disabled**), `LINE_LEFT_ENABLE = 1`, `LINE_RIGHT_ENABLE = 0`, `LINE_GUARD_ENABLE = 1`, runtime `LINE_EN` (default `0` until calibrated on floor) / `LINE_THR`.
 - **Comms**: HM-10 / BT05 BLE module (USART1 9600 baud, stability over speed), MAC `00:35:FF:19:73:FE`. The laptop connects to it directly with Bleak; the Android bridge is optional (`server.py --bridge`).
 
 ### Software Stack (Hybrid Architecture)

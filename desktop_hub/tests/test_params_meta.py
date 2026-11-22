@@ -18,7 +18,8 @@ def _firmware_table():
 
 def test_every_firmware_param_is_on_the_dashboard_and_ranges_match():
     table = _firmware_table()
-    assert len(table) >= 28
+    assert len(table) >= 31
+    assert {"LINE_EN", "LINE_THR"} <= params_meta.known_names()
     assert params_meta.known_names() == set(table)
     for g in params_meta.GROUPS:
         for p in g["params"]:

@@ -620,6 +620,9 @@ static bool begin_run(bool resume, uint8_t ckpt, const char *src)
     s_bypass_done = false;          /* a resume gets its own chance to see the cube */
     if (!resume) {
         bool floor_ok = itr1502_calibration_commit();
+        if (floor_ok) {
+            (void)params_set("LINE_THR", (float)itr1502_threshold());
+        }
         hm10_printf("# START: gyro bias %d mdps (%s), line thr %u (%s)\n",
                     (int)lroundf(mpu6050_bias_dps() * 1000.0f), sensor_hub_gyro_ready() ? "ok" : "NOT READY",
                     itr1502_threshold(), floor_ok ? "calibrated" : "DEFAULT - check polarity");
@@ -839,6 +842,9 @@ static void step_calibrate(void)
         itr1502_capture_feed();
         if (s_calib_ms >= CALIB_LINE_MS) {
             bool ok = itr1502_capture_commit();
+            if (ok) {
+                (void)params_set("LINE_THR", (float)itr1502_threshold());
+            }
 
             hm10_printf("# line threshold %u (%s)\n", itr1502_threshold(),
                         ok ? "calibrated" : "FAILED - slide the whole car over white AND black");
@@ -1071,8 +1077,9 @@ static void step_run(void)
     /* The tape guard is off while the nose legitimately crosses the start and
      * finish lines; everywhere else any tape under a sensor is a boundary. */
 #if LINE_GUARD_ENABLE
-    safety_guard_arm(out.s > LINE_GUARD_OFF_START_CM && out.remaining > LINE_GUARD_OFF_END_CM,
-                     run_is_taught() || out.remaining > 10.0f);
+    bool line_arm = (params()->line_en >= 0.5f) &&
+                    (out.s > LINE_GUARD_OFF_START_CM && out.remaining > LINE_GUARD_OFF_END_CM);
+    safety_guard_arm(line_arm, run_is_taught() || out.remaining > 10.0f);
 #else
     /* A taught path may end anywhere, even right in front of something: the first
      * detour run drove up to a kettle with the guard off for the last 10 cm. */
@@ -1397,6 +1404,9 @@ static void cmd_set(const link_cmd_t *c)
     } else if (!params_set(params_name((uint8_t)i), v)) {
         link_send("NAK,SET,RANGE");
     } else {
+        if (link_streq(params_name((uint8_t)i), "LINE_THR")) {
+            itr1502_set_threshold((uint16_t)lroundf(v));
+        }
         send_param((uint8_t)i);
         link_send("ACK,SET");
     }
@@ -1406,6 +1416,7 @@ static void cmd_def(const link_cmd_t *c)
 {
     (void)c;
     params_reset();
+    itr1502_set_threshold((uint16_t)lroundf(params()->line_thr));
     link_send("ACK,DEF");
 }
 
@@ -1507,9 +1518,13 @@ static void cmd_test(const link_cmd_t *c)
         return;
     }
     if (c->argc >= 2U && link_streq(c->argv[1], "LINE")) {
+        uint8_t mask = (itr1502_on_tape(LINE_LEFT) ? 1U : 0U) |
+                       (itr1502_on_tape(LINE_RIGHT) ? 2U : 0U) |
+                       (!LINE_RIGHT_ENABLE ? 16U : 0U);
         bool white = !itr1502_on_tape(LINE_LEFT) && !itr1502_on_tape(LINE_RIGHT);
 
-        link_send("LINE,%u,%u,%d", itr1502_raw(LINE_LEFT), itr1502_raw(LINE_RIGHT), white ? 1 : 0);
+        link_send("LINE,%u,%u,%d,%u,%u", itr1502_raw(LINE_LEFT), itr1502_raw(LINE_RIGHT),
+                  white ? 1 : 0, itr1502_threshold(), (unsigned)mask);
         return;
     }
     if (c->argc >= 2U && link_streq(c->argv[1], "BTN")) {
@@ -1564,6 +1579,7 @@ static void cmd_cal(const link_cmd_t *c)
         link_send("NAK,CAL,STATE");          /* the car must be resting on the floor */
     } else if (c->argc >= 2U && link_streq(c->argv[1], "LINE")) {
         if (itr1502_calibration_commit()) {
+            (void)params_set("LINE_THR", (float)itr1502_threshold());
             link_send("ACK,CAL,LINE,%u", itr1502_threshold());
         } else {
             link_send("NAK,CAL,FLOOR");      /* too dark / too few samples: threshold unchanged */
@@ -1975,6 +1991,7 @@ void app_init(void)
         const uint32_t *st = bsp_store_read(BSP_STORE_PARAMS);
 
         if (st[0] == PARAM_STORE_MAGIC && params_import((const float *)&st[3], st[1], st[2])) {
+            itr1502_set_threshold((uint16_t)lroundf(params()->line_thr));
             hm10_printf("# saved params loaded\n");
         }
         st = bsp_store_read(BSP_STORE_PATH);

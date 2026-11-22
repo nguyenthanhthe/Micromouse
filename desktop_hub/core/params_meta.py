@@ -69,6 +69,12 @@ GROUPS = [
         _p("KD", "KD", "", 0.005, 0, 1.275),
         _p("SLEW", "Giới hạn đổi duty", "", 0.01, 0.01, 2),
     ]},
+    {"title": "CẢM BIẾN VẠCH ĐEN (SENS1 — TRÁI)", "params": [
+        _p("LINE_EN", "Bật bảo vệ băng dính đen (SENS1)", "0/1", 1, 0, 1,
+           "1 = tự phanh và lùi khi SENS1 chạm vạch đen; 0 = chỉ đo không phanh"),
+        _p("LINE_THR", "Ngưỡng phân biệt vạch đen (SENS1)", "ADC", 50, 100, 4000,
+           "Dưới ngưỡng = băng dính đen, trên ngưỡng = sàn trắng (0–4095)"),
+    ]},
 ]
 
 

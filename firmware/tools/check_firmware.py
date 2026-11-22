@@ -58,6 +58,8 @@ def main() -> int:
     checks.append(("line_mount_x_cm", extract_scalar(content, "LINE_MOUNT_X_CM"), P.LINE_SENSORS[0][1], 1e-2))
     checks.append(("line_mount_y_span_cm", extract_scalar(content, "LINE_MOUNT_Y_SPAN_CM"),
                    abs(P.LINE_SENSORS[0][2] - P.LINE_SENSORS[1][2]), 1e-2))
+    checks.append(("line_left_enable", extract_scalar(content, "LINE_LEFT_ENABLE"), float(int(P.LINE_ENABLED[0])), 1e-3))
+    checks.append(("line_right_enable", extract_scalar(content, "LINE_RIGHT_ENABLE"), float(int(P.LINE_ENABLED[1])), 1e-3))
 
     # 3. ToF array
     fw_tof_x = extract_array(content, "TOF_MOUNT_X_CM")

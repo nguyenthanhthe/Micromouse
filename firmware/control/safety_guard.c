@@ -270,6 +270,7 @@ void safety_guard_tof_update(const uint16_t range_mm[], uint8_t count)
 }
 
 bool safety_guard_active(void) { return s_state != SG_CLEAR; }
+bool safety_guard_line_armed(void) { return s_line_armed; }
 uint16_t safety_guard_line_events(void) { return s_line_events; }
 uint16_t safety_guard_tof_events(void) { return s_tof_events; }
 bool safety_guard_tof_gave_up(void) { return s_state == SG_TOF_GAVE_UP; }

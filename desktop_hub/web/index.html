@@ -135,6 +135,16 @@ body.stale .live{opacity:.4}
 .tofrow .k{color:var(--dim)} .tofrow .v{text-align:right; font-weight:600}
 .tofbar{height:6px; background:var(--hover); border-radius:3px; overflow:hidden}
 .tofbar>div{height:100%; width:0}
+.linerow{display:grid; grid-template-columns:138px 1fr 68px 118px; gap:8px; align-items:center; padding:4px 0; font-size:13px}
+.linerow.off{opacity:.55}
+.linebar{position:relative; height:10px; background:var(--hover); border-radius:4px}
+.linefill{height:100%; width:0; border-radius:4px; background:var(--ok); transition:width .08s}
+.linethr{position:absolute; top:-3px; bottom:-3px; width:2px; background:var(--warn); border-radius:1px; pointer-events:none; left:44%}
+.linebadge{display:inline-block; text-align:center; padding:2px 7px; border-radius:10px; font-size:11px; font-weight:600; border:1px solid var(--border); color:var(--dim)}
+.linebadge.ok{color:var(--ok); border-color:var(--ok)}
+.linebadge.bad{color:var(--danger); border-color:var(--danger); background:var(--danger-bg)}
+.linectrl{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:10px; padding-top:10px; border-top:1px solid var(--border)}
+#line-card{grid-column:1 / -1}
 
 /* Trang Cảm biến */
 #p-sensors{grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:min-content; gap:10px; overflow-y:auto}
@@ -209,6 +219,7 @@ body[data-page="log"] #termhelp{display:block}
   <span id="link-pill" class="pill bad" title="Trạng thái Hub, BLE và telemetry"><span class="dot"></span><span id="ble-state">Đang nối Hub</span><small id="hz"></small></span>
   <span id="fsm-chip" class="pill live" title="Trạng thái máy trạng thái trên xe">--</span>
   <span id="sw3-chip" class="pill live" title="Nút SW3 (PB5) trên xe, sáng khi đang nhấn">SW3</span>
+  <span id="line-pill" class="pill live" title="Cảm biến vạch đen SENS1 (PB0). Đỏ = chạm băng dính đen"><span class="dot"></span><span id="line-top">Vạch S1: --</span></span>
   <span class="pill live" title="Pin 2S, thang 6,0 đến 8,4 V"><span id="vbat">--.-</span> V<span id="vbar"><div id="vfill"></div></span></span>
   <span class="pill live" id="cap-pill" title="Trần tốc độ khi lái tay (bấm để chỉnh). LB/RB đổi 10 %, RT tăng tốc">Trần <b id="cap">--</b></span>
   <span class="pill live" id="pad-pill" title="Nguồn tay cầm"><span class="dot"></span><span id="xbs">Tay cầm</span></span>
@@ -233,6 +244,7 @@ body[data-page="log"] #termhelp{display:block}
   <div id="mini" class="live">
     <div class="kv"><span class="k">Yaw</span><span class="v" id="mini-yaw">--</span></div>
     <div class="kv"><span class="k">Encoder T / P</span><span class="v" id="mini-enc">--</span></div>
+    <div class="kv"><span class="k">Vạch S1</span><span class="v" id="mini-line">--</span></div>
     <div id="mini-tof"></div>
   </div>
 </nav>
@@ -255,6 +267,7 @@ body[data-page="log"] #termhelp{display:block}
           <div class="step"><b>1. Chuẩn bị</b><p>Đặt xe vào đồ gá, giữ yên khi hiệu chuẩn.</p>
             <div class="btnrow">
               <button class="btn act" data-cmd="$CAL,GYRO" title="Hiệu chuẩn MPU-6050 và đặt yaw về 0°">Hiệu chuẩn gyro</button>
+              <button class="btn act" data-cmd="$CAL,LINE" title="Hiệu chuẩn ngưỡng sàn trắng cho SENS1 (xe đặt trên nền trắng)">Hiệu chuẩn vạch</button>
               <button class="btn act" data-cmd="$ARM" title="Về ARMED">Về ARMED</button>
               <button class="btn act" data-cmd="$MAN" title="Vào MANUAL để lái bằng tay cầm">Lái tay</button>
             </div></div>
@@ -364,6 +377,31 @@ body[data-page="log"] #termhelp{display:block}
         <div class="kv"><span class="k">Nguồn lái hiện tại</span><span class="v" id="arb-src">--</span></div>
       </div>
     </div>
+    <div id="line-card" class="card live">
+      <div class="chead"><h2>Cảm biến vạch đen (ITR1502 — SENS1)</h2><small id="line-guard-badge">SENS2 đã đóng · Dưới ngưỡng = băng dính đen</small></div>
+      <div class="cbody">
+        <div class="linerow">
+          <span class="k">SENS1 (Trái · PB0)</span>
+          <div class="linebar"><div id="line1-fill" class="linefill"></div><div id="line1-thr-mark" class="linethr" title="Ngưỡng phát hiện băng dính đen"></div></div>
+          <span class="v mono" id="line1-adc">--</span>
+          <span id="line1-badge" class="linebadge">--</span>
+        </div>
+        <div class="linerow off">
+          <span class="k">SENS2 (Phải · PB1)</span>
+          <div class="linebar"><div class="linefill" style="width:0"></div></div>
+          <span class="v mono">0</span>
+          <span class="linebadge">ĐÃ ĐÓNG (HỎNG)</span>
+        </div>
+        <div class="linectrl">
+          <span class="k">Ngưỡng: <b id="line-thr-val" class="mono">1800</b> ADC</span>
+          <input type="number" id="line-thr-in" min="100" max="4000" step="50" value="1800" style="width:88px" aria-label="Ngưỡng cảm biến vạch ADC">
+          <button class="btn act primary" id="btn-line-thr" type="button" title="Gửi $SET,LINE_THR xuống xe">Đặt ngưỡng</button>
+          <button class="btn act" data-cmd="$CAL,LINE" type="button" title="Đo nền trắng đang đậu và tự tính ngưỡng">Hiệu chuẩn trắng</button>
+          <button class="btn act" data-cmd="$TEST,LINE" type="button" title="Đọc tức thời giá trị ADC và trạng thái vạch">Đọc thử</button>
+          <button class="btn act" data-cmd="$SAVE" type="button" title="Lưu ngưỡng vào Flash (xe phải ở ARMED)">Lưu Flash</button>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- ========== 4. Tham số ========== -->
@@ -387,7 +425,7 @@ body[data-page="log"] #termhelp{display:block}
   <!-- ========== 3. Nhật ký (dùng chung với trang Chạy xe) ========== -->
   <section id="term" class="card">
     <div id="termhead"><b>Nhật ký xe</b>
-      <span id="termhelp">$RUN · $RESUME[,n] · $STOP · $ARM · $MAN · $CAL,GYRO · $REC,START · $REC,STOP · path pull · $TEST,TOF · estop · release · ↑↓ lịch sử</span></div>
+      <span id="termhelp">$RUN · $RESUME[,n] · $STOP · $ARM · $MAN · $CAL,GYRO · $CAL,LINE · $TEST,LINE · $REC,START · $REC,STOP · path pull · $TEST,TOF · estop · release · ↑↓ lịch sử</span></div>
     <div id="termlog" role="log"></div>
     <div id="termrow"><span>&gt;</span><input id="termin" autocomplete="off" spellcheck="false" placeholder="Gõ lệnh, ví dụ $RUN" aria-label="Lệnh gửi xuống xe"></div>
   </section>
@@ -496,6 +534,11 @@ async function sendCmd(cmd, timeoutMs = 6000){
   }
 }
 document.querySelectorAll("button[data-cmd]").forEach(b => b.addEventListener("click", () => sendCmd(b.dataset.cmd)));
+$("btn-line-thr").addEventListener("click", () => {
+  const v = Math.round(Number($("line-thr-in").value));
+  if (v >= 100 && v <= 4000) sendCmd("$SET,LINE_THR," + v);
+  else tprint("Ngưỡng phải nằm trong khoảng 100..4000 ADC", "err");
+});
 $("btn-pull").addEventListener("click", async () => {
   const b = $("btn-pull");
   b.dataset.busy = "1"; b.disabled = true;
@@ -871,6 +914,31 @@ function onStatus(d){
     $("mini-yaw").textContent = fmtDeg(t.yaw_deg);
     $("mini-enc").textContent = t.enc_l + " / " + t.enc_r;
   }
+  const ln = d.line;
+  const lp = $("line-pill"), ltop = $("line-top"), ml = $("mini-line");
+  if (ln){
+    const tape = !!ln.left_tape;
+    lp.className = "pill live " + (tape ? "bad" : "ok");
+    ltop.textContent = `Vạch S1: ${ln.left_raw} (${tape ? "BĂNG ĐEN" : "TRẮNG"})`;
+    ml.textContent = `${ln.left_raw} · ${tape ? "ĐEN" : "TRẮNG"}`;
+    const thr = Math.max(100, Math.min(4000, ln.threshold || 1800));
+    const fill = $("line1-fill");
+    fill.style.width = Math.min(100, (ln.left_raw / 4095) * 100).toFixed(1) + "%";
+    fill.style.background = tape ? COL.danger : COL.ok;
+    $("line1-thr-mark").style.left = Math.min(100, (thr / 4095) * 100).toFixed(1) + "%";
+    $("line1-adc").textContent = ln.left_raw;
+    const b = $("line1-badge");
+    b.textContent = tape ? "BĂNG DÍNH ĐEN" : "SÀN TRẮNG";
+    b.className = "linebadge " + (tape ? "bad" : "ok");
+    $("line-guard-badge").textContent = ln.guard_active ? "ĐANG PHANH BẢO VỆ" : (ln.guard_armed ? "Đang bảo vệ · SENS2 đã đóng" : "Chỉ đo (SENS2 đã đóng)");
+    $("line-thr-val").textContent = thr;
+    const thrIn = $("line-thr-in");
+    if (document.activeElement !== thrIn) thrIn.value = thr;
+  } else {
+    lp.className = "pill live";
+    ltop.textContent = "Vạch S1: --";
+    ml.textContent = "--";
+  }
   $("ln-rx").textContent = ble.rx_frames;
   $("ln-crc").textContent = ble.rx_crc_errors;
   $("ln-lost").textContent = ble.up_lost + " / " + ble.dn_lost;
@@ -1036,6 +1104,19 @@ function drawMap(){
     mctx.beginPath(); mctx.moveTo(body[0][0], body[0][1]);
     body.forEach(p => mctx.lineTo(p[0], p[1])); mctx.closePath(); mctx.fill();
     mctx.strokeStyle = COL.bg; mctx.stroke();
+
+    /* cảm biến vạch ITR1502 tại [4.87, ±3.27] cm: SENS1 hoạt động, SENS2 đóng (×) */
+    const [s1x, s1y] = R(4.87, 3.27);
+    const [s2x, s2y] = R(4.87, -3.27);
+    const s1Tape = !!(last.line && last.line.left_tape);
+    mctx.fillStyle = last.line ? (s1Tape ? COL.danger : COL.ok) : COL.dim;
+    mctx.beginPath(); mctx.arc(s1x, s1y, Math.max(2.6, 0.55 * sc), 0, Math.PI * 2); mctx.fill();
+    mctx.strokeStyle = COL.bg; mctx.stroke();
+    mctx.strokeStyle = COL.dim2; mctx.lineWidth = 1.2;
+    mctx.beginPath();
+    mctx.moveTo(s2x - 2.5, s2y - 2.5); mctx.lineTo(s2x + 2.5, s2y + 2.5);
+    mctx.moveTo(s2x + 2.5, s2y - 2.5); mctx.lineTo(s2x - 2.5, s2y + 2.5);
+    mctx.stroke(); mctx.lineWidth = 1;
   }
 
   $("pose-read").textContent =
