@@ -115,8 +115,11 @@ int main(void)
             { X, G, G, C,  1, "hai trước + chéo phải (3 ToF) -> né trái" },
             { X, G, X, C,  1, "trước trái + chéo phải: phải bị chặn -> đổi sang trái" },
             { C, X, G, X, -1, "trước phải + chéo trái: trái bị chặn -> đổi sang phải" },
-            { C, G, X, C,  0, "trước trái + hai chéo: kẹt hai bên" },
-            { C, G, G, C,  0, "cả 4 ToF: chắn kín" },
+            { C, G, X, C, -1, "trước trái + hai chéo: vật lệch trái -> né phải" },
+            { C, G, G, C,  1, "cả 4 ToF bằng nhau: cùng một mặt vật -> né trái" },
+            { 61U, 91U, 44U, 70U, 1, "xe thật 22/11: cả 4 thấy, phần vật bên phải gần hơn -> né trái" },
+            { 61U, 40U, 95U, 70U, -1, "cả 4 thấy, phần vật bên trái gần hơn -> né phải" },
+            { 30U, G, G, 35U, 0, "cả hai chéo sát (< 45 mm): kẹt thật hai bên" },
         };
         for (unsigned k = 0; k < sizeof bang / sizeof bang[0]; k++) {
             int b = lai_mau_chon_ben_gan(bang[k].dl, bang[k].fl, bang[k].fr, bang[k].dr);

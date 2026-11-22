@@ -378,8 +378,8 @@ bool lai_mau_duong_ne(float x, float y, float th, float hx, float hy, int ben,
  *                                    chéo đọc xa hơn (rộng hơn)
  *   hai trước + chéo trái            PHẢI
  *   hai trước + chéo phải            TRÁI
- *   cả hai chéo (dù 1 hay 2 trước)   0: kẹt hai bên, không né
- *   cả 4                             0: chắn kín
+ *   cả hai chéo (dù 1 hay 2 trước)   bên có chéo + trước xa hơn; cả hai chéo < NE_GAN_KET_MM
+ *                                    thì 0: kẹt hai bên, không né
  *   không ToF trước nào              0: vật ở bên cạnh, không chắn đường
  */
 int lai_mau_chon_ben_gan(uint16_t cheo_trai, uint16_t truoc_trai, uint16_t truoc_phai, uint16_t cheo_phai)
@@ -392,7 +392,15 @@ int lai_mau_chon_ben_gan(uint16_t cheo_trai, uint16_t truoc_trai, uint16_t truoc
         return 0;
     }
     if (ct && cp) {
-        return 0;
+        /* Cả hai chéo thấy: thường là cùng một mặt vật (nón ToF 25 độ), không phải kẹt.
+         * Chỉ bỏ cuộc khi cả hai chéo đều sát; còn lại chọn bên có tổng chéo + trước xa hơn
+         * (ToF trước bên đó xa hơn = phần vật bên đó lùi xa hơn). Xe thật 22/11: DL 61 FL 91
+         * FR 44 DR 70 mm, bản cũ dừng "blocked near". */
+        if (cheo_trai < NE_GAN_KET_MM && cheo_phai < NE_GAN_KET_MM) {
+            return 0;
+        }
+        uint32_t trai = (uint32_t)cheo_trai + truoc_trai, phai = (uint32_t)cheo_phai + truoc_phai;
+        return trai >= phai ? 1 : -1;
     }
     if (tt && !tp) {
         ben = -1;

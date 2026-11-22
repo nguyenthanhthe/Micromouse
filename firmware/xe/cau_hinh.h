@@ -198,6 +198,7 @@
 #define NE_GAN_SO_MAU         2U   /* số mẫu liên tiếp của cùng một ToF trước (~70 ms) */
 #define NE_GAN_TRUOC_THAY_MM  90U   /* lúc quyết định hướng: ToF trước còn lại <= chừng này thì coi là cũng thấy vật */
 #define NE_GAN_CHEO_THAY_MM   100U  /* ToF chéo <= chừng này: phía đó cũng có vật, không né về phía đó */
+#define NE_GAN_KET_MM         45U   /* cả hai ToF chéo < chừng này: kẹt thật hai bên, dừng */
 #define LM_TRUOC_DUNG_MM      25U   /* phanh cứng ToF trước khi chạy đường dạy (thay 40 mm) để không tranh với cú né ở 50 mm */
 #define NE_SOM_TU_XA          0     /* 1: dùng lại cách cũ: né sớm khi thấy vật 15-25 cm và dừng khi vật lạ <= 11 cm */
 /* Bộ "luồn" qua vật (lai_mau_luon_buoc() trong lai_mau.c), thay cho đường né vẽ sẵn: lùi -
