@@ -1,14 +1,15 @@
 /* Test trên máy tính: bộ "luồn" qua vật khi tới gần (22/11/2026).
  *
- * Mô phỏng cả cú né: xe chạy thẳng dọc +Y ở 10 cm/s trên đường dạy x = 0, gặp khối
- * 10 x 10 cm tâm (cx, 60). Tia 4 ToF lấy đúng vị trí và góc gắn trên xe, đọc 30 lần/giây.
- * ToF trước thấy <= NE_GAN_KICH_MM đủ NE_GAN_SO_MAU mẫu thì phanh (trượt thêm 1 cm),
- * chọn bên bằng lai_mau_chon_ben_gan(), rồi giao bánh cho lai_mau_luon_buoc() mỗi 10 ms.
- * Luồn xong thì bám lại đường x = 0 kiểu pure pursuit (nhìn trước 7,5 cm).
+ * Mô phỏng cả cú né: xe chạy thẳng dọc +Y ở 10 cm/s trên đường dạy x = 0, gặp một hay
+ * hai khối 10 x 10 cm. Tia 4 ToF lấy đúng vị trí và góc gắn trên xe, đọc 30 lần/giây.
+ * ToF thấy vật trong hành lang đủ NE_GAN_SO_MAU mẫu thì phanh, chọn bên bằng
+ * lai_mau_chon_ben_gan(), rồi giao bánh cho lai_mau_luon_buoc() mỗi 10 ms (mốc ngang là
+ * điểm đường dạy, như lm_ne_gan). Luồn xong thì bám lại đường x = 0 kiểu pure pursuit
+ * (nhìn trước 7,5 cm) và vẫn canh vật như firmware (né tối đa 2 lần mỗi lượt).
  * Bánh xe theo lệnh trễ bậc một 60 ms. Thân xe: mũi 6,3 cm, đuôi 3,0 cm, nửa rộng 4,1 cm.
  *
- * Đạt khi: thân xe luôn cách khối >= 1 cm, không lệch quá hàng rào 18 cm, luồn xong,
- * và cuối cùng về lại đường (|x| < 1,5 cm).
+ * Đạt khi: thân xe luôn cách mọi khối >= 1 cm, không lệch quá hàng rào 18 cm, luồn xong
+ * (lệch < 2 cm lúc trả cho bộ bám), và cuối cùng về lại đường (|x| < 1,5 cm).
  *
  * Build và chạy: python firmware/xe/kiem_thu/chay_test.py test_luon
  */
@@ -43,12 +44,16 @@ static int s_dat, s_hong;
         }                                                               \
     } while (0)
 
-/* Tia (px, py) hướng a gặp khối tâm (cx, KHOI_Y): trả về mm, 65535 nếu không gặp trong 2 m. */
-static uint16_t tia_khoi(float px, float py, float a, float cx)
+/* Các khối trên sân (tâm, cm). */
+static float s_kx[4], s_ky[4];
+static int s_so_khoi;
+
+/* Tia (px, py) hướng a gặp khối tâm (cx, cy): trả về mm, 65535 nếu không gặp trong 2 m. */
+static uint16_t tia_mot_khoi(float px, float py, float a, float cx, float cy)
 {
-    float dx = cosf(a), dy = sinf(a), t0 = 0.0f, t1 = 200.0f;
-    float lo[2] = { cx - NUA_KHOI, KHOI_Y - NUA_KHOI }, hi[2] = { cx + NUA_KHOI, KHOI_Y + NUA_KHOI };
-    float p[2] = { px, py }, d[2] = { dx, dy };
+    float t0 = 0.0f, t1 = 200.0f;
+    float lo[2] = { cx - NUA_KHOI, cy - NUA_KHOI }, hi[2] = { cx + NUA_KHOI, cy + NUA_KHOI };
+    float p[2] = { px, py }, d[2] = { cosf(a), sinf(a) };
 
     for (int k = 0; k < 2; k++) {
         if (fabsf(d[k]) < 1e-6f) {
@@ -72,17 +77,21 @@ static uint16_t tia_khoi(float px, float py, float a, float cx)
     return (uint16_t)lroundf(t0 * 10.0f);
 }
 
-static void doc_tof(float x, float y, float th, float cx, uint16_t r[4])
+static void doc_tof(float x, float y, float th, uint16_t r[4])
 {
     for (int i = 0; i < 4; i++) {
         float px = x + k_tof_x[i] * cosf(th) - k_tof_y[i] * sinf(th);
         float py = y + k_tof_x[i] * sinf(th) + k_tof_y[i] * cosf(th);
-        r[i] = tia_khoi(px, py, th + k_tof_goc[i], cx);
+        r[i] = 65535U;
+        for (int k = 0; k < s_so_khoi; k++) {
+            uint16_t d = tia_mot_khoi(px, py, th + k_tof_goc[i], s_kx[k], s_ky[k]);
+            r[i] = d < r[i] ? d : r[i];
+        }
     }
 }
 
-/* Khoảng cách nhỏ nhất từ viền thân xe tới khối (0 = chạm hoặc chồng lên). */
-static float cach_than(float x, float y, float th, float cx)
+/* Khoảng cách nhỏ nhất từ viền thân xe tới các khối (0 = chạm hoặc chồng lên). */
+static float cach_than(float x, float y, float th)
 {
     float best = 1e9f;
     for (int k = 0; k <= 40; k++) {
@@ -96,36 +105,52 @@ static float cach_than(float x, float y, float th, float cx)
         for (int e = 0; e < 4; e++) {
             float px = x + vien[e][0] * cosf(th) - vien[e][1] * sinf(th);
             float py = y + vien[e][0] * sinf(th) + vien[e][1] * cosf(th);
-            float dx = fabsf(px - cx) - NUA_KHOI, dy = fabsf(py - KHOI_Y) - NUA_KHOI;
-            float d = (dx <= 0.0f && dy <= 0.0f) ? 0.0f : hypotf(fmaxf(dx, 0.0f), fmaxf(dy, 0.0f));
-            best = fminf(best, d);
+            for (int q = 0; q < s_so_khoi; q++) {
+                float dx = fabsf(px - s_kx[q]) - NUA_KHOI, dy = fabsf(py - s_ky[q]) - NUA_KHOI;
+                float d = (dx <= 0.0f && dy <= 0.0f) ? 0.0f : hypotf(fmaxf(dx, 0.0f), fmaxf(dy, 0.0f));
+                best = fminf(best, d);
+            }
         }
     }
     return best;
 }
 
-/* Một lần chạy với khối lệch cx. In một dòng tóm tắt; trả về true nếu đạt. */
-static bool chay(float cx, bool bat_buoc)
+/* Một lần chạy qua các khối s_kx/s_ky. In một dòng tóm tắt; trả về true nếu đạt. */
+static bool chay_ten(const char *ten, bool bat_buoc)
 {
     float x = 0.0f, y = 0.0f, th = 1.5707963f, v = 10.0f, w = 0.0f, vl = 10.0f, wl = 0.0f;
     uint16_t r[4] = { 65535U, 65535U, 65535U, 65535U };
-    unsigned chuoi[4] = { 0 }, dem_tof = 0U;
+    unsigned chuoi[4] = { 0 }, dem_tof = 0U, so_ne = 0U, so_doi = 0U;
     luon_t l = { 0 };
     int pha_cu = -1, ben = 0, cb = -1;
-    float thong = 1e9f, lech_max = 0.0f, truot = 0.0f, y_ne = 0.0f, y_xong = 0.0f, x_xong = 99.0f;
+    float thong = 1e9f, lech_max = 0.0f, y_ne = 0.0f, y_xong = 0.0f, x_xong = 0.0f, y_cuoi = 0.0f;
     enum { TIEN, PHANH, LUON, BAM_LAI, DUNG } giai = TIEN;
+    bool da_luon = false;
     char nhat_ky[64] = "";
 
-    for (int buoc = 0; buoc < 6000 && y < KHOI_Y + 50.0f; buoc++) {
+    for (int k = 0; k < s_so_khoi; k++) {
+        y_cuoi = fmaxf(y_cuoi, s_ky[k] + 50.0f);   /* đường dạy dài tới đây */
+    }
+    for (int buoc = 0; buoc < 15000 && y < y_cuoi; buoc++) {
         if (++dem_tof >= 3U) {                    /* ToF đọc ~30 Hz */
             dem_tof = 0U;
-            doc_tof(x, y, th, cx, r);
+            doc_tof(x, y, th, r);
         }
         switch (giai) {
         case TIEN:
-            vl = 10.0f;
-            wl = 0.0f;
-            for (int i = 0; i < 4 && dem_tof == 0U; i++) {
+        case BAM_LAI:
+            if (giai == TIEN) {
+                vl = 10.0f;
+                wl = 0.0f;
+            } else {
+                /* pure pursuit về đường x = 0, nhìn trước 7,5 cm */
+                float gx = -x, gy = 7.5f;
+                float ex = gx * cosf(th) + gy * sinf(th), ey = -gx * sinf(th) + gy * cosf(th);
+                vl = 10.0f;
+                wl = vl * 2.0f * ey / (ex * ex + ey * ey);
+            }
+            /* né tối đa DET_MAX = 2 lần mỗi lượt (như lm_phat_hien_gan) */
+            for (int i = 0; i < 4 && dem_tof == 0U && so_ne < 2U; i++) {
                 /* điểm chạm phải nằm trong hành lang quanh đường x = 0 (như lm_bi_chan / lm_cheo_chan) */
                 float px = x + k_tof_x[i] * cosf(th) - k_tof_y[i] * sinf(th);
                 float hx = px + 0.1f * (float)r[i] * cosf(th + k_tof_goc[i]);
@@ -133,7 +158,7 @@ static bool chay(float cx, bool bat_buoc)
                 bool chan = r[i] <= (cheo ? NE_GAN_CHEO_KICH_MM : NE_GAN_KICH_MM) &&
                             fabsf(hx) <= LM_HANH_LANG_CM + (cheo ? NE_GAN_CHEO_THEM_CM : 0.0f);
                 chuoi[i] = chan ? chuoi[i] + 1U : 0U;
-                if (chuoi[i] >= NE_GAN_SO_MAU && giai == TIEN) {
+                if (chuoi[i] >= NE_GAN_SO_MAU && giai != PHANH) {
                     giai = PHANH;
                     cb = i;
                 }
@@ -142,9 +167,8 @@ static bool chay(float cx, bool bat_buoc)
         case PHANH:
             vl = 0.0f;
             wl = 0.0f;
-            truot += v * DT;
             if (fabsf(v) < 0.2f) {
-                doc_tof(x, y, th, cx, r);
+                doc_tof(x, y, th, r);
                 ben = lai_mau_chon_ben_gan(r[0], r[1], r[2], r[3]);
                 if (ben == 0 && (cb == 0 || cb == 3) && r[3 - cb] > NE_GAN_CHEO_THAY_MM) {
                     ben = cb == 0 ? -1 : 1;           /* như lm_ne_gan: chỉ ToF chéo báo */
@@ -153,15 +177,20 @@ static bool chay(float cx, bool bat_buoc)
                     giai = DUNG;
                     break;
                 }
-                lai_mau_luon_bat_dau(&l, x, y, 1.5707963f, ben,
+                /* mốc là điểm đường dạy (0, y), như lm_ne_gan */
+                lai_mau_luon_bat_dau(&l, 0.0f, y, 1.5707963f, ben,
                                      (r[1] <= NE_GAN_TRUOC_THAY_MM && r[2] <= NE_GAN_TRUOC_THAY_MM) ? LUON_NGANG_HAI_TRUOC_CM
-                                                                                                  : LUON_NGANG_CM);
+                                                                                                  : LUON_NGANG_CM,
+                                     y_cuoi - y);
+                so_ne++;
+                memset(chuoi, 0, sizeof chuoi);
                 y_ne = y;
                 giai = LUON;
             }
             break;
         case LUON: {
             pha_luon_t p = lai_mau_luon_buoc(&l, x, y, th, r, DT, &vl, &wl);
+            so_doi = l.so_lan_doi > so_doi ? l.so_lan_doi : so_doi;
             if ((int)p != pha_cu) {
                 pha_cu = (int)p;
                 size_t n = strlen(nhat_ky);
@@ -172,20 +201,12 @@ static bool chay(float cx, bool bat_buoc)
             }
             if (p == LUON_XONG) {
                 giai = BAM_LAI;
+                da_luon = true;
                 y_xong = y;
-                x_xong = x;
+                x_xong = fmaxf(x_xong, fabsf(x));
             } else if (p == LUON_THAT_BAI) {
                 giai = DUNG;
             }
-            break;
-        }
-        case BAM_LAI: {
-            /* pure pursuit về đường x = 0, nhìn trước 7,5 cm */
-            float gx = -x, gy = 7.5f;             /* điểm đích so với xe, khung sân */
-            float ex = gx * cosf(th) + gy * sinf(th), ey = -gx * sinf(th) + gy * cosf(th);
-            float k = 2.0f * ey / (ex * ex + ey * ey);
-            vl = 10.0f;
-            wl = vl * k;
             break;
         }
         case DUNG:
@@ -203,26 +224,44 @@ static bool chay(float cx, bool bat_buoc)
         x += v * cosf(th) * DT;
         y += v * sinf(th) * DT;
         th += w * DT;
-        {
-            float c_ = cach_than(x, y, th, cx);
-            thong = fminf(thong, c_);
-        }
+        thong = fminf(thong, cach_than(x, y, th));
         lech_max = fmaxf(lech_max, fabsf(x));
     }
 
-    bool dat = thong >= 1.0f && lech_max <= 18.0f && giai == BAM_LAI && fabsf(x) < 1.5f && fabsf(x_xong) < 2.0f;
-    printf("khối lệch %+4.1f cm: né %-5s trượt %.1f cm, pha %s, cách khối ít nhất %.1f cm, lệch tối đa %.1f cm, "
-           "luồn xong lệch %.1f cm sau %.0f cm, cuối x = %+.1f%s\n",
-           (double)cx, ben > 0 ? "trái" : (ben < 0 ? "phải" : "-"), (double)truot, nhat_ky, (double)thong,
-           (double)lech_max, (double)fabsf(x_xong), (double)(y_xong - y_ne), (double)x, dat ? "" : (bat_buoc ? "  <-- HỎNG" : "  (ngoài phạm vi, chỉ xem)"));
+    bool dat = thong >= 1.0f && lech_max <= 18.0f && giai == BAM_LAI && fabsf(x) < 1.5f && x_xong < 2.0f;
+    printf("%s: né %-5s pha %s, cách khối ít nhất %.1f cm, lệch tối đa %.1f cm, luồn xong lệch %.1f cm sau %.0f cm, "
+           "cuối x = %+.1f, né %u lần, đổi hướng %u lần%s\n",
+           ten, ben > 0 ? "trái" : (ben < 0 ? "phải" : "-"), nhat_ky, (double)thong, (double)lech_max,
+           (double)(da_luon ? x_xong : 0.0f), (double)(y_xong - y_ne), (double)x, so_ne, so_doi,
+           dat ? "" : (bat_buoc ? "  <-- HỎNG" : "  (ngoài phạm vi, chỉ xem)"));
     if (bat_buoc) {
-        KIEM(thong >= 1.0f, "khối lệch %.1f: thân xe chỉ cách khối %.1f cm", (double)cx, (double)thong);
-        KIEM(lech_max <= 18.0f, "khối lệch %.1f: lệch %.1f cm, quá hàng rào", (double)cx, (double)lech_max);
-        KIEM(giai == BAM_LAI, "khối lệch %.1f: không luồn xong (giai đoạn %d)", (double)cx, (int)giai);
-        KIEM(fabsf(x_xong) < 2.0f, "khối lệch %.1f: luồn xong còn lệch đường %.1f cm", (double)cx, (double)x_xong);
-        KIEM(fabsf(x) < 1.5f, "khối lệch %.1f: không về lại đường, x = %.1f", (double)cx, (double)x);
+        KIEM(thong >= 1.0f, "%s: thân xe chỉ cách khối %.1f cm", ten, (double)thong);
+        KIEM(lech_max <= 18.0f, "%s: lệch %.1f cm, quá hàng rào", ten, (double)lech_max);
+        KIEM(giai == BAM_LAI, "%s: không luồn xong (giai đoạn %d)", ten, (int)giai);
+        KIEM(x_xong < 2.0f, "%s: luồn xong còn lệch đường %.1f cm", ten, (double)x_xong);
+        KIEM(fabsf(x) < 1.5f, "%s: không về lại đường, x = %.1f", ten, (double)x);
     }
     return dat;
+}
+
+static bool chay(float cx, bool bat_buoc)
+{
+    char ten[40];
+    s_so_khoi = 1;
+    s_kx[0] = cx;
+    s_ky[0] = KHOI_Y;
+    snprintf(ten, sizeof ten, "khối lệch %+4.1f cm", (double)cx);
+    return chay_ten(ten, bat_buoc);
+}
+
+static bool chay_hai(const char *ten, float x1, float y1, float x2, float y2)
+{
+    s_so_khoi = 2;
+    s_kx[0] = x1;
+    s_ky[0] = y1;
+    s_kx[1] = x2;
+    s_ky[1] = y2;
+    return chay_ten(ten, true);
 }
 
 int main(void)
@@ -231,6 +270,13 @@ int main(void)
     for (int i = -18; i <= 18; i++) {
         chay(0.5f * (float)i, true);
     }
+    /* Hai vật (xe thật 22/11: né vật 1 xong đâm thẳng vật 2). Đi +Y thì trái là -X. */
+    chay_hai("2 vật: vật 2 trên đường, sau vật 1 50 cm", 0.0f, 60.0f, 0.0f, 110.0f);
+    chay_hai("2 vật: vật 2 trên đường, sau vật 1 40 cm", 0.0f, 60.0f, 0.0f, 100.0f);
+    chay_hai("2 vật: vật 2 trên đường, sau vật 1 30 cm", 0.0f, 60.0f, 0.0f, 90.0f);
+    chay_hai("2 vật: vật 2 chắn làn né trái", 0.0f, 60.0f, -13.0f, 80.0f);
+    chay_hai("2 vật: vật 2 chắn làn né phải", 4.0f, 60.0f, 14.0f, 80.0f);
+    chay_hai("2 vật: vật 2 lệch bên kia, sau 35 cm", 2.0f, 60.0f, -6.0f, 95.0f);
     /* Khối chỉ sát bên đường, xe đi thẳng không chạm: chỉ in ra để xem. */
     chay(10.0f, false);
     chay(-10.0f, false);

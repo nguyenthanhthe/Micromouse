@@ -129,7 +129,8 @@ static bool s_ne_som, s_ne_som_tat; /* đã thấy kịp một vật mới / m�
 static uint8_t s_gan_chuoi[SO_TOF];  /* né khi tới gần: số mẫu liên tiếp mỗi ToF trước thấy vật mới <= NE_GAN_KICH_MM */
 static bool s_ne_gan;                /* đã đủ mẫu: vòng lặp chính phải né ngay */
 static uint8_t s_ne_gan_cb;          /* ToF nào báo cú né đó */
-static luon_t s_luon;                /* bộ luồn qua vật; pha LUON_KHONG khi không luồn */
+static luon_t s_luon;
+static uint8_t s_luon_doi;           /* số lần đổi hướng đã báo qua Bluetooth */                /* bộ luồn qua vật; pha LUON_KHONG khi không luồn */
 #define THAM_SO_MA_LUU   0x50415231U
 #define GHI_MA_LUU     0x54415549U   /* đổi theo anh_lai_mau_t: không được nạp ảnh cũ */
 #define TOF_SUA_HUONG_TOI_DA 0.26f   /* rad; lệch khỏi đường hơn mức này thì tia ToF rơi chỗ khác */
@@ -458,8 +459,14 @@ static bool lm_ne_gan(void)
     s_v_lenh = 0.0f;
     /* Cả hai ToF trước thấy: vật chắn giữa đường, có thể lấn sang bên né, đi ngang xa hơn. */
     bool hai_truoc = r[TOF_TRUOC_TRAI] <= NE_GAN_TRUOC_THAY_MM && r[TOF_TRUOC_PHAI] <= NE_GAN_TRUOC_THAY_MM;
-    lai_mau_luon_bat_dau(&s_luon, vi_tri.x, vi_tri.y, duong_huong_tai(lai_mau_duong(), s_bd.s), ben,
-                         hai_truoc ? LUON_NGANG_HAI_TRUOC_CM : LUON_NGANG_CM);
+    /* Mốc ngang là đường dạy (điểm đường tại s), không phải chỗ xe đứng: xe đang lệch
+     * đường lúc phanh thì vẫn về đúng đường. Xe thật 22/11: về đích còn lệch 8 cm. */
+    const duong_t *tp = lai_mau_duong();
+    float mx, my, dai = 0.1f * (float)tp->buoc_mm * (float)(tp->n > 0U ? tp->n - 1U : 0U);
+    duong_diem_tai(tp, s_bd.s, &mx, &my);
+    lai_mau_luon_bat_dau(&s_luon, mx, my, duong_huong_tai(tp, s_bd.s), ben,
+                         hai_truoc ? LUON_NGANG_HAI_TRUOC_CM : LUON_NGANG_CM, dai - s_bd.s);
+    s_luon_doi = 0U;
     s_so_lan_ne++;
     bt_in("# DETOUR %u near %s at %d cm (DL %u FL %u FR %u DR %u mm)\n", (unsigned)s_so_lan_ne,
           ben > 0 ? "left" : "right", (int)lroundf(s_bd.s),
@@ -485,6 +492,14 @@ static bool lm_dang_luon(void)
     }
     odo_lay(&vi_tri);
     pha_luon_t pha = lai_mau_luon_buoc(&s_luon, vi_tri.x, vi_tri.y, vi_tri.th, cb_tof_khoang_cach(), BUOC_DT, &v, &w);
+
+    if (s_luon.so_lan_doi != s_luon_doi) {
+        const uint16_t *r = cb_tof_khoang_cach();
+        s_luon_doi = s_luon.so_lan_doi;
+        bt_in("# DETOUR new object while passing: now %s to %d cm off the path (DL %u FL %u FR %u DR %u mm)\n",
+              s_luon.ben > 0 ? "left" : "right", (int)lroundf(fabsf(s_luon.ngang)), r[TOF_CHEO_TRAI], r[TOF_TRUOC_TRAI],
+              r[TOF_TRUOC_PHAI], r[TOF_CHEO_PHAI]);
+    }
 
     if (pha == LUON_XONG) {
         const duong_t *tp = lai_mau_duong();

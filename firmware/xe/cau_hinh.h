@@ -203,6 +203,8 @@
 #define NE_SOM_TU_XA          0     /* 1: dùng lại cách cũ: né sớm khi thấy vật 15-25 cm và dừng khi vật lạ <= 11 cm */
 /* Bộ "luồn" qua vật (lai_mau_luon_buoc() trong lai_mau.c), thay cho đường né vẽ sẵn: lùi -
  * xoay - đi ngang - xoay về - chạy qua vật giữ khoảng cách bằng ToF chéo - nhập lại đường. */
+#define XE_MUI_CM             6.3f  /* mũi xe trước trục bánh (sim/params.py) */
+#define XE_NUA_RONG_CM        4.1f  /* nửa bề rộng thân xe */
 #define LUON_V_CMS            8.0f  /* tốc độ đi ngang và chạy qua vật */
 #define LUON_LUI_CMS          6.0f  /* tốc độ lùi */
 #define LUON_LUI_DU_MM        110U  /* lùi tới khi ToF trước đọc >= chừng này ... */
@@ -214,6 +216,14 @@
 #define LUON_NGANG_CM         11.0f /* đi ngang tới lệch đường dạy chừng này: nửa xe 4,1 + nửa khối 5 + lề
                                        (15 cm làm xe về đích còn lệch 13 cm, xe thật 22/11) */
 #define LUON_NGANG_HAI_TRUOC_CM 14.0f /* cả hai ToF trước thấy: vật chắn giữa, có thể lấn sang bên né */
+#define LUON_VAT_MOI_MM       60U   /* đang luồn mà ToF trước thấy vật mới <= chừng này: đổi hướng */
+#define LUON_VAT_MOI_BUOC     3U    /* ... đủ chừng này bước 10 ms liền */
+#define LUON_DOI_TOI_DA       2U    /* đổi hướng tối đa mấy lần trong một cú luồn */
+#define LUON_RAO_CM           16.0f /* không đi ngang xa đường dạy hơn chừng này (hàng rào 18) */
+#define LUON_CHAN_TRUOC_CM    5.0f  /* đang luồn: điểm chạm tia ToF nằm trong làn xe và cách mũi <= chừng này = vật chắn làn */
+#define LUON_CHAN_LE_CM       1.0f  /* làn xe = nửa xe 4,1 + chừng này mỗi bên */
+#define LUON_BEN_DUONG_MM     150U  /* chéo về: ToF phía đường dạy thấy vật <= chừng này thì chạy thẳng tiếp */
+#define LUON_LUI_XA_CM        12.0f /* đi ngang bị chặn: lùi thêm chừng này rồi thử lại */
 #define LUON_VE_HE_SO         0.20f /* chéo về đường: góc (rad) = hệ số x độ lệch (cm), ... */
 #define LUON_VE_GOC_RAD       0.70f /* ... tối đa 40 độ */
 #define LUON_VE_XONG_CM       1.5f  /* còn lệch dưới chừng này thì trả cho bộ bám đường */

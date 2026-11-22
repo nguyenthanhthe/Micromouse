@@ -433,11 +433,17 @@ static float kep(float v, float m)
 }
 
 /* Bắt đầu luồn: nhớ chỗ đứng, hướng đường dạy và bên né. */
-void lai_mau_luon_bat_dau(luon_t *l, float x, float y, float th_duong, int ben, float ngang_cm)
+void lai_mau_luon_bat_dau(luon_t *l, float x, float y, float th_duong, int ben, float ngang_cm, float con_lai_cm)
 {
-    l->ngang = ngang_cm;
     l->pha = LUON_LUI;
     l->ben = ben >= 0 ? 1 : -1;
+    l->ngang = (float)l->ben * ngang_cm;
+    l->doc_lui = -1e9f;
+    l->con_lai = con_lai_cm;
+    l->dem_moi = 0U;
+    l->so_lan_doi = 0U;
+    l->lui_them = 0.0f;
+    l->da_lui_them = false;
     l->x0 = x;
     l->y0 = y;
     l->th0 = th_duong;
@@ -460,7 +466,68 @@ static bool xoay_toi(float th, float dich, float *v, float *w)
     return fabsf(e) < 0.05f;
 }
 
-/* Một bước luồn. Lệch ngang/dọc đo theo đường thẳng qua chỗ bắt đầu, hướng th0. */
+/* Đang luồn mà gặp vật mới phía trước: chọn lại bên, đổi đích ngang (trong hàng rào), lùi
+ * rồi luồn lại. false: không còn đường (bên gọi cho xe dừng). */
+static bool luon_doi_huong(luon_t *l, float ngang, const uint16_t tof_mm[4])
+{
+    int ben = lai_mau_chon_ben_gan(tof_mm[0], tof_mm[1], tof_mm[2], tof_mm[3]);
+
+    if (l->so_lan_doi >= LUON_DOI_TOI_DA) {
+        return false;
+    }
+    if (ben == 0) {
+        ben = ngang > 0.0f ? -1 : 1;          /* không rõ: về phía đường dạy */
+    }
+    /* Đích ngang: cùng phía thì xa thêm LUON_NGANG_CM; sang phía bên kia đường dạy thì làn
+     * đối xứng (vật cũ còn chắn ở giữa). Ra ngoài hàng rào thì thử bên kia. */
+    float dich = (float)ben * ngang > 0.0f ? ngang + (float)ben * LUON_NGANG_CM : (float)ben * LUON_NGANG_CM;
+    if (fabsf(dich) > LUON_RAO_CM) {
+        ben = -ben;
+        dich = (float)ben * ngang > 0.0f ? ngang + (float)ben * LUON_NGANG_CM : (float)ben * LUON_NGANG_CM;
+        if (fabsf(dich) > LUON_RAO_CM) {
+            return false;
+        }
+    }
+    l->so_lan_doi++;
+    l->pha = LUON_LUI;
+    l->ben = ben;
+    l->ngang = dich;
+    l->doc_lui = -1e9f;
+    l->t = 0.0f;
+    l->dem_moi = 0U;
+    l->mat_dau = -1e9f;
+    l->da_thay = false;
+    l->lui_them = 0.0f;
+    l->da_lui_them = false;
+    return true;
+}
+
+/* Có điểm chạm tia ToF nào nằm trong làn xe đang chạy (theo hướng th của xe) và cách mũi
+ * <= LUON_CHAN_TRUOC_CM? Bắt cả góc vật lấn vào làn mà ToF trước (chụm giữa) không thấy. */
+static bool lan_bi_chan(float x, float y, float th, const uint16_t tof_mm[4])
+{
+    vi_tri_t vt = { 0 };
+    float c = cosf(th), s = sinf(th);
+
+    vt.x = x;
+    vt.y = y;
+    vt.th = th;
+    for (uint8_t i = 0U; i < 4U; i++) {
+        float hx, hy;
+        if (tof_mm[i] >= 2000U) {
+            continue;
+        }
+        tia_tof_cham(&vt, i, tof_mm[i], &hx, &hy);
+        float truoc = (hx - x) * c + (hy - y) * s - XE_MUI_CM;
+        float ngang = -(hx - x) * s + (hy - y) * c;
+        if (truoc > -1.0f && truoc <= LUON_CHAN_TRUOC_CM && fabsf(ngang) <= XE_NUA_RONG_CM + LUON_CHAN_LE_CM) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* Một bước luồn. Lệch ngang/dọc đo theo đường mốc: qua điểm đường dạy chỗ bắt đầu, hướng th0. */
 pha_luon_t lai_mau_luon_buoc(luon_t *l, float x, float y, float th, const uint16_t tof_mm[4], float dt,
                              float *v, float *w)
 {
@@ -477,11 +544,15 @@ pha_luon_t lai_mau_luon_buoc(luon_t *l, float x, float y, float th, const uint16
     l->t += dt;
     switch (l->pha) {
     case LUON_LUI:
+        if (l->doc_lui < -1e8f) {
+            l->doc_lui = doc;
+        }
+        doc -= l->doc_lui;                    /* trong pha lùi: đã lùi bao xa */
         /* Lùi thẳng cho có chỗ xoay: phía sau là đoạn đường vừa đi qua nên trống. */
         /* Luôn lùi ít nhất LUON_LUI_TOI_THIEU_CM: vật lệch hẳn sang bên thì ToF trước không
          * thấy, nhưng góc mũi xe vẫn quét vào vật khi xoay. */
-        if ((doc <= -LUON_LUI_TOI_THIEU_CM && truoc >= LUON_LUI_DU_MM && cheo_vat >= LUON_LUI_CHEO_DU_MM) ||
-            doc <= -LUON_LUI_TOI_DA_CM || l->t > 2.5f) {
+        if ((doc <= -fmaxf(LUON_LUI_TOI_THIEU_CM, l->lui_them) && truoc >= LUON_LUI_DU_MM && cheo_vat >= LUON_LUI_CHEO_DU_MM) ||
+            doc <= -(LUON_LUI_TOI_DA_CM + l->lui_them) || l->t > 2.5f + l->lui_them / LUON_LUI_CMS) {
             l->pha = LUON_XOAY_RA;
             l->t = 0.0f;
         } else {
@@ -498,14 +569,31 @@ pha_luon_t lai_mau_luon_buoc(luon_t *l, float x, float y, float th, const uint16
         break;
 
     case LUON_DI_NGANG:
-        if ((float)l->ben * ngang >= l->ngang) {
+        if ((float)l->ben * (ngang - l->ngang) >= 0.0f) {
             l->pha = LUON_XOAY_VE;
             l->t = 0.0f;
         } else if (truoc < 60U || l->t > 4.0f) {
-            l->pha = LUON_THAT_BAI;          /* có vật khác chắn phía đi ngang */
+            /* Có vật chắn phía đi ngang (thường là vật cũ còn ngay bên cạnh): xoay về, lùi xa
+             * hơn một lần rồi đi ngang lại; lần hai vẫn chặn thì dừng. */
+            if (!l->da_lui_them) {
+                l->da_lui_them = true;
+                l->lui_them = LUON_LUI_XA_CM;
+                l->pha = LUON_XOAY_LUI;
+                l->t = 0.0f;
+            } else {
+                l->pha = LUON_THAT_BAI;
+            }
         } else {
             *v = LUON_V_CMS;
             *w = kep(2.5f * goc_lech(l->th0 + (float)l->ben * LUON_GOC_RAD - th), 1.5f);
+        }
+        break;
+
+    case LUON_XOAY_LUI:
+        if (xoay_toi(th, l->th0, v, w) || l->t > 3.0f) {
+            l->pha = LUON_LUI;
+            l->doc_lui = -1e9f;
+            l->t = 0.0f;
         }
         break;
 
@@ -526,15 +614,24 @@ pha_luon_t lai_mau_luon_buoc(luon_t *l, float x, float y, float th, const uint16
         } else if (l->da_thay && l->mat_dau < -1e8f) {
             l->mat_dau = doc;                /* vừa hết thấy vật */
         }
-        bool qua = da_di >= LUON_QUA_TOI_THIEU_CM &&
-                   (!l->da_thay || (l->mat_dau > -1e8f && doc - l->mat_dau >= LUON_QUA_THEM_CM));
-        if (qua || da_di >= LUON_QUA_TOI_DA_CM) {
-            l->pha = LUON_VE;
-            l->t = 0.0f;
+        /* Vật mới chắn phía trước làn đang đi: ToF trước bên né (phía không có vật cũ) hoặc
+         * cả hai ToF trước thấy sát. Xe thật 22/11: vật thứ 2 trên làn né bị đâm thẳng. */
+        uint16_t truoc_ben = l->ben > 0 ? tof_mm[1] : tof_mm[2];
+        bool moi = truoc_ben <= LUON_VAT_MOI_MM || (tof_mm[1] <= LUON_VAT_MOI_MM && tof_mm[2] <= LUON_VAT_MOI_MM) ||
+                   lan_bi_chan(x, y, th, tof_mm);
+        l->dem_moi = moi ? (uint8_t)(l->dem_moi + 1U) : 0U;
+        if (l->dem_moi >= LUON_VAT_MOI_BUOC) {
+            if (!luon_doi_huong(l, ngang, tof_mm)) {
+                l->pha = LUON_THAT_BAI;
+            }
             break;
         }
-        if (tof_mm[1] < 40U && tof_mm[2] < 40U) {
-            l->pha = LUON_THAT_BAI;          /* chắn kín phía trước */
+        bool qua = da_di >= LUON_QUA_TOI_THIEU_CM &&
+                   (!l->da_thay || (l->mat_dau > -1e8f && doc - l->mat_dau >= LUON_QUA_THEM_CM));
+        if (qua || da_di >= LUON_QUA_TOI_DA_CM || doc >= l->con_lai) {   /* hết đường dạy: về luôn */
+            l->pha = LUON_VE;
+            l->t = 0.0f;
+            l->dem_moi = 0U;
             break;
         }
         *v = LUON_V_CMS;
@@ -555,8 +652,27 @@ pha_luon_t lai_mau_luon_buoc(luon_t *l, float x, float y, float th, const uint16
             l->pha = LUON_XONG;
             break;
         }
-        if (l->t > 5.0f) {
-            l->pha = LUON_XONG;              /* hết giờ: để bộ bám đường lo tiếp */
+        if (l->t > 5.0f || doc >= l->con_lai + 10.0f) {
+            l->pha = LUON_XONG;              /* hết giờ / quá cuối đường: để bộ bám đường lo tiếp */
+            break;
+        }
+        /* Phía đường dạy còn vật (vật thứ hai ngay sau vật cũ): chạy thẳng tiếp trong làn,
+         * qua hết rồi mới về. */
+        if (doc < l->con_lai && (cheo_vat <= LUON_BEN_DUONG_MM || truoc_vat <= LUON_BEN_DUONG_MM) &&
+            (float)l->ben * ngang > LUON_VE_XONG_CM + 3.0f) {
+            l->pha = LUON_VUOT;
+            l->t = 0.0f;
+            l->vuot_tu = doc;
+            l->da_thay = true;
+            l->mat_dau = -1e9f;
+            l->dem_moi = 0U;
+            break;
+        }
+        l->dem_moi = (truoc <= LUON_VAT_MOI_MM || lan_bi_chan(x, y, th, tof_mm)) ? (uint8_t)(l->dem_moi + 1U) : 0U;
+        if (l->dem_moi >= LUON_VAT_MOI_BUOC) {
+            if (!luon_doi_huong(l, ngang, tof_mm)) {
+                l->pha = LUON_THAT_BAI;
+            }
             break;
         }
         float huong = l->th0 - kep(LUON_VE_HE_SO * ngang, LUON_VE_GOC_RAD);
