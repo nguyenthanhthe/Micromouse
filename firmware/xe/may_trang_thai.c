@@ -456,7 +456,10 @@ static bool lm_ne_gan(void)
     chip_ngat_khoi_phuc(pm);
     an_toan_dat_lai();
     s_v_lenh = 0.0f;
-    lai_mau_luon_bat_dau(&s_luon, vi_tri.x, vi_tri.y, duong_huong_tai(lai_mau_duong(), s_bd.s), ben);
+    /* Cả hai ToF trước thấy: vật chắn giữa đường, có thể lấn sang bên né, đi ngang xa hơn. */
+    bool hai_truoc = r[TOF_TRUOC_TRAI] <= NE_GAN_TRUOC_THAY_MM && r[TOF_TRUOC_PHAI] <= NE_GAN_TRUOC_THAY_MM;
+    lai_mau_luon_bat_dau(&s_luon, vi_tri.x, vi_tri.y, duong_huong_tai(lai_mau_duong(), s_bd.s), ben,
+                         hai_truoc ? LUON_NGANG_HAI_TRUOC_CM : LUON_NGANG_CM);
     s_so_lan_ne++;
     bt_in("# DETOUR %u near %s at %d cm (DL %u FL %u FR %u DR %u mm)\n", (unsigned)s_so_lan_ne,
           ben > 0 ? "left" : "right", (int)lroundf(s_bd.s),

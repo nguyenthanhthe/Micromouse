@@ -112,7 +112,7 @@ static bool chay(float cx, bool bat_buoc)
     unsigned chuoi[4] = { 0 }, dem_tof = 0U;
     luon_t l = { 0 };
     int pha_cu = -1, ben = 0, cb = -1;
-    float thong = 1e9f, lech_max = 0.0f, truot = 0.0f;
+    float thong = 1e9f, lech_max = 0.0f, truot = 0.0f, y_ne = 0.0f, y_xong = 0.0f, x_xong = 99.0f;
     enum { TIEN, PHANH, LUON, BAM_LAI, DUNG } giai = TIEN;
     char nhat_ky[64] = "";
 
@@ -153,7 +153,10 @@ static bool chay(float cx, bool bat_buoc)
                     giai = DUNG;
                     break;
                 }
-                lai_mau_luon_bat_dau(&l, x, y, 1.5707963f, ben);
+                lai_mau_luon_bat_dau(&l, x, y, 1.5707963f, ben,
+                                     (r[1] <= NE_GAN_TRUOC_THAY_MM && r[2] <= NE_GAN_TRUOC_THAY_MM) ? LUON_NGANG_HAI_TRUOC_CM
+                                                                                                  : LUON_NGANG_CM);
+                y_ne = y;
                 giai = LUON;
             }
             break;
@@ -169,6 +172,8 @@ static bool chay(float cx, bool bat_buoc)
             }
             if (p == LUON_XONG) {
                 giai = BAM_LAI;
+                y_xong = y;
+                x_xong = x;
             } else if (p == LUON_THAT_BAI) {
                 giai = DUNG;
             }
@@ -205,15 +210,16 @@ static bool chay(float cx, bool bat_buoc)
         lech_max = fmaxf(lech_max, fabsf(x));
     }
 
-    bool dat = thong >= 1.0f && lech_max <= 18.0f && giai == BAM_LAI && fabsf(x) < 1.5f;
+    bool dat = thong >= 1.0f && lech_max <= 18.0f && giai == BAM_LAI && fabsf(x) < 1.5f && fabsf(x_xong) < 2.0f;
     printf("khối lệch %+4.1f cm: né %-5s trượt %.1f cm, pha %s, cách khối ít nhất %.1f cm, lệch tối đa %.1f cm, "
-           "cuối x = %+.1f%s\n",
+           "luồn xong lệch %.1f cm sau %.0f cm, cuối x = %+.1f%s\n",
            (double)cx, ben > 0 ? "trái" : (ben < 0 ? "phải" : "-"), (double)truot, nhat_ky, (double)thong,
-           (double)lech_max, (double)x, dat ? "" : (bat_buoc ? "  <-- HỎNG" : "  (ngoài phạm vi, chỉ xem)"));
+           (double)lech_max, (double)fabsf(x_xong), (double)(y_xong - y_ne), (double)x, dat ? "" : (bat_buoc ? "  <-- HỎNG" : "  (ngoài phạm vi, chỉ xem)"));
     if (bat_buoc) {
         KIEM(thong >= 1.0f, "khối lệch %.1f: thân xe chỉ cách khối %.1f cm", (double)cx, (double)thong);
         KIEM(lech_max <= 18.0f, "khối lệch %.1f: lệch %.1f cm, quá hàng rào", (double)cx, (double)lech_max);
         KIEM(giai == BAM_LAI, "khối lệch %.1f: không luồn xong (giai đoạn %d)", (double)cx, (int)giai);
+        KIEM(fabsf(x_xong) < 2.0f, "khối lệch %.1f: luồn xong còn lệch đường %.1f cm", (double)cx, (double)x_xong);
         KIEM(fabsf(x) < 1.5f, "khối lệch %.1f: không về lại đường, x = %.1f", (double)cx, (double)x);
     }
     return dat;

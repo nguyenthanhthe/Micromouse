@@ -433,8 +433,9 @@ static float kep(float v, float m)
 }
 
 /* Bắt đầu luồn: nhớ chỗ đứng, hướng đường dạy và bên né. */
-void lai_mau_luon_bat_dau(luon_t *l, float x, float y, float th_duong, int ben)
+void lai_mau_luon_bat_dau(luon_t *l, float x, float y, float th_duong, int ben, float ngang_cm)
 {
+    l->ngang = ngang_cm;
     l->pha = LUON_LUI;
     l->ben = ben >= 0 ? 1 : -1;
     l->x0 = x;
@@ -497,7 +498,7 @@ pha_luon_t lai_mau_luon_buoc(luon_t *l, float x, float y, float th, const uint16
         break;
 
     case LUON_DI_NGANG:
-        if ((float)l->ben * ngang >= tham_so_xe()->ne_sang_ben_cm + LUON_NGANG_THEM_CM) {
+        if ((float)l->ben * ngang >= l->ngang) {
             l->pha = LUON_XOAY_VE;
             l->t = 0.0f;
         } else if (truoc < 60U || l->t > 4.0f) {
@@ -528,7 +529,8 @@ pha_luon_t lai_mau_luon_buoc(luon_t *l, float x, float y, float th, const uint16
         bool qua = da_di >= LUON_QUA_TOI_THIEU_CM &&
                    (!l->da_thay || (l->mat_dau > -1e8f && doc - l->mat_dau >= LUON_QUA_THEM_CM));
         if (qua || da_di >= LUON_QUA_TOI_DA_CM) {
-            l->pha = LUON_XONG;
+            l->pha = LUON_VE;
+            l->t = 0.0f;
             break;
         }
         if (tof_mm[1] < 40U && tof_mm[2] < 40U) {
@@ -542,6 +544,27 @@ pha_luon_t lai_mau_luon_buoc(luon_t *l, float x, float y, float th, const uint16
             *w = (float)l->ben * 0.9f;
             *v = LUON_V_CMS * 0.6f;
         }
+        break;
+    }
+
+    case LUON_VE: {
+        /* Chéo về đường dạy: lệch càng nhiều càng chéo (tối đa 40 độ), gần tới thì thẳng
+         * dần nên không vọt qua. Bộ bám đường tự về thì quá chậm: đường ngắn là về đích
+         * khi còn lệch. Vẫn thấy vật sát bên thì giữ thẳng, không quặt vào vật. */
+        if (fabsf(ngang) < LUON_VE_XONG_CM && fabsf(goc_lech(l->th0 - th)) < 0.15f) {
+            l->pha = LUON_XONG;
+            break;
+        }
+        if (l->t > 5.0f) {
+            l->pha = LUON_XONG;              /* hết giờ: để bộ bám đường lo tiếp */
+            break;
+        }
+        float huong = l->th0 - kep(LUON_VE_HE_SO * ngang, LUON_VE_GOC_RAD);
+        if (cheo_vat < LUON_GIU_CHEO_MM || truoc_vat < LUON_GIU_TRUOC_MM) {
+            huong = l->th0;
+        }
+        *v = LUON_V_CMS;
+        *w = kep(2.5f * goc_lech(huong - th), 1.5f);
         break;
     }
 

@@ -1112,6 +1112,7 @@ typedef enum {
     LUON_DI_NGANG,
     LUON_XOAY_VE,
     LUON_VUOT,
+    LUON_VE,       /* chéo về đường dạy tới khi còn lệch < LUON_VE_XONG_CM */
     LUON_XONG,
     LUON_THAT_BAI,
 } pha_luon_t;
@@ -1122,12 +1123,14 @@ typedef struct {
     float x0, y0, th0;        /* chỗ bắt đầu và hướng đường dạy ở đó */
     float t;                  /* thời gian trong pha hiện tại, s */
     float vuot_tu;            /* quãng dọc đường lúc bắt đầu chạy qua, cm */
+    float ngang;              /* đích đi ngang, cm */
     float mat_dau;            /* quãng dọc lúc hết thấy vật, < -1e8 khi chưa */
     bool da_thay;             /* lúc chạy qua đã thấy vật bên cạnh */
 } luon_t;
 
 /* Bắt đầu luồn từ (x, y) với th_duong = hướng đường dạy tại đó, né sang bên `ben`. */
-void lai_mau_luon_bat_dau(luon_t *l, float x, float y, float th_duong, int ben);
+/* ngang_cm: đi ngang tới lệch đường chừng này (LUON_NGANG_CM hoặc LUON_NGANG_HAI_TRUOC_CM). */
+void lai_mau_luon_bat_dau(luon_t *l, float x, float y, float th_duong, int ben, float ngang_cm);
 /* Một bước (dt giây): vị trí xe và 4 số đo ToF (mm, 0xFFFF = không thấy) -> lệnh v
  * (cm/s), w (rad/s, + = rẽ trái). Trả pha sau bước này (LUON_XONG / LUON_THAT_BAI là kết thúc). */
 pha_luon_t lai_mau_luon_buoc(luon_t *l, float x, float y, float th, const uint16_t tof_mm[4], float dt,

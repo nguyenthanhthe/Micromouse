@@ -211,7 +211,12 @@
 #define LUON_LUI_CHEO_DU_MM   90U   /* và ToF chéo phía vật đã thấy đủ chỗ */
 #define LUON_GOC_RAD          1.40f /* xoay ra 80 độ so với hướng đường rồi đi ngang (gần vuông góc: ít tiến về phía vật) */
 #define LUON_XOAY_RADS        2.0f  /* tốc độ xoay tại chỗ tối đa */
-#define LUON_NGANG_THEM_CM    3.0f  /* đi ngang tới DET_SIDE + chừng này so với đường dạy */
+#define LUON_NGANG_CM         11.0f /* đi ngang tới lệch đường dạy chừng này: nửa xe 4,1 + nửa khối 5 + lề
+                                       (15 cm làm xe về đích còn lệch 13 cm, xe thật 22/11) */
+#define LUON_NGANG_HAI_TRUOC_CM 14.0f /* cả hai ToF trước thấy: vật chắn giữa, có thể lấn sang bên né */
+#define LUON_VE_HE_SO         0.20f /* chéo về đường: góc (rad) = hệ số x độ lệch (cm), ... */
+#define LUON_VE_GOC_RAD       0.70f /* ... tối đa 40 độ */
+#define LUON_VE_XONG_CM       1.5f  /* còn lệch dưới chừng này thì trả cho bộ bám đường */
 #define LUON_GIU_CHEO_MM      70U   /* lúc chạy qua: ToF chéo phía vật < chừng này thì bẻ ra xa */
 #define LUON_GIU_TRUOC_MM     60U   /* ... hoặc ToF trước phía vật < chừng này */
 #define LUON_HET_THAY_MM      250U  /* ToF chéo phía vật đọc xa hơn chừng này: không còn thấy vật */
