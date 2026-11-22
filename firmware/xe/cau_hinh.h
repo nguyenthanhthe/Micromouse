@@ -113,6 +113,15 @@
 #define TOF_GAN_Y_CM           { 3.86f,  1.98f, -0.65f, -3.00f }
 #define TOF_GOC_GAN_RAD      { 0.6981f, 0.1745f, -0.1745f, -0.6981f }
 #define TOF_NUA_GOC_NHIN_RAD         0.218f    /* nón đo của VL53L0X: góc mở 25 độ */
+/* Trên xe thật (Hưng, 23/11/2026) mỗi ToF cắm vào header cái, nhô ra như mái hiên và NGỬA
+ * LÊN ~25 độ, không nằm ngang như hình PCB. Số đo là đường xiên: khoảng cách ngang = số đo
+ * x cos(25 độ). Khối 10 cm chỉ còn nằm trong nón tới khoảng 30 cm ngang; xa hơn ToF thấy đồ
+ * cao (bàn, ghế, người). Đặt TOF_HE_SO_NGANG = 1 nếu đã chỉnh ToF nằm ngang. */
+#define TOF_NGUA_RAD                 0.436f    /* 25 độ */
+#define TOF_HE_SO_NGANG              0.906f    /* cos(TOF_NGUA_RAD) */
+#define TOF_DOI_NGANG_TOI_DA_MM      2000U     /* chỉ đổi số đo thật, không đổi mã "không thấy" */
+#define TOF_GAN_TIA_GIUA_MM          150U      /* ngang tới chừng này tia giữa còn chạm mặt khối 10 cm */
+#define TOF_HE_SO_NGANG_XA           0.976f    /* xa hơn: mép dưới nón chạm, cos(25 - 12,5 độ) */
 #define TOF_NGAN_SACH_THOI_GIAN_US     20000U
 #define TOF_HOP_LE_TOI_DA_MM         2000U
 /* Hai khoảng dừng. Xe biết bản đồ, nên tia chạm vào khối cố định là chuyện bình thường
@@ -215,7 +224,7 @@
 #define KH_DOC_TOI_DA         5     /* lệch tối đa 5 cột (10 cm) mỗi hàng 4 cm: chéo tới 68 độ, gần như xoay ngang */
 #define KH_HANG_CM            4.0f  /* khoảng cách hàng khi tìm đường: 1 cột / hàng = đi chéo 27 độ */
 #define KH_NHIN_CM            150.0f /* tìm đường trong chừng này phía trước */
-#define KH_TAM_MM             450U  /* ToF chạm xa hơn chừng này thì không ghi vào bản đồ (nón 25 độ) */
+#define KH_TAM_MM             300U  /* ToF ngửa 25 độ: xa hơn chừng này (ngang) khối 10 cm đã ra khỏi nón, chỉ còn đồ cao: không ghi */
 #define KH_XOA_TOI_DA_CM      35.0f /* xoá ô trống dọc tia tới chừng này */
 #define KH_XOA_CACH_CHAM_CM   4.0f  /* không xoá sát điểm chạm */
 #define KH_SAU_CM             10.0f /* coi vật dày chừng này sau mặt ToF thấy (khối thi 10 cm): không quặt về sớm */

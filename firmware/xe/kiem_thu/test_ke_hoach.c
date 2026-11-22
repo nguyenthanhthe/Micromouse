@@ -100,6 +100,22 @@ static void doc_tof(const vi_tri_t *vt, uint16_t r[4])
             uint16_t v = tia(ox, oy, ux * ca - uy * sa, ux * sa + uy * ca);
             r[i] = v < r[i] ? v : r[i];
         }
+        /* ToF ngửa 25 độ (xe thật): khối 10 cm ra khỏi nón khi xa hơn ~30 cm ngang; trong 15 cm
+         * tia giữa chạm mặt khối (xiên = ngang / cos 25), xa hơn thì mép dưới nón (cos 12,5).
+         * Rồi đổi ra ngang như cam_bien.c (x cos 25). */
+        if (r[i] < 8190U) {
+            float x = 0.1f * (float)r[i];
+            if (x > 30.0f) {
+                r[i] = 8190U;
+            } else {
+                float xien = x <= 15.0f ? x / 0.906f : x / 0.976f;
+                float ngang = xien * TOF_HE_SO_NGANG;        /* như cam_bien.c */
+                if (ngang * 10.0f > (float)TOF_GAN_TIA_GIUA_MM) {
+                    ngang = xien * TOF_HE_SO_NGANG_XA;
+                }
+                r[i] = (uint16_t)lroundf(ngang * 10.0f);
+            }
+        }
     }
 }
 

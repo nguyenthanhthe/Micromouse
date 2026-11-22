@@ -906,6 +906,18 @@ static void phuc_vu_tof(void)
          * lên, mới được cho cảm biến nghỉ. */
         uint32_t so_loi_i2c = chip_i2c_so_loi();
         if (tof_doc(&s_tof[i], &mm)) {
+            /* ToF trên xe cắm header nhô ra như mái hiên, ngửa lên ~25 độ: số đo là đường xiên.
+             * Đổi ra khoảng cách ngang cho mọi bên dùng (bản đồ, an toàn, luồn, lách khe). Hệ số
+             * của tia giữa là nhỏ nhất, tức vật hiện ra gần hơn thật một chút: phía an toàn. */
+            if (mm < TOF_DOI_NGANG_TOI_DA_MM) {
+                /* Gần: tia giữa chạm mặt khối (x cos 25 độ). Xa hơn TOF_GAN_TIA_GIUA_MM (ngang):
+                 * tia giữa đã bay qua đỉnh khối 10 cm, chỉ mép dưới nón chạm (x cos 12,5 độ). */
+                float ngang = (float)mm * TOF_HE_SO_NGANG;
+                if (ngang > (float)TOF_GAN_TIA_GIUA_MM) {
+                    ngang = (float)mm * TOF_HE_SO_NGANG_XA;
+                }
+                mm = (uint16_t)(ngang + 0.5f);
+            }
             s_khoang_cach[i] = mm;
             s_khoang_cach_ms[i] = bay_gio_ms;
             s_tof_den_han_us[i] = bay_gio_us + TOF_CHU_KY_US - TOF_SOM_US;
