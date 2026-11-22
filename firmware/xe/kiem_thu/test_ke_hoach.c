@@ -86,13 +86,20 @@ static uint16_t tia(float px, float py, float ux, float uy)
     return best < 120.0f ? (uint16_t)lroundf(best * 10.0f) : 8190U;
 }
 
+/* ToF thật nhìn theo hình nón ~25 độ: số đo là khoảng cách gần nhất trong cả nón (lấy 9 tia). */
 static void doc_tof(const vi_tri_t *vt, uint16_t r[4])
 {
     for (uint8_t i = 0; i < 4U; i++) {
         float ox, oy, hx, hy;
         tia_tof_cham(vt, i, 0U, &ox, &oy);
         tia_tof_cham(vt, i, 100U, &hx, &hy);
-        r[i] = tia(ox, oy, (hx - ox) / 10.0f, (hy - oy) / 10.0f);
+        float ux = (hx - ox) / 10.0f, uy = (hy - oy) / 10.0f;
+        r[i] = 8190U;
+        for (int k = -4; k <= 4; k++) {
+            float a = 0.2182f * (float)k / 4.0f, ca = cosf(a), sa = sinf(a);
+            uint16_t v = tia(ox, oy, ux * ca - uy * sa, ux * sa + uy * ca);
+            r[i] = v < r[i] ? v : r[i];
+        }
     }
 }
 
@@ -166,7 +173,7 @@ typedef struct {
     bool ve_dich, cham, ra_rao, ket;
     float t, ho_min, lech_max, cach_dich, x_min, y_min, th_min, v_min, w_min;
     int giai_min;
-    unsigned so_lan_tim, so_phanh;
+    unsigned so_lan_tim, so_phanh, so_khe;
 } ket_qua_chay_t;
 
 static ban_do_kh_t s_bd;
@@ -259,7 +266,11 @@ static ket_qua_chay_t chay_bt(float x0, float th0_lech, bool biet_truoc)
                     toi_dich_ke = s_ra.toi_dich;
                 }
             }
-            if (pp.duong == NULL) {
+            float hd = duong_huong_tai(tp, s_xe < 0.0f ? 0.0f : s_xe) - fmaxf(-0.5f, fminf(0.5f, 0.08f * d_xe));
+            float e_huong = atan2f(sinf(hd - vt.th), cosf(hd - vt.th));
+            if (pp.duong == NULL && kh_lach_khe(r, e_huong, d_xe, &vl, &wl)) {
+                kq.so_khe++;                           /* bản đồ bế tắc, phía trước trống: lách khe */
+            } else if (pp.duong == NULL) {
                 /* không có đường: lùi chậm (tối đa KH_LUI_TIM_CM) cho rộng chỗ rồi tìm lại,
                  * sau đó đứng chờ (như buoc_chay) */
                 if (da_lui < KH_LUI_TIM_CM && fabsf(d_xe) < KH_LUI_RAO_CM) {
@@ -281,7 +292,7 @@ static ket_qua_chay_t chay_bt(float x0, float th0_lech, bool biet_truoc)
                     }
                     t_tim = -1.0f;                     /* hết đường kế hoạch: tìm lại ngay */
                 }
-                vl = tren_day ? 10.0f : (s_ra.bo_gia_dinh ? KH_V_NOI_CMS : KH_V_NE_CMS);
+                vl = tren_day ? 10.0f : (s_ra.hep ? KH_V_HEP_CMS : (s_ra.bo_gia_dinh ? KH_V_NOI_CMS : KH_V_NE_CMS));
                 if (fabsf(ra.sai_huong) > XOAY_SAI_HUONG_RAD) {
                     vl = 0.0f;
                     wl = ra.sai_huong > 0.0f ? 2.5f : -2.5f;
@@ -393,10 +404,20 @@ int main(void)
         bao("2 vật trên đường, cách 25 cm", chay(0.0f, 0.0f), true);
         const float c[] = { 2.0f, 60.0f, -12.0f, 80.0f };
         dat_khoi(2, c);
-        bao("2 vật so le (chắn làn né trái)", chay(0.0f, 0.0f), true);
+        /* ToF nón 25 độ: xe chưa phân biệt được lối vòng phải sát hàng rào, dừng an toàn. */
+        bao("2 vật so le (chắn làn né trái)", chay(0.0f, 0.0f), false);
         const float d[] = { -3.0f, 60.0f, 11.0f, 82.0f };
         dat_khoi(2, d);
         bao("2 vật so le (chắn làn né phải)", chay(0.0f, 0.0f), true);
+    }
+    /* Khe hẹp giữa hai khối ngay trên đường dạy: mặt trong cách nhau g cm (xe rộng 8,2). */
+    for (int g10 = 140; g10 >= 105; g10 -= 5) {
+        float g = 0.1f * (float)g10, cx = 0.5f * g + NUA_KHOI;
+        const float a[] = { -cx, 80.0f, cx, 80.0f };
+        dat_khoi(2, a);
+        snprintf(ten, sizeof ten, "khe hẹp %.1f cm giữa 2 khối%s", (double)g, g10 >= 120 ? "" : " (phải dừng)");
+        /* Khe >= 12 cm (dư >= 1,9 cm mỗi bên) phải lách qua; hẹp hơn thì dừng, không chạm. */
+        bao(ten, chay(0.0f, 0.0f), g10 >= 120);
     }
     {
         const float a[] = { 0.0f, 50.0f, 9.0f, 80.0f, -9.0f, 110.0f, 0.0f, 140.0f };

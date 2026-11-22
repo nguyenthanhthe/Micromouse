@@ -122,13 +122,26 @@ void kh_nap_tof(ban_do_kh_t *bd, const vi_tri_t *vi_tri, uint8_t cam_bien, uint1
     float r = 0.1f * (float)khoang_cach_mm;
     bool cham = ghi_cham && thay && khoang_cach_mm <= KH_TAM_MM;
 
-    /* Xoá: tia bay qua mà không chạm thì chỗ đó trống (vật bị nhấc, chân người đi qua). */
+    /* ToF nhìn theo hình nón (~25 độ): số đo r nghĩa là TRONG CẢ NÓN không có gì gần hơn r,
+     * còn vật nằm ở đâu đó trên cung bán kính r. Nên: xoá trống trên KH_NON_SO_TIA tia trải
+     * đều trong nón tới r, và ghi điểm chạm thành một cung nhẹ (tia giữa nặng hơn). Vật thật
+     * nằm trên giao của nhiều cung đo từ các chỗ khác nhau nên được cộng dồn; "vật ma" do mép
+     * đồ hai bên lọt vào nón thì bị các lần đo sau xoá đi. Ghi cả nón lên tia giữa (bản trước)
+     * thì mép hai vật bị ghi vào giữa khe hẹp: xe thật 23/11 thấy khe đủ rộng là bị chặn. */
     float het = thay ? r - KH_XOA_CACH_CHAM_CM : KH_XOA_TOI_DA_CM;
     if (het > KH_XOA_TOI_DA_CM) {
         het = KH_XOA_TOI_DA_CM;
     }
-    for (float t = KH_O_CM; t <= het; t += KH_O_CM) {
-        cong_diem(bd, ox + ux * t, oy + uy * t, s_xe, -1);
+    for (int i = 0; i < KH_NON_SO_TIA; i++) {
+        float a = KH_NON_NUA_RAD * (2.0f * (float)i / (float)(KH_NON_SO_TIA - 1) - 1.0f);
+        float ca = cosf(a), sa = sinf(a);
+        float vx = ux * ca - uy * sa, vy = ux * sa + uy * ca;
+        for (float t = KH_O_CM; t <= het; t += KH_O_CM) {
+            cong_diem(bd, ox + vx * t, oy + vy * t, s_xe, -1);
+        }
+        if (cham && i != KH_NON_SO_TIA / 2) {
+            cong_diem(bd, ox + vx * r, oy + vy * r, s_xe, KH_CHAM_CONG_CUNG);
+        }
     }
     if (!cham) {
         return;
@@ -238,9 +251,11 @@ static void khoang_ho_nut(float s, float d, float buoc, float ho[KH_NH], float h
 }
 
 /* Chi phí đứng ở nút có khoảng hở `ho`: vô cực nếu chạm. */
+static float s_ho_cung = KH_HO_CUNG_CM;           /* lớp "vừa đủ" hạ xuống KH_HO_CUNG_HEP_CM */
+
 static float chi_phi_ho(float ho, bool cho_phep_sat)
 {
-    if (ho < KH_HO_CUNG_CM && !cho_phep_sat) {
+    if (ho < s_ho_cung && !cho_phep_sat) {
         return KH_VO_CUC;
     }
     return ho < KH_HO_MEM_CM ? KH_CP_SAT * (KH_HO_MEM_CM - (ho > 0.0f ? ho : 0.0f)) * KH_HANG_CM : 0.0f;
@@ -486,11 +501,47 @@ bool kh_tim(ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe, ket_qua_kh_t *r
 {
     /* Thận trọng nhất trước; bị chặn thì nới dần. Đi theo đường nới thì ToF chéo sẽ thấy
      * mặt bên thật của vật, bản đồ tự sửa và lần tìm sau lại thận trọng như cũ. */
-    for (int lop = 0; lop < 3; lop++) {
-        if (tim(bd, vi_tri, s_xe, ra, lop)) {
+    /* Lớp 3 "vừa đủ": chỉ ô chạm thật, và chấp nhận khe chỉ vừa thân xe (khoảng hở cứng
+     * KH_HO_CUNG_HEP_CM); phạt sát vật vẫn đẩy xe vào giữa khe, bên gọi chạy thật chậm. */
+    for (int lop = 0; lop < 4; lop++) {
+        s_ho_cung = lop == 3 ? KH_HO_CUNG_HEP_CM : KH_HO_CUNG_CM;
+        bool co = tim(bd, vi_tri, s_xe, ra, lop == 3 ? 2 : lop);
+        s_ho_cung = KH_HO_CUNG_CM;
+        if (co) {
             ra->bo_gia_dinh = lop > 0;
+            ra->hep = lop == 3;
             return true;
         }
     }
     return false;
+}
+
+/* Lách khe: bản đồ bế tắc nhưng ngay trước mũi vẫn trống. 4 ToF nón 25 độ không phân biệt
+ * được khe hẹp với vật chắn khi còn cách xa (hai ToF trước luôn bắt mép hai bên khe), nên
+ * xe bò chậm theo hướng đường dạy (e_huong = lệch hướng tới hướng cần đi), dùng hai ToF chéo
+ * căn giữa khe và hai ToF trước nghiêng về phía trống hơn. Lớp an toàn vẫn phanh cứng nếu
+ * sắp chạm. false: có vật ngay trước mũi, không phải khe. */
+bool kh_lach_khe(const uint16_t tof_mm[4], float e_huong, float lech_cm, float *v, float *w)
+{
+    uint16_t tl = tof_mm[1], tp = tof_mm[2];
+    uint16_t truoc = tl < tp ? tl : tp;
+
+    if (truoc < KH_KHE_TRUOC_MM) {
+        return false;
+    }
+    /* Khe quá hẹp (ToF chéo đã sát mép: còn dưới ~1,5 cm mỗi bên) hoặc đã ra gần hàng rào:
+     * không chui vào, để bên gọi lùi / dừng chứ không được chạm. */
+    if (tof_mm[0] < KH_KHE_CHEO_MIN_MM || tof_mm[3] < KH_KHE_CHEO_MIN_MM || fabsf(lech_cm) > KH_KHE_RAO_CM) {
+        return false;
+    }
+    float wc = KH_KHE_K_HUONG * e_huong;
+    float cl = (float)(tof_mm[0] < KH_KHE_BEN_MM ? tof_mm[0] : KH_KHE_BEN_MM);
+    float cr = (float)(tof_mm[3] < KH_KHE_BEN_MM ? tof_mm[3] : KH_KHE_BEN_MM);
+    wc += KH_KHE_K_BEN * (cl - cr);                   /* bên nào hẹp hơn thì tránh ra (+ = trái) */
+    float fl = (float)(tl < KH_KHE_BEN_MM ? tl : KH_KHE_BEN_MM);
+    float fr = (float)(tp < KH_KHE_BEN_MM ? tp : KH_KHE_BEN_MM);
+    wc += KH_KHE_K_TRUOC * (fl - fr);                 /* phía trước bên nào trống hơn thì nghiêng sang */
+    *w = wc > KH_KHE_W_TOI_DA ? KH_KHE_W_TOI_DA : (wc < -KH_KHE_W_TOI_DA ? -KH_KHE_W_TOI_DA : wc);
+    *v = KH_V_KHE_CMS;
+    return true;
 }

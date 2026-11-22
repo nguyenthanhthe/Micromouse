@@ -1357,6 +1357,7 @@ typedef struct {
     bool toi_dich;                      /* đường ra chạm cuối đường dạy */
     float lech_max_cm;                  /* lệch xa nhất khỏi đường dạy trên đường ra */
     bool bo_gia_dinh;                   /* chỉ có đường khi bỏ bề dày giả định sau mặt vật */
+    bool hep;                           /* chỉ có đường khi chấp nhận khe vừa đủ thân xe: chạy thật chậm */
 } ket_qua_kh_t;
 
 void kh_bat_dau(ban_do_kh_t *bd, const duong_t *duong_day);
@@ -1371,6 +1372,9 @@ void kh_nap_tof(ban_do_kh_t *bd, const vi_tri_t *vi_tri, uint8_t cam_bien, uint1
 void kh_dat_vat(ban_do_kh_t *bd, float x, float y, float s_goi_y);
 /* Tìm đường từ xe (vi_tri, s_xe) tới cuối đường dạy. false: không có đường qua. */
 bool kh_tim(ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe, ket_qua_kh_t *ra);
+/* Lách khe khi bản đồ bế tắc: tof_mm 4 số đo, e_huong = góc cần quay tới hướng đường dạy.
+ * true: ra lệnh v, w bò qua; false: có vật ngay trước mũi. */
+bool kh_lach_khe(const uint16_t tof_mm[4], float e_huong, float lech_cm, float *v, float *w);
 
 #endif
 

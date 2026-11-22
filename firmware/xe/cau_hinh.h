@@ -224,6 +224,9 @@
 #define KH_SAU_COS            0.82f /* ... chỉ với tia lệch đường dạy dưới ~35 độ (cos) */
 #define KH_NGUONG_VAT         3     /* độ tin >= chừng này là vật */
 #define KH_NGUONG_TRONG       1     /* ô đang là vật chỉ thành trống khi độ tin tụt về chừng này */
+#define KH_NON_SO_TIA         5     /* số tia trải trong nón ToF khi ghi bản đồ (lẻ: tia giữa ở giữa) */
+#define KH_NON_NUA_RAD        0.2182f /* nửa góc nón ToF (12,5 độ) */
+#define KH_CHAM_CONG_CUNG     0     /* mỗi tia phụ của cung chạm cộng chừng này (tia giữa KH_CHAM_CONG) */
 #define KH_CHAM_CONG          2     /* mỗi lần chạm cộng chừng này (2 lần chạm = vật) */
 #define KH_CHAM_TOI_DA        7     /* trần độ tin: một vật bị nhấc đi thì vài tia trống là xoá được */
 /* Thân xe (mũi 6,3, đuôi 3,0, nửa rộng 4,1) bọc bằng 3 hình tròn tâm trên trục dọc xe. */
@@ -232,6 +235,7 @@
 #define KH_TRON_U2_CM         4.75f
 #define KH_TRON_R_CM          4.39f /* sqrt(1,55^2 + 4,1^2): phủ kín góc thân */
 #define KH_HO_CUNG_CM         1.0f  /* thân xe cách vật dưới chừng này: cấm */
+#define KH_HO_CUNG_HEP_CM     0.0f  /* lớp cuối: hở tính được >= 0 (thật >= ~0,3 cm do đã trừ nửa ô và bọc tròn) */
 #define KH_HO_MEM_CM          4.0f  /* dưới chừng này: phạt, càng sát càng phạt */
 #define KH_CP_SAT             1.5f  /* phạt sát vật, mỗi cm thiếu mỗi cm đường */
 #define KH_CP_LECH            0.12f /* phạt lệch khỏi đường dạy, mỗi cm lệch mỗi cm đường */
@@ -241,13 +245,23 @@
 #define KH_CP_CUOI            1.0f  /* hàng cuối (chưa tới đích): mỗi cm lệch */
 #define KH_CP_DICH            60.0f /* hàng cuối là đích: phải về đúng điểm cuối */
 #define KH_V_NE_CMS           8.0f  /* tốc độ khi đi đường kế hoạch (né vật) */
+#define KH_V_KHE_CMS          3.0f  /* lách khe khi bản đồ bế tắc */
+#define KH_KHE_TRUOC_MM       60U   /* lách khe chỉ khi cả hai ToF trước đều xa hơn chừng này */
+#define KH_KHE_CHEO_MIN_MM    28U   /* ToF chéo dưới chừng này: khe hẹp hơn ~11,5 cm (dư < 1,5 cm mỗi bên), không chui */
+#define KH_KHE_RAO_CM         14.0f /* đã lệch đường dạy quá chừng này: không lách tiếp */
+#define KH_KHE_BEN_MM         250U  /* số đo ToF xa hơn chừng này coi như trống khi căn giữa khe */
+#define KH_KHE_K_HUONG        1.5f  /* rad/s mỗi rad lệch hướng đường dạy */
+#define KH_KHE_K_BEN          0.006f /* rad/s mỗi mm chênh hai ToF chéo */
+#define KH_KHE_K_TRUOC        0.004f /* rad/s mỗi mm chênh hai ToF trước */
+#define KH_KHE_W_TOI_DA       1.0f
+#define KH_V_HEP_CMS          4.0f  /* ... khi chỉ có khe vừa đủ thân xe */
 #define KH_V_NOI_CMS          5.0f  /* ... khi chỉ có đường lúc bỏ bề dày giả định: chậm để kịp thấy mặt bên */
 #define KH_CHU_KY_MS          150U  /* tìm lại đường ít nhất mỗi chừng này, ... */
 #define KH_CHU_KY_MIN_MS      50U   /* ... và khi bản đồ đổi, nhưng không dày hơn chừng này */
 #define KH_LUI_TIM_CM         25.0f /* không có đường: lùi chậm tối đa chừng này cho rộng chỗ rồi tìm lại */
 #define KH_LUI_RAO_CM         14.0f /* ... nhưng thôi lùi khi đã lệch đường dạy chừng này (lùi xiên đẩy xe ra ngoài) */
 #define KH_LUI_TIM_CMS        5.0f
-#define KH_KHONG_TIEN_MS      8000U /* quá chừng này không tiến thêm được trên đường dạy: dừng hẳn */
+#define KH_KHONG_TIEN_MS      15000U /* quá chừng này không tiến thêm được trên đường dạy: dừng hẳn */
 #define KH_TIEN_CM            3.0f  /* tiến thêm chừng này mới tính là có tiến */
 #define KH_CHO_MS             3000U /* không có đường qua: đứng chờ (vật có thể được nhấc đi) rồi mới dừng hẳn */
 #define LUON_V_CMS            8.0f  /* tốc độ đi ngang và chạy qua vật */

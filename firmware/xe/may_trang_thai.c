@@ -138,6 +138,7 @@ static float s_kh_tien_s;            /* chỗ xa nhất đã tới trên đườ
 static float s_kh_da_lui;            /* đã lùi bao xa vì không có đường (từ lần tiến gần nhất) */
 static uint32_t s_kh_ms, s_kh_tien_ms, s_kh_cho_ms;
 static bool s_kh_co, s_kh_tren_day, s_kh_toi_dich;
+static bool s_kh_da_luon, s_kh_dang_khe;  /* đã thử cú luồn / đang lách khe trong lần bế tắc này */
 static uint32_t s_kh_so_lan, s_kh_us_max;
 static uint8_t s_luon_doi;           /* số lần đổi hướng đã báo qua Bluetooth */                /* bộ luồn qua vật; pha LUON_KHONG khi không luồn */
 #define THAM_SO_MA_LUU   0x50415231U
@@ -545,6 +546,7 @@ static bool kh_buoc(const vi_tri_t *vi_tri)
         s_kh_tien_ms = bay_gio;
         s_kh_da_lui = 0.0f;
         s_kh_cho_ms = 0U;
+        s_kh_da_luon = false;
     }
     if (bay_gio - s_kh_tien_ms > KH_KHONG_TIEN_MS) {
         vao_phuc_hoi("no way through");
@@ -591,13 +593,35 @@ static bool kh_buoc(const vi_tri_t *vi_tri)
         }
     }
     if (s_kh_co) {
+        s_kh_dang_khe = false;
         return false;
+    }
+    /* Bế tắc nhưng ngay trước mũi vẫn trống: lách khe (bò chậm theo hướng đường dạy, ToF
+     * chéo căn giữa). 4 ToF nón 25 độ luôn bắt mép hai bên một khe hẹp nên bản đồ tưởng khe
+     * bị chắn; xe thật 23/11 dừng trước một khe vẫn đủ rộng. */
+    {
+        const uint16_t *r = cb_tof_khoang_cach();
+        float hd = duong_huong_tai(tp, s_kh_s > 0.0f ? s_kh_s : 0.0f) - (d > 6.25f ? 0.5f : (d < -6.25f ? -0.5f : 0.08f * d));
+        float e = atan2f(sinf(hd - vi_tri->th), cosf(hd - vi_tri->th));
+        float v_khe, w_khe;
+        if (kh_lach_khe(r, e, d, &v_khe, &w_khe)) {
+            if (!s_kh_dang_khe) {
+                bt_in("# PLAN: squeezing through a gap at %d cm (DL %u FL %u FR %u DR %u mm)\n", (int)lroundf(s_kh_s),
+                      r[TOF_CHEO_TRAI], r[TOF_TRUOC_TRAI], r[TOF_TRUOC_PHAI], r[TOF_CHEO_PHAI]);
+            }
+            s_kh_dang_khe = true;
+            s_v_lenh = 0.0f;
+            dk_dat_van_toc(v_khe, w_khe);
+            return true;
+        }
+        s_kh_dang_khe = false;
     }
     /* Không có đường: thử cú luồn bản 22/11 (lùi, xoay, đi ngang, qua vật bằng ToF, về đường),
      * cách đã chạy được trên xe. lm_dang_luon() lái bánh từ bước sau; luồn xong thì kế hoạch
      * tìm lại đường như thường. */
-    if (s_luon.pha == LUON_KHONG && (float)s_so_lan_ne < tham_so_xe()->ne_toi_da) {
+    if (!s_kh_da_luon && s_luon.pha == LUON_KHONG && (float)s_so_lan_ne < tham_so_xe()->ne_toi_da) {
         const duong_t *tp_luon = lai_mau_duong();
+        s_kh_da_luon = true;                          /* mỗi lần bế tắc chỉ thử một lần */
         s_bd.duong = tp_luon;
         s_bd.s = s_kh_s > 0.0f ? s_kh_s : 0.0f;
         s_ne_gan_cb = TOF_TRUOC_TRAI;
@@ -881,6 +905,8 @@ static bool bat_dau_chay(bool chay_tiep, uint8_t moc, const char *nguon)
         s_kh_co = false;
         s_kh_tren_day = true;
         s_kh_toi_dich = true;
+        s_kh_da_luon = false;
+        s_kh_dang_khe = false;
         s_kh_so_lan = 0U;
         s_kh_us_max = 0U;
     }
