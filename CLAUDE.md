@@ -37,9 +37,10 @@ This repository contains the complete firmware, digital-twin simulator, desktop 
    - NO blocking delays (`bsp_delay_ms`), NO wire polling transactions in ISR.
 6. **Bounded Loops with Timeout**:
    - Every peripheral register polling loop (`while (!FLAG)`) MUST enforce a millisecond timeout.
-7. **Git: one branch, commit and push every change**:
-   - `main` is the only branch. Do not create feature branches or pull requests.
-   - After each finished change: run the relevant tests, `git commit`, then `git push origin main`.
+7. **Git: two active branches (`main` and `firmware-xe`), commit and push every change**:
+   - `main`: primary branch for the main firmware (`firmware/app`, `bsp`, `control`, `drivers`, `navigation`, `tools`), Desktop Hub (`desktop_hub/`), simulator (`sim/`), and docs (`docs/`). Do not create ad-hoc feature branches or put `firmware/xe/` on `main`.
+   - `firmware-xe`: member 2 (Hưng / `hoepepe`)'s separate branch for the Vietnamese firmware (`firmware/xe/`).
+   - After each finished change on `main`: run the relevant tests, `git commit`, then `git push origin main`.
    - Pull first (`git pull --ff-only origin main`): the owner also commits from the Windows laptop.
    - Record what changed and what was verified in `CHANGELOG.md` (Vietnamese) in the same commit.
 
@@ -105,6 +106,7 @@ python desktop_hub/main.py --mock
 Read this first in a new session; details and measured numbers live in `CHANGELOG.md`. The phase plan and its gates live in `docs/KE_HOACH_CAC_GIAI_DOAN.md`.
 
 ### Where things stand
+- **Two-branch repository layout (split 23/11/2026):** `main` hosts the primary C/C++ firmware (`firmware/app`, `bsp`, `control`, `drivers`, `navigation`, `tools`), Desktop Hub (`desktop_hub/`), simulator (`sim/`), and docs (`docs/`). Member 2 (Hưng / `hoepepe`)'s Vietnamese firmware (`firmware/xe/`) lives exclusively on the `firmware-xe` branch (`7356b87`) so the two codebases evolve cleanly without mixing commits.
 - Phase 1 (manual driving) is done: Xbox 360 driving through the hub works on the car. Motors, encoders, 4 ToF, MPU-6050 and HM-10 all work. Next is phase 2A in the plan.
 - SW3 (PB5) is electrically fine: 3.27 V released, 0 V pressed (active-low). SW4 (PA15) is shorted to GND and ignored in firmware (`bsp_btn_start_down()` returns false). The rules require pressing a button on the car to start Lượt 2, so SW3 must work; the hub start is a backup.
 - "Hold SW3 1.5 s does not run" is still unconfirmed on the car with the latest firmware. Firmware now logs `# SW3 down`, `# RUN request from SW3`, `# RUN refused (...)` or `# RECOVERY (<why>)`, which should name the cause.
