@@ -176,7 +176,7 @@
 
 /* Taught run defaults: all of them can be changed from the hub ($SET, $SAVE). */
 #define TAUGHT_REC_MAX_CMS       15.0f     /* teaching speed cap: near the replay speed, same slip and ToF lag */
-#define TAUGHT_CORRIDOR_CM       3.5f      /* half corridor a front ToF return blocks; tight to avoid false detects */
+#define TAUGHT_CORRIDOR_CM       5.5f      /* half corridor a front ToF return blocks; half-body 4.1 cm, gated to O4-O5 (x > 85) */
 #define TAUGHT_DIAG_HALT_MM      15.0f     /* diagonal halt: 28 mm is still 1.7 cm clear of the body */
 #define TAUGHT_FENCE_CM          15.0f     /* a detour may not plan further from the taught path */
 #define TAUGHT_FENCE_RUN_CM      18.0f     /* a run straying further stops: the software stand-in for tape */

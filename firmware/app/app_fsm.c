@@ -287,23 +287,24 @@ static bool taught_detour(bool rolling)
     /* ponytail: spatial + arc-length zone logic for right leg (O4/O5); pose.y < 55 cm prevents long paths misclassifying O5 as O4 */
     if (pose.x > 85.0f && (rem < 55.0f || pose.y < 55.0f)) {
         /* IF-ELSE CHECKPOINT 1: ZONE Ô 5 (Approach to finish line, rem < 55 cm or pose.y < 55 cm).
-         * If on inner/center corridor (pose.x < 128 cm), a 12 cm shift (~121 cm) hits static
-         * cube #17 at start-frame (125.5, 22.0) [x: 120.5..130.5]. Thread the 30 cm outer
-         * chute (x_start = 140 cm, arena x = 159.5 cm) between #16 (150.5, 42.0) and #17. */
+         * ponytail: thread 20 cm slot (y_start=39.5, arena y=32.5) between #15 and #17/C3,
+         * then punch South down outer chute (x_start=140.5, arena x=160) between #17 and #16. */
         float push = (rem < 55.0f ? rem : 55.0f) + 15.0f;
+        float radius_o5 = 8.0f;
         line[0].x_mm = (int16_t)lroundf(pose.x * 10.0f);
         line[0].y_mm = (int16_t)lroundf(pose.y * 10.0f);
         if (pose.x < 128.0f) {
-            float y1 = pose.y - 8.0f;
-            float y2 = fminf(pose.y - 20.0f, 22.0f);
+            float y_slot = (pose.y > 41.5f) ? 39.5f : fminf(pose.y, 39.5f);
+            float x1 = (pose.y > 41.5f) ? pose.x : 0.5f * (pose.x + 140.5f);
             float yf = pose.y - push;
-            line[1].x_mm = (int16_t)lroundf(fmaxf(pose.x + 14.0f, 128.0f) * 10.0f);
-            line[1].y_mm = (int16_t)lroundf(y1 * 10.0f);
-            line[2].x_mm = 1400;
-            line[2].y_mm = (int16_t)lroundf(y2 * 10.0f);
-            line[3].x_mm = 1400;
+            line[1].x_mm = (int16_t)lroundf(x1 * 10.0f);
+            line[1].y_mm = (int16_t)lroundf(y_slot * 10.0f);
+            line[2].x_mm = 1405;
+            line[2].y_mm = (int16_t)lroundf(y_slot * 10.0f);
+            line[3].x_mm = 1405;
             line[3].y_mm = (int16_t)lroundf(yf * 10.0f);
             side = 1;
+            radius_o5 = 6.0f;
         } else {
             float c = cosf(pose.th), st = sinf(pose.th);
             side = -1; /* already on outer lane: shift inward (-x) away from outer tape (160.5 cm) */
@@ -317,19 +318,20 @@ static bool taught_detour(bool rolling)
             line[3].y_mm = (int16_t)lroundf((pose.y + c * wide + st * fwd_finish) * 10.0f);
         }
         rejoin = len;
-        built = path_smooth_build(&s_replan, line, PATH_REC_DETOUR_WP, 20U, 8.0f, NULL, 0);
+        built = path_smooth_build(&s_replan, line, PATH_REC_DETOUR_WP, 20U, radius_o5, NULL, 0);
         hm10_printf("# IF-ELSE DETOUR: O5 (finish) -> punch finish chute (rem=%d cm)\n", (int)lroundf(rem));
     }
     /* IF-ELSE CHECKPOINT 2: ZONE Ô 4 (Right branch upper half) */
     else if (pose.x > 85.0f && pose.y >= 55.0f) {
-        /* Heading South in the 60 cm wide right branch.
-         * If on inner/middle lane (pose.x < 128 cm), LEFT (+1) leads to the open outer lane
-         * while RIGHT (-1) leads toward the forbidden U-center tape (x_start = 91.8 cm). */
-        side = (pose.x < 128.0f) ? 1 : -1;
-        built = path_rec_detour_line(pose.x, pose.y, pose.th, s_block_hx, s_block_hy, side, line, &rejoin) &&
+        /* ponytail: Eastbound across top of O4 (cos(th) > 0.5) must detour South (-1) with
+         * th <= 0 so it never steers North into top wall (y_arena = 120); Southbound keeps lane rule. */
+        bool eastbound = cosf(pose.th) > 0.5f;
+        side = eastbound ? -1 : ((pose.x < 128.0f) ? 1 : -1);
+        float th_det = eastbound ? fminf(pose.th, 0.0f) : pose.th;
+        built = path_rec_detour_line(pose.x, pose.y, th_det, s_block_hx, s_block_hy, side, line, &rejoin) &&
                 path_smooth_build(&s_replan, line, PATH_REC_DETOUR_WP, 20U, 8.0f, NULL, 0);
         if (!built) {
-            float c = cosf(pose.th), st = sinf(pose.th);
+            float c = cosf(th_det), st = sinf(th_det);
             float wide = 12.0f * (float)side;
             line[0].x_mm = (int16_t)lroundf(pose.x * 10.0f);
             line[0].y_mm = (int16_t)lroundf(pose.y * 10.0f);
