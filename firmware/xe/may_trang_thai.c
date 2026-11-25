@@ -138,6 +138,10 @@ static float s_kh_tien_s;            /* chỗ xa nhất đã tới trên đườ
 static float s_kh_da_lui;            /* đã lùi bao xa vì không có đường (từ lần tiến gần nhất) */
 static uint32_t s_kh_ms, s_kh_tien_ms, s_kh_cho_ms;
 static bool s_kh_co, s_kh_tren_day, s_kh_toi_dich;
+static bool s_kh_da_lui_hep;          /* đã lùi tìm đường rộng ở chỗ này (s_kh_hep_s) */
+static float s_kh_tien_that_s;        /* chỗ xa nhất thật sự đã tới, lúc tới (trần KH_BE_TAC_TOI_DA_MS) */
+static uint32_t s_kh_tien_that_ms;
+static float s_kh_hep_s;
 static bool s_kh_da_luon, s_kh_dang_khe, s_kh_da_bao, s_kh_het_khe;
 static thoat_t s_thoat;              /* thoát khi bị bịt: lùi theo vệt, men vật (kiểu Bug2) */  /* đã thử cú luồn / đang lách khe trong lần bế tắc này */
 static uint32_t s_kh_so_lan, s_kh_us_max;
@@ -525,6 +529,23 @@ static bool lm_dang_luon(void)
     }
     if (pha == LUON_THAT_BAI) {
         s_luon.pha = LUON_KHONG;
+#if LM_KE_HOACH
+        /* Xe thật 24/11: cú luồn gặp vật khác giữa chừng thì dừng hẳn, phần thoát (lùi theo
+         * vệt, men vật, thử phía kia) chưa chạy lần nào. Giờ trả về kế hoạch: tìm lại ngay,
+         * vẫn bế tắc thì sang thoát. */
+        if (chay_duong_lai_mau()) {
+            const duong_t *tp = lai_mau_duong();
+            s_bd.duong = tp;
+            s_bd.s = duong_chieu_xe(tp, vi_tri.x, vi_tri.y, 0.0f, duong_chieu_dai_cm(tp), NULL);
+            s_kh_co = false;
+            s_kh_tren_day = true;
+            s_kh_ms = 0U;
+            s_v_lenh = 0.0f;
+            dk_dat_van_toc(0.0f, 0.0f);
+            bt_in("# DETOUR blocked while passing at %d cm, looking for another way\n", (int)lroundf(s_bd.s));
+            return false;
+        }
+#endif
         vao_phuc_hoi("blocked while passing");
         return true;
     }
@@ -553,6 +574,17 @@ static bool kh_buoc(const vi_tri_t *vi_tri)
     if (s_thoat.pha != THOAT_KHONG) {
         s_kh_tien_ms = bay_gio;                        /* bộ thoát có giới hạn thời gian riêng */
     }
+    /* Trần tuyệt đối: bộ thoát đặt lại đồng hồ trên mỗi lần bắt đầu, nên lùi - thấy đường - mất
+     * đường lặp mãi thì xe không bao giờ dừng (mô phỏng 24/11). Đồng hồ này chỉ đặt lại khi xe
+     * thật sự tiến trên đường dạy. */
+    if (s_kh_s > s_kh_tien_that_s + KH_TIEN_CM) {
+        s_kh_tien_that_s = s_kh_s;
+        s_kh_tien_that_ms = bay_gio;
+    }
+    if (bay_gio - s_kh_tien_that_ms > KH_BE_TAC_TOI_DA_MS) {
+        vao_phuc_hoi("no way through (gave up)");
+        return true;
+    }
     if (bay_gio - s_kh_tien_ms > KH_KHONG_TIEN_MS) {
         vao_phuc_hoi("no way through");
         return true;
@@ -565,6 +597,9 @@ static bool kh_buoc(const vi_tri_t *vi_tri)
         s_kh.da_doi = false;
         s_kh_ms = bay_gio;
         uint32_t c0 = chip_so_chu_ky();
+        const uint16_t *r_giu = cb_tof_khoang_cach();
+        s_kh.cho_giu_hep = r_giu[TOF_TRUOC_TRAI] > KH_KHE_TRUOC_MM && r_giu[TOF_TRUOC_PHAI] > KH_KHE_TRUOC_MM &&
+                           r_giu[TOF_CHEO_TRAI] >= KH_KHE_CHEO_MIN_MM && r_giu[TOF_CHEO_PHAI] >= KH_KHE_CHEO_MIN_MM;
         bool co = kh_tim(&s_kh, vi_tri, s_kh_s, &s_kh_ra);
         uint32_t mhz = chip_chu_ky_moi_us();
         uint32_t us = mhz != 0U ? (chip_so_chu_ky() - c0) / mhz : 0U;
@@ -607,6 +642,38 @@ static bool kh_buoc(const vi_tri_t *vi_tri)
             s_kh_toi_dich = s_kh_ra.toi_dich;
         }
     }
+    /* Chỉ có đường "vừa đủ" sát vật (thường là vật mới chắn giữa các vật cũ): lùi theo đúng
+     * vệt vừa đi để có chỗ và nhìn rộng hơn, vừa lùi vừa tìm; có đường rộng hơn thì đi đường
+     * đó, lùi hết mà vẫn chỉ có đường hẹp thì mới đi chậm đường hẹp (Hưng 24/11; mô phỏng sân
+     * thi: đi thẳng đường hẹp từ chỗ phát hiện là lúc xe quẹt vật). */
+    if (s_kh_s > s_kh_hep_s + KH_LUI_TRUOC_QUA_CM) {
+        s_kh_da_lui_hep = false;
+    }
+    if (s_kh_co && s_kh_ra.hep && !s_kh_tren_day && !s_kh_da_lui_hep && s_thoat.pha == THOAT_KHONG &&
+        s_thoat.vet_n >= 2) {
+        kh_lui_truoc_bat_dau(&s_thoat, s_kh_s);
+        s_kh_hep_s = s_kh_s;
+        s_kh_da_lui_hep = true;                       /* mỗi chỗ chỉ lùi một lần (không lùi tới lùi lui) */
+        bt_in("# PLAN: only a tight way at %d cm, backing along the trail to look for a wider one\n", (int)lroundf(s_kh_s));
+    }
+    if (s_thoat.pha == THOAT_LUI_VET && s_thoat.chi_lui) {
+        if (s_kh_co && !s_kh_ra.hep) {
+            s_thoat.pha = THOAT_KHONG;
+            bt_in("# PLAN: wider way found after backing %d cm, at %d cm\n", (int)lroundf(s_thoat.da_lui), (int)lroundf(s_kh_s));
+        } else {
+            const uint16_t *r = cb_tof_khoang_cach();
+            float v = 0.0f, w = 0.0f;
+            if (kh_thoat_buoc(&s_thoat, &s_kh, vi_tri, s_kh_s, d, r, BUOC_DT, &v, &w) == THOAT_XONG) {
+                s_thoat.pha = THOAT_KHONG;
+                s_kh_da_lui_hep = true;
+                s_kh_ms = 0U;                         /* tìm lại ngay, nhận cả đường hẹp */
+                bt_in("# PLAN: backed %d cm, taking the tight way slowly\n", (int)lroundf(s_thoat.da_lui));
+            }
+            s_v_lenh = 0.0f;
+            dk_dat_van_toc(v, w);
+            return true;
+        }
+    }
     if (s_kh_co) {
         if (s_thoat.pha == THOAT_LUI_VET) {
             s_thoat.pha = THOAT_KHONG;
@@ -627,7 +694,7 @@ static bool kh_buoc(const vi_tri_t *vi_tri)
         float hd = duong_huong_tai(tp, s_kh_s > 0.0f ? s_kh_s : 0.0f) - (d > 6.25f ? 0.5f : (d < -6.25f ? -0.5f : 0.08f * d));
         float e = atan2f(sinf(hd - vi_tri->th), cosf(hd - vi_tri->th));
         float v_khe, w_khe;
-        if (!s_kh_het_khe && kh_lach_khe(r, e, d, &v_khe, &w_khe)) {
+        if (!s_kh_het_khe && kh_lach_khe(r, e, kh_gan_bien(&s_kh, vi_tri, s_kh_s, d, KH_KHE_RAO_CM), &v_khe, &w_khe)) {
             if (!s_kh_dang_khe) {
                 bt_in("# PLAN: squeezing through a gap at %d cm (DL %u FL %u FR %u DR %u mm)\n", (int)lroundf(s_kh_s),
                       r[TOF_CHEO_TRAI], r[TOF_TRUOC_TRAI], r[TOF_TRUOC_PHAI], r[TOF_CHEO_PHAI]);
@@ -697,7 +764,7 @@ static bool kh_buoc(const vi_tri_t *vi_tri)
             return false;
         }
         if (ph == THOAT_HET) {
-            vao_phuc_hoi("no way out (both sides tried)");
+            vao_phuc_hoi(KH_THOAT_MEN_BAT ? "no way out (both sides tried)" : "no way out (backed along the trail, still blocked)");
             return true;
         }
         s_v_lenh = 0.0f;
@@ -952,10 +1019,33 @@ static bool bat_dau_chay(bool chay_tiep, uint8_t moc, const char *nguon)
     memset(s_gan_chuoi, 0, sizeof s_gan_chuoi);
     s_ne_gan = false;
     s_luon.pha = LUON_KHONG;
-    if (lai_mau) {
+    if (lai_mau && chay_tiep) {
+        /* Chạy tiếp từ PHỤC HỒI (luật 5): giữ bản đồ và hàng rào của lượt bị ngắt, bỏ các ô
+         * cấm (đội vừa dọn đường), và tìm chỗ xe đứng quanh chỗ lượt bị ngắt đã tới. Trước đây s về 0 nên
+         * kh_lech chỉ tìm trong 0..60 cm: xe dừng ở 180 cm thì tưởng mình ở đầu đường. */
+        vi_tri_t vt;
+        odo_lay(&vt);
+        kh_chay_tiep(&s_kh);
+        float s_cu = s_kh_s, dai = duong_chieu_dai_cm(duong);   /* chỗ lượt bị ngắt đã tới */
+        s_kh_s = duong_chieu_xe(duong, vt.x, vt.y, s_cu > 40.0f ? s_cu - 40.0f : 0.0f, s_cu + 60.0f < dai ? s_cu + 60.0f : dai, NULL);
+        bt_in("# PLAN resume at %d cm on the taught path, map kept\n", (int)lroundf(s_kh_s));
+    } else if (lai_mau) {
+        float gx, gy;
         kh_bat_dau(&s_kh, duong);
+        goc_san_cm(&gx, &gy);
+        if (kh_dat_rao(&s_kh, gx, gy)) {
+            bt_in("# FENCE: arena lane (start at x=%d y=%d cm, moved %d,%d cm, turned %d/10 deg, taught path %d cm from the tape)\n",
+                  (int)lroundf(gx + s_kh.khop_dx_cm), (int)lroundf(gy + s_kh.khop_dy_cm), (int)lroundf(s_kh.khop_dx_cm),
+                  (int)lroundf(s_kh.khop_dy_cm), (int)lroundf(s_kh.khop_goc_rad * 573.0f), (int)lroundf(s_kh.khop_ho_cm));
+            bt_in("# MAP: %d published fixed blocks loaded as known objects\n", kh_nap_khoi_co_dinh(&s_kh));
+        } else {
+            bt_in("# FENCE: taught path does not fit the arena lane (closest %d cm from the tape), fixed %d cm each side\n",
+                  s_kh.khop_ho_cm > -1e8f ? (int)lroundf(s_kh.khop_ho_cm) : 0, (int)KH_RAO_MAC_DINH_CM);
+        }
         s_kh_s = 0.0f;
-        s_kh_tien_s = 0.0f;
+    }
+    if (lai_mau) {
+        s_kh_tien_s = s_kh_s;
         s_kh_da_lui = 0.0f;
         s_kh_ms = 0U;
         s_kh_tien_ms = chip_mili_giay();
@@ -967,6 +1057,10 @@ static bool bat_dau_chay(bool chay_tiep, uint8_t moc, const char *nguon)
         s_kh_dang_khe = false;
         s_kh_da_bao = false;
         s_kh_het_khe = false;
+        s_kh_da_lui_hep = false;
+        s_kh_hep_s = -1e9f;
+        s_kh_tien_that_s = s_kh_s;
+        s_kh_tien_that_ms = chip_mili_giay();
         kh_thoat_dat_lai(&s_thoat);
         memset(&s_kh_ra, 0, sizeof s_kh_ra);
         s_kh_so_lan = 0U;
@@ -1423,7 +1517,14 @@ static void buoc_chay(void)
                 hang_rao = 38.0f; /* ponytail: cú đâm qua lối ngoài ở Ô 5 dịch ~31 cm ngang qua làn đích rộng 60 cm */
             }
         }
+#if LM_KE_HOACH
+        /* Kế hoạch Lượt 2: hàng rào theo làn sa bàn (kh_dat_rao), không phải 18 cm quanh đường dạy. */
+        (void)hang_rao;
+        tat = kh_lech(&s_kh, vi_tri.x, vi_tri.y, s_kh_s, NULL);
+        if (kh_ra_bien(&s_kh, &vi_tri, s_kh_s, tat)) {
+#else
         if (tat > hang_rao) {
+#endif
             vao_phuc_hoi("fence");
             return;
         }
@@ -1659,6 +1760,9 @@ static void khi_co_mau_tof(uint8_t cam_bien, uint16_t khoang_cach_mm)
              * mép đồ hai bên đường và lấp kín bản đồ (xe thật 23/11: 100 ô, "no way through"). */
             static const uint8_t k_anh[SO_TOF] = { 0U, LAI_MAU_TOF_TRUOC_TRAI, LAI_MAU_TOF_TRUOC_PHAI, 1U };
             bool moi = lai_mau_vat_la_phia_truoc(k_anh[cam_bien], s_kh_s, khoang_cach_mm);
+            /* 24/11: vật cũ cũng ghi (bit KH_MOI tắt). Đúng vệt Lượt 1 thì kế hoạch bỏ qua vật cũ
+             * (xe đã đi qua an toàn), nên chúng không lấp kín đường như 23/11; nhưng đi lệch ra
+             * thì phải tránh chúng (xe thật 24/11 quẹt khối cũ khi đi vòng). */
             kh_nap_tof(&s_kh, &vi_tri, cam_bien, khoang_cach_mm, s_kh_s, moi);
         } else if (lai_mau) {
             lm_sua_tof(&vi_tri, cam_bien, khoang_cach_mm);

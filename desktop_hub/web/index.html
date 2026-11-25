@@ -1233,6 +1233,8 @@ function pollWebGamepad() {
   }
 }
 function showStick(lx, ly, rt){
+  // Hub cũ không gửi "ry": undefined.toFixed() làm hỏng cả vòng vẽ trang (lỗi 24/11 sau khi nối lại).
+  lx = Number(lx) || 0; ly = Number(ly) || 0; rt = Number(rt) || 0;
   const knob = $("stk");
   knob.style.left = (50 + lx * 40) + "%";
   knob.style.top = (50 + ly * 40) + "%";

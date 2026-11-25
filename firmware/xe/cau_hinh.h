@@ -220,7 +220,22 @@
  * LM_KE_HOACH = 1: Lượt 2 dùng bản đồ + tìm đường, thay cho cú né từng bước (lm_ne_gan /
  * bộ luồn). Đặt 0 để quay về bản 22/11. */
 #define LM_KE_HOACH           1
-#define KH_K_TOI_DA           8     /* tâm xe lệch đường dạy tối đa 8 cột x 2 cm = 16 cm (hàng rào 18) */
+#define KH_K_TOI_DA           22    /* tâm xe lệch đường dạy tối đa 22 cột x 2 cm = 44 cm: làn rộng 60 cm, đường dạy sát một mép thì lối còn lại có thể ở mép kia (hàng rào thật nhỏ hơn: kh_dat_rao) */
+/* Hàng rào (24/11/2026): mép làn sa bàn thay cho 16 cm quanh đường dạy, để Lượt 2 dùng được
+ * mọi khe còn lại trong làn khi khe Lượt 1 bị bịt. Xe không thấy băng dính: vị trí làn suy
+ * ra từ chỗ đặt xe (g_goc_duong_tren_san), kiểm lại bằng đường dạy (Lượt 1 đi trong làn). */
+#define KH_RAO_THEO_SAN       1     /* 0: luôn dùng hàng rào đều hai bên */
+#define KH_NAP_KHOI_CO_DINH   1     /* khớp được làn thì ghi sẵn 17 khối cố định lên bản đồ (0: chỉ dựa vào ToF) */
+#define KH_KHOI_NAP_DEM       4     /* độ tin ghi sẵn: vừa đủ là vật, vài tia bay qua là xoá (khối bị dời) */
+#define KH_KHOI_NAP_NOI_CM    1.5f  /* khối ghi sẵn to thêm chừng này mỗi phía: xe Lượt 2 đặt lệch, khối đặt lệch vài cm */
+#define KH_LAN_LE_CM          3.0f  /* lề giữa thân xe và mép làn: bù đặt xe xê dịch, odometry trôi */
+#define KH_LAN_DUOI_CM        40.0f /* hai chân chữ U kéo dài dưới vạch xuất phát / đích chừng này */
+#define KH_KHOP_XE_CM         4.0f  /* khi khớp: thử dời gốc sa bàn tới chừng này mỗi chiều ... */
+#define KH_KHOP_GOC_RAD       0.0524f /* ... và xoay tới 3 độ (đặt xe lệch, gyro trôi lúc dạy) */
+#define KH_KHOP_MIN_CM        1.0f  /* tâm xe Lượt 1 phải ở trong làn ít nhất chừng này, không thì coi là sàn khác */
+#define KH_RAO_MAC_DINH_CM    24.0f /* hàng rào đều hai bên khi không khớp được sa bàn */
+#define KH_RAO_DUNG_CM        2.0f  /* không có làn: tâm xe ra ngoài hàng rào quá chừng này thì RECOVERY (fence) */
+#define KH_LAN_DUNG_CM        0.5f  /* có làn: góc thân xe đè lên băng dính quá chừng này thì RECOVERY (fence) */
 #define KH_DOC_TOI_DA         5     /* lệch tối đa 5 cột (10 cm) mỗi hàng 4 cm: chéo tới 68 độ, gần như xoay ngang */
 #define KH_HANG_CM            4.0f  /* khoảng cách hàng khi tìm đường: 1 cột / hàng = đi chéo 27 độ */
 #define KH_NHIN_CM            150.0f /* tìm đường trong chừng này phía trước */
@@ -238,6 +253,8 @@
 #define KH_CHAM_CONG_CUNG     0     /* mỗi tia phụ của cung chạm cộng chừng này (tia giữa KH_CHAM_CONG) */
 #define KH_CHAM_CONG          2     /* mỗi lần chạm cộng chừng này (2 lần chạm = vật) */
 #define KH_CHAM_TOI_DA        7     /* trần độ tin: một vật bị nhấc đi thì vài tia trống là xoá được */
+#define KH_GHI_LEN_VAT_CU     1     /* tia giữa rơi vào ô đã thấy trống: ghi điểm chạm lên vật đã có trong nón (kh_nap_tof) */
+#define KH_VET_CU_CM          2.0f  /* dải quanh vệt Lượt 1 (sai số bám đường) mà kế hoạch bỏ qua vật cũ khi đi theo hướng đường */
 /* Thân xe (mũi 6,3, đuôi 3,0, nửa rộng 4,1) bọc bằng 3 hình tròn tâm trên trục dọc xe. */
 #define KH_TRON_U0_CM         (-1.45f)
 #define KH_TRON_U1_CM         1.65f
@@ -246,7 +263,7 @@
 #define KH_HO_CUNG_CM         1.0f  /* thân xe cách vật dưới chừng này: cấm */
 #define KH_HO_CUNG_HEP_CM     0.0f  /* lớp cuối: hở tính được >= 0 (thật >= ~0,3 cm do đã trừ nửa ô và bọc tròn) */
 #define KH_HO_MEM_CM          4.0f  /* dưới chừng này: phạt, càng sát càng phạt */
-#define KH_CP_SAT             1.5f  /* phạt sát vật, mỗi cm thiếu mỗi cm đường */
+#define KH_CP_SAT             3.0f  /* phạt sát vật, mỗi cm thiếu mỗi cm đường */
 #define KH_CP_LECH            0.12f /* phạt lệch khỏi đường dạy, mỗi cm lệch mỗi cm đường */
 #define KH_CP_RE              3.0f  /* phạt mỗi nấc đổi hướng: đường mượt, ít lắc */
 #define KH_CP_DOC             4.0f  /* phạt đi dốc: (số cột mỗi hàng)^2 mỗi hàng; nên né sớm, chéo nhẹ */
@@ -257,7 +274,9 @@
 #define KH_V_KHE_CMS          3.0f  /* lách khe khi bản đồ bế tắc */
 #define KH_KHE_TRUOC_MM       60U   /* lách khe chỉ khi cả hai ToF trước đều xa hơn chừng này */
 #define KH_KHE_CHEO_MIN_MM    28U   /* ToF chéo dưới chừng này: khe hẹp hơn ~11,5 cm (dư < 1,5 cm mỗi bên), không chui */
-#define KH_KHE_RAO_CM         14.0f /* đã lệch đường dạy quá chừng này: không lách tiếp */
+#define KH_KHE_RAO_CM         2.0f  /* còn cách hàng rào dưới chừng này: không lách tiếp */
+#define KH_GIU_HEP_LAN        120   /* giữ đường "vừa đủ" cũ tối đa chừng này lần tìm hỏng liền ... */
+#define KH_GIU_HEP_QUA_CM     6.0f  /* ... tới khi xe qua chỗ hẹp nhất chừng này */
 #define KH_CAM_DAI_CM         8.0f  /* khe không lọt: cấm vùng dài chừng này trước mũi xe */
 #define KH_CAM_GAN_CM         20.0f /* chỉ cấm chỗ hẹp của đường "vừa đủ" khi nó ở trong chừng này trước xe ... */
 #define KH_CAM_GAN_NGANG_CM   6.0f  /* ... và lệch ngang với xe dưới chừng này */
@@ -273,6 +292,8 @@
 #define KH_DOAN_S             0.45f /* men vật: thử trước mỗi lệnh trên bản đồ trong chừng này giây */
 #define KH_DOAN_LE_CM         0.5f  /* ... với thân xe nới thêm chừng này */
 #define KH_THOAT_LUI_CM       30.0f /* thoát: lùi theo vệt tối đa chừng này */
+#define KH_LUI_TRUOC_CM       30.0f /* chỉ có đường "vừa đủ": lùi theo vệt tối đa chừng này tìm đường rộng hơn */
+#define KH_LUI_TRUOC_QUA_CM   20.0f /* đã lùi một lần ở chỗ này: qua thêm chừng này mới được lùi lại */
 #define KH_THOAT_V_CMS        4.0f  /* tốc độ lùi theo vệt và men vật */
 #define KH_THOAT_CACH_MM      60U   /* men vật: giữ ToF chéo phía vật đọc chừng này (thân xe cách mép ~3-4 cm) */
 #define KH_THOAT_MAT_MM       200U  /* ToF chéo phía vật xa hơn chừng này: mất mép vật, vòng vào */
@@ -281,6 +302,11 @@
 #define KH_THOAT_NHAP_CM      2.0f  /* Bug2: cách đường dạy dưới chừng này ... */
 #define KH_THOAT_QUA_CM       5.0f  /* ... và đã qua chỗ bị chặn chừng này thì nhập lại */
 #define KH_THOAT_MEN_MS       25000U /* men một phía tối đa chừng này rồi thử phía kia */
+#define KH_THOAT_MEN_BAT      0     /* 1: lùi hết vệt mà chưa có đường thì men theo vật (Bug2). 0 (24/11): dừng
+                                     * an toàn. Mô phỏng sân thi: men vật chưa cứu được lần nào mà có lần
+                                     * quay vòng ra khỏi làn */
+#define KH_THOAT_MAT_S        2.0f  /* men vật mà mất mép vật lâu hơn chừng này (chỗ trống): thôi vòng tròn, */
+#define KH_THOAT_DICH_CM      15.0f /* ... nhắm điểm trên đường dạy qua chỗ bị chặn chừng này */
 #define KH_CHU_KY_MS          150U  /* tìm lại đường ít nhất mỗi chừng này, ... */
 #define KH_CHU_KY_MIN_MS      50U   /* ... và khi bản đồ đổi, nhưng không dày hơn chừng này */
 #define KH_LUI_TIM_CM         25.0f /* không có đường: lùi chậm tối đa chừng này cho rộng chỗ rồi tìm lại */
@@ -289,6 +315,7 @@
 #define KH_LUI_LE_CM          1.0f  /* ... và hai bên đuôi rộng thêm chừng này */
 #define KH_LUI_TIM_CMS        5.0f
 #define KH_KHONG_TIEN_MS      15000U /* quá chừng này không tiến thêm được trên đường dạy: dừng hẳn */
+#define KH_BE_TAC_TOI_DA_MS   40000U /* trần tuyệt đối: chừng này không tiến được trên đường dạy thì dừng (RECOVERY) */
 #define KH_TIEN_CM            3.0f  /* tiến thêm chừng này mới tính là có tiến */
 #define KH_CHO_MS             3000U /* không có đường qua: đứng chờ (vật có thể được nhấc đi) rồi mới dừng hẳn */
 #define LUON_V_CMS            8.0f  /* tốc độ đi ngang và chạy qua vật */

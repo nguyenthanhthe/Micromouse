@@ -237,7 +237,7 @@ class Arbitrator:
             "speed_limit": self.speed_limit, "steer_expo": self.steer_expo,
             "stick": None if xb is None else {
                 "lx": round(xb.lx, 2), "ly": round(xb.ly, 2),
-                "rx": round(xb.rx, 2), "rt": round(xb.rt, 2)},
+                "rx": round(xb.rx, 2), "ry": round(xb.ry, 2), "rt": round(xb.rt, 2)},
             "agent": None if ag is None else {
                 "speed": ag.speed, "remaining_ms": round(max(0.0, ag.deadline - now) * 1000)},
             "agent_revs": self.agent_revs,
