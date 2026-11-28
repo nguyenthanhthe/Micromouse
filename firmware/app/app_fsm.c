@@ -82,7 +82,12 @@ static bool s_grid_ready;            /* static cubes rasterized at least once */
  * the app_loop context); s_pp has no ISR reader. */
 #define BYPASS_MIN_MM          150U   /* nearer than this the guard owns it */
 #define BYPASS_MAX_MM          250U
-#define BYPASS_CONFIRM_SAMPLES 3U
+#define BYPASS_CONFIRM_SAMPLES 5U     /* ~150 ms stationary confirm (rejects open-floor VL53L0X bursts) */
+#define DET_SPOT_TOL_CM        5.0f   /* max hit drift between samples of the same obstacle */
+#define DET_WING_MIN_X_CM      115.0f /* arena X: right wing (O4/O5), never O1-O3 or #13 */
+#define DET_APPROACH_MIN_X_CM  100.0f /* arena X: car approaching right wing */
+#define DET_CLOSE_PARK_CM      18.0f  /* park & pivot in place before rolling when obstacle is this close */
+#define REPLAN_PIVOT_RAD       0.70f  /* ~40 deg: face A* detour before accelerating (zero swing into T14/T15) */
 #define BYPASS_JOIN_TOL_CM     8.0f   /* max distance to project onto a bypass */
 #define BYPASS_SPOT_TOL_CM     10.0f  /* hit point to spot centre; cube half-diag is 7.1 cm */
 #define TOF_FRONT_LEFT         1U     /* +-10 deg fronts, robot_config.h mount table */
@@ -90,6 +95,7 @@ static bool s_grid_ready;            /* static cubes rasterized at least once */
 /* One streak per front sensor: the other front cone often sees a published
  * cube at the same time, and a shared counter was reset by it every sample. */
 static uint8_t s_bypass_streak[TOF_COUNT];
+static float s_det_spot_x[TOF_COUNT], s_det_spot_y[TOF_COUNT];
 static uint8_t s_bypass_k;
 static bool s_bypass_done;
 
@@ -131,7 +137,9 @@ static uint32_t s_start_sum[4];     /* ToF averaged over the start countdown, pa
 static uint16_t s_start_cnt[4];
 static bool s_run_taught;           /* this run follows the taught path, or a detour off it */
 static float s_block_hx, s_block_hy; /* what the fronts last saw on the path ahead */
+static float s_block_cx, s_block_cy; /* estimated 10x10 cube centre behind (hx, hy) */
 static bool s_block_valid;
+static bool s_detour_is_astar;       /* true while s_replan holds a 2D arena A* finish route */
 static float s_detour_rejoin_cm;
 static uint8_t s_detour_n;
 static bool s_early_detour, s_early_off; /* a new object seen in time / an early detour already failed */
@@ -198,6 +206,7 @@ static bool taught_blocked(const pose_t *pose, uint8_t sensor, uint16_t range_mm
     }
     s_block_hx = hx;
     s_block_hy = hy;
+    tof_ray_cube_center(pose, sensor, range_mm, &s_block_cx, &s_block_cy);
     s_block_valid = true;
     return true;
 }
@@ -243,124 +252,143 @@ static void taught_tof_fix(const pose_t *pose, uint8_t sensor, uint16_t range_mm
  * has to swing nearly square to the lane. Only what the taught run did not see:
  * at this range the ray is uncertain by 5 cm, and a known object beside the path
  * would look like it stands on it. */
+static void clamp_right_wing_cube(float *cx_a, float *cy_a)
+{
+    if (*cx_a >= DET_WING_MIN_X_CM) {
+        if (*cx_a < 125.0f) {
+            *cx_a = 125.0f;
+        } else if (*cx_a > 175.0f) {
+            *cx_a = 175.0f;
+        }
+        if (*cy_a < 5.0f) {
+            *cy_a = 5.0f;
+        } else if (*cy_a > 115.0f) {
+            *cy_a = 115.0f;
+        }
+    }
+}
+
 static void taught_early_detect(const pose_t *pose, uint8_t sensor, uint16_t range_mm)
 {
-    /* ponytail: competition rules guarantee zero random obstacles in O1-O3 (pose.x <= 85 cm) */
-    if (s_early_off || pose->x <= 85.0f || (float)s_detour_n >= params()->detour_max ||
+    float ox, oy;
+
+    arena_origin_cm(&ox, &oy);
+    /* Competition rules guarantee zero random obstacles in O1-O3: gate strictly to right wing. */
+    if (s_early_off || pose->x + ox < DET_APPROACH_MIN_X_CM || (float)s_detour_n >= params()->detour_max ||
         s_pp.path != path_rec_path() || (sensor != TOF_FRONT_LEFT && sensor != TOF_FRONT_RIGHT)) {
         return;
     }
     if ((float)range_mm < params()->early_min_mm || (float)range_mm > params()->early_max_mm ||
-        !taught_blocked(pose, sensor, range_mm)) {
-        s_bypass_streak[sensor] = 0;
+        !taught_blocked(pose, sensor, range_mm) ||
+        s_block_hx + ox < DET_WING_MIN_X_CM || s_block_hy + oy < 0.0f) {
+        s_bypass_streak[sensor] = 0U;
+        return;
+    }
+    /* Stationary hit-spot filter (justmangoou pattern): real cubes stay put as the car closes in;
+     * open-floor ToF glitches jump around and reset the streak to 1. */
+    if (s_bypass_streak[sensor] == 0U ||
+        hypotf(s_block_hx - s_det_spot_x[sensor], s_block_hy - s_det_spot_y[sensor]) > DET_SPOT_TOL_CM) {
+        s_bypass_streak[sensor] = 1U;
+        s_det_spot_x[sensor] = s_block_hx;
+        s_det_spot_y[sensor] = s_block_hy;
         return;
     }
     if (++s_bypass_streak[sensor] >= BYPASS_CONFIRM_SAMPLES) {
-        s_bypass_streak[sensor] = 0;
+        s_bypass_streak[sensor] = 0U;
         s_early_detour = true;
     }
 }
 
-/* Blocked for good on a taught run: go around, then pick the taught path up
- * again behind the obstacle. Main loop only.
- * Implements deterministic IF-ELSE checkpoint avoidance for the 1 random obstacle in Ô 4 or Ô 5. */
+/* Plan a collision-free 2D A* path from the car's current pose to ANY open chute on the O5
+ * finish line (x in [126.5, 173.5] cm), avoiding all 17 static cubes + marked random cube(s).
+ * Shared by both Option 1 (taught O4/O5) and Option 2 (golden path replan). Main loop only. */
+static bool nav_plan_to_finish_astar(const pose_t *pose, bool park_wheels, const char *tag)
+{
+    float ox, oy;
+    nav_waypoints_t wp;
+    path_pt_t line[NAV_MAX_WP];
+
+    arena_origin_cm(&ox, &oy);
+    if (!nav_grid_plan_finish_cm(pose->x + ox, pose->y + oy, -12.0f, &wp)) {
+        hm10_printf("# %s: no A* route (%uB planner RAM)\n", tag, nav_grid_ram_bytes());
+        return false;
+    }
+    for (uint8_t i = 0; i < wp.n; i++) {
+        line[i].x_mm = (int16_t)lroundf((wp.x_cm[i] - ox) * 10.0f);
+        line[i].y_mm = (int16_t)lroundf((wp.y_cm[i] - oy) * 10.0f);
+    }
+    if (!path_smooth_build(&s_replan, line, wp.n, 20U, 6.0f, NULL, 0)) {
+        hm10_printf("# %s: smoothing failed\n", tag);
+        return false;
+    }
+    if (park_wheels) {
+        uint32_t pm = bsp_irq_save();
+        control_task_set_twist(0.0f, 0.0f);
+        control_task_set_mode(CONTROL_VELOCITY);
+        bsp_irq_restore(pm);
+        safety_guard_reset();
+        s_v_cmd = 0.0f;
+    }
+    s_pp.path = &s_replan.path;
+    s_pp.s = 0.0f;
+    s_detour_is_astar = true;
+    hm10_printf("# %s: %u wp, %d cm to finish (exit x=%d cm)\n", tag, (unsigned)wp.n,
+                (int)path_length_cm(&s_replan.path), (int)lroundf(wp.x_cm[wp.n - 1]));
+    return true;
+}
+
+/* Blocked on a taught run: in the competition right wing (O4/O5), plan a full 2D A* route
+ * around the estimated random cube and all 17 static cubes to the open O5 finish line
+ * (capable of U-turning above #14/#15). On off-arena bench paths, fall back to local detour. */
 static bool taught_detour(bool rolling)
 {
     pose_t pose;
     path_pt_t line[PATH_REC_DETOUR_WP];
     const path_t *taught = path_rec_path();
     const uint16_t *rng = sensor_hub_tof_ranges();
-    float rejoin = 0.0f;
+    float ox, oy, rejoin = 0.0f;
     bool built = false;
     int side = 1;
 
-    /* Competition rule: 1 random obstacle in Ô 4 or Ô 5. Allow at least 1 detour. */
-    float det_max = params()->detour_max > 0.0f ? params()->detour_max : 1.0f;
-    if ((float)s_detour_n >= det_max || !s_block_valid || taught == NULL) {
+    float det_cap = rolling ? (params()->detour_max > 0.0f ? params()->detour_max : 1.0f)
+                            : (float)NAV_MAX_REPLANS;
+    if ((float)s_detour_n >= det_cap || taught == NULL) {
         return false;
     }
     odom_get(&pose);
+    arena_origin_cm(&ox, &oy);
     float len = path_length_cm(taught);
+
+    /* Competition right wing (O4 / O5): unified 2D A* around 17 static cubes + random cube. */
+    if (pose.x + ox >= DET_APPROACH_MIN_X_CM || (s_block_valid && s_block_cx + ox >= DET_WING_MIN_X_CM)) {
+        if (s_block_valid) {
+            float cx_a = s_block_cx + ox;
+            float cy_a = s_block_cy + oy;
+            clamp_right_wing_cube(&cx_a, &cy_a);
+            nav_grid_mark_random_cm(cx_a, cy_a);
+        }
+        bool close_obs = s_block_valid && hypotf(s_block_hx - pose.x, s_block_hy - pose.y) < DET_CLOSE_PARK_CM;
+        if (nav_plan_to_finish_astar(&pose, !rolling || close_obs, "ASTAR DETOUR")) {
+            s_detour_rejoin_cm = len;
+            s_block_valid = false;
+            s_detour_n++;
+            return true;
+        }
+        return false;
+    }
+
+    /* Non-arena bench floor fallback (local taught detour). */
+    if (!s_block_valid) {
+        return false;
+    }
     float s = s_pp.path == taught ? s_pp.s : path_project(taught, pose.x, pose.y, 0.0f, len, NULL);
-    float rem = len - s;
-
-    /* ponytail: spatial + arc-length zone logic for right leg (O4/O5); pose.y < 55 cm prevents long paths misclassifying O5 as O4 */
-    if (pose.x > 85.0f && (rem < 55.0f || pose.y < 55.0f)) {
-        /* IF-ELSE CHECKPOINT 1: ZONE Ô 5 (Approach to finish line, rem < 55 cm or pose.y < 55 cm).
-         * ponytail: thread 20 cm slot (y_start=39.5, arena y=32.5) between #15 and #17/C3,
-         * then punch South down outer chute (x_start=140.5, arena x=160) between #17 and #16. */
-        float push = (rem < 55.0f ? rem : 55.0f) + 15.0f;
-        float radius_o5 = 8.0f;
-        line[0].x_mm = (int16_t)lroundf(pose.x * 10.0f);
-        line[0].y_mm = (int16_t)lroundf(pose.y * 10.0f);
-        if (pose.x < 128.0f) {
-            float y_slot = (pose.y > 41.5f) ? 39.5f : fminf(pose.y, 39.5f);
-            float x1 = (pose.y > 41.5f) ? pose.x : 0.5f * (pose.x + 140.5f);
-            float yf = pose.y - push;
-            line[1].x_mm = (int16_t)lroundf(x1 * 10.0f);
-            line[1].y_mm = (int16_t)lroundf(y_slot * 10.0f);
-            line[2].x_mm = 1405;
-            line[2].y_mm = (int16_t)lroundf(y_slot * 10.0f);
-            line[3].x_mm = 1405;
-            line[3].y_mm = (int16_t)lroundf(yf * 10.0f);
-            side = 1;
-            radius_o5 = 6.0f;
-        } else {
-            float c = cosf(pose.th), st = sinf(pose.th);
-            side = -1; /* already on outer lane: shift inward (-x) away from outer tape (160.5 cm) */
-            float wide = -12.0f;
-            float fwd_finish = push;
-            line[1].x_mm = (int16_t)lroundf((pose.x - st * wide + c * 6.0f) * 10.0f);
-            line[1].y_mm = (int16_t)lroundf((pose.y + c * wide + st * 6.0f) * 10.0f);
-            line[2].x_mm = (int16_t)lroundf((pose.x - st * wide + c * 22.0f) * 10.0f);
-            line[2].y_mm = (int16_t)lroundf((pose.y + c * wide + st * 22.0f) * 10.0f);
-            line[3].x_mm = (int16_t)lroundf((pose.x - st * wide + c * fwd_finish) * 10.0f);
-            line[3].y_mm = (int16_t)lroundf((pose.y + c * wide + st * fwd_finish) * 10.0f);
-        }
-        rejoin = len;
-        built = path_smooth_build(&s_replan, line, PATH_REC_DETOUR_WP, 20U, radius_o5, NULL, 0);
-        hm10_printf("# IF-ELSE DETOUR: O5 (finish) -> punch finish chute (rem=%d cm)\n", (int)lroundf(rem));
+    side = path_rec_detour_side(s, rng[TOF_DIAG_LEFT], rng[TOF_DIAG_RIGHT]);
+    if (side == 0) {
+        hm10_printf("# DETOUR: no room, left %u right %u mm\n", rng[TOF_DIAG_LEFT], rng[TOF_DIAG_RIGHT]);
+        return false;
     }
-    /* IF-ELSE CHECKPOINT 2: ZONE Ô 4 (Right branch upper half) */
-    else if (pose.x > 85.0f && pose.y >= 55.0f) {
-        /* ponytail: Eastbound across top of O4 (cos(th) > 0.5) must detour South (-1) with
-         * th <= 0 so it never steers North into top wall (y_arena = 120); Southbound keeps lane rule. */
-        bool eastbound = cosf(pose.th) > 0.5f;
-        side = eastbound ? -1 : ((pose.x < 128.0f) ? 1 : -1);
-        float th_det = eastbound ? fminf(pose.th, 0.0f) : pose.th;
-        built = path_rec_detour_line(pose.x, pose.y, th_det, s_block_hx, s_block_hy, side, line, &rejoin) &&
-                path_smooth_build(&s_replan, line, PATH_REC_DETOUR_WP, 20U, 8.0f, NULL, 0);
-        if (!built) {
-            float c = cosf(th_det), st = sinf(th_det);
-            float wide = 12.0f * (float)side;
-            line[0].x_mm = (int16_t)lroundf(pose.x * 10.0f);
-            line[0].y_mm = (int16_t)lroundf(pose.y * 10.0f);
-            line[1].x_mm = (int16_t)lroundf((pose.x - st * wide + c * 6.0f) * 10.0f);
-            line[1].y_mm = (int16_t)lroundf((pose.y + c * wide + st * 6.0f) * 10.0f);
-            line[2].x_mm = (int16_t)lroundf((pose.x - st * wide + c * 28.0f) * 10.0f);
-            line[2].y_mm = (int16_t)lroundf((pose.y + c * wide + st * 28.0f) * 10.0f);
-            float rejoin_s = s + 42.0f;
-            if (rejoin_s > len) { rejoin_s = len; }
-            float rx, ry;
-            path_point_at(taught, rejoin_s, &rx, &ry);
-            line[3].x_mm = (int16_t)lroundf(rx * 10.0f);
-            line[3].y_mm = (int16_t)lroundf(ry * 10.0f);
-            rejoin = rejoin_s;
-            built = path_smooth_build(&s_replan, line, PATH_REC_DETOUR_WP, 20U, 8.0f, NULL, 0);
-        }
-        hm10_printf("# IF-ELSE DETOUR: O4 -> bypass %s (s=%d cm)\n", side > 0 ? "left" : "right", (int)lroundf(s));
-    }
-    /* ELSE: Standard detour for other sections */
-    else {
-        side = path_rec_detour_side(s, rng[TOF_DIAG_LEFT], rng[TOF_DIAG_RIGHT]);
-        if (side == 0) {
-            hm10_printf("# DETOUR: no room, left %u right %u mm\n", rng[TOF_DIAG_LEFT], rng[TOF_DIAG_RIGHT]);
-            return false;
-        }
-        built = path_rec_detour_line(pose.x, pose.y, pose.th, s_block_hx, s_block_hy, side, line, &rejoin) &&
-                path_smooth_build(&s_replan, line, PATH_REC_DETOUR_WP, 20U, 8.0f, NULL, 0);
-    }
-
+    built = path_rec_detour_line(pose.x, pose.y, pose.th, s_block_hx, s_block_hy, side, line, &rejoin) &&
+            path_smooth_build(&s_replan, line, PATH_REC_DETOUR_WP, 20U, 8.0f, NULL, 0);
     if (!built) {
         hm10_printf("# DETOUR: no route back to the path inside the fence\n");
         return false;
@@ -375,6 +403,7 @@ static bool taught_detour(bool rolling)
     }
     s_pp.path = &s_replan.path;
     s_pp.s = 0.0f;
+    s_detour_is_astar = false;
     s_detour_rejoin_cm = rejoin;
     s_block_valid = false;
     s_detour_n++;
@@ -396,48 +425,20 @@ static void nav_grid_build_static(void)
     }
 }
 
-/* On-chip dynamic replan: the guard gave up, so plan around everything the
- * ToF array has marked and continue the run on the new path. Main loop only
- * (never from the 1 kHz tick); every planner bound fails the plan and the
- * caller falls back to recovery, the behaviour it had before. */
+/* On-chip dynamic replan (Option 2 golden path): the guard gave up, so plan
+ * around everything the ToF array has marked to the open O5 finish line. Main loop only. */
 static bool nav_try_replan(void)
 {
-    float ox, oy, gx_cm, gy_cm;
     pose_t pose;
-    nav_waypoints_t wp;
-    path_pt_t line[NAV_MAX_WP];
 
     if (s_replan_count >= NAV_MAX_REPLANS || run_is_taught()) {
         return false;
     }
-    arena_origin_cm(&ox, &oy);
-    path_point_at(&g_golden_path, path_length_cm(&g_golden_path), &gx_cm, &gy_cm);
     odom_get(&pose);
-    if (!nav_grid_plan_cm(pose.x + ox, pose.y + oy, gx_cm + ox, gy_cm + oy, &wp)) {
-        hm10_printf("# REPLAN: no route (%uB planner RAM)\n", nav_grid_ram_bytes());
+    if (!nav_plan_to_finish_astar(&pose, true, "REPLAN")) {
         return false;
     }
-    for (uint8_t i = 0; i < wp.n; i++) {
-        line[i].x_mm = (int16_t)lroundf((wp.x_cm[i] - ox) * 10.0f);
-        line[i].y_mm = (int16_t)lroundf((wp.y_cm[i] - oy) * 10.0f);
-    }
-    if (!path_smooth_build(&s_replan, line, wp.n, 20U, 8.0f, NULL, 0)) {
-        hm10_printf("# REPLAN: smoothing failed\n");
-        return false;
-    }
-    /* Park the wheels while the new path takes over, then hand it to the
-     * tracker exactly like a fresh run. */
-    uint32_t pm = bsp_irq_save();
-    control_task_set_twist(0.0f, 0.0f);
-    control_task_set_mode(CONTROL_VELOCITY);
-    bsp_irq_restore(pm);
-    safety_guard_reset();
-    s_pp.path = &s_replan.path;
-    s_pp.s = 0.0f;
-    s_v_cmd = 0.0f;
     s_replan_count++;
-    hm10_printf("# REPLAN %u: %u corners, %d cm to finish\n", (unsigned)s_replan_count,
-                (unsigned)wp.n, (int)path_length_cm(&s_replan.path));
     return true;
 }
 
@@ -645,11 +646,13 @@ static bool begin_run(bool resume, uint8_t ckpt, const char *src)
         memset(s_start_cnt, 0, sizeof s_start_cnt);
         s_detour_n = 0U;
         s_block_valid = false;
+        s_detour_is_astar = false;
         s_early_detour = s_early_off = false;
     } else if (taught) {
         odom_get(&s_start_pose);     /* s_pp.s still says where it stopped */
         if (was_detour) {            /* unless it was counting along a detour */
             s_pp.s = path_project(path, s_start_pose.x, s_start_pose.y, 0.0f, path_length_cm(path), NULL);
+            s_detour_is_astar = false;
         }
     } else {
         float s = 0.1f * (float)path->ckpt_s_mm[ckpt], ox, oy;
@@ -661,10 +664,8 @@ static bool begin_run(bool resume, uint8_t ckpt, const char *src)
         s_pp.s = s;
         hm10_printf("# RESUME from part line %u\n", ckpt);
     }
-    /* Fresh map for a new run; a resume keeps the dynamic ToF markings from
-     * the interrupted one (they are what blocked us). Build at least once so
-     * a resume-first session still has the arena borders inflated. */
-    if (!taught && (!resume || !s_grid_ready)) {
+    /* Fresh 2D A* static map for BOTH taught and golden runs; a resume keeps dynamic markings. */
+    if (!resume || !s_grid_ready) {
         nav_grid_build_static();
         s_grid_ready = true;
     }
@@ -1036,27 +1037,36 @@ static void step_run(void)
         s_xte_max_cm = out.cross_track;
     }
     if (run_is_taught()) {
-        /* The fence in place of the tape: the car can not see tape, but it does
-         * know how far it has strayed from where it was driven. */
         const path_t *tp = path_rec_path();
-        float off = out.cross_track;
-        float fence = params()->fence_run_cm;
-
-        if (s_pp.path != tp) {
-            (void)path_project(tp, pose.x, pose.y, 0.0f, path_length_cm(tp), &off);
-            if (s_detour_rejoin_cm >= path_length_cm(tp) - 2.0f && fence < 38.0f) {
-                fence = 38.0f; /* ponytail: O5 outer-chute punch shifts ~31 cm across 60 cm finish lane */
+        if (s_pp.path == &s_replan.path && s_detour_is_astar) {
+            /* On a 2D A* detour to the O5 finish line: enforce the real U-arena boundary
+             * instead of a fixed +/-18 cm corridor around the taught path (allows U-turns). */
+            float f_ox, f_oy;
+            arena_origin_cm(&f_ox, &f_oy);
+            if (!nav_grid_in_arena_cm(pose.x + f_ox, pose.y + f_oy, 2.5f)) {
+                enter_recovery("fence");
+                return;
             }
-        }
-        if (off > fence) {
-            enter_recovery("fence");
-            return;
+        } else {
+            /* The fence in place of the tape: the car can not see tape, but it does
+             * know how far it has strayed from where it was driven. */
+            float off = out.cross_track;
+            float fence = params()->fence_run_cm;
+
+            if (s_pp.path != tp) {
+                (void)path_project(tp, pose.x, pose.y, 0.0f, path_length_cm(tp), &off);
+            }
+            if (off > fence) {
+                enter_recovery("fence");
+                return;
+            }
         }
     }
 
     if (out.done && run_is_taught() && s_pp.path != path_rec_path()) {
         s_pp.path = path_rec_path();
         s_pp.s = s_detour_rejoin_cm;
+        s_detour_is_astar = false;
         hm10_printf("# DETOUR done, back on the taught path at %d cm\n", (int)s_pp.s);
         if (s_pp.s >= path_length_cm(path_rec_path()) - 2.0f) {
             out.done = true; /* Ô 5 detour punches directly across the finish line */
@@ -1077,10 +1087,16 @@ static void step_run(void)
     }
 
     /* The tape guard is off while the nose legitimately crosses the start and
-     * finish lines; everywhere else any tape under a sensor is a boundary. */
+     * finish lines; everywhere else (including O4/O5 detours!) SENS1 stays armed. */
 #if LINE_GUARD_ENABLE
-    bool line_arm = (params()->line_en >= 0.5f) &&
-                    (out.s > LINE_GUARD_OFF_START_CM && out.remaining > LINE_GUARD_OFF_END_CM);
+    float l_ox, l_oy;
+    arena_origin_cm(&l_ox, &l_oy);
+    bool on_detour = (s_pp.path == &s_replan.path);
+    bool in_start_blank = (!on_detour && out.s <= LINE_GUARD_OFF_START_CM);
+    bool in_finish_blank = on_detour
+                           ? (pose.x + l_ox >= 120.0f && pose.y + l_oy <= 25.0f)
+                           : (out.remaining <= LINE_GUARD_OFF_END_CM);
+    bool line_arm = (params()->line_en >= 0.5f) && !in_start_blank && !in_finish_blank;
     safety_guard_arm(line_arm, run_is_taught() || out.remaining > 10.0f);
 #else
     /* A taught path may end anywhere, even right in front of something: the first
@@ -1099,7 +1115,8 @@ static void step_run(void)
     s_v_cmd = vel_profile_ramp(s_v_cmd, v_target, p->accel_cms2, p->decel_cms2, STEP_DT);
 
     float v = s_v_cmd, w;
-    if (fabsf(out.heading_err) > PIVOT_HEADING_ERR_RAD) {
+    float pivot_rad = (s_pp.path == &s_replan.path) ? REPLAN_PIVOT_RAD : PIVOT_HEADING_ERR_RAD;
+    if (fabsf(out.heading_err) > pivot_rad) {
         /* Pointing well away from the path (e.g. after a resume): turn in place. */
         v = s_v_cmd = 0.0f;
         w = out.heading_err > 0.0f ? PIVOT_OMEGA_RADS : -PIVOT_OMEGA_RADS;
@@ -1250,20 +1267,37 @@ static void on_tof_sample(uint8_t sensor, uint16_t range_mm)
          * returns are expected and must not latch the guard. */
         odom_get(&pose);
         bool taught = run_is_taught();
-        bool unknown = range_mm < TOF_UNKNOWN_HALT_MM &&
-                       (taught ? taught_blocked(&pose, sensor, range_mm)
-                               : !tof_ray_hits_static(&pose, sensor, range_mm) && !bypass_explains(&pose, sensor, range_mm));
+        bool on_astar = (s_pp.path == &s_replan.path && s_detour_is_astar);
+        bool unknown = false;
+        if (range_mm < TOF_UNKNOWN_HALT_MM) {
+            if (taught && !on_astar) {
+                unknown = taught_blocked(&pose, sensor, range_mm);
+            } else {
+                float hx, hy, ox, oy;
+                tof_ray_hit(&pose, sensor, range_mm, &hx, &hy);
+                arena_origin_cm(&ox, &oy);
+                unknown = !tof_ray_hits_static(&pose, sensor, range_mm) &&
+                          !bypass_explains(&pose, sensor, range_mm) &&
+                          !nav_grid_explains_random_cm(hx + ox, hy + oy);
+                if (unknown) {
+                    float cx, cy, cx_a, cy_a;
+                    tof_ray_cube_center(&pose, sensor, range_mm, &cx, &cy);
+                    cx_a = cx + ox;
+                    cy_a = cy + oy;
+                    clamp_right_wing_cube(&cx_a, &cy_a);
+                    nav_grid_mark_random_cm(cx_a, cy_a);
+                    s_block_hx = hx;
+                    s_block_hy = hy;
+                    s_block_cx = cx;
+                    s_block_cy = cy;
+                    s_block_valid = true;
+                }
+            }
+        }
         safety_guard_tof_unknown(sensor, unknown);
-        if (taught) {
+        if (taught && !on_astar) {
             taught_tof_fix(&pose, sensor, range_mm);
             taught_early_detect(&pose, sensor, range_mm);
-        }
-        if (unknown && !taught) {
-            float hx, hy, ox, oy;
-
-            tof_ray_hit(&pose, sensor, range_mm, &hx, &hy);
-            arena_origin_cm(&ox, &oy);
-            nav_grid_mark_tof_cm(hx + ox, hy + oy);
         }
         bypass_detect(sensor, range_mm, &pose);
     } else if (s_state == ST_MANUAL && range_mm <= 600U && s_tlm_period_ms != 0U && !binlink_active(bsp_millis())) {

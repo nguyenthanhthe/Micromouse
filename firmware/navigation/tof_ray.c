@@ -53,6 +53,16 @@ void tof_ray_hit(const pose_t *pose, uint8_t sensor, uint16_t range_mm, float *x
     *y_cm = pose->y + s * k_mount_x[sensor] + c * k_mount_y[sensor] + r * sinf(a);
 }
 
+void tof_ray_cube_center(const pose_t *pose, uint8_t sensor, uint16_t range_mm, float *cx_cm, float *cy_cm)
+{
+    float c = cosf(pose->th), s = sinf(pose->th);
+    float a = pose->th + k_mount_a[sensor];
+    float r = 0.1f * (float)range_mm + CUBE_HALF_CM;
+
+    *cx_cm = pose->x + c * k_mount_x[sensor] - s * k_mount_y[sensor] + r * cosf(a);
+    *cy_cm = pose->y + s * k_mount_x[sensor] + c * k_mount_y[sensor] + r * sinf(a);
+}
+
 /* ---- wall re-localization ------------------------------------------------ */
 #define TOF_SIN_DIAG 0.64278761f     /* sin 40 deg: the diagonals point +-40 deg, TOF_MOUNT_ANGLE_RAD */
 

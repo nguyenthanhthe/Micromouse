@@ -110,6 +110,10 @@
 #define TOF_MOUNT_Y_CM           { 3.86f,  1.98f, -0.65f, -3.00f }
 #define TOF_MOUNT_ANGLE_RAD      { 0.6981f, 0.1745f, -0.1745f, -0.6981f }
 #define TOF_HALF_FOV_RAD         0.218f    /* VL53L0X cone: 25 deg full angle */
+/* 4 ToF sensors angled slightly upward (~15 deg) to clear the floor and see 10 cm cubes.
+ * Convert slant range to horizontal range (cos 15 deg = 0.966f); set to 1.0f if flat. */
+#define TOF_HORIZ_SCALE          0.966f
+#define TOF_HORIZ_SCALE_MAX_MM   2000U
 #define TOF_TIMING_BUDGET_US     20000U
 #define TOF_MAX_VALID_MM         2000U
 /* Two halt distances. The car knows the map, so a return that a static cube

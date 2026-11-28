@@ -58,8 +58,13 @@ public:
     /* A* from (sx, sy) to (gx, gy), cm, arena frame. On success out receives
      * the pulled polyline: the exact start point, the corner cell centres,
      * and the exact goal point. Bounded: expansion budget, LOS budget and a
-     * waypoint cap all fail the plan instead of looping. */
+     * waypoint cap all fail the plan instead of looping. Does not mutate occ_. */
     bool plan(float sx_cm, float sy_cm, float gx_cm, float gy_cm, Waypoints &out);
+
+    /* Multi-goal A* from (sx, sy) to any free cell on the horizontal segment
+     * x in [gx_min_cm, gx_max_cm] at y = gy_cm (e.g. the entire O5 finish line). */
+    bool planToBand(float sx_cm, float sy_cm, float gx_min_cm, float gx_max_cm,
+                    float gy_cm, Waypoints &out);
 
     /* Read-only occupancy probe (host tests, telemetry). */
     bool blockedCellPublic(int ix, int iy) const { return blocked(ix, iy); }
@@ -68,7 +73,7 @@ private:
     struct Search {
         uint16_t g[kCells];      /* cost so far, 0xFFFF = unvisited   */
         uint16_t nxt[kCells];    /* bucket-queue links, 0xFFFF = none */
-        uint8_t  state[kCells];  /* 0 fresh, 1 open, 2 closed         */
+        uint8_t  state[kCells];  /* bits 0..1: fresh/open/closed; bits 2..7: clearance cm */
         uint16_t heads[64];      /* Dial buckets, f & 63              */
     };
 
@@ -83,7 +88,12 @@ private:
     bool blocked(int ix, int iy) const;
     void setBlocked(int ix, int iy);
     int  cellIndex(int ix, int iy) const { return iy * kGridNX + ix; }
-    bool lineOfSight(int ax, int ay, int bx, int by, int &budget);
+    void buildClearanceField(void);
+    bool findNearestFree(int ix, int iy, int max_r, int &ox, int &oy) const;
+    bool lineOfSight(int ax, int ay, int bx, int by, int min_clr, int &budget) const;
+    bool planImpl(int sx, int sy, int gx0, int gx1, int gy,
+                  float sx_cm, float sy_cm, float gx_cm, float gy_cm,
+                  bool exact_goal, Waypoints &out);
 
     uint8_t  occ_[(kCells + 7) / 8];     /* persistent occupancy, 875 B */
     Search   scratch_;

@@ -26,6 +26,9 @@ bool tof_ray_hits_static(const pose_t *pose, uint8_t sensor, uint16_t range_mm);
 /* Position (cm, same frame as the pose) of the surface a ToF sample hit - used for Run-1 mapping. */
 void tof_ray_hit(const pose_t *pose, uint8_t sensor, uint16_t range_mm, float *x_cm, float *y_cm);
 
+/* Estimated centre (cm, same frame as pose) of a 10x10 cm cube behind a ToF surface hit (+5 cm along beam). */
+void tof_ray_cube_center(const pose_t *pose, uint8_t sensor, uint16_t range_mm, float *cx_cm, float *cy_cm);
+
 /* Wall re-localization: when both diagonal beams see the side walls inside
  * the perpendicular clearance window (TOF_WALL_MIN_MM..MAX_MM) and the car
  * is not turning (|omega| <= TOF_REALIGN_OMEGA_MAX), nudge pose_inout

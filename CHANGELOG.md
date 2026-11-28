@@ -1,8 +1,27 @@
 # CHANGELOG
 
-Nhật ký dự án Micromouse, cập nhật 23/11/2026. Chỉ ghi kết quả đã kiểm tra được; số đo trên xe thật sẽ thêm khi có.
+Nhật ký dự án Micromouse, cập nhật 28/11/2026. Chỉ ghi kết quả đã kiểm tra được; số đo trên xe thật sẽ thêm khi có.
 
 ## Đã làm
+
+### Giải quyết triệt để bài toán né vật cản ngẫu nhiên Ô 4 & Ô 5 trên `main` (28/11/2026)
+- **Kiểm định thực trạng trước sửa trên `main` (`95a53f7`)** cùng tham chiếu `firmware-xe` (`6988b38`) và `justmangoou/micromouse`:
+  * Phương án 1 cũ (`taught_detour()` if-else cố định) chỉ qua **6/15** kịch bản Ô 4/Ô 5 hành lang trong (đâm khối tĩnh `#15 (145, 45)` ở toàn bộ 7/7 vị trí `y = 30..50` và va `#14 (125, 85)` ở vùng trên); Phương án 2 cũ (`nav_try_replan()`) chỉ qua **4/15** do đánh dấu điểm chạm bề mặt ToF làm đường cắt xuyên nửa sau khối `10×10 cm` và chỉ nhắm 1 đích cố định.
+- **Nâng cấp bộ lập kế hoạch A\* 2D đa mục tiêu & không cấp phát động (`firmware/navigation/a_star_grid.hpp`, `firmware/navigation/a_star_grid.cpp`, `firmware/navigation/nav_bridge.h`, `firmware/navigation/nav_bridge.cpp`)**:
+  * Đóng gói trường khoảng hở Chamfer 2-3 (`0..63 cm`) vào 6 bit cao của `Search::state[kCells]` (**0 byte RAM tăng thêm**, `sizeof(Planner)` giữ nguyên `<= 36 KB`), cộng phạt mềm gần tường (`<= 2 cm: +12`, `<= 4 cm: +5`, `<= 6 cm: +2`) kèm cập nhật relink chính xác hàng đợi Dial bucket và giữ `kPruneMinClr = 4 cm` trong `lineOfSight()` để đường rút gọn không quệt mũi xe (`6,3 cm`) vào góc khối tĩnh khi bo cua/quay đầu.
+  * Loại bỏ hành vi ghi đè vĩnh viễn `occ_` trong `plan()`, thay bằng `findNearestFree()` không phá bản đồ; thêm `Planner::planToBand()` nhắm toàn dải vạch đích Ô 5 (`x ∈ [126.5, 173.5] cm`, `y = 8.0 cm`) và thoát thẳng qua đích `y = -12.0 cm`, tự động lùi `NAV_INFLATE_CM = 5.5f` sang `NAV_INFLATE_TIGHT_CM = 4.4f` khi khe bị khóa.
+  * Nâng `nav_bridge` với `nav_grid_mark_random_cm()` (hợp nhất điểm đo trong `15 cm` theo EMA `30%`, chặn hình vuông `10×10 cm + inflate` để bảo vệ cả 4 góc chéo), `nav_grid_explains_random_cm()` và `nav_grid_in_arena_cm()`.
+- **Đồng nhất né vật cản bằng A\* 2D cho cả Đường dạy (PA1) & Golden Path (PA2) + hiệu chỉnh 4 ToF bẻ ngửa (`firmware/navigation/tof_ray.c/h`, `firmware/app/robot_config.h`, `firmware/app/sensor_hub.c`, `firmware/app/app_fsm.c`)**:
+  * Thêm `tof_ray_cube_center()` chiếu lùi `+5,0 cm` dọc tia từ mặt chạm vào tâm khối `10×10 cm` (kẹp trong cánh phải `[125..175] × [5..115] cm`); thêm hệ số chiếu ngang `TOF_HORIZ_SCALE = 0.966f` (`cos 15°`, `TOF_HORIZ_SCALE_MAX_MM = 2000U`, chỉnh về `1.0f` nếu gập phẳng cảm biến) trong `sensor_hub.c` cho 4 VL53L0X bẻ hơi ngửa tránh sàn.
+  * Siết phát hiện vật cản cánh phải (`x_arena >= 115 cm`, loại trừ nhiễu Ô 1–3 và `#13`), tăng xác nhận `BYPASS_CONFIRM_SAMPLES = 5U` kèm lọc điểm chạm đứng yên `5 cm` (`s_det_spot_x/y`).
+  * Thay nhánh if-else cứng của `taught_detour()` và nâng cấp `nav_try_replan()` dùng chung `nav_plan_to_finish_astar()` (khởi tạo sẵn lưới tĩnh trong `begin_run()` cho cả `taught` và `golden`, dừng bánh khi replan hoặc vật `< 18 cm`, xoay tại chỗ `REPLAN_PIVOT_RAD = 0.70 rad` trước khi chạy, bỏ qua vật ngẫu nhiên đã ghi trên lưới).
+  * Sửa `step_run()`: kiểm tra hàng rào ảo theo biên chữ U thực (`nav_grid_in_arena_cm(ax, ay, 2.5f)`) khi chạy đường vòng A\* và giữ khóa bảo vệ vạch `SENS1` luôn bật trong suốt pha né Ô 4/Ô 5 (chỉ nhả khi vào vùng đích `ax >= 120 && ay <= 25`).
+- **Kiểm tra đã thực hiện (sau chỉnh sửa cuối)**:
+  * `test_a_star` (**ALL PASS**, gồm **16/16** ca Ô 4/Ô 5 khó, kiểm tra `occ_` bất biến, kiểm tra biên U, RAM `<= 36 KB`, `-Wall -Wextra -Wshadow -Wdouble-promotion -Werror`).
+  * `test_taught_o4_o5` (**74/74 PASS**, gồm **18/18** mô phỏng vòng kín Pure Pursuit + A\* 2D + trễ bánh `60 ms` + khung thân chữ nhật `6,3 × 8,2 cm`, lọc 5 mẫu đứng yên, khóa Ô 1–3 và bảo vệ vạch `SENS1`).
+  * Quét toàn sân cánh phải Ô 4/Ô 5 (`x = 125..175, y = 10..110`, bước `5 cm`): **185/185 (100,0%)** chuẩn xác và **185/185 (100,0%)** dưới nhiễu tâm khối `±1,5 cm` (0 va chạm vật tĩnh/ngẫu nhiên, 0 vượt vạch chữ U).
+  * `python firmware/tools/check_firmware.py` (**11/11 PASS**), `python -m sim.main --quick` (**4/4 vote + 4/4 robust PASS**, `270.3..270.7` điểm), `python -m pytest desktop_hub/tests -q` (**104/104 PASS**), `host_sim` + `host_sim matrix` (**12/12 PASSED**), `test_path_rec` (**161/161 PASS**), `test_binlink` (**35/35 PASS**), `test_link` (**96/96 PASS**).
+  * Build ARM Release (`.\firmware\tools\flash.ps1 -BuildOnly`, `arm-none-eabi-gcc 14.3.1`): **ROM `72.664 B / 256 KB` (`27,72%`)**, **RAM `59.064 B / 128 KB` (`45,06%`)**, **0 heap (`check_no_heap` PASS)**, **0 cảnh báo**. **Chưa nạp, chưa chạy thử trên xe thật.**
 
 ### Tách nhánh GitHub (`main` vs `firmware-xe`), tinh chỉnh né vật Ô 4/5 & quy trình Phương án 2 ngày thi (23/11/2026)
 - **Tách GitHub thành 2 nhánh sạch (`main` & `firmware-xe`)**: đưa toàn bộ commit firmware tiếng Việt `firmware/xe/` của thành viên 2 (`hoepepe`) sang nhánh `firmware-xe` (`7356b87`), dựng lại `main` sạch từ `d67e6e8` chỉ giữ 3 commit của nhánh chính (`0128ed3`, `6bd822a`, `37888be`) với 0 byte sai khác ở `firmware/`, `desktop_hub/`, `sim/`, `docs/`, cập nhật quy ước 2 nhánh trong `CLAUDE.md` (`e7f709a`).

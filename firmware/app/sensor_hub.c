@@ -204,6 +204,9 @@ static void tof_service(void)
          * seen as a new I2C error count, may back the sensor off. */
         uint32_t i2c_errors = bsp_i2c_error_count();
         if (vl53l0x_poll(&s_tof[i], &mm)) {
+            if (mm < TOF_HORIZ_SCALE_MAX_MM) {
+                mm = (uint16_t)((float)mm * TOF_HORIZ_SCALE + 0.5f);
+            }
             s_range[i] = mm;
             s_range_ms[i] = now_ms;
             s_tof_due_us[i] = now_us + TOF_PERIOD_US - TOF_EARLY_US;
