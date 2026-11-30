@@ -29,9 +29,6 @@ static bool s_dang_do, s_co_cu;
 static ket_qua_kh_t s_ra_cu;
 /* Chỗ hẹp nhất (s, d) của đường "vừa đủ" lần gần nhất; s_hep_ho >= 1e8 khi không có. */
 static float s_hep_s, s_hep_d, s_hep_ho = 1e9f;
-static bool s_ghi_moi = true;                     /* kh_nap_tof đặt: điểm chạm đang ghi là vật mới */
-/* Số lần liền đã giữ đường "vừa đủ" cũ khi lần tìm mới không ra (xem kh_tim). */
-static int s_giu_hep;
 
 static float goc_lech_kh(float a)
 {
@@ -57,7 +54,6 @@ void kh_bat_dau(ban_do_kh_t *bd, const duong_t *duong_day)
     s_lop_dem = 0;
     s_dang_do = false;
     s_co_cu = false;
-    s_giu_hep = 0;
     bd->duong = duong_day;
     if (duong_day == NULL) {
         return;
@@ -65,241 +61,6 @@ void kh_bat_dau(ban_do_kh_t *bd, const duong_t *duong_day)
     bd->dai_cm = duong_chieu_dai_cm(duong_day);
     int n = hang_cua(bd->dai_cm) + 1;
     bd->so_hang = (uint16_t)(n > KH_SO_HANG ? KH_SO_HANG : n);
-    (void)kh_dat_rao(bd, 0.0f, 0.0f);
-}
-
-void kh_chay_tiep(ban_do_kh_t *bd)
-{
-    for (int r = 0; r < KH_SO_HANG; r++) {
-        for (int c = 0; c < KH_SO_COT; c++) {
-            bd->o[r][c] = (uint8_t)(bd->o[r][c] & ~KH_CAM);
-        }
-    }
-    bd->so_lan_cam = 0U;
-    bd->da_doi = true;
-    s_truoc_n = 0;
-    s_hep_ho = 1e9f;
-    s_lop_tim = 0;
-    s_lop_dem = 0;
-    s_dang_do = false;
-    s_co_cu = false;
-    s_giu_hep = 0;
-}
-
-/* ---- Hàng rào theo làn sa bàn ---------------------------------------------------- */
-/* Làn chữ U (sim/arena.py): 3 hình chữ nhật, hai chân kéo dài KH_LAN_DUOI_CM dưới y = 0.
- * Mép có băng dính: x = 0, y = 120, x = 180 (vòng ngoài) và x = 60, y = 60, x = 120 (ô cấm). */
-static float kc_doc(float x, float y, float a, float y0, float y1)   /* tới đoạn x = a, y0..y1 */
-{
-    float dy = y < y0 ? y0 - y : (y > y1 ? y - y1 : 0.0f), dx = x - a;
-    return sqrtf(dx * dx + dy * dy);
-}
-
-static float kc_ngang(float x, float y, float b, float x0, float x1)  /* tới đoạn y = b, x0..x1 */
-{
-    float dx = x < x0 ? x0 - x : (x > x1 ? x - x1 : 0.0f), dy = y - b;
-    return sqrtf(dx * dx + dy * dy);
-}
-
-float kh_ho_lan_cm(float x, float y)
-{
-    const float W = DD_SAN_RONG_CM, H = DD_SAN_CAO_CM, L = W / 3.0f, Y0 = -KH_LAN_DUOI_CM;
-    bool trong = (x >= 0.0f && x <= L && y >= Y0 && y <= H) || (x >= 0.0f && x <= W && y >= H - L && y <= H) ||
-                 (x >= W - L && x <= W && y >= Y0 && y <= H);
-    float k = kc_doc(x, y, 0.0f, Y0, H);
-    float k2 = kc_ngang(x, y, H, 0.0f, W);
-    k = k2 < k ? k2 : k;
-    k2 = kc_doc(x, y, W, Y0, H);
-    k = k2 < k ? k2 : k;
-    k2 = kc_doc(x, y, L, Y0, H - L);
-    k = k2 < k ? k2 : k;
-    k2 = kc_ngang(x, y, H - L, L, W - L);
-    k = k2 < k ? k2 : k;
-    k2 = kc_doc(x, y, W - L, Y0, H - L);
-    k = k2 < k ? k2 : k;
-    return trong ? k : -k;
-}
-
-#define KH_KHOP_DIEM 64
-static float s_kx[KH_KHOP_DIEM], s_ky[KH_KHOP_DIEM];
-
-/* Đường dạy xoay góc a quanh điểm đầu rồi dời (gx, gy): cách mép làn gần nhất bao xa.
- * Dừng sớm khi đã tụt dưới dung_khi (không thể là chỗ tốt nhất nữa). */
-static float khop_ho(int n, float a, float gx, float gy, float dung_khi)
-{
-    float c = cosf(a), sn = sinf(a), m = 1e9f;
-    for (int i = 0; i < n && m > dung_khi; i++) {
-        float h = kh_ho_lan_cm(s_kx[i] * c - s_ky[i] * sn + gx, s_kx[i] * sn + s_ky[i] * c + gy);
-        m = h < m ? h : m;
-    }
-    return m;
-}
-
-bool kh_dat_rao(ban_do_kh_t *bd, float goc_x_cm, float goc_y_cm)
-{
-    int k_md = (int)(KH_RAO_MAC_DINH_CM / KH_O_CM);
-    k_md = k_md > KH_K_TOI_DA ? KH_K_TOI_DA : k_md;
-    for (int r = 0; r < KH_SO_HANG; r++) {
-        bd->rao_trai[r] = (int8_t)k_md;
-        bd->rao_phai[r] = (int8_t)k_md;
-    }
-    bd->theo_san = false;
-    bd->goc_x_cm = goc_x_cm;
-    bd->goc_y_cm = goc_y_cm;
-    bd->khop_ho_cm = -1e9f;
-    bd->khop_dx_cm = bd->khop_dy_cm = bd->khop_goc_rad = 0.0f;
-    if (!KH_RAO_THEO_SAN || bd->duong == NULL || bd->so_hang == 0U || bd->dai_cm < 10.0f ||
-        (goc_x_cm == 0.0f && goc_y_cm == 0.0f)) {
-        return false;
-    }
-    const int n = KH_KHOP_DIEM;
-    for (int i = 0; i < n; i++) {
-        float s = bd->dai_cm * (float)i / (float)(n - 1);
-        duong_diem_tai(bd->duong, s, &s_kx[i], &s_ky[i]);
-    }
-    /* Khớp: gốc sa bàn đã biết (chỗ đội đặt xe) nhưng đặt xe xê dịch vài cm, và gyro trôi lúc
-     * dạy làm đường hơi xoay. Thử quanh gốc đó, chọn chỗ đường dạy nằm trong làn tốt nhất; khi
-     * tâm xe đã cách mép >= nửa thân xe thì ưu tiên chỗ dời / xoay ít nhất. */
-    float best = -1e9f, bx = 0.0f, by = 0.0f, ba = 0.0f;
-    for (int ia = -2; ia <= 2; ia++) {
-        float a = 0.5f * KH_KHOP_GOC_RAD * (float)ia;
-        for (float dx = -KH_KHOP_XE_CM; dx <= KH_KHOP_XE_CM + 0.01f; dx += 1.0f) {
-            for (float dy = -KH_KHOP_XE_CM; dy <= KH_KHOP_XE_CM + 0.01f; dy += 1.0f) {
-                float pt = 0.3f * (fabsf(dx) + fabsf(dy)) + 20.0f * fabsf(a);
-                if (XE_NUA_RONG_CM - pt <= best) {
-                    continue;                        /* không thể hơn chỗ tốt nhất: khỏi tính */
-                }
-                float ho = khop_ho(n, a, goc_x_cm + dx, goc_y_cm + dy, best + pt);
-                float diem = (ho < XE_NUA_RONG_CM ? ho : XE_NUA_RONG_CM) - pt;
-                if (diem > best) {
-                    best = diem;
-                    bx = dx;
-                    by = dy;
-                    ba = a;
-                }
-            }
-        }
-    }
-    bd->khop_ho_cm = khop_ho(n, ba, goc_x_cm + bx, goc_y_cm + by, -1e9f);
-    bd->khop_dx_cm = bx;
-    bd->khop_dy_cm = by;
-    bd->khop_goc_rad = ba;
-    if (bd->khop_ho_cm < KH_KHOP_MIN_CM) {
-        return false;                                 /* đường dạy không nằm trong làn: sàn khác */
-    }
-    /* Mỗi hàng: đi ngang từ đường dạy ra hai bên tới khi thân xe (cộng lề) chạm mép làn. */
-    float c = cosf(ba), sn = sinf(ba), gx = goc_x_cm + bx, gy = goc_y_cm + by;
-    for (int r = 0; r < (int)bd->so_hang; r++) {
-        float s = (float)r * KH_O_CM, px, py;
-        s = s > bd->dai_cm ? bd->dai_cm : s;
-        duong_diem_tai(bd->duong, s, &px, &py);
-        float h = duong_huong_tai(bd->duong, s) + ba;
-        float x0 = px * c - py * sn + gx, y0 = px * sn + py * c + gy;
-        for (int ben = 1; ben >= -1; ben -= 2) {
-            int k = 0;
-            for (int kk = 1; kk <= KH_K_TOI_DA; kk++) {
-                float d = (float)(ben * kk) * KH_O_CM;
-                if (kh_ho_lan_cm(x0 - sinf(h) * d, y0 + cosf(h) * d) < XE_NUA_RONG_CM + KH_LAN_LE_CM) {
-                    break;
-                }
-                k = kk;
-            }
-            if (ben > 0) {
-                bd->rao_trai[r] = (int8_t)k;
-            } else {
-                bd->rao_phai[r] = (int8_t)k;
-            }
-        }
-    }
-    for (int r = (int)bd->so_hang; r < KH_SO_HANG; r++) {
-        bd->rao_trai[r] = bd->rao_trai[bd->so_hang - 1U];
-        bd->rao_phai[r] = bd->rao_phai[bd->so_hang - 1U];
-    }
-    bd->theo_san = true;
-    return true;
-}
-
-/* Khoảng nhỏ nhất (cm) từ 4 góc thân xe tới mép làn (dương = trong làn). */
-static float than_ho_lan(const ban_do_kh_t *bd, const vi_tri_t *vt)
-{
-    static const float g[4][2] = { { XE_MUI_CM, XE_NUA_RONG_CM }, { XE_MUI_CM, -XE_NUA_RONG_CM },
-                                   { -XE_DUOI_CM, XE_NUA_RONG_CM }, { -XE_DUOI_CM, -XE_NUA_RONG_CM } };
-    float c = cosf(vt->th), sn = sinf(vt->th), ca = cosf(bd->khop_goc_rad), sa = sinf(bd->khop_goc_rad);
-    float gx = bd->goc_x_cm + bd->khop_dx_cm, gy = bd->goc_y_cm + bd->khop_dy_cm, m = 1e9f;
-    for (int i = 0; i < 4; i++) {
-        float px = vt->x + g[i][0] * c - g[i][1] * sn, py = vt->y + g[i][0] * sn + g[i][1] * c;
-        float h = kh_ho_lan_cm(px * ca - py * sa + gx, px * sa + py * ca + gy);
-        m = h < m ? h : m;
-    }
-    return m;
-}
-
-bool kh_ra_bien(const ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s, float d)
-{
-    if (bd->theo_san) {
-        return than_ho_lan(bd, vi_tri) < -KH_LAN_DUNG_CM;
-    }
-    return kh_ngoai_rao(bd, s, d, KH_RAO_DUNG_CM);
-}
-
-bool kh_gan_bien(const ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s, float d, float cach_cm)
-{
-    if (bd->theo_san) {
-        return than_ho_lan(bd, vi_tri) < cach_cm;
-    }
-    return kh_ngoai_rao(bd, s, d, -cach_cm);
-}
-
-int kh_nap_khoi_co_dinh(ban_do_kh_t *bd)
-{
-    int n = 0;
-
-    if (!KH_NAP_KHOI_CO_DINH || !bd->theo_san || bd->duong == NULL) {
-        return 0;
-    }
-    /* Toạ độ sân = R(goc) * điểm đường + gốc đã chỉnh; khối công bố ở hệ xuất phát chuẩn (gốc
-     * g_goc_duong_tren_san) nên điểm đường của khối = R(-goc) * (khối - chỉnh). */
-    float c = cosf(-bd->khop_goc_rad), sn = sinf(-bd->khop_goc_rad);
-    s_ghi_moi = false;
-    for (uint8_t k = 0; k < g_so_khoi_co_dinh; k++) {
-        float kx = 0.1f * (float)g_khoi_co_dinh[k].x_mm - bd->khop_dx_cm;
-        float ky = 0.1f * (float)g_khoi_co_dinh[k].y_mm - bd->khop_dy_cm;
-        float cx = kx * c - ky * sn, cy = kx * sn + ky * c;
-        float s0 = duong_chieu_xe(bd->duong, cx, cy, 0.0f, bd->dai_cm, NULL);
-        const float nua = 4.5f + KH_KHOI_NAP_NOI_CM;      /* khối 10 cm, nới cho xe đặt lệch / khối đặt lệch */
-        for (float a = -nua; a <= nua + 0.01f; a += 1.0f) {
-            for (float b = -nua; b <= nua + 0.01f; b += 1.0f) {
-                float s, d = kh_lech(bd, cx + a, cy + b, s0, &s);
-                int r = hang_cua(s), cc = cot_cua(d);
-                if (r < 0 || r >= (int)bd->so_hang || cc < 0 || cc >= KH_SO_COT) {
-                    continue;
-                }
-                uint8_t o = bd->o[r][cc];
-                if ((o & KH_DEM) < KH_KHOI_NAP_DEM) {
-                    bool la = (o & KH_LA_VAT) != 0U;
-                    bd->o[r][cc] = (uint8_t)((o & (uint8_t)~KH_DEM) | KH_KHOI_NAP_DEM | KH_LA_VAT | KH_THAY_THAT | KH_DA_XEM);
-                    if (!la) {
-                        bd->so_o_vat++;
-                    }
-                }
-            }
-        }
-        n++;
-    }
-    s_ghi_moi = true;
-    bd->da_doi = true;
-    return n;
-}
-
-bool kh_ngoai_rao(const ban_do_kh_t *bd, float s, float d, float them_cm)
-{
-    if (bd->duong == NULL || bd->so_hang == 0U) {
-        return false;
-    }
-    int r = hang_cua(s);
-    r = r < 0 ? 0 : (r >= (int)bd->so_hang ? (int)bd->so_hang - 1 : r);
-    float rao = (float)(d >= 0.0f ? bd->rao_trai[r] : bd->rao_phai[r]) * KH_O_CM;
-    return fabsf(d) > rao + them_cm;
 }
 
 float kh_lech(const ban_do_kh_t *bd, float x, float y, float s_goi_y, float *s_ra)
@@ -319,6 +80,8 @@ float kh_lech(const ban_do_kh_t *bd, float x, float y, float s_goi_y, float *s_r
     }
     return -(x - px) * sinf(h) + (y - py) * cosf(h);
 }
+
+static bool s_ghi_moi = true;          /* điểm chạm đang ghi là của vật mới (kh_nap_tof đặt) */
 
 static void cong_o(ban_do_kh_t *bd, float s, float d, int cong, bool that)
 {
@@ -354,6 +117,165 @@ static void cong_diem(ban_do_kh_t *bd, float x, float y, float s_goi_y, int cong
     cong_o(bd, s, d, cong, true);
 }
 
+static void lan1_dat(ban_do_kh_t *bd, int r, int c)
+{
+    if (r >= 0 && r < (int)bd->so_hang && c >= 0 && c < KH_SO_COT &&
+        fabsf((float)(c - KH_COT_GIUA) * KH_O_CM) >= KH_LAN1_LOI_CM) {
+        bd->lan1[r][c >> 3] = (uint8_t)(bd->lan1[r][c >> 3] | (1U << (c & 7)));
+    }
+}
+
+static bool lan1_co(const ban_do_kh_t *bd, int r, int c)
+{
+    return r >= 0 && r < (int)bd->so_hang && c >= 0 && c < KH_SO_COT && (bd->lan1[r][c >> 3] & (1U << (c & 7))) != 0U;
+}
+
+void kh_nap_lan1(ban_do_kh_t *bd, const anh_lai_mau_t *anh, uint16_t n)
+{
+    /* Thứ tự số đo trong ảnh lái mẫu: chéo trái, chéo phải, trước trái, trước phải. */
+    static const uint8_t k_cb[4] = { TOF_CHEO_TRAI, TOF_CHEO_PHAI, 1U, 2U };   /* 1, 2 = trước trái, trước phải */
+    const int noi = (int)(KH_LAN1_NOI_CM / KH_O_CM + 0.5f);
+
+    memset(bd->lan1, 0, sizeof bd->lan1);
+    bd->co_lan1 = false;
+    if (bd->duong == NULL || anh == NULL) {
+        return;
+    }
+    s_ghi_moi = false;
+    for (uint16_t i = 0; i < n && i < KH_SO_HANG; i++) {
+        float s = (float)i * KH_O_CM;
+        vi_tri_t vt;
+        vt.x = 0.1f * (float)anh->diem[i].x_mm;
+        vt.y = 0.1f * (float)anh->diem[i].y_mm;
+        vt.th = duong_huong_tai(bd->duong, s > bd->dai_cm ? bd->dai_cm : s);
+        for (int k = 0; k < 4; k++) {
+            uint8_t v = anh->tof[k][i];
+            if (v == LAI_MAU_TOF_KHONG || 2U * (unsigned)v > KH_TAM_MM) {
+                continue;
+            }
+            float hx, hy, sc;
+            tia_tof_cham(&vt, k_cb[k], (uint16_t)(2U * (unsigned)v), &hx, &hy);
+            float dc = kh_lech(bd, hx, hy, s, &sc);
+            int r = hang_cua(sc), c = cot_cua(dc);
+            for (int dr = -noi; dr <= noi; dr++) {
+                for (int dk = -noi; dk <= noi; dk++) {
+                    if (dr * dr + dk * dk <= noi * noi) {
+                        lan1_dat(bd, r + dr, c + dk);
+                    }
+                }
+            }
+            /* Ghi lên bản đồ là vật cũ (độ tin vừa đủ thành vật; tia Lượt 2 bay qua chỗ trống thì xoá). */
+            if (KH_LAN1_GHI_BAN_DO) cong_o(bd, sc, dc, KH_NGUONG_VAT, true);
+            bd->co_lan1 = true;
+        }
+    }
+    s_ghi_moi = true;
+    bd->da_doi = true;
+}
+
+bool kh_vat_moi(const ban_do_kh_t *bd, const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_t khoang_cach_mm, float s_xe)
+{
+    if (!bd->co_lan1 || bd->duong == NULL || khoang_cach_mm >= 2000U) {
+        return true;
+    }
+    float hx, hy, sc;
+    tia_tof_cham(vi_tri, cam_bien, khoang_cach_mm, &hx, &hy);
+    float dc = kh_lech(bd, hx, hy, s_xe, &sc);
+    return !lan1_co(bd, hang_cua(sc), cot_cua(dc));
+}
+
+bool kh_tren_lan_than(const ban_do_kh_t *bd, const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_t khoang_cach_mm, float s_xe)
+{
+    /* Chỉ hai ToF trước: ToF chéo nhìn ngang ra mép khe, thân xe Lượt 1 đi sát đó nên dễ bắt nhầm. */
+    if (bd->duong == NULL || (cam_bien != 1U && cam_bien != 2U) || khoang_cach_mm >= 2000U || khoang_cach_mm > KH_TAM_MM) {
+        return false;
+    }
+    /* Vật nằm đâu đó trên cung bán kính r trong nón ToF (~25 độ), không chắc ở tia giữa: chỉ coi là
+     * trên lối khi cả tia giữa lẫn hai mép nón đều rơi vào lối (mô phỏng 28/11: tính theo tia giữa thì
+     * mép khối cũ cạnh lối bị kéo vào trong 3-4 cm, xe đi vòng vô cớ). */
+    float ox, oy, hx, hy, sc;
+    tia_tof_cham(vi_tri, cam_bien, 0U, &ox, &oy);
+    tia_tof_cham(vi_tri, cam_bien, 100U, &hx, &hy);
+    float ux = (hx - ox) / 10.0f, uy = (hy - oy) / 10.0f, r = 0.1f * (float)khoang_cach_mm;
+    for (int i = -1; i <= 1; i++) {
+        float a = (float)i * KH_NON_NUA_RAD, ca = cosf(a), sa = sinf(a);
+        float px = ox + (ux * ca - uy * sa) * r, py = oy + (ux * sa + uy * ca) * r;
+        float dc = kh_lech(bd, px, py, s_xe, &sc);
+        if (!(fabsf(dc) < KH_LAN_THAN_CM && sc > s_xe && sc < s_xe + KH_LAN_THAN_XA_CM)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool kh_duong_day_trong(const ban_do_kh_t *bd, float s_tu, float dai_cm)
+{
+    const int k_rong = (int)(XE_NUA_RONG_TOF_CM / KH_O_CM + 0.5f);
+
+    if (bd->duong == NULL) {
+        return false;
+    }
+    for (int r = hang_cua(s_tu); r <= hang_cua(s_tu + dai_cm) && r < (int)bd->so_hang; r++) {
+        if (r < 0) {
+            continue;
+        }
+        for (int c = KH_COT_GIUA - k_rong; c <= KH_COT_GIUA + k_rong; c++) {
+            uint8_t o = bd->o[r][c];
+            if ((o & KH_LA_VAT) != 0U && (o & KH_MOI) != 0U) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+void kh_dong_ban_do(const ban_do_kh_t *bd, float s, char *out)
+{
+    int r0 = hang_cua(s);
+
+    for (int c = KH_SO_COT - 1, k = 0; c >= 0; c--, k++) {   /* d dương (trái) in trước */
+        char ch = c == KH_COT_GIUA ? '|' : '.';
+        for (int r = r0; r <= r0 + 1; r++) {
+            if (r < 0 || r >= (int)bd->so_hang) {
+                continue;
+            }
+            uint8_t o = bd->o[r][c];
+            if ((o & KH_CAM) != 0U) {
+                ch = 'c';
+            } else if ((o & KH_LA_VAT) != 0U && (o & KH_MOI) != 0U) {
+                ch = ch == 'c' ? ch : 'x';
+            } else if ((o & KH_LA_VAT) != 0U && ch != 'c' && ch != 'x') {
+                ch = '#';
+            }
+        }
+        out[k] = ch;
+    }
+    out[KH_SO_COT] = '\0';
+}
+
+unsigned kh_xoa_cam(ban_do_kh_t *bd)
+{
+    unsigned n = 0U;
+
+    for (int r = 0; r < (int)bd->so_hang; r++) {
+        for (int c = 0; c < KH_SO_COT; c++) {
+            if ((bd->o[r][c] & KH_CAM) != 0U) {
+                bd->o[r][c] = (uint8_t)(bd->o[r][c] & (uint8_t)~KH_CAM);
+                n++;
+            }
+        }
+    }
+    bd->so_lan_cam = 0U;
+    bd->da_doi = true;
+    return n;
+}
+
+bool kh_dang_gan_vat(const uint16_t tof_mm[4])
+{
+    return tof_mm[1] < KH_GAN_TRUOC_MM || tof_mm[2] < KH_GAN_TRUOC_MM ||
+           tof_mm[0] < KH_GAN_CHEO_MM || tof_mm[3] < KH_GAN_CHEO_MM;
+}
+
 void kh_dat_vat(ban_do_kh_t *bd, float x, float y, float s_goi_y)
 {
     s_ghi_moi = true;
@@ -373,6 +295,8 @@ void kh_nap_tof(ban_do_kh_t *bd, const vi_tri_t *vi_tri, uint8_t cam_bien, uint1
     float ux = (hx - ox) / 10.0f, uy = (hy - oy) / 10.0f;
     bool thay = khoang_cach_mm < 2000U;
     float r = 0.1f * (float)khoang_cach_mm;
+    /* 28/11: ghi cả vật cũ (số đo khớp Lượt 1), không đánh dấu KH_MOI. Trước đây vật cũ không có
+     * trên bản đồ nên đường vòng (kể cả vòng vì nhận nhầm vật mới) lẹm vào chúng. */
     bool cham = thay && khoang_cach_mm <= KH_TAM_MM;
     s_ghi_moi = moi;
 
@@ -404,31 +328,6 @@ void kh_nap_tof(ban_do_kh_t *bd, const vi_tri_t *vi_tri, uint8_t cam_bien, uint1
      * vật có bề dày). Kéo theo chiều s chứ không theo tia: tia chéo 40 độ kéo theo nó sẽ lấn
      * ngang sang làn bên cạnh và chặn mất đường né. */
     float sc, dc = kh_lech(bd, ox + ux * r, oy + uy * r, s_xe, &sc);
-    /* Tia giữa rơi vào ô đã thấy là trống (tia khác từng bay qua, chưa từng chạm) mà một tia
-     * khác trong nón, cùng khoảng r, rơi đúng lên vật đã có: chính vật đó trả số đo, ghi lên
-     * nó. Ghi lên tia giữa thì mép khối cạnh một khe bị vẽ lấn ~5 cm vào khe (mô phỏng 24/11:
-     * khe 16 cm trông còn 9 cm). Ô chưa biết thì vẫn ghi tia giữa (vật mới). */
-    {
-        int r0 = hang_cua(sc), c0 = cot_cua(dc);
-        bool trong_ro = KH_GHI_LEN_VAT_CU && r0 >= 0 && r0 < (int)bd->so_hang && c0 >= 0 && c0 < KH_SO_COT &&
-                        (bd->o[r0][c0] & (KH_DA_XEM | KH_LA_VAT | KH_DEM)) == KH_DA_XEM;
-        for (int k = 1; trong_ro && k <= KH_NON_SO_TIA / 2; k++) {
-            for (int dau = -1; dau <= 1; dau += 2) {
-                float a = KH_NON_NUA_RAD * (float)(dau * k) / (float)(KH_NON_SO_TIA / 2);
-                float ca = cosf(a), sa = sinf(a), vx = ux * ca - uy * sa, vy = ux * sa + uy * ca, s2;
-                float d2 = kh_lech(bd, ox + vx * r, oy + vy * r, s_xe, &s2);
-                int r2 = hang_cua(s2), c2 = cot_cua(d2);
-                if (r2 >= 0 && r2 < (int)bd->so_hang && c2 >= 0 && c2 < KH_SO_COT && (bd->o[r2][c2] & KH_LA_VAT) != 0U) {
-                    sc = s2;
-                    dc = d2;
-                    ux = vx;
-                    uy = vy;
-                    trong_ro = false;
-                    break;
-                }
-            }
-        }
-    }
     /* Chỉ khi tia gần thẳng theo đường dạy (chạm mặt trước vật). Tia xiên chạm mặt bên: kéo
      * dài sẽ đẻ ra "vật ma" sau góc khối, chặn chỗ trống ngay sau nó. */
     float h = duong_huong_tai(bd->duong, sc < 0.0f ? 0.0f : (sc > bd->dai_cm ? bd->dai_cm : sc));
@@ -445,11 +344,10 @@ void kh_nap_tof(ban_do_kh_t *bd, const vi_tri_t *vi_tri, uint8_t cam_bien, uint1
  * vài ô: nhanh hơn hàng chục lần so với duyệt mọi ô vật, đủ nhanh cho chip 100 MHz. */
 #define KH_DF_HANG 96
 static uint8_t s_df[KH_DF_HANG][KH_SO_COT];
-/* Trường khoảng cách chỉ của vật MỚI (và ô cấm): dùng cho nút trên vệt Lượt 1 (|d| <=
- * KH_VET_CU_CM, đi theo hướng đường dạy), vì xe đã đi qua đó an toàn cạnh các vật cũ. */
+/* Chỉ vật MỚI (và ô cấm): cho nút trên vệt Lượt 1 đi theo hướng đường (xe đã qua đó an toàn). */
 static uint8_t s_df_moi[KH_DF_HANG][KH_SO_COT];
 static int s_df_r0, s_df_n;
-static int s_so_vat, s_so_vat_moi;
+static int s_so_vat, s_so_moi_lo, s_so_moi_gan;
 static float s_v_sau[KH_NK][KH_NH], s_v_nay[KH_NK][KH_NH];
 static int8_t s_chon[KH_J_TOI_DA][KH_NK][KH_NH];
 static float s_hc[KH_NH], s_hs[KH_NH], s_hdai[KH_NH];   /* cos, sin, độ dài bước của từng hướng */
@@ -467,10 +365,10 @@ static float lech_duong_cu(float s, int k)
     return fabsf((float)(k - s_truoc_k[i])) * KH_O_CM;
 }
 
-/* Khoảng cách (cm) từ điểm (s, d) tới tâm ô vật gần nhất (trong trường df). */
+/* Khoảng cách (cm) từ điểm (s, d) tới tâm ô vật gần nhất. */
 static float df_cm_cua(uint8_t (*df)[KH_SO_COT], float s, float d)
 {
-    /* làm tròn nhanh (s >= -2, d >= -40 trong vùng xét), không gọi lroundf */
+    /* làm tròn nhanh (s >= -2, d >= -24 trong vùng xét), không gọi lroundf */
     int r = (int)(s * (1.0f / KH_O_CM) + 0.5f + 8.0f) - 8 - s_df_r0;
     int c = (int)(d * (1.0f / KH_O_CM) + (float)KH_COT_GIUA + 0.5f + 8.0f) - 8;
 
@@ -518,23 +416,26 @@ static void dung_df(uint8_t (*df)[KH_SO_COT])
  * 3 hình tròn dọc thân (bán kính KH_TRON_R_CM, phủ kín cả 4 góc); trừ nửa ô cho chắc. */
 static float ho_tai(float s, float d, int h)
 {
-    static const float k_u[3] = { KH_TRON_U0_CM, KH_TRON_U1_CM, KH_TRON_U2_CM };
+    /* 3 hình tròn bọc thân + 1 hình tròn bọc 4 tấm ToF chìa ra (28/11, xe thật quệt mép ToF). */
+    static const float k_u[4] = { KH_TRON_U0_CM, KH_TRON_U1_CM, KH_TRON_U2_CM, KH_TRON_U3_CM };
+    static const float k_r[4] = { KH_TRON_R_CM, KH_TRON_R_CM, KH_TRON_R_CM, KH_TRON_R3_CM };
     float best = 1e9f;
-    /* Đúng vệt Lượt 1, đi theo hướng đường: chỉ vật mới chặn được. */
+    /* Trên vệt Lượt 1, đi theo hướng đường: chỉ vật mới chặn được. */
     uint8_t (*df)[KH_SO_COT] = (h == KH_H0 && fabsf(d) < KH_VET_CU_CM + 0.5f) ? s_df_moi : s_df;
 
-    for (int i = 0; i < 3; i++) {
-        float k = df_cm_cua(df, s + k_u[i] * s_hc[h], d + k_u[i] * s_hs[h]);
+    for (int i = 0; i < 4; i++) {
+        float k = df_cm_cua(df, s + k_u[i] * s_hc[h], d + k_u[i] * s_hs[h]) - k_r[i];
         best = k < best ? k : best;
     }
-    return best - 0.5f * KH_O_CM - KH_TRON_R_CM;
+    return best - 0.5f * KH_O_CM;
 }
 
 static void khoang_ho(float s, float d, float ho[KH_NH])
 {
     /* Mọi tâm tròn nằm trong KH_TRON_U2_CM quanh nút: nút đủ xa vật thì mọi hướng đều hở
      * thoải mái, khỏi tra từng hướng (phần lớn nút). */
-    if (fabsf(d) >= KH_VET_CU_CM + 0.5f && df_cm(s, d) - KH_TRON_U2_CM - KH_TRON_R_CM - 0.5f * KH_O_CM >= KH_HO_MEM_CM + 2.0f) {
+    if (fabsf(d) >= KH_VET_CU_CM + 0.5f &&
+        df_cm(s, d) - fmaxf(KH_TRON_U2_CM + KH_TRON_R_CM, KH_TRON_U3_CM + KH_TRON_R3_CM) - 0.5f * KH_O_CM >= KH_HO_MEM_CM + 2.0f) {
         for (int h = 0; h < KH_NH; h++) {
             ho[h] = KH_HO_MEM_CM + 2.0f;
         }
@@ -626,7 +527,9 @@ static bool tim(ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe, ket_qua_kh_
 
     /* Ô vật trong vùng xét -> trường khoảng cách. */
     s_so_vat = 0;
-    s_so_vat_moi = 0;
+    s_so_moi_lo = 0;
+    s_so_moi_gan = 0;
+    int r_hien = hang_cua(s0);
     int r_tu = hang_cua(s0 - 12.0f), r_den = hang_cua(s0 + (float)J * buoc + 12.0f);
     r_tu = r_tu < 0 ? 0 : r_tu;
     r_den = r_den >= (int)bd->so_hang ? (int)bd->so_hang - 1 : r_den;
@@ -656,7 +559,12 @@ static bool tim(ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe, ket_qua_kh_
             bool vat_moi = ((o & KH_LA_VAT) != 0U && (o & KH_MOI) != 0U && (lop < 2 || (o & KH_THAY_THAT) != 0U)) ||
                            (o & KH_CAM) != 0U;
             s_df_moi[r - r_tu][c] = vat_moi ? 0U : 255U;
-            s_so_vat_moi += vat_moi ? 1 : 0;
+            /* Vật mới (>= 2 lần chạm) nằm trên lối đi phía trước (trong hành lang quanh vệt Lượt 1). */
+            float d_o = (float)(c - KH_COT_GIUA) * KH_O_CM;
+            s_so_moi_lo += (vat_moi && r >= r_hien && fabsf(d_o) <= KH_HANH_LANG_CM) ? 1 : 0;
+            /* Vật mới quanh chính chỗ xe (10 cm sau tới 20 cm trước, mọi cột): xe đang lệch đường thì
+             * phải để kế hoạch dẫn về, không cho bộ bám cắt góc qua vật vừa vượt. */
+            s_so_moi_gan += (vat_moi && r >= r_hien - 5 && r <= r_hien + 10) ? 1 : 0;
         }
     }
     dung_df(s_df);
@@ -672,10 +580,11 @@ static bool tim(ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe, ket_qua_kh_
         }
     }
 
-    /* Không có vật nào phía trước và xe đang trên đường: chính đường dạy là tốt nhất. */
-    /* Không có vật mới phía trước: bám chính đường dạy, kể cả khi xe đang lệch vài cm (bộ bám
-     * tự đưa về); trước đây xe lệch 2 cm là phải đi vòng giữa các vật cũ (mô phỏng sân thi). */
-    if (s_so_vat_moi == 0) {
+    /* Không có vật MỚI nào chắn lối đi phía trước: bám chính đường dạy (vật cũ Lượt 1 đã đi qua an
+     * toàn; "vật mới" bên ngoài lối thường là vật cũ bị nhận nhầm), kể cả khi xe đang lệch vài cm:
+     * bộ bám tự đưa về. 28/11: xe thật không có vật ngẫu nhiên vẫn đi vòng 4 cm rồi lẹm khối cũ. */
+    bool tren_vet = fabsf(d0) < 1.0f && h_xe == KH_H0;
+    if (s_so_moi_lo == 0 && (tren_vet || s_so_moi_gan == 0)) {
         s_truoc_n = 0;
         ra->tren_duong_day = true;
         return true;
@@ -684,12 +593,6 @@ static bool tim(ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe, ket_qua_kh_
     /* Hàng cuối: ở đích thì phải về đúng đường dạy; chưa tới đích thì chỉ nên gần nó. */
     for (int k = 0; k < KH_NK; k++) {
         float d = (float)(k - KH_K_TOI_DA) * KH_O_CM, ho[KH_NH], ho_diem[KH_NH];
-        if (kh_ngoai_rao(bd, s0 + (float)J * buoc, d, 0.01f)) {
-            for (int h = 0; h < KH_NH; h++) {
-                s_v_sau[k][h] = KH_VO_CUC;             /* ngoài hàng rào (mép làn) */
-            }
-            continue;
-        }
         khoang_ho_nut(s0 + (float)J * buoc, d, buoc, ho, ho_diem);
         for (int h = 0; h < KH_NH; h++) {
             float cp = chi_phi_ho(ho[h], false);
@@ -721,9 +624,9 @@ static bool tim(ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe, ket_qua_kh_
         }
         for (int k = 0; k < KH_NK; k++) {
             float d = (float)(k - KH_K_TOI_DA) * KH_O_CM, ho[KH_NH], ho_diem[KH_NH], xoay[KH_NH];
-            if ((j == 0 && k != k_xe) || (j > 0 && kh_ngoai_rao(bd, s, d, j <= 2 ? 2.5f : 0.01f))) {
+            if (j == 0 && k != k_xe) {
                 for (int h = 0; h < KH_NH; h++) {
-                    s_v_nay[k][h] = KH_VO_CUC;   /* hàng 0: chỉ nút của xe; còn lại: trong hàng rào */
+                    s_v_nay[k][h] = KH_VO_CUC;
                 }
                 continue;
             }
@@ -848,25 +751,7 @@ bool kh_tim(ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe, ket_qua_kh_t *r
         }
         s_ra_cu = *ra;
         s_co_cu = true;
-        s_giu_hep = 0;
         return true;
-    }
-    /* Đang đi đường "vừa đủ" (khe đã thấy từ xa) mà lần tìm này không ra: tới gần, nón ToF bắt
-     * mép hai bên làm khe trông như bị bịt (mô phỏng 24/11: xe thấy khe còn lại, tới gần thì
-     * bỏ, quay ra quay vào). Giữ đường cũ tới khi qua chỗ hẹp, chỉ khi 4 ToF thấy ngay trước
-     * mũi còn trống (bd->cho_giu_hep); khe bịt thật thì thôi giữ, và nếu lớp an toàn phải
-     * phanh gấp thì kh_cam_truoc cấm chỗ đó. */
-    if (lop == 3 && bd->cho_giu_hep && s_co_cu && s_ra_cu.hep && hep_cu < 1e8f && s_giu_hep < KH_GIU_HEP_LAN) {
-        float s_ra;
-        (void)kh_lech(bd, vi_tri->x, vi_tri->y, s_xe, &s_ra);
-        if (s_ra < hep_s_cu + KH_GIU_HEP_QUA_CM) {
-            s_giu_hep++;
-            s_hep_ho = hep_cu;
-            s_hep_s = hep_s_cu;
-            s_hep_d = hep_d_cu;
-            *ra = s_ra_cu;
-            return true;
-        }
     }
     if (s_dang_do && s_co_cu) {
         s_dang_do = false;                             /* lớp thận trọng hơn chưa qua được: giữ đường cũ */
@@ -894,7 +779,10 @@ bool kh_tim(ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe, ket_qua_kh_t *r
  * xe bò chậm theo hướng đường dạy (e_huong = lệch hướng tới hướng cần đi), dùng hai ToF chéo
  * căn giữa khe và hai ToF trước nghiêng về phía trống hơn. Lớp an toàn vẫn phanh cứng nếu
  * sắp chạm. false: có vật ngay trước mũi, không phải khe. */
-bool kh_lach_khe(const uint16_t tof_mm[4], float e_huong, bool gan_rao, float *v, float *w)
+static bool lenh_an_toan_le(const ban_do_kh_t *bd, const vi_tri_t *vt, float s_xe, float v, float w, float le_cm);
+
+bool kh_lach_khe(const ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe,
+                 const uint16_t tof_mm[4], float e_huong, float lech_cm, float *v, float *w)
 {
     uint16_t tl = tof_mm[1], tp = tof_mm[2];
     uint16_t truoc = tl < tp ? tl : tp;
@@ -904,7 +792,7 @@ bool kh_lach_khe(const uint16_t tof_mm[4], float e_huong, bool gan_rao, float *v
     }
     /* Khe quá hẹp (ToF chéo đã sát mép: còn dưới ~1,5 cm mỗi bên) hoặc đã ra gần hàng rào:
      * không chui vào, để bên gọi lùi / dừng chứ không được chạm. */
-    if (tof_mm[0] < KH_KHE_CHEO_MIN_MM || tof_mm[3] < KH_KHE_CHEO_MIN_MM || gan_rao) {
+    if (tof_mm[0] < KH_KHE_CHEO_MIN_MM || tof_mm[3] < KH_KHE_CHEO_MIN_MM || fabsf(lech_cm) > KH_KHE_RAO_CM) {
         return false;
     }
     float wc = KH_KHE_K_HUONG * e_huong;
@@ -916,7 +804,10 @@ bool kh_lach_khe(const uint16_t tof_mm[4], float e_huong, bool gan_rao, float *v
     wc += KH_KHE_K_TRUOC * (fl - fr);                 /* phía trước bên nào trống hơn thì nghiêng sang */
     *w = wc > KH_KHE_W_TOI_DA ? KH_KHE_W_TOI_DA : (wc < -KH_KHE_W_TOI_DA ? -KH_KHE_W_TOI_DA : wc);
     *v = KH_V_KHE_CMS;
-    return true;
+    /* 28/11: ToF chéo chỉ nhìn chéo ra trước, vật đã ngang sườn / sau đuôi thì chỉ bản đồ còn biết.
+     * Thử lệnh trên bản đồ (hai sườn sau chỗ gắn ToF chéo, đuôi); đè vật thì không chui (bên gọi lùi
+     * theo vệt, tìm lối khác). Không thay bằng đi thẳng: mô phỏng 28/11 đi thẳng thì quẹt khối. */
+    return lenh_an_toan_le(bd, vi_tri, s_xe, *v, *w, KH_KHE_LE_CM);
 }
 
 /* Khe không lọt: đánh dấu CẤM vùng ngay trước mũi xe (rộng bằng thân xe, dài KH_CAM_DAI_CM)
@@ -929,8 +820,8 @@ bool kh_cam_truoc(ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe)
         return false;
     }
     float c = cosf(vi_tri->th), sn = sinf(vi_tri->th);
-    for (float u = XE_MUI_CM; u <= XE_MUI_CM + KH_CAM_DAI_CM + 0.01f; u += 0.5f * KH_O_CM) {
-        for (float w = -XE_NUA_RONG_CM; w <= XE_NUA_RONG_CM + 0.01f; w += 0.5f * KH_O_CM) {
+    for (float u = XE_MUI_CM; u <= XE_MUI_TOF_CM + KH_CAM_DAI_CM + 0.01f; u += 0.5f * KH_O_CM) {
+        for (float w = -XE_NUA_RONG_TOF_CM; w <= XE_NUA_RONG_TOF_CM + 0.01f; w += 0.5f * KH_O_CM) {
             float x = vi_tri->x + u * c - w * sn, y = vi_tri->y + u * sn + w * c, s;
             float dd = kh_lech(bd, x, y, s_xe, &s);
             int r = hang_cua(s), cc = cot_cua(dd);
@@ -949,15 +840,6 @@ bool kh_cam_truoc(ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe)
         for (float ds = -KH_O_CM; ds <= KH_O_CM + 0.01f; ds += KH_O_CM) {
             for (float dd = -XE_NUA_RONG_CM; dd <= XE_NUA_RONG_CM + 0.01f; dd += KH_O_CM) {
                 int r = hang_cua(s_hep_s + ds), cc = cot_cua(s_hep_d + dd);
-                /* Không cấm ô ngay dưới thân xe: xe đang đứng đó nên chỗ đó trống, và ô cấm dưới
-                 * thân làm bộ thoát không dám lùi / xoay (mô phỏng 24/11: đứng im 25 s mỗi phía). */
-                diem_duong_t q;
-                diem_ra(bd, s_hep_s + ds, s_hep_d + dd, &q);
-                float qx = 0.1f * (float)q.x_mm - vi_tri->x, qy = 0.1f * (float)q.y_mm - vi_tri->y;
-                float u = qx * c + qy * sn, w = -qx * sn + qy * c;
-                if (u > -XE_DUOI_CM - KH_O_CM && u < XE_MUI_CM + KH_O_CM && fabsf(w) < XE_NUA_RONG_CM + KH_O_CM) {
-                    continue;
-                }
                 if (r >= 0 && r < (int)bd->so_hang && cc >= 0 && cc < KH_SO_COT) {
                     bd->o[r][cc] |= KH_CAM;
                 }
@@ -965,7 +847,6 @@ bool kh_cam_truoc(ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe)
         }
         s_hep_ho = 1e9f;
     }
-    s_co_cu = false;                                   /* đường đang giữ vừa bị chặn: bỏ nó */
     bd->so_lan_cam++;
     bd->da_doi = true;
     return true;
@@ -974,6 +855,32 @@ bool kh_cam_truoc(ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe)
 /* Lùi được không: xe không có cảm biến phía sau, nên xem bản đồ (đã ghi các vật xe vừa đi
  * ngang) trong vùng ngay sau đuôi và hai bên đuôi. Có ô vật hay ô cấm thì không lùi. Thử
  * ngày 23/11 trong mô phỏng: lùi mù khi đang nghiêng cạnh một khối vừa vượt, góc đuôi quệt. */
+bool kh_moi_chan_truoc(const ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe, float xa_cm)
+{
+    float c = cosf(vi_tri->th), sn = sinf(vi_tri->th);
+
+    if (bd->duong == NULL) {
+        return false;
+    }
+    /* Chỉ dải giữa (+-KH_MOI_CHAN_RONG_CM): vật chặn khe nằm giữa lối, còn "vật ma" do nón ToF bắt mép
+     * hai khối của một khe hẹp nằm sát hai bên (xét cả bề rộng thân thì khe 13-14 cm không qua được). */
+    for (float u = XE_MUI_CM; u <= XE_MUI_CM + xa_cm + 0.01f; u += 0.5f * KH_O_CM) {
+        for (float w = -KH_MOI_CHAN_RONG_CM; w <= KH_MOI_CHAN_RONG_CM + 0.01f; w += 0.5f * KH_O_CM) {
+            float x = vi_tri->x + u * c - w * sn, y = vi_tri->y + u * sn + w * c, s;
+            float dd = kh_lech(bd, x, y, s_xe, &s);
+            int r = hang_cua(s), cc = cot_cua(dd);
+            if (r < 0 || r >= (int)bd->so_hang || cc < 0 || cc >= KH_SO_COT) {
+                continue;
+            }
+            uint8_t o = bd->o[r][cc];
+            if (((o & KH_LA_VAT) != 0U && (o & KH_MOI) != 0U) || (o & KH_CAM) != 0U) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 bool kh_lui_duoc(const ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe)
 {
     float c = cosf(vi_tri->th), sn = sinf(vi_tri->th);
@@ -981,15 +888,20 @@ bool kh_lui_duoc(const ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe)
     if (bd->duong == NULL) {
         return true;
     }
-    for (float u = -XE_DUOI_CM - KH_LUI_SAU_CM; u <= XE_MUI_CM * 0.5f; u += 0.5f * KH_O_CM) {
-        for (float w = -XE_NUA_RONG_CM - KH_LUI_LE_CM; w <= XE_NUA_RONG_CM + KH_LUI_LE_CM + 0.01f; w += 0.5f * KH_O_CM) {
+    /* 28/11: chỉ xét vùng ngay sau đuôi, rộng bằng thân. Trước đây xét cả hai bên sườn tới nửa thân
+     * trước: xe đứng giữa hai vật (giờ có trên bản đồ vì ghi cả vật cũ) thì không bao giờ lùi được,
+     * xe thật "no way out" và đứng im. Lùi theo vệt vừa đi thì sườn xe đi đúng chỗ đã qua. */
+    for (float u = -XE_DUOI_CM - KH_LUI_SAU_CM; u <= -XE_DUOI_CM + 0.01f; u += 0.5f * KH_O_CM) {
+        for (float w = -XE_NUA_RONG_CM; w <= XE_NUA_RONG_CM + 0.01f; w += 0.5f * KH_O_CM) {
             float x = vi_tri->x + u * c - w * sn, y = vi_tri->y + u * sn + w * c, s;
             float dd = kh_lech(bd, x, y, s_xe, &s);
             int r = hang_cua(s), cc = cot_cua(dd);
             if (r < 0 || r >= (int)bd->so_hang || cc < 0 || cc >= KH_SO_COT) {
                 continue;
             }
-            if ((bd->o[r][cc] & (KH_LA_VAT | KH_CAM)) != 0U) {
+            /* 28/11: chỉ vật thật chặn lùi. Ô cấm là dấu ảo buộc tìm lối khác phía trước; xe thật đi
+             * vòng qua vùng cấm rồi muốn lùi thì đuôi nằm trong đó, tưởng kẹt và dừng hẳn. */
+            if ((bd->o[r][cc] & KH_LA_VAT) != 0U) {
                 return false;
             }
         }
@@ -1002,7 +914,7 @@ bool kh_lui_duoc(const ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe)
 static bool than_trong(const ban_do_kh_t *bd, float x, float y, float th, float s_goi_y, float le_cm)
 {
     float c = cosf(th), sn = sinf(th);
-    float u0 = -XE_DUOI_CM - le_cm, u1 = XE_MUI_CM + le_cm, w0 = XE_NUA_RONG_CM + le_cm;
+    float u0 = -XE_DUOI_CM - le_cm, u1 = XE_MUI_TOF_CM + le_cm, w0 = XE_NUA_RONG_TOF_CM + le_cm;   /* gồm tấm ToF chìa ra */
 
     for (float u = u0; u <= u1 + 0.01f; u += KH_O_CM) {
         for (int bien = -1; bien <= 1; bien += 2) {
@@ -1030,6 +942,47 @@ static bool than_trong(const ban_do_kh_t *bd, float x, float y, float th, float 
 }
 
 /* Lệnh (v, w) có đưa thân xe đè lên vật đã biết trong KH_DOAN_S giây tới không. */
+/* Phần thân ToF không nhìn tới (hai sườn từ đuôi tới chỗ gắn ToF chéo, và đuôi), nới le_cm, có đè ô
+ * vật / ô cấm không. Mũi xe không xét: hai ToF trước thấy nó, còn bản đồ ở đó bị nón ToF vẽ phình
+ * (xét cả mũi thì khe 13-14 cm thật cũng không chui được). */
+static bool suon_trong(const ban_do_kh_t *bd, float x, float y, float th, float s_goi_y, float le_cm)
+{
+    float c = cosf(th), sn = sinf(th);
+    float u0 = -XE_DUOI_CM - le_cm, u1 = TOF_GAN_X_CHEO_CM, w0 = XE_NUA_RONG_TOF_CM + le_cm;
+
+    for (float u = u0; u <= u1 + 0.01f; u += 0.5f * KH_O_CM) {
+        for (int bien = -1; bien <= 1; bien += 2) {
+            float w = (float)bien * w0;
+            float px = x + u * c - w * sn, py = y + u * sn + w * c, s;
+            float dd = kh_lech(bd, px, py, s_goi_y, &s);
+            int r = hang_cua(s), cc = cot_cua(dd);
+            if (r >= 0 && r < (int)bd->so_hang && cc >= 0 && cc < KH_SO_COT && (bd->o[r][cc] & (KH_LA_VAT | KH_CAM)) != 0U) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+static bool lenh_an_toan_le(const ban_do_kh_t *bd, const vi_tri_t *vt, float s_xe, float v, float w, float le_cm)
+{
+    float x = vt->x, y = vt->y, th = vt->th;
+    const float b = KH_DOAN_S / 3.0f;
+
+    if (bd == NULL || bd->duong == NULL) {
+        return true;
+    }
+    for (int i = 0; i < 3; i++) {
+        x += v * cosf(th) * b;
+        y += v * sinf(th) * b;
+        th += w * b;
+        if (!suon_trong(bd, x, y, th, s_xe, le_cm)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 static bool lenh_an_toan(const ban_do_kh_t *bd, const vi_tri_t *vt, float s_xe, float v, float w)
 {
     float x = vt->x, y = vt->y, th = vt->th;
@@ -1101,21 +1054,7 @@ void kh_thoat_bat_dau(thoat_t *t, float s_xe, const uint16_t tof_mm[4])
     t->so_phia = 1;
     t->tuong = chon_tuong(tof_mm);
     t->vet_lui = t->vet_cuoi;
-    t->mat_t = 0.0f;
-    t->chi_lui = false;
     t->pha = t->vet_n >= 2 ? THOAT_LUI_VET : (KH_THOAT_MEN_BAT ? THOAT_MEN : THOAT_HET);
-}
-
-void kh_lui_truoc_bat_dau(thoat_t *t, float s_xe)
-{
-    t->s_cham = s_xe;
-    t->t = 0.0f;
-    t->da_lui = 0.0f;
-    t->so_phia = 1;
-    t->vet_lui = t->vet_cuoi;
-    t->mat_t = 0.0f;
-    t->chi_lui = true;
-    t->pha = THOAT_LUI_VET;
 }
 
 pha_thoat_t kh_thoat_buoc(thoat_t *t, const ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe, float d_xe,
@@ -1126,41 +1065,55 @@ pha_thoat_t kh_thoat_buoc(thoat_t *t, const ban_do_kh_t *bd, const vi_tri_t *vi_
     t->t += dt;
     switch (t->pha) {
     case THOAT_LUI_VET: {
-        /* Lùi về điểm vệt phía sau; tới gần thì nhắm điểm trước nó nữa. */
+        /* Nhắm điểm vệt cách sau KH_LUI_NHIN_CM (28/11: nhắm điểm sát sau đuôi làm góc nhắm nhảy loạn,
+         * xe đứng yên xoay). Bỏ qua mọi điểm gần hơn; hết vệt mà đã tới điểm cuối thì thôi. */
         float tx = t->vx[t->vet_lui], ty = t->vy[t->vet_lui];
         float dx = tx - vi_tri->x, dy = ty - vi_tri->y, kc = sqrtf(dx * dx + dy * dy);
-        if (kc < 1.5f) {
+        while (kc < KH_LUI_NHIN_CM) {
             int con = t->vet_n - 1;          /* số điểm còn phía sau tính từ điểm mới nhất */
             int da = (t->vet_cuoi - t->vet_lui + KH_VET_N) % KH_VET_N;
             if (da >= con) {
-                t->pha = t->chi_lui ? THOAT_XONG : (KH_THOAT_MEN_BAT ? THOAT_MEN : THOAT_HET);   /* hết vệt */
-                t->t = 0.0f;
                 break;
             }
             t->vet_lui = (t->vet_lui - 1 + KH_VET_N) % KH_VET_N;
+            tx = t->vx[t->vet_lui];
+            ty = t->vy[t->vet_lui];
+            dx = tx - vi_tri->x;
+            dy = ty - vi_tri->y;
+            kc = sqrtf(dx * dx + dy * dy);
+        }
+        if (kc < 1.5f) {
+            t->pha = KH_THOAT_MEN_BAT ? THOAT_MEN : THOAT_HET;   /* hết vệt */
+            t->t = 0.0f;
             break;
         }
-        if (t->da_lui >= (t->chi_lui ? KH_LUI_TRUOC_CM : KH_THOAT_LUI_CM) ||
-            t->t > KH_THOAT_LUI_CM / KH_THOAT_V_CMS + 3.0f || !kh_lui_duoc(bd, vi_tri, s_xe)) {
-            if (t->chi_lui) {
-                t->pha = THOAT_XONG;         /* lùi đủ (hoặc không lùi được nữa): đi đường đang có */
-                t->t = 0.0f;
-                break;
-            }
-            if (!KH_THOAT_MEN_BAT) {
-                t->pha = THOAT_HET;          /* lùi hết mà vẫn không có đường: dừng an toàn */
-                break;
-            }
-            t->pha = THOAT_MEN;
+        if (t->da_lui >= KH_THOAT_LUI_CM || t->t > KH_THOAT_LUI_CM / KH_THOAT_V_CMS + 3.0f ||
+            !kh_lui_duoc(bd, vi_tri, s_xe)) {
+            t->pha = KH_THOAT_MEN_BAT ? THOAT_MEN : THOAT_HET;   /* 28/11: không men vật: dừng an toàn */
             t->t = 0.0f;
             t->tuong = chon_tuong(tof_mm);
             break;
         }
-        /* Đuôi xe hướng về điểm vệt: hướng cần có = hướng tới điểm + pi. */
+        /* Đuôi xe hướng về điểm vệt: hướng cần có = hướng tới điểm + pi. Lệch ít (< KH_LUI_XOAY_RAD):
+         * vừa lùi vừa lái. Lệch nhiều: đứng yên xoay cho thẳng (lùi trong lúc quay vẽ cung ra ngoài vệt,
+         * mô phỏng 28/11 ra quá hàng rào 18,9 cm). Lùi theo vệt thì sườn đi đúng chỗ vừa qua, đuôi đã
+         * xét ở kh_lui_duoc; chỉ lúc đứng xoay mới thử trên bản đồ (sườn, đuôi quét ngang): xoay đè vật
+         * thì lùi chậm vừa lái thay cho xoay (xa rào mới được), không thì thôi lùi (dừng an toàn).
+         * 28/11: thử cả lệnh lùi thì xe sát vật (lúc bị chặn) không bao giờ lùi được. */
         float can = atan2f(dy, dx) + 3.1415927f;
         float e = atan2f(sinf(can - vi_tri->th), cosf(can - vi_tri->th));
-        *w = goc_kep(2.5f * e, 1.5f);
-        *v = fabsf(e) < 0.6f ? -KH_THOAT_V_CMS : 0.0f;   /* lệch nhiều thì xoay tại chỗ trước */
+        *w = goc_kep(2.0f * e, KH_LUI_W_TOI_DA);
+        *v = fabsf(e) < KH_LUI_XOAY_RAD ? -KH_THOAT_V_CMS : 0.0f;
+        if (*v == 0.0f && !lenh_an_toan_le(bd, vi_tri, s_xe, 0.0f, *w, 0.0f)) {
+            if (fabsf(d_xe) < KH_LUI_RAO_CM) {
+                *v = -0.5f * KH_THOAT_V_CMS;
+            } else {
+                *w = 0.0f;
+                t->pha = KH_THOAT_MEN_BAT ? THOAT_MEN : THOAT_HET;
+                t->t = 0.0f;
+                break;
+            }
+        }
         t->da_lui += fabsf(*v) * dt;
         break;
     }
@@ -1171,7 +1124,7 @@ pha_thoat_t kh_thoat_buoc(thoat_t *t, const ban_do_kh_t *bd, const vi_tri_t *vi_
             break;
         }
         /* Ra tới hàng rào hoặc men quá lâu: phía này không thoát, quay đầu thử phía kia. */
-        if (kh_gan_bien(bd, vi_tri, s_xe, d_xe, 0.0f) || t->t > 0.001f * (float)KH_THOAT_MEN_MS) {
+        if (fabsf(d_xe) > (float)KH_K_TOI_DA * KH_O_CM || t->t > 0.001f * (float)KH_THOAT_MEN_MS) {
             if (t->so_phia >= 2) {
                 t->pha = THOAT_HET;
                 break;
@@ -1186,21 +1139,9 @@ pha_thoat_t kh_thoat_buoc(thoat_t *t, const ban_do_kh_t *bd, const vi_tri_t *vi_
         uint16_t cheo = t->tuong > 0 ? tof_mm[0] : tof_mm[3];
         uint16_t truoc = tof_mm[1] < tof_mm[2] ? tof_mm[1] : tof_mm[2];
         float tg = (float)t->tuong;
-        t->mat_t = cheo > KH_THOAT_MAT_MM && truoc > KH_THOAT_MAT_MM ? t->mat_t + dt : 0.0f;
         if (truoc < KH_THOAT_TRUOC_MM) {
             *v = 0.0f;                       /* vật ngay trước mặt: xoay ra xa phía vật */
             *w = -tg * 1.2f;
-        } else if (cheo > KH_THOAT_MAT_MM && t->mat_t > KH_THOAT_MAT_S) {
-            /* Mất mép vật đã lâu: xe đang ở chỗ trống (mô phỏng 24/11: vòng tròn tại chỗ 25 s
-             * mỗi phía). Thôi vòng, nhắm thẳng điểm trên đường dạy qua chỗ bị chặn; gặp vật
-             * thì men tiếp, tới gần đường dạy thì nhập lại như Bug2. */
-            float px, py, s_dich = t->s_cham + KH_THOAT_QUA_CM + KH_THOAT_DICH_CM;
-            s_dich = s_dich > bd->dai_cm ? bd->dai_cm : s_dich;
-            duong_diem_tai(bd->duong, s_dich, &px, &py);
-            float e = atan2f(sinf(atan2f(py - vi_tri->y, px - vi_tri->x) - vi_tri->th),
-                             cosf(atan2f(py - vi_tri->y, px - vi_tri->x) - vi_tri->th));
-            *w = goc_kep(2.0f * e, 1.2f);
-            *v = fabsf(e) < 0.8f ? KH_THOAT_V_CMS : 0.0f;
         } else if (cheo > KH_THOAT_MAT_MM) {
             *v = KH_THOAT_V_CMS;             /* mất mép vật: vòng vào phía vật */
             *w = tg * 0.9f;
@@ -1210,7 +1151,7 @@ pha_thoat_t kh_thoat_buoc(thoat_t *t, const ban_do_kh_t *bd, const vi_tri_t *vi_
             *w = goc_kep(tg * KH_THOAT_K * e, 1.0f);
         }
         /* Không cho thân xe ra quá hàng rào: gần rào thì bẻ về phía đường dạy. */
-        if (kh_gan_bien(bd, vi_tri, s_xe, d_xe, 2.0f)) {
+        if (fabsf(d_xe) > (float)KH_K_TOI_DA * KH_O_CM - 2.0f) {
             float h_ve = duong_huong_tai(bd->duong, s_xe < 0.0f ? 0.0f : (s_xe > bd->dai_cm ? bd->dai_cm : s_xe)) -
                          (d_xe > 0.0f ? 0.6f : -0.6f);
             float e = atan2f(sinf(h_ve - vi_tri->th), cosf(h_ve - vi_tri->th));

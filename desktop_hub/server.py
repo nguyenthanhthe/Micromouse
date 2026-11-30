@@ -104,9 +104,15 @@ def map_payload(root: Path, logs: Path) -> dict:
     from core.arena_sim import A                # nhẹ, nhưng chỉ nạp khi có người mở bản đồ
 
     lay = A.Layout.official()
-    src = (root / "firmware" / "navigation" / "golden_path_data.c").read_text(encoding="utf-8")
-    ox, oy = map(int, re.search(r"g_path_origin_arena = \{ (-?\d+), (-?\d+) \}", src).groups())
-    body = src.split("static const path_pt_t pts[] = {", 1)[1].split("};", 1)[0]
+    xe = root / "firmware" / "xe" / "du_lieu_duong_di.c"     # 29/11: đường chính của firmware xe (đã nới khe)
+    if xe.exists():
+        src = xe.read_text(encoding="utf-8")
+        ox, oy = map(int, re.search(r"g_goc_duong_tren_san = \{ (-?\d+), (-?\d+) \}", src).groups())
+        body = src.split("static const diem_duong_t diem[] = {", 1)[1].split("};", 1)[0]
+    else:
+        src = (root / "firmware" / "navigation" / "golden_path_data.c").read_text(encoding="utf-8")
+        ox, oy = map(int, re.search(r"g_path_origin_arena = \{ (-?\d+), (-?\d+) \}", src).groups())
+        body = src.split("static const path_pt_t pts[] = {", 1)[1].split("};", 1)[0]
     to_arena = lambda x, y: [(ox + int(x)) / 10.0, (oy + int(y)) / 10.0]
     taught = None
     files = sorted(logs.glob("taught_*.json"), key=lambda f: f.name)   # tên có ngày giờ

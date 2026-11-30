@@ -910,6 +910,13 @@ static void phuc_vu_tof(void)
              * Đổi ra khoảng cách ngang cho mọi bên dùng (bản đồ, an toàn, luồn, lách khe). Hệ số
              * của tia giữa là nhỏ nhất, tức vật hiện ra gần hơn thật một chút: phía an toàn. */
             if (mm < TOF_DOI_NGANG_TOI_DA_MM) {
+                /* 28/11: sai số riêng của từng ToF ($CAL,TOF; nhóm khác đo được ToF đọc ngắn ~3 cm). */
+                const tham_so_t *ts = tham_so_xe();
+                const float bu[4] = { ts->tof_bu0, ts->tof_bu1, ts->tof_bu2, ts->tof_bu3 };
+                float da_bu = (float)mm + bu[i < 4U ? i : 0U];
+                mm = (uint16_t)(da_bu > 1.0f ? da_bu + 0.5f : 1.0f);
+            }
+            if (mm < TOF_DOI_NGANG_TOI_DA_MM) {
                 /* Gần: tia giữa chạm mặt khối (x cos 25 độ). Xa hơn TOF_GAN_TIA_GIUA_MM (ngang):
                  * tia giữa đã bay qua đỉnh khối 10 cm, chỉ mép dưới nón chạm (x cos 12,5 độ). */
                 float ngang = (float)mm * TOF_HE_SO_NGANG;
@@ -917,6 +924,9 @@ static void phuc_vu_tof(void)
                     ngang = (float)mm * TOF_HE_SO_NGANG_XA;
                 }
                 mm = (uint16_t)(ngang + 0.5f);
+            }
+            if (mm < TOF_RAC_MM) {
+                mm = TOF_NGOAI_TAM;            /* số rác: coi như không thấy gì */
             }
             s_khoang_cach[i] = mm;
             s_khoang_cach_ms[i] = bay_gio_ms;

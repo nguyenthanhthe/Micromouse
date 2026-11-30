@@ -181,15 +181,15 @@ static void test_start_offset(void)
     teach_face();
     {
         const uint16_t hien_thoi[4] = { 120U, 200U, 300U, 300U };    /* placed as taught */
-        CHECK(lai_mau_lech_cho_dat_xe(hien_thoi, &ngang, &doc) == (LAI_MAU_LECH_NGANG | LAI_MAU_LECH_DOC));
+        CHECK(lai_mau_lech_cho_dat_xe(hien_thoi, &ngang, &doc) == (LAI_MAU_LECH_NGANG | LAI_MAU_LECH_DOC | LAI_MAU_LECH_DOC_CHAC));
         CHECK(fabsf(ngang) < 0.05f && fabsf(doc) < 0.05f);
     }
     {
         /* Left and 2 cm forward. Lateral uses the smallest offset that fits (x sin 40),
          * as lai_mau_sua_ngang_tof does: 20 mm of range is 1.28 cm, the run fix does the rest. */
         const uint16_t hien_thoi[4] = { 100U, 220U, 280U, 280U };
-        CHECK(lai_mau_lech_cho_dat_xe(hien_thoi, &ngang, &doc) == (LAI_MAU_LECH_NGANG | LAI_MAU_LECH_DOC));
-        CHECK(fabsf(ngang - 1.28f) < 0.05f && fabsf(doc - 2.0f) < 0.1f);
+        CHECK(lai_mau_lech_cho_dat_xe(hien_thoi, &ngang, &doc) == (LAI_MAU_LECH_NGANG | LAI_MAU_LECH_DOC | LAI_MAU_LECH_DOC_CHAC));
+        CHECK(fabsf(ngang - 1.414f) < 0.05f && fabsf(doc - 2.0f) < 0.1f);   /* 20 mm x sin 45 (ToF chéo theo PCB) */
     }
     {
         const uint16_t hien_thoi[4] = { 133U, 65535U, 65535U, 320U }; /* right by 0.8 cm, back 2 cm, one sensor each */
@@ -204,11 +204,11 @@ static void test_start_offset(void)
 
 static void test_params_image(void)
 {
-    static float v[32];
+    static float v[48];
     uint32_t n = tham_so_so_luong();
     float da_lay = 0.0f;
 
-    CHECK(n <= 32U);                                  /* lenh_luu has room for the whole table */
+    CHECK(n <= 48U);                                  /* lenh_luu has room for the whole table (48 since 28/11) */
     tham_so_mac_dinh();
     CHECK(tham_so_dat("FENCE", 22.0f));
     tham_so_xuat(v);

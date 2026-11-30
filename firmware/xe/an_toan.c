@@ -36,6 +36,8 @@ static uint8_t s_xac_nhan_mau, s_thong;
 static bool s_cham_trai, s_cham_phai;
 static uint8_t s_vach_so_lan_thu;
 static uint8_t s_tof_chuoi, s_tof_so_lan_thu;
+static uint8_t s_tof_toi_da_thu = AT_TOF_SO_LAN_THU;   /* 29/11: đặt theo chế độ chạy (an_toan_dat_so_lan_thu_tof) */
+static uint16_t s_tof_chan_ms, s_tof_thong_ms;   /* thời gian bị chặn cộng dồn / thông liên tục */
 static volatile uint16_t s_vach_so_lan, s_tof_so_lan;
 
 static const uint16_t k_dung_mm[SO_TOF] = TOF_DUNG_MM;
@@ -68,6 +70,7 @@ void an_toan_dat_lai(void)
     s_vach_so_lan_thu = 0;
     s_tof_bi_chan = false;
     s_tof_chuoi = s_tof_so_lan_thu = 0;
+    s_tof_chan_ms = s_tof_thong_ms = 0;
     s_vach_so_lan = s_tof_so_lan = 0;
     for (uint8_t i = 0; i < SO_TOF; i++) {
         s_vat_la_gan[i] = false;
@@ -130,7 +133,18 @@ void an_toan_nhip_1khz(bool trai_tren_vach, bool phai_tren_vach)
         } else {
             if (s_tof_da_bat && s_tof_bi_chan) {
                 s_tof_so_lan++;
+                /* Chỉ thông được một lúc ngắn (số đo dao động quanh ngưỡng): vẫn là lần chặn cũ, đếm
+                 * tiếp thời gian chặn thay vì đếm lại từ 0, nếu không xe đứng im mãi. */
+                if (s_tof_thong_ms >= AT_TOF_THONG_MS) {
+                    s_tof_chan_ms = 0;
+                }
+                s_tof_thong_ms = 0;
                 vao(AT_TOF_DUNG);
+            } else if (s_tof_thong_ms < AT_TOF_THONG_MS) {
+                s_tof_thong_ms++;
+                if (s_tof_chan_ms != 0U && s_tof_chan_ms < AT_TOF_CHAN_MS) {
+                    s_tof_chan_ms++;          /* khoảng thông ngắn giữa hai lần chặn vẫn tính giờ chờ */
+                }
             }
         }
         break;
@@ -184,8 +198,9 @@ void an_toan_nhip_1khz(bool trai_tren_vach, bool phai_tren_vach)
     case AT_TOF_DUNG:
         if (!s_tof_bi_chan || !s_tof_da_bat) {
             vao(AT_THONG);
-        } else if (++s_hen_gio_ms >= AT_TOF_CHAN_MS) {
-            if (s_tof_so_lan_thu >= AT_TOF_SO_LAN_THU) {
+        } else if (++s_tof_chan_ms >= AT_TOF_CHAN_MS) {
+            s_tof_chan_ms = 0;
+            if (s_tof_so_lan_thu >= s_tof_toi_da_thu) {
                 vao(AT_TOF_BO_CUOC);
             } else {
                 s_tof_so_lan_thu++;
@@ -295,6 +310,7 @@ uint16_t an_toan_so_lan_vach(void) { return s_vach_so_lan; }
 uint16_t an_toan_so_lan_tof(void) { return s_tof_so_lan; }
 /* Đã thử lùi 3 lần mà vẫn bị chặn (cần tìm đường khác). */
 bool an_toan_tof_bo_cuoc(void) { return s_trang_thai == AT_TOF_BO_CUOC; }
+void an_toan_dat_so_lan_thu_tof(uint8_t n) { s_tof_toi_da_thu = n; }
 /* Chạm vạch 3 lần liên tiếp (dừng hẳn). */
 bool an_toan_vach_bo_cuoc(void) { return s_trang_thai == AT_VACH_BO_CUOC; }
 /* Trạng thái hiện tại của lớp an toàn. */

@@ -7,6 +7,7 @@
  ******************************************************************************/
 
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "xe.h"
@@ -47,6 +48,9 @@ static uint32_t s_hieu_chuan_ms;
 static bam_duong_t s_bd = { &g_duong_chinh, 0.0f };
 static float s_v_lenh;
 static uint32_t s_chay_t0_ms, s_nha_ms;
+/* Đang đi thẳng qua vạch đích sau điểm cuối đường dạy (KH_QUA_DICH_CM). */
+static bool s_qua_dich;
+static float s_qua_x, s_qua_y, s_qua_h;
 static vi_tri_t s_vi_tri_xuat_phat;
 static bool s_chay_tiep;
 static uint8_t s_moc;               /* vạch chia phần mà lần phục hồi sẽ chạy tiếp từ đó */
@@ -56,9 +60,21 @@ static bool s_cho_nha;
 /* Tìm đường lại ngay trên chip (A*, chỉ trong vòng lặp chính): khi bộ an toàn ToF bỏ
  * cuộc ở một đoạn bị chặn, tìm đường vòng qua những gì cảm biến đã đánh dấu rồi chạy
  * tiếp. Bảng đường trong RAM nằm ở đây; còn lưới nằm trong tim_duong_astar.cpp. */
-#define DD_SO_LAN_TIM_LAI 3U
+#define DD_SO_LAN_TIM_LAI 10U  /* 28/11: 3 -> 6, A* chạy cả lúc đang chạy (khối ngẫu nhiên). 29/11: 10, không bỏ cuộc dễ */
 static lam_muot_t s_tim_lai;
 static uint8_t s_so_lan_tim_lai;
+static uint8_t s_so_lan_lui_khoi;       /* 29/11: số lần lùi + dời đường ở vùng chỉ có khối cố định */
+static float s_day_tong_cm;             /* ... tổng đã dời (+ = trái) */
+static float s_sua_goc_rad;             /* 29/11: tổng góc đã sửa bằng ToF trong lượt */
+static float s_w_xoay;                  /* 29/11: tốc độ quay lệnh lần trước (xoay tại chỗ tăng dần từ đó) */
+/* 29/11: quét tại chỗ lúc xuất phát (XQ_BAT): xe tự tìm chỗ mình được đặt. */
+enum { QUET_XONG = 0, QUET_TRAI, QUET_PHAI, QUET_DUNG };
+static uint8_t s_quet_pha;
+static uint16_t s_quet_n;
+static mau_quet_t s_quet_mau[XQ_SO_MAU_TOI_DA];
+static vi_tri_t s_quet_dau;             /* vị trí xe tưởng lúc bắt đầu quét */
+static uint32_t s_quet_t0_ms, s_quet_ms;
+static bool s_quet_bat = XQ_BAT && XQ_MAC_DINH;   /* $SCAN,0 / $SCAN,1 (chỉ RAM, về mặc định khi khởi động) */
 static bool s_luoi_san_sang;            /* đã vẽ các khối cố định vào lưới ít nhất một lần */
 
 /* Né sớm ở Lượt 2: một tia phía trước ở khoảng VONG_TOI_THIEU_MM..VONG_TOI_DA_MM mà
@@ -81,6 +97,21 @@ static bool s_luoi_san_sang;            /* đã vẽ các khối cố định v�
  * một khối công bố, nếu dùng chung bộ đếm thì mỗi mẫu nó lại bị xoá. */
 static uint8_t s_vong_chuoi[SO_TOF];
 static uint8_t s_vong_k;
+static vat_ngau_t s_vn;                 /* khối ngẫu nhiên trong cột phải (VN_BAT) */
+static mau_tof_t s_mau, s_mau_moi;      /* mẫu ToF Lượt 1 đang dùng / đang ghi (chỉ trong RAM: tắt nguồn là mất) */
+static bool s_ghi_mau;                  /* lượt này ghi mẫu (chưa có mẫu): sân phải chưa có khối ngẫu nhiên */
+/* Khối ngẫu nhiên đặt tay trên bản đồ Hub ($CUBE,x,y, hệ xuất phát cm): lượt chạy biết trước chỗ khối, vào
+ * cột phải thì tìm đường quanh nó (nếu nó chắn đường chính). Chỉ ở RAM, $CUBE,0 xoá. */
+static bool s_kn_co, s_kn_cho;
+static float s_kn_x, s_kn_y;
+static bool s_lui_ve_duong;             /* lượt 1 bị chặn: lùi ra rồi bám lại đường chính (không tìm đường mới) */
+static bool s_da_vong;                  /* lượt này đã đi đường vòng A* (mẫu lượt 1 không lưu được) */
+static bool s_vn_can_tim;               /* vừa chốt khối: tìm đường quanh nó ở bước chạy tới */
+static uint32_t s_vn_lui_den_ms;
+static int8_t s_cal_tof_k = -1;         /* $CAL,TOF: ToF đang hiệu chuẩn, -1 = không */
+static float s_cal_tof_mm, s_cal_tof_tong;
+static uint16_t s_cal_tof_dem;
+static int32_t s_cal_odo_trai, s_cal_odo_phai;   /* $CAL,ODO,0: đếm encoder lúc bắt đầu đẩy */        /* != 0: đang lùi ra khỏi khối ngẫu nhiên tới lúc này, rồi tìm đường */
 static bool s_vong_xong;
 
 /* Lượt 1 */
@@ -137,11 +168,25 @@ static float s_kh_s;                 /* quãng của xe trên đường dạy */
 static float s_kh_tien_s;            /* chỗ xa nhất đã tới trên đường dạy */
 static float s_kh_da_lui;            /* đã lùi bao xa vì không có đường (từ lần tiến gần nhất) */
 static uint32_t s_kh_ms, s_kh_tien_ms, s_kh_cho_ms;
+static float s_kh_mu_den_s = -1.0f;
+static bool s_kh_da_xoa_cam;          /* lần bế tắc này đã xoá ô cấm để tìm lại chưa */
+
+/* Ghi bản đồ quanh xe vào log (vì sao không thấy lối). */
+static void kh_log_ban_do(const char *vi_sao)
+{
+    char dong[KH_SO_COT + 1];
+
+    bt_in("# MAP %s at %d cm (left .. right, '|' = lap-1 path, # old, x new, c closed):\n", vi_sao, (int)lroundf(s_kh_s));
+    for (int i = KH_LOG_BAN_DO_DONG - 1; i >= 0; i--) {        /* xa nhất in trước, như nhìn từ trên */
+        float s = s_kh_s + KH_LOG_BAN_DO_TU_CM + 4.0f * (float)i;
+        kh_dong_ban_do(&s_kh, s, dong);
+        bt_in("#  %4d %s\n", (int)lroundf(s), dong);
+    }
+}   /* tới chỗ này: bám đường dạy chậm, không tìm đường (thoát hết cách, KH_MU_CM) */
 static bool s_kh_co, s_kh_tren_day, s_kh_toi_dich;
-static bool s_kh_da_lui_hep;          /* đã lùi tìm đường rộng ở chỗ này (s_kh_hep_s) */
+static uint32_t s_kh_giu_den_ms;      /* tới lúc này: giữ đường vừa tìm được sau khi lùi (KH_GIU_SAU_LUI_MS) */
 static float s_kh_tien_that_s;        /* chỗ xa nhất thật sự đã tới, lúc tới (trần KH_BE_TAC_TOI_DA_MS) */
 static uint32_t s_kh_tien_that_ms;
-static float s_kh_hep_s;
 static bool s_kh_da_luon, s_kh_dang_khe, s_kh_da_bao, s_kh_het_khe;
 static thoat_t s_thoat;              /* thoát khi bị bịt: lùi theo vệt, men vật (kiểu Bug2) */  /* đã thử cú luồn / đang lách khe trong lần bế tắc này */
 static uint32_t s_kh_so_lan, s_kh_us_max;
@@ -529,23 +574,6 @@ static bool lm_dang_luon(void)
     }
     if (pha == LUON_THAT_BAI) {
         s_luon.pha = LUON_KHONG;
-#if LM_KE_HOACH
-        /* Xe thật 24/11: cú luồn gặp vật khác giữa chừng thì dừng hẳn, phần thoát (lùi theo
-         * vệt, men vật, thử phía kia) chưa chạy lần nào. Giờ trả về kế hoạch: tìm lại ngay,
-         * vẫn bế tắc thì sang thoát. */
-        if (chay_duong_lai_mau()) {
-            const duong_t *tp = lai_mau_duong();
-            s_bd.duong = tp;
-            s_bd.s = duong_chieu_xe(tp, vi_tri.x, vi_tri.y, 0.0f, duong_chieu_dai_cm(tp), NULL);
-            s_kh_co = false;
-            s_kh_tren_day = true;
-            s_kh_ms = 0U;
-            s_v_lenh = 0.0f;
-            dk_dat_van_toc(0.0f, 0.0f);
-            bt_in("# DETOUR blocked while passing at %d cm, looking for another way\n", (int)lroundf(s_bd.s));
-            return false;
-        }
-#endif
         vao_phuc_hoi("blocked while passing");
         return true;
     }
@@ -570,13 +598,13 @@ static bool kh_buoc(const vi_tri_t *vi_tri)
         s_kh_cho_ms = 0U;
         s_kh_da_luon = false;
         s_kh_het_khe = false;
+        s_kh_da_xoa_cam = false;
     }
     if (s_thoat.pha != THOAT_KHONG) {
         s_kh_tien_ms = bay_gio;                        /* bộ thoát có giới hạn thời gian riêng */
     }
-    /* Trần tuyệt đối: bộ thoát đặt lại đồng hồ trên mỗi lần bắt đầu, nên lùi - thấy đường - mất
-     * đường lặp mãi thì xe không bao giờ dừng (mô phỏng 24/11). Đồng hồ này chỉ đặt lại khi xe
-     * thật sự tiến trên đường dạy. */
+    /* Trần tuyệt đối, chỉ đặt lại khi xe thật sự tiến trên đường dạy (mô phỏng: lặp lùi - thấy
+     * đường - mất đường mãi thì đồng hồ trên không bao giờ hết, xe không dừng). */
     if (s_kh_s > s_kh_tien_that_s + KH_TIEN_CM) {
         s_kh_tien_that_s = s_kh_s;
         s_kh_tien_that_ms = bay_gio;
@@ -589,6 +617,9 @@ static bool kh_buoc(const vi_tri_t *vi_tri)
         vao_phuc_hoi("no way through");
         return true;
     }
+    if (s_kh_s < s_kh_mu_den_s) {
+        return false;                                  /* đang bám đường dạy chậm sau khi thoát hết cách */
+    }
     /* Đang nới lớp (s_kh_ra.dang_thu): tìm lại ngay nhịp sau. Hết đường hẳn: chỉ thử lại mỗi
      * KH_CHU_KY_MIN_MS (trước đây mỗi 10 ms, chip bị kín việc đúng lúc cần phản ứng). */
     bool dang_men = s_thoat.pha == THOAT_MEN || s_thoat.pha == THOAT_QUAY;
@@ -597,15 +628,18 @@ static bool kh_buoc(const vi_tri_t *vi_tri)
         s_kh.da_doi = false;
         s_kh_ms = bay_gio;
         uint32_t c0 = chip_so_chu_ky();
-        const uint16_t *r_giu = cb_tof_khoang_cach();
-        s_kh.cho_giu_hep = r_giu[TOF_TRUOC_TRAI] > KH_KHE_TRUOC_MM && r_giu[TOF_TRUOC_PHAI] > KH_KHE_TRUOC_MM &&
-                           r_giu[TOF_CHEO_TRAI] >= KH_KHE_CHEO_MIN_MM && r_giu[TOF_CHEO_PHAI] >= KH_KHE_CHEO_MIN_MM;
         bool co = kh_tim(&s_kh, vi_tri, s_kh_s, &s_kh_ra);
         uint32_t mhz = chip_chu_ky_moi_us();
         uint32_t us = mhz != 0U ? (chip_so_chu_ky() - c0) / mhz : 0U;
         s_kh_us_max = us > s_kh_us_max ? us : s_kh_us_max;
         s_kh_so_lan++;
-        if (!co) {
+        const uint16_t *r_giu = cb_tof_khoang_cach();
+        if (!co && s_kh_co && !s_kh_tren_day && (int32_t)(s_kh_giu_den_ms - bay_gio) > 0 &&
+            r_giu[TOF_TRUOC_TRAI] >= KH_GIU_TRUOC_MM && r_giu[TOF_TRUOC_PHAI] >= KH_GIU_TRUOC_MM &&
+            !kh_moi_chan_truoc(&s_kh, vi_tri, s_kh_s, KH_GIU_CHAN_CM)) {
+            /* Vừa lùi xong và tìm được đường: vài lần tìm sau không ra (bản đồ đang được ToF sửa lại)
+             * thì vẫn đi tiếp đường đó, không lùi lại ngay. Lớp an toàn vẫn phanh nếu sắp chạm. */
+        } else if (!co) {
             s_kh_co = false;
             if (s_kh_ra.dang_thu) {
                 s_v_lenh = 0.0f;                      /* còn lớp nới để thử: đứng yên một nhịp */
@@ -616,6 +650,7 @@ static bool kh_buoc(const vi_tri_t *vi_tri)
                 s_kh_da_bao = true;
                 bt_in("# PLAN: no way through at %d cm, backing up and looking again (%u obstacle cells)\n",
                       (int)lroundf(s_kh_s), (unsigned)s_kh.so_o_vat);
+                kh_log_ban_do("no way");
             }
             if (s_kh_cho_ms == 0U) {
                 s_kh_cho_ms = bay_gio;
@@ -642,42 +677,11 @@ static bool kh_buoc(const vi_tri_t *vi_tri)
             s_kh_toi_dich = s_kh_ra.toi_dich;
         }
     }
-    /* Chỉ có đường "vừa đủ" sát vật (thường là vật mới chắn giữa các vật cũ): lùi theo đúng
-     * vệt vừa đi để có chỗ và nhìn rộng hơn, vừa lùi vừa tìm; có đường rộng hơn thì đi đường
-     * đó, lùi hết mà vẫn chỉ có đường hẹp thì mới đi chậm đường hẹp (Hưng 24/11; mô phỏng sân
-     * thi: đi thẳng đường hẹp từ chỗ phát hiện là lúc xe quẹt vật). */
-    if (s_kh_s > s_kh_hep_s + KH_LUI_TRUOC_QUA_CM) {
-        s_kh_da_lui_hep = false;
-    }
-    if (s_kh_co && s_kh_ra.hep && !s_kh_tren_day && !s_kh_da_lui_hep && s_thoat.pha == THOAT_KHONG &&
-        s_thoat.vet_n >= 2) {
-        kh_lui_truoc_bat_dau(&s_thoat, s_kh_s);
-        s_kh_hep_s = s_kh_s;
-        s_kh_da_lui_hep = true;                       /* mỗi chỗ chỉ lùi một lần (không lùi tới lùi lui) */
-        bt_in("# PLAN: only a tight way at %d cm, backing along the trail to look for a wider one\n", (int)lroundf(s_kh_s));
-    }
-    if (s_thoat.pha == THOAT_LUI_VET && s_thoat.chi_lui) {
-        if (s_kh_co && !s_kh_ra.hep) {
-            s_thoat.pha = THOAT_KHONG;
-            bt_in("# PLAN: wider way found after backing %d cm, at %d cm\n", (int)lroundf(s_thoat.da_lui), (int)lroundf(s_kh_s));
-        } else {
-            const uint16_t *r = cb_tof_khoang_cach();
-            float v = 0.0f, w = 0.0f;
-            if (kh_thoat_buoc(&s_thoat, &s_kh, vi_tri, s_kh_s, d, r, BUOC_DT, &v, &w) == THOAT_XONG) {
-                s_thoat.pha = THOAT_KHONG;
-                s_kh_da_lui_hep = true;
-                s_kh_ms = 0U;                         /* tìm lại ngay, nhận cả đường hẹp */
-                bt_in("# PLAN: backed %d cm, taking the tight way slowly\n", (int)lroundf(s_thoat.da_lui));
-            }
-            s_v_lenh = 0.0f;
-            dk_dat_van_toc(v, w);
-            return true;
-        }
-    }
     if (s_kh_co) {
         if (s_thoat.pha == THOAT_LUI_VET) {
             s_thoat.pha = THOAT_KHONG;
             bt_in("# ESCAPE: found a way while backing up, at %d cm\n", (int)lroundf(s_kh_s));
+            s_kh_giu_den_ms = chip_mili_giay() + KH_GIU_SAU_LUI_MS;
         }
         s_kh_dang_khe = false;
         s_kh_da_bao = false;
@@ -694,7 +698,7 @@ static bool kh_buoc(const vi_tri_t *vi_tri)
         float hd = duong_huong_tai(tp, s_kh_s > 0.0f ? s_kh_s : 0.0f) - (d > 6.25f ? 0.5f : (d < -6.25f ? -0.5f : 0.08f * d));
         float e = atan2f(sinf(hd - vi_tri->th), cosf(hd - vi_tri->th));
         float v_khe, w_khe;
-        if (!s_kh_het_khe && kh_lach_khe(r, e, kh_gan_bien(&s_kh, vi_tri, s_kh_s, d, KH_KHE_RAO_CM), &v_khe, &w_khe)) {
+        if (!s_kh_het_khe && (KH_MOI_CHAN_CM <= 0.0f || !kh_moi_chan_truoc(&s_kh, vi_tri, s_kh_s, KH_MOI_CHAN_CM)) && kh_lach_khe(&s_kh, vi_tri, s_kh_s, r, e, d, &v_khe, &w_khe)) {
             if (!s_kh_dang_khe) {
                 bt_in("# PLAN: squeezing through a gap at %d cm (DL %u FL %u FR %u DR %u mm)\n", (int)lroundf(s_kh_s),
                       r[TOF_CHEO_TRAI], r[TOF_TRUOC_TRAI], r[TOF_TRUOC_PHAI], r[TOF_CHEO_PHAI]);
@@ -720,7 +724,10 @@ static bool kh_buoc(const vi_tri_t *vi_tri)
     /* Không có đường: thử cú luồn bản 22/11 (lùi, xoay, đi ngang, qua vật bằng ToF, về đường),
      * cách đã chạy được trên xe. lm_dang_luon() lái bánh từ bước sau; luồn xong thì kế hoạch
      * tìm lại đường như thường. */
-    if (!s_kh_da_luon && s_luon.pha == LUON_KHONG && (float)s_so_lan_ne < tham_so_xe()->ne_toi_da) {
+    /* 28/11: tắt (KH_LUON_CU 0). Bài luồn không dùng bản đồ: lùi, xoay 80 độ, đi ngang, đổi bên mỗi
+     * lần thấy vật khác; xe thật quay đúng lối rồi lại lùi / quay đi. Bị chặn thì lùi theo vệt và tìm
+     * trên bản đồ (bên dưới). */
+    if (KH_LUON_CU && !s_kh_da_luon && s_luon.pha == LUON_KHONG && (float)s_so_lan_ne < tham_so_xe()->ne_toi_da) {
         const duong_t *tp_luon = lai_mau_duong();
         s_kh_da_luon = true;                          /* mỗi lần bế tắc chỉ thử một lần */
         s_bd.duong = tp_luon;
@@ -741,11 +748,19 @@ static bool kh_buoc(const vi_tri_t *vi_tri)
                                              "turning around to try the other side", "back on the taught path", "no way out" };
         const uint16_t *r = cb_tof_khoang_cach();
         float v = 0.0f, w = 0.0f;
+        static float s_lui_bao_cm;
         pha_thoat_t cu = s_thoat.pha;
         if (cu == THOAT_KHONG) {
             kh_thoat_bat_dau(&s_thoat, s_kh_s, r);
+            s_lui_bao_cm = KH_LUI_BAO_CM;
         }
         pha_thoat_t ph = kh_thoat_buoc(&s_thoat, &s_kh, vi_tri, s_kh_s, d, r, BUOC_DT, &v, &w);
+        if (ph == THOAT_LUI_VET && s_thoat.da_lui >= s_lui_bao_cm) {
+            s_lui_bao_cm += KH_LUI_BAO_CM;
+            bt_in("# ESCAPE: backed %d cm, now at %d cm, %d cm off the path, no way yet (%u obstacle cells, DL %u FL %u FR %u DR %u mm)\n",
+                  (int)lroundf(s_thoat.da_lui), (int)lroundf(s_kh_s), (int)lroundf(d), (unsigned)s_kh.so_o_vat,
+                  r[TOF_CHEO_TRAI], r[TOF_TRUOC_TRAI], r[TOF_TRUOC_PHAI], r[TOF_CHEO_PHAI]);
+        }
         if (ph != cu) {
             bt_in("# ESCAPE: %s at %d cm, %d cm off the path%s%s (DL %u FL %u FR %u DR %u mm)\n", k_ten[ph],
                   (int)lroundf(s_kh_s), (int)lroundf(d),
@@ -763,9 +778,40 @@ static bool kh_buoc(const vi_tri_t *vi_tri)
             s_kh_ms = 0U;                             /* tìm lại ngay từ chỗ đã thoát */
             return false;
         }
-        if (ph == THOAT_HET) {
-            vao_phuc_hoi(KH_THOAT_MEN_BAT ? "no way out (both sides tried)" : "no way out (backed along the trail, still blocked)");
+        if (ph == THOAT_HET && !s_kh_da_xoa_cam) {
+            /* 28/11: lùi hết vệt vẫn không thấy lối: ô cấm là dấu ảo, có thể đang đè đúng lối trống.
+             * Xoá hết rồi tìm lại một lần. */
+            s_kh_da_xoa_cam = true;
+            kh_log_ban_do("no way out");
+            unsigned n = kh_xoa_cam(&s_kh);
+            bt_in("# ESCAPE: cleared %u closed cells, looking again at %d cm\n", n, (int)lroundf(s_kh_s));
+            s_thoat.pha = THOAT_KHONG;
+            s_kh_het_khe = false;
+            s_kh_co = false;
+            s_kh_ms = 0U;
+            dk_dat_van_toc(0.0f, 0.0f);
             return true;
+        }
+        /* Đi chậm theo đường dạy chỉ khi tới tận chỗ bị chặn (và 10 cm sau đó) không có vật mới:
+         * 28/11 xe thật chỉ xét 30 cm, chạy lại vào đúng chỗ bị chặn rồi lùi ra. */
+        float xet_cm = s_thoat.s_cham - s_kh_s + 10.0f;
+        xet_cm = xet_cm > KH_MU_CM ? xet_cm : KH_MU_CM;
+        if (ph == THOAT_HET && !kh_duong_day_trong(&s_kh, s_kh_s, xet_cm)) {
+            vao_phuc_hoi("no way out (new object on the taught path)");
+            return true;
+        }
+        if (ph == THOAT_HET) {
+            /* 28/11: không dừng giữa chừng. Bám lại đường dạy (Lượt 1 đã qua được), chậm, lớp an toàn
+             * vẫn phanh nếu thật sự có vật; an toàn bỏ cuộc hoặc trần KH_BE_TAC_TOI_DA_MS mới dừng. */
+            s_thoat.pha = THOAT_KHONG;
+            s_bd.duong = tp;
+            s_bd.s = s_kh_s > 0.0f ? s_kh_s : 0.0f;
+            s_kh_co = true;
+            s_kh_tren_day = true;
+            s_kh_toi_dich = true;
+            s_kh_mu_den_s = s_kh_s + xet_cm;
+            bt_in("# ESCAPE: no way found, following the taught path slowly to %d cm\n", (int)lroundf(s_kh_mu_den_s));
+            return false;
         }
         s_v_lenh = 0.0f;
         dk_dat_van_toc(v, w);
@@ -775,16 +821,124 @@ static bool kh_buoc(const vi_tri_t *vi_tri)
 #endif
 
 /* Vẽ 17 khối cố định đã công bố vào lưới A*. */
-static void luoi_dung_khoi_co_dinh(void)
+static void luoi_dung_khoi_noi(float noi_cm)
 {
     float ox, oy;
 
     goc_san_cm(&ox, &oy);
     luoi_dat_lai();
     for (uint8_t i = 0; i < g_so_khoi_co_dinh; i++) {
-        luoi_chan_khoi_cm(0.1f * (float)g_khoi_co_dinh[i].x_mm + ox,
-                               0.1f * (float)g_khoi_co_dinh[i].y_mm + oy);
+        luoi_chan_khoi_noi_cm(0.1f * (float)g_khoi_co_dinh[i].x_mm + ox,
+                              0.1f * (float)g_khoi_co_dinh[i].y_mm + oy, noi_cm);
     }
+}
+
+static void luoi_dung_khoi_co_dinh(void)
+{
+    luoi_dung_khoi_noi(VN_NOI_CM);
+}
+
+/* 29/11: vùng chỉ có khối cố định: trên đường chính, trước cột phải (luật: khối ngẫu nhiên chỉ ở cột phải).
+ * Ở đây vật nào ToF thấy cũng là khối của map, nên lệch thì sửa vị trí mạnh tay, bị chặn thì lùi ra rồi
+ * bám lại đường chính (A* không lọt các khe chéo 18 cm: xe thật 29/11 "REPLAN: no route" 7 lần rồi RECOVERY). */
+static bool vung_khoi_co_dinh(const vi_tri_t *vi_tri)
+{
+    float ox, oy;
+
+    goc_san_cm(&ox, &oy);
+    return s_bd.duong == &g_duong_chinh && vi_tri->x + ox < VN_X_NHANH_CM;
+}
+
+/* Tìm đường A* từ chỗ xe tới vạch đích (nhiều điểm trên vạch, lấy đường ngắn nhất), quanh 17
+ * khối và khối ngẫu nhiên đã chốt (hình khối 10 cm, lề VN_NOI_CM). dung: đứng lại khi thay
+ * đường (sau khi bộ an toàn bỏ cuộc); không: thay đường ngay khi đang chạy. */
+static bool tim_duong_quanh_vat(bool dung)
+{
+    float ox, oy, ex, ey;
+    float dich_x[5], dich_y[5];
+    uint8_t so_dich = 0U;
+    vi_tri_t vi_tri;
+    ds_diem_den_t wp;
+    diem_duong_t dong[DD_SO_DIEM_TOI_DA];
+
+    goc_san_cm(&ox, &oy);
+    duong_diem_tai(&g_duong_chinh, duong_chieu_dai_cm(&g_duong_chinh), &ex, &ey);
+    {
+        /* Vạch đích là cả mép dưới cột phải: thử cuối đường chính và vài điểm khác trên vạch,
+         * bỏ điểm nằm ngay sau khối ngẫu nhiên đặt sát vạch. */
+        static const float k_x[5] = { 0.0f, 135.0f, 145.0f, 155.0f, 165.0f };
+        for (uint8_t k = 0; k < 5U; k++) {
+            float gx = k == 0U ? ex + ox : k_x[k];
+            if (s_vn.co && s_vn.y + oy < 25.0f && fabsf(gx - (s_vn.x + ox)) < DD_NUA_KHOI_CM + VN_NOI_CM + 1.0f) {
+                continue;
+            }
+            dich_x[so_dich] = gx;
+            dich_y[so_dich] = ey + oy;
+            so_dich++;
+        }
+    }
+    odo_lay(&vi_tri);
+    uint32_t c0 = chip_so_chu_ky();
+    /* Lề rộng trước (đường đi giữa khe), không có đường thì lề hẹp. */
+    bool co = false;
+    int lan_dung = 0;
+    for (int lan = 0; lan < 3 && !co; lan++) {
+        /* 29/11: lần đầu chừa xa mọi khối (VN_NOI_XA_CM) khi cột phải còn chỗ: đường đi giữa làn, quẹo rộng (xe thật
+         * quẹo góc 90 độ sát khối (145, 45)); không lọt thì lề thường, rồi lề hẹp. */
+        float noi = lan == 0 ? VN_NOI_XA_CM : (lan == 1 ? VN_NOI_RONG_CM : VN_NOI_CM), noi_khoi = noi;
+        lan_dung = lan;
+        chip_watchdog_cho_an();
+        luoi_dung_khoi_noi(noi);
+        if (s_vn.co) {
+            luoi_chan_khoi_noi_cm(s_vn.x + ox, s_vn.y + oy, noi_khoi);
+        }
+        co = luoi_tim_duong_nhieu_dich_cm(vi_tri.x + ox, vi_tri.y + oy, dich_x, dich_y, so_dich, &wp);
+    }
+    if (!co) {
+        bt_in("# REPLAN: no route (%uB planner RAM)\n", luoi_so_byte_ram());
+        return false;
+    }
+    for (uint8_t i = 0; i < wp.n; i++) {
+        dong[i].x_mm = (int16_t)lroundf((wp.x_cm[i] - ox) * 10.0f);
+        dong[i].y_mm = (int16_t)lroundf((wp.y_cm[i] - oy) * 10.0f);
+    }
+    uint8_t n_gop = dd_gop_goc(dong, wp.n);  /* 29/11: góc sát nhau thành một, làm tròn được (wp giữ nguyên cho Hub) */
+    /* 29/11: đường chừa xa khối thì làm tròn góc rộng hơn (vẫn cách khối xa hơn lề thường) */
+    if (!lam_muot_dung(&s_tim_lai, dong, n_gop, 20U, lan_dung == 0 ? VN_TRON_XA_CM : (lan_dung == 1 ? VN_TRON_CM : 8.0f), NULL, 0)) {
+        bt_in("# REPLAN: smoothing failed\n");
+        return false;
+    }
+    {
+        /* Gửi các góc của đường mới (toạ độ sân, cm) cho Hub vẽ: mỗi dòng tối đa 10 điểm. */
+        char dong_in[150];
+        uint8_t so_dong = (uint8_t)((wp.n + 9U) / 10U);
+        for (uint8_t d = 0; d < so_dong; d++) {
+            int n = in_chuoi(dong_in, sizeof dong_in, "# PLAN %u/%u:", (unsigned)(d + 1U), (unsigned)so_dong);
+            for (uint8_t i = (uint8_t)(d * 10U); i < wp.n && i < (uint8_t)(d * 10U + 10U) && n > 0 && n < (int)sizeof dong_in - 12; i++) {
+                n += in_chuoi(dong_in + n, sizeof dong_in - (size_t)n, " %d,%d", (int)lroundf(wp.x_cm[i]), (int)lroundf(wp.y_cm[i]));
+            }
+            bt_in("%s\n", dong_in);
+        }
+    }
+    if (dung) {
+        /* Cho bánh đứng yên trong lúc đường mới thay vào, rồi giao nó cho bộ bám đường y như
+         * một lượt chạy mới. */
+        uint32_t pm = chip_ngat_tam_tat();
+        dk_dat_van_toc(0.0f, 0.0f);
+        dk_dat_che_do(DK_VAN_TOC);
+        chip_ngat_khoi_phuc(pm);
+        an_toan_dat_lai();
+        s_v_lenh = 0.0f;
+    }
+    s_bd.duong = &s_tim_lai.duong;
+    s_bd.s = 0.0f;
+    s_so_lan_tim_lai++;
+    s_da_vong = true;
+    uint32_t mhz = chip_chu_ky_moi_us();
+    bt_in("# REPLAN %u%s: %u corners, %d cm to finish, end x %d cm, planned in %lu ms\n", (unsigned)s_so_lan_tim_lai,
+          dung ? "" : " (rolling)", (unsigned)wp.n, (int)duong_chieu_dai_cm(&s_tim_lai.duong),
+          (int)lroundf(wp.x_cm[wp.n - 1U]), (unsigned long)((chip_so_chu_ky() - c0) / (mhz ? mhz * 1000U : 1U)));
+    return true;
 }
 
 /* Tìm đường lại trên chip: bộ an toàn đã bỏ cuộc, nên tìm đường vòng qua mọi thứ dãy
@@ -799,8 +953,67 @@ static bool thu_tim_duong_lai(void)
     ds_diem_den_t wp;
     diem_duong_t dong[DD_SO_DIEM_TOI_DA];
 
-    if (s_so_lan_tim_lai >= DD_SO_LAN_TIM_LAI || chay_duong_lai_mau()) {
+    if (chay_duong_lai_mau()) {
         return false;
+    }
+    odo_lay(&vi_tri);
+    if (VN_BAT && (s_ghi_mau || vung_khoi_co_dinh(&vi_tri))) {
+        /* 29/11: lượt 1 (chưa có khối ngẫu nhiên) hoặc vùng chỉ có khối cố định. Bị chặn sát nghĩa là xe đang lệch
+         * đường cạnh một khối của map (hoặc khối đặt hơi lệch map): lùi ra, dời đường một chút về phía thoáng (phía
+         * ToF thấy xa hơn), rồi bám lại đường chính. Không tìm đường A* (đường vòng chạy sát biên; khe chéo thì A*
+         * không lọt). */
+        if (s_so_lan_lui_khoi >= VN_SO_LAN_LUI_KHOI) {
+            return false;
+        }
+        s_so_lan_lui_khoi++;
+        const uint16_t *r = cb_tof_khoang_cach();
+        uint16_t trai = r[TOF_CHEO_TRAI] < r[TOF_TRUOC_TRAI] ? r[TOF_CHEO_TRAI] : r[TOF_TRUOC_TRAI];
+        uint16_t phai = r[TOF_CHEO_PHAI] < r[TOF_TRUOC_PHAI] ? r[TOF_CHEO_PHAI] : r[TOF_TRUOC_PHAI];
+        /* Vật bên trái gần hơn: xe thật lệch trái. Dời vị trí xe tin là mình đang ở sang trái (+) thì bộ bám đường
+         * lái xe sang phải, xa khối ra. */
+        float day = trai < phai ? VN_DAY_CM : -VN_DAY_CM;
+        if (fabsf(s_day_tong_cm + day) <= VN_DAY_TOI_DA_CM) {
+            odo_dich_ngang(day);
+            s_day_tong_cm += day;
+        }
+        if (vn_lui_duoc(&vi_tri)) {
+            s_vn_lui_den_ms = chip_mili_giay() + VN_LUI_MS;
+            s_lui_ve_duong = true;
+        }
+        an_toan_dat_lai();
+        bt_in("# BLOCKED by a fixed block (DL %u FL %u FR %u DR %u mm): backing off, route moved %d mm to the %s"
+              " (total %d mm), try %u/%u\n", r[TOF_CHEO_TRAI], r[TOF_TRUOC_TRAI], r[TOF_TRUOC_PHAI], r[TOF_CHEO_PHAI],
+              (int)lroundf(fabsf(day) * 10.0f), day > 0.0f ? "right" : "left", (int)lroundf(s_day_tong_cm * 10.0f),
+              (unsigned)s_so_lan_lui_khoi, (unsigned)VN_SO_LAN_LUI_KHOI);
+        return true;
+    }
+    if (s_so_lan_tim_lai >= DD_SO_LAN_TIM_LAI) {
+        return false;
+    }
+    if (VN_BAT) {
+        float cx, cy, ox_c, oy_c;
+        odo_lay(&vi_tri);
+        uint16_t mau_mm[SO_TOF] = { 0U, 0U, 0U, 0U };
+        bool co_mau = s_mau.co && s_bd.duong == &g_duong_chinh;
+        for (uint8_t k = 0; co_mau && k < SO_TOF; k++) {
+            mau_mm[k] = mau_tof_lay(&s_mau, s_bd.s, k);
+        }
+        if (vn_chot_tai_vat_chan(&s_vn, &vi_tri, cb_tof_khoang_cach(), co_mau ? mau_mm : NULL, &cx, &cy)) {
+            goc_san_cm(&ox_c, &oy_c);
+            bt_in("# RANDOM cube re-aimed at arena (%d, %d) cm: that is what blocks the car\n", (int)lroundf(cx + ox_c),
+                  (int)lroundf(cy + oy_c));
+        } else {
+            vn_chot_lai(&s_vn);                        /* bị chặn: chỗ khối đang dùng đã sai, lấy chỗ khớp nhất */
+        }
+        if ((vn_qua_gan(&s_vn, &vi_tri, VN_NOI_CM) || vn_tof_sat(cb_tof_khoang_cach())) && vn_lui_duoc(&vi_tri)) {
+            /* Sát khối: tìm đường từ đây thì đường vẫn sát; lùi ra trước (buoc_chay), rồi mới tìm. */
+            s_vn_lui_den_ms = chip_mili_giay() + VN_LUI_MS;
+            s_so_lan_tim_lai++;
+            an_toan_dat_lai();
+            bt_in("# RANDOM cube close: backing off before planning\n");
+            return true;
+        }
+        return tim_duong_quanh_vat(true);
     }
     goc_san_cm(&ox, &oy);
     duong_diem_tai(&g_duong_chinh, duong_chieu_dai_cm(&g_duong_chinh), &dich_x_cm, &dich_y_cm);
@@ -813,7 +1026,8 @@ static bool thu_tim_duong_lai(void)
         dong[i].x_mm = (int16_t)lroundf((wp.x_cm[i] - ox) * 10.0f);
         dong[i].y_mm = (int16_t)lroundf((wp.y_cm[i] - oy) * 10.0f);
     }
-    if (!lam_muot_dung(&s_tim_lai, dong, wp.n, 20U, 8.0f, NULL, 0)) {
+    uint8_t n_gop = dd_gop_goc(dong, wp.n);  /* 29/11: góc sát nhau thành một, làm tròn được (wp giữ nguyên cho Hub) */
+    if (!lam_muot_dung(&s_tim_lai, dong, n_gop, 20U, 8.0f, NULL, 0)) {
         bt_in("# REPLAN: smoothing failed\n");
         return false;
     }
@@ -828,6 +1042,7 @@ static bool thu_tim_duong_lai(void)
     s_bd.s = 0.0f;
     s_v_lenh = 0.0f;
     s_so_lan_tim_lai++;
+    s_da_vong = true;
     bt_in("# REPLAN %u: %u corners, %d cm to finish\n", (unsigned)s_so_lan_tim_lai,
                 (unsigned)wp.n, (int)duong_chieu_dai_cm(&s_tim_lai.duong));
     return true;
@@ -851,6 +1066,21 @@ static bool vong_giai_thich(const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_t k
     return dx * dx + dy * dy <= VONG_SAI_SO_VI_TRI_CM * VONG_SAI_SO_VI_TRI_CM;
 }
 
+/* Điểm chạm của số đo này nằm quanh một vị trí bốc thăm không. */
+static bool gan_vi_tri_boc_tham(const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_t khoang_cach_mm)
+{
+    float hx, hy;
+
+    tia_tof_cham(vi_tri, cam_bien, khoang_cach_mm, &hx, &hy);
+    for (uint8_t k = 0; k < g_so_duong_vong; k++) {
+        float dx = 0.1f * (float)g_vi_tri_boc_tham[k].x_mm - hx, dy = 0.1f * (float)g_vi_tri_boc_tham[k].y_mm - hy;
+        if (dx * dx + dy * dy <= VONG_SAI_SO_VI_TRI_CM * VONG_SAI_SO_VI_TRI_CM) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* Nạp một mẫu ToF phía trước; tới lần thứ ba liên tiếp có tia không giải thích được
  * trong dải 15-25 cm rơi vào một vị trí bốc thăm, thì giao cho bộ bám đường đường vòng
  * của vị trí đó. Xe không bao giờ dừng: s_v_lenh giữ nguyên và Pure Pursuit tự chiếu
@@ -860,7 +1090,7 @@ static void vong_phat_hien(uint8_t cam_bien, uint16_t khoang_cach_mm, const vi_t
 {
     bool trong_dai;
 
-    if (s_vong_xong || s_bd.duong != &g_duong_chinh ||
+    if (VN_BAT || s_vong_xong || s_bd.duong != &g_duong_chinh ||
         (cam_bien != TOF_TRUOC_TRAI && cam_bien != TOF_TRUOC_PHAI)) {
         return;
     }
@@ -987,7 +1217,7 @@ static void in_dong_phan(uint8_t k)
 /* Bắt đầu (hoặc chạy tiếp) một lượt: chọn đường lái mẫu hoặc golden path, kiểm tra pin. */
 static bool bat_dau_chay(bool chay_tiep, uint8_t moc, const char *nguon)
 {
-    const duong_t *duong = lai_mau_duong() != NULL ? lai_mau_duong() : &g_duong_chinh;
+    const duong_t *duong = (!CHAY_THEO_MAP && lai_mau_duong() != NULL) ? lai_mau_duong() : &g_duong_chinh;
     bool lai_mau = duong != &g_duong_chinh;
     bool vua_ne = s_bd.duong == &s_tim_lai.duong;
 
@@ -1019,33 +1249,14 @@ static bool bat_dau_chay(bool chay_tiep, uint8_t moc, const char *nguon)
     memset(s_gan_chuoi, 0, sizeof s_gan_chuoi);
     s_ne_gan = false;
     s_luon.pha = LUON_KHONG;
-    if (lai_mau && chay_tiep) {
-        /* Chạy tiếp từ PHỤC HỒI (luật 5): giữ bản đồ và hàng rào của lượt bị ngắt, bỏ các ô
-         * cấm (đội vừa dọn đường), và tìm chỗ xe đứng quanh chỗ lượt bị ngắt đã tới. Trước đây s về 0 nên
-         * kh_lech chỉ tìm trong 0..60 cm: xe dừng ở 180 cm thì tưởng mình ở đầu đường. */
-        vi_tri_t vt;
-        odo_lay(&vt);
-        kh_chay_tiep(&s_kh);
-        float s_cu = s_kh_s, dai = duong_chieu_dai_cm(duong);   /* chỗ lượt bị ngắt đã tới */
-        s_kh_s = duong_chieu_xe(duong, vt.x, vt.y, s_cu > 40.0f ? s_cu - 40.0f : 0.0f, s_cu + 60.0f < dai ? s_cu + 60.0f : dai, NULL);
-        bt_in("# PLAN resume at %d cm on the taught path, map kept\n", (int)lroundf(s_kh_s));
-    } else if (lai_mau) {
-        float gx, gy;
-        kh_bat_dau(&s_kh, duong);
-        goc_san_cm(&gx, &gy);
-        if (kh_dat_rao(&s_kh, gx, gy)) {
-            bt_in("# FENCE: arena lane (start at x=%d y=%d cm, moved %d,%d cm, turned %d/10 deg, taught path %d cm from the tape)\n",
-                  (int)lroundf(gx + s_kh.khop_dx_cm), (int)lroundf(gy + s_kh.khop_dy_cm), (int)lroundf(s_kh.khop_dx_cm),
-                  (int)lroundf(s_kh.khop_dy_cm), (int)lroundf(s_kh.khop_goc_rad * 573.0f), (int)lroundf(s_kh.khop_ho_cm));
-            bt_in("# MAP: %d published fixed blocks loaded as known objects\n", kh_nap_khoi_co_dinh(&s_kh));
-        } else {
-            bt_in("# FENCE: taught path does not fit the arena lane (closest %d cm from the tape), fixed %d cm each side\n",
-                  s_kh.khop_ho_cm > -1e8f ? (int)lroundf(s_kh.khop_ho_cm) : 0, (int)KH_RAO_MAC_DINH_CM);
-        }
-        s_kh_s = 0.0f;
-    }
+    s_qua_dich = false;
     if (lai_mau) {
-        s_kh_tien_s = s_kh_s;
+        kh_bat_dau(&s_kh, duong);
+        kh_nap_lan1(&s_kh, lai_mau_anh(), duong->n);   /* bản đồ Lượt 1 có sẵn từ đầu lượt */
+        bt_in("# MAP: lap-1 objects %s from the taught run (old / new check by position)\n",
+              s_kh.co_lan1 ? "loaded" : "NOT available (no ToF in lap 1)");
+        s_kh_s = 0.0f;
+        s_kh_tien_s = 0.0f;
         s_kh_da_lui = 0.0f;
         s_kh_ms = 0U;
         s_kh_tien_ms = chip_mili_giay();
@@ -1057,15 +1268,23 @@ static bool bat_dau_chay(bool chay_tiep, uint8_t moc, const char *nguon)
         s_kh_dang_khe = false;
         s_kh_da_bao = false;
         s_kh_het_khe = false;
-        s_kh_da_lui_hep = false;
-        s_kh_hep_s = -1e9f;
-        s_kh_tien_that_s = s_kh_s;
+        s_kh_mu_den_s = -1.0f;
+        s_kh_da_xoa_cam = false;
+        s_kh_giu_den_ms = chip_mili_giay();
+        s_kh_tien_that_s = 0.0f;
         s_kh_tien_that_ms = chip_mili_giay();
         kh_thoat_dat_lai(&s_thoat);
         memset(&s_kh_ra, 0, sizeof s_kh_ra);
         s_kh_so_lan = 0U;
         s_kh_us_max = 0U;
     }
+    /* 29/11: đếm lại cả khi chạy tiếp (trước đây chạy tiếp sau RECOVERY là hết lượt thử, bỏ cuộc ngay). */
+    s_so_lan_tim_lai = 0U;
+    s_so_lan_lui_khoi = 0U;
+    s_day_tong_cm = 0.0f;
+    s_sua_goc_rad = 0.0f;
+    s_w_xoay = 0.0f;
+    an_toan_dat_so_lan_thu_tof((CHAY_THEO_MAP && !lai_mau) ? VN_AT_SO_LAN_THU : (uint8_t)AT_TOF_SO_LAN_THU);
     if (!chay_tiep) {
         bool san_ok = mat_vach_hieu_chuan_chot();
         bt_in("# START: gyro bias %d mdps (%s), line thr %u (%s)\n",
@@ -1079,6 +1298,27 @@ static bool bat_dau_chay(bool chay_tiep, uint8_t moc, const char *nguon)
         s_vi_tri_xuat_phat.th = XP_HUONG_RAD;
         s_bd.s = 0.0f;
         s_so_lan_tim_lai = 0U;
+        vn_dat_lai(&s_vn);
+        s_vn_can_tim = false;
+        s_vn_lui_den_ms = 0U;
+        s_ghi_mau = CHAY_THEO_MAP && !lai_mau && !s_mau.co && !s_kn_co;
+        s_kn_cho = false;
+        s_lui_ve_duong = false;
+        s_da_vong = false;
+        if (s_ghi_mau) {
+            mau_tof_xoa(&s_mau_moi);
+            bt_in("# REF: no run-1 reference yet, this run records one (field must have NO random cube)\n");
+        } else if (CHAY_THEO_MAP && !lai_mau && s_mau.co) {
+            bt_in("# REF: using the run-1 reference (%u of %d bins)\n", (unsigned)mau_tof_so_o(&s_mau), MTL_SO_O);
+        }
+        if (CHAY_THEO_MAP && !lai_mau && s_kn_co) {
+            float ox_k, oy_k;
+            goc_san_cm(&ox_k, &oy_k);
+            vn_chot_tai(&s_vn, s_kn_x, s_kn_y);
+            s_kn_cho = true;
+            bt_in("# CUBE: placed on the Hub at arena (%d, %d) cm, the car plans around it\n", (int)lroundf(s_kn_x + ox_k),
+                  (int)lroundf(s_kn_y + oy_k));
+        }
         s_lech_ngang_max_cm = 0.0f;
         s_tof_sua_cm = 0.0f;
         s_tof_sua_n = 0U;
@@ -1196,9 +1436,126 @@ static bool cat_pin(void)
 
 /* ------------------------------------------------------------------------ */
 /* Trạng thái ARMED: đứng chờ, học gyro, chờ lệnh chạy hoặc lái tay. */
+/* Chỉ chỗ đặt xe (28/11, Hưng: Lượt 2 phải bắt đầu và kết thúc y như Lượt 1). Xe chỉ biết
+ * vị trí bằng cách đếm bánh từ chỗ xuất phát, nên đặt lệch bao nhiêu thì về đích lệch bấy
+ * nhiêu. Ở SẴN SÀNG có đường dạy: mỗi giây so ToF trung bình với số đo lúc bắt đầu dạy (như
+ * lúc đếm ngược xuất phát) và báo cần nhích xe bao nhiêu, tới khi cả hai chiều dưới 5 mm. */
+#define XP_KIEM_TRA_TOI_DA_MM  1000U
+#define XP_KIEM_TRA_SO_MAU   10U
+static uint32_t s_dat_tong[4];
+static uint16_t s_dat_dem[4];
+static uint32_t s_dat_ms, s_dat_khong_ms;
+
+static const char *const k_ten_tof[SO_TOF] = { "diag-left", "front-left", "front-right", "diag-right" };
+
+/* Chạy theo map: dò chỗ đặt xe so với chỗ xuất phát chuẩn bằng ToF và các khối gần (T1, T2, T3). */
+static void chi_cho_dat_xe_map(void)
+{
+    const uint16_t *ds = cb_tof_khoang_cach();
+    for (uint8_t k = 0; k < SO_TOF; k++) {
+        if (ds[k] <= XP_KIEM_TRA_TOI_DA_MM) {
+            s_dat_tong[k] += ds[k];
+            s_dat_dem[k]++;
+        }
+    }
+    uint32_t bay_gio = chip_mili_giay();
+    if (bay_gio - s_dat_ms < 1000U) {
+        return;
+    }
+    s_dat_ms = bay_gio;
+    uint16_t tb[SO_TOF];
+    for (uint8_t k = 0; k < SO_TOF; k++) {
+        tb[k] = s_dat_dem[k] >= XP_KIEM_TRA_SO_MAU ? (uint16_t)(s_dat_tong[k] / s_dat_dem[k]) : 0xFFFFU;
+        s_dat_tong[k] = 0U;
+        s_dat_dem[k] = 0U;
+    }
+    float dn, dd, dth, loi;
+    uint8_t la;
+    if (!xp_uoc_luong_map(tb, &dn, &dd, &dth, &loi, &la) || loi > XP_MAP_LOI_TOI_DA_CM) {
+        if (bay_gio - s_dat_khong_ms >= 5000U) {
+            s_dat_khong_ms = bay_gio;
+            bt_in("# PLACE (map): start not recognised from here (the start scan will look again), put the car behind the start line, about 19.5 cm from the left edge"
+                  " (DL %u FL %u FR %u DR %u mm)\n", tb[0], tb[1], tb[2], tb[3]);
+        }
+        return;
+    }
+    int d_mm = (int)lroundf(dd * 10.0f);
+    bool ok = abs(d_mm) <= 10;
+    /* dd > 0: xe ở trước chỗ chuẩn (lùi). 29/11: không báo dời ngang / xoay: ở đây ToF không đo được (dn, dth
+     * không đáng tin), ngang và góc lấy từ khuôn đặt xe. */
+    (void)dn;
+    (void)dth;
+    bt_in("# PLACE (map): %s %s %d mm (side and angle: the start scan finds them) (fit %d mm)\n", ok ? "OK:" : "move the car",
+          d_mm > 0 ? "back" : "forward", abs(d_mm), (int)lroundf(loi * 10.0f));
+    for (uint8_t k = 0; k < SO_TOF; k++) {
+        if ((la & (1U << k)) != 0U) {
+            bt_in("# PLACE (map): %s ToF sees something not on the map at %u mm (floor? object?)\n", k_ten_tof[k], tb[k]);
+        }
+    }
+}
+
+static void chi_cho_dat_xe(void)
+{
+    if (s_trang_thai_ms > XP_CHI_DAT_XE_MS) {
+        return;
+    }
+    if (CHAY_THEO_MAP) {
+        chi_cho_dat_xe_map();
+        return;
+    }
+    if (lai_mau_duong() == NULL) {
+        return;
+    }
+    const uint16_t *ds = cb_tof_khoang_cach();
+    const uint8_t ban_do[4] = { TOF_CHEO_TRAI, TOF_CHEO_PHAI, TOF_TRUOC_TRAI, TOF_TRUOC_PHAI };
+    for (unsigned k = 0U; k < 4U; k++) {
+        if (ds[ban_do[k]] <= XP_KIEM_TRA_TOI_DA_MM) {
+            s_dat_tong[k] += ds[ban_do[k]];
+            s_dat_dem[k]++;
+        }
+    }
+    uint32_t bay_gio = chip_mili_giay();
+    if (bay_gio - s_dat_ms < 1000U) {
+        return;
+    }
+    s_dat_ms = bay_gio;
+    uint16_t tb[4];
+    for (unsigned k = 0U; k < 4U; k++) {
+        tb[k] = s_dat_dem[k] >= XP_KIEM_TRA_SO_MAU ? (uint16_t)(s_dat_tong[k] / s_dat_dem[k]) : 0xFFFFU;
+        s_dat_tong[k] = 0U;
+        s_dat_dem[k] = 0U;
+    }
+    float ngang, doc;
+    uint8_t da_lay = lai_mau_lech_cho_dat_xe(tb, &ngang, &doc);
+    if ((da_lay & (LAI_MAU_LECH_NGANG | LAI_MAU_LECH_DOC)) == 0U) {
+        if (bay_gio - s_dat_khong_ms >= 5000U) {   /* xe chưa ở chỗ xuất phát: nhắc thưa thôi */
+            s_dat_khong_ms = bay_gio;
+            bt_in("# PLACE: lap-1 start not recognised yet, put the car on the tape mark\n");
+        }
+        return;
+    }
+    int n_mm = mm(ngang), d_mm = mm(doc);
+    bool ok = (da_lay & LAI_MAU_LECH_NGANG) != 0U && (da_lay & LAI_MAU_LECH_DOC) != 0U &&
+              abs(n_mm) < XP_CHI_DAT_XE_DUNG_MM && abs(d_mm) < XP_CHI_DAT_XE_DUNG_MM;
+    /* doc > 0: xe đứng trước chỗ dạy (phải lùi); ngang > 0: xe lệch trái (phải nhích sang phải). */
+    bool co_doc = (da_lay & LAI_MAU_LECH_DOC) != 0U, co_ngang = (da_lay & LAI_MAU_LECH_NGANG) != 0U;
+    const char *mot = (co_doc && (da_lay & LAI_MAU_LECH_DOC_CHAC) == 0U) ? " (one front ToF only)" : "";
+    if (co_doc && co_ngang) {
+        bt_in("# PLACE: %s %s %d mm, %s %d mm%s\n", ok ? "OK, matches lap 1:" : "move the car",
+              d_mm > 0 ? "back" : "forward", abs(d_mm), n_mm > 0 ? "right" : "left", abs(n_mm), mot);
+    } else if (co_doc) {
+        bt_in("# PLACE: move the car %s %d mm; sideways unknown (no landmark at the sides)%s\n",
+              d_mm > 0 ? "back" : "forward", abs(d_mm), mot);
+    } else {
+        bt_in("# PLACE: move the car %s %d mm; forward/back unknown (no landmark ahead)\n", n_mm > 0 ? "right" : "left",
+              abs(n_mm));
+    }
+}
+
 static void buoc_san_sang(void)
 {
     mat_vach_hieu_chuan_nap();
+    chi_cho_dat_xe();
 
     /* SW3/PB5 giữ 0,5 s: BẮT ĐẦU CHẠY TỰ ĐỘNG (cứu cánh chỉ cần 1 nút) */
     if (nut_giu_lau(NUT_CHE_DO)) {
@@ -1307,8 +1664,6 @@ static void buoc_hieu_chuan(void)
  * ngược với số đo của cảm biến ở chỗ bắt đầu lái mẫu, rồi đặt gốc odometry đúng chỗ xe
  * thật sự đứng. Không làm vậy thì việc sửa bằng ToF chéo chỉ bắt đầu sau SUA_KHOANG
  * điểm, và lượt chạy lại thứ 2 đã dừng vì đặt xe lệch 2-3 cm. */
-#define XP_KIEM_TRA_TOI_DA_MM  1000U
-#define XP_KIEM_TRA_SO_MAU   10U
 /* Lúc đặt xe: so ToF với điểm đầu lúc lái mẫu, dời vị trí xuất phát cho khớp. */
 static void lm_lech_xuat_phat(void)
 {
@@ -1320,7 +1675,10 @@ static void lm_lech_xuat_phat(void)
     }
     uint8_t da_lay = lai_mau_lech_cho_dat_xe(hien_thoi, &ngang, &doc);
     bool dung_ngang = (da_lay & LAI_MAU_LECH_NGANG) != 0U && fabsf(ngang) <= tran;
-    bool dung_doc = (da_lay & LAI_MAU_LECH_DOC) != 0U && fabsf(doc) <= tran;
+    /* Hai ToF trước cùng thấy một mặt vật và khớp nhau: độ lệch dọc đáng tin, sửa được tới
+     * LM_SUA_DOC_CHAC_CM (xe thật 28/11 đặt lệch 4,4 cm, bị bỏ qua vì quá 4 cm, về đích lệch theo). */
+    float tran_doc = (da_lay & LAI_MAU_LECH_DOC_CHAC) != 0U ? fmaxf(tran, LM_SUA_DOC_CHAC_CM) : tran;
+    bool dung_doc = (da_lay & LAI_MAU_LECH_DOC) != 0U && fabsf(doc) <= tran_doc;
 
     bt_in("# START check: lat %dmm %s, fwd %dmm %s (L %u R %u FL %u FR %u mm)\n", mm(ngang),
                 dung_ngang ? "used" : (da_lay & LAI_MAU_LECH_NGANG) ? "TOO BIG, re-place the car" : "n/a", mm(doc),
@@ -1333,6 +1691,37 @@ static void lm_lech_xuat_phat(void)
     float c = cosf(s_vi_tri_xuat_phat.th), s = sinf(s_vi_tri_xuat_phat.th);
     s_vi_tri_xuat_phat.x += doc * c - ngang * s;
     s_vi_tri_xuat_phat.y += doc * s + ngang * c;
+}
+
+/* Chạy theo map: dò chỗ đặt xe bằng ToF + khối gần chỗ xuất phát, dời vị trí xuất phát cho khớp
+ * (nhóm khác: đặt xe đại khái sau vạch vẫn chạy được). Lệch quá XP_MAP_SUA_TOI_DA_CM / 4 độ hoặc
+ * khớp kém thì không sửa, chỉ báo. */
+static void map_lech_xuat_phat(void)
+{
+    uint16_t tb[SO_TOF];
+    float dn, dd, dth, loi;
+    uint8_t la;
+
+    for (uint8_t k = 0; k < SO_TOF; k++) {
+        tb[k] = s_bat_dau_dem[k] >= XP_KIEM_TRA_SO_MAU ? (uint16_t)(s_bat_dau_tong[k] / s_bat_dau_dem[k]) : 0xFFFFU;
+    }
+    bool co = xp_uoc_luong_map(tb, &dn, &dd, &dth, &loi, &la);
+    bool dung = co && loi <= XP_MAP_LOI_TOI_DA_CM && fabsf(dn) <= XP_MAP_SUA_TOI_DA_CM &&
+                fabsf(dd) <= XP_MAP_SUA_TOI_DA_CM && fabsf(dth) <= XP_MAP_XOAY_TOI_DA_RAD;
+    bt_in("# START check (map): fwd %d mm, fit %d mm: %s (side %d mm not used: ToF cannot tell it here) (DL %u FL %u FR %u DR %u mm)\n",
+          (int)lroundf(dd * 10.0f), (int)lroundf(loi * 10.0f),
+          dung ? "used" : (co ? "NOT used (too far off or poor fit)" : "n/a (too few readings)"), (int)lroundf(dn * 10.0f),
+          tb[0], tb[1], tb[2], tb[3]);
+    if (!dung) {
+        return;
+    }
+    /* 29/11: chỉ sửa dọc. Ở chỗ xuất phát số đo ToF gần như không đổi khi xe dời ngang 1-3 cm (dò kỹ ra 1 cm,
+     * bộ dò thô ra 3 cm, cùng một chỗ đặt), nên sửa ngang theo nó làm xe tưởng sai chỗ 2 cm và phanh gấp ở dải
+     * trên. Ngang lấy từ khuôn đặt xe, như nhóm Tuấn. Góc vốn không dò (dth = 0). */
+    (void)dth;
+    float c = cosf(s_vi_tri_xuat_phat.th), s = sinf(s_vi_tri_xuat_phat.th);
+    s_vi_tri_xuat_phat.x += dd * c;
+    s_vi_tri_xuat_phat.y += dd * s;
 }
 
 /* Trạng thái START_DELAY: chờ 1,5 s cho xe đứng yên, kiểm tra chỗ đặt xe. */
@@ -1351,6 +1740,15 @@ static void buoc_cho_xuat_phat(void)
     }
     if (s_nha_ms < XP_CHO_MS) {
         led_kieu_nhay(LED_KIEU_DEM_NGUOC);
+        if (!s_chay_lai_mau && !s_chay_tiep && s_nha_ms >= XP_CHO_MS / 2U) {
+            const uint16_t *ds_map = cb_tof_khoang_cach();
+            for (uint8_t k = 0; k < SO_TOF; k++) {
+                if (ds_map[k] <= XP_KIEM_TRA_TOI_DA_MM) {
+                    s_bat_dau_tong[k] += ds_map[k];
+                    s_bat_dau_dem[k]++;
+                }
+            }
+        }
         if (s_chay_lai_mau && !s_chay_tiep && s_nha_ms >= XP_CHO_MS / 2U) {
             /* Không ai chạm và xe đứng yên: lấy trung bình những gì xe thấy, giống micromouse-hust
              * chờ số đo tường ổn định rồi mới tin. */
@@ -1368,6 +1766,8 @@ static void buoc_cho_xuat_phat(void)
     }
     if (s_chay_lai_mau && !s_chay_tiep) {
         lm_lech_xuat_phat();
+    } else if (!s_chay_tiep) {
+        map_lech_xuat_phat();
     }
     odo_dat_lai(&s_vi_tri_xuat_phat);
     cb_dat_dung_yen(false);
@@ -1375,6 +1775,10 @@ static void buoc_cho_xuat_phat(void)
     s_v_lenh = 0.0f;
     dk_dat_van_toc(0.0f, 0.0f);
     dk_dat_che_do(DK_VAN_TOC);
+    s_quet_pha = (s_quet_bat && CHAY_THEO_MAP && !s_chay_lai_mau && !s_chay_tiep) ? QUET_TRAI : QUET_XONG;
+    s_quet_n = 0U;
+    s_quet_dau = s_vi_tri_xuat_phat;
+    s_quet_t0_ms = chip_mili_giay();
     if (!s_chay_tiep) {
         s_chay_t0_ms = chip_mili_giay();
     }
@@ -1384,6 +1788,107 @@ static void buoc_cho_xuat_phat(void)
 }
 
 /* Trạng thái RUN: chạy tự động mỗi 10 ms (bám đường, né vật, về đích). */
+/* Về đích: phanh, tắt an toàn, báo thống kê. */
+static void ket_thuc_luot(const vi_tri_t *vt)
+{
+    s_qua_dich = false;
+    bt_in("# heading fixed by ToF this run: %d deg\n", (int)lroundf(s_sua_goc_rad * 57.29578f));
+    uint32_t t = chip_mili_giay() - s_chay_t0_ms;
+    dk_dat_che_do(DK_PHANH);
+    an_toan_bat(false, false);
+    led_kieu_nhay(LED_KIEU_SANG_LIEN);
+    dat_trang_thai(TT_VE_DICH);
+    if (LM_KE_HOACH && chay_duong_lai_mau()) {
+        bt_in("# PLAN stats: %lu plans, longest %lu us, %u obstacle cells on the map\n", UL(s_kh_so_lan),
+              UL(s_kh_us_max), (unsigned)s_kh.so_o_vat);
+    }
+    bt_in("# FINISH t=%lu.%lus line_events=%u tof_events=%u xte_max=%dmm end=%d,%dmm tof_fix=%dmm n=%u fwd_fix=%dmm n=%u\n", UL(t / 1000U),
+                UL(t % 1000U / 100U), an_toan_so_lan_vach(), an_toan_so_lan_tof(),
+                mm(s_lech_ngang_max_cm), mm(vt->x), mm(vt->y), mm(s_tof_sua_cm), (unsigned)s_tof_sua_n, mm(s_sua_doc_cm), (unsigned)s_sua_doc_n);
+    if (s_ghi_mau) {
+        /* Chỉ chốt mẫu từ lượt đi trọn đường chính (không đi vòng, không thấy khối): lượt có vòng thì mẫu
+         * thiếu đoạn và có thể đã ghi cả khối ngẫu nhiên. */
+        uint16_t n = mau_tof_so_o(&s_mau_moi), can = (uint16_t)(duong_chieu_dai_cm(&g_duong_chinh) / MTL_O_CM * (float)MTL_DU_PHAN_TRAM / 100.0f);
+        if (!s_da_vong && !s_vn.co && n >= can) {
+            s_mau = s_mau_moi;
+            s_mau.co = true;
+            /* 29/11: lưu cả vào flash (xe mất nguồn lúc nhấc về đã làm mất mẫu trong RAM). Xe đã phanh ở trên;
+             * ghi flash làm chip đứng ~1-2 s. */
+            bool flash_ok = chip_flash_ghi(CHIP_LUU_DUONG_DI, MTL_MA_LUU, (uint32_t)sizeof s_mau.mm, mau_tof_crc(&s_mau),
+                                           s_mau.mm, (uint32_t)sizeof s_mau.mm);
+            bt_in("# REF: run-1 reference saved (%u bins, flash %s), next runs compare with it ($REF,0 clears)\n", (unsigned)n,
+                  flash_ok ? "ok" : "FAILED");
+        } else {
+            bt_in("# REF: NOT saved (%s, %u of %u bins), run again with no random cube\n",
+                  (s_da_vong || s_vn.co) ? "detour" : "too few bins", (unsigned)n, (unsigned)can);
+        }
+        s_ghi_mau = false;
+    }
+}
+
+/* 29/11: lượt quét xuất phát. Xoay tại chỗ trái tới +XQ_GOC_RAD rồi phải tới -XQ_GOC_RAD (khi_co_mau_tof ghi số
+ * đo ToF kèm góc gyro), đứng yên, tìm chỗ đặt xe khớp map nhất (xp_quet_uoc_luong) rồi đặt lại odometry. Khớp kém
+ * thì giữ chỗ chuẩn như trước. Sau đó bộ bám đường tự xoay và đi vào đường chính. */
+static void quet_giai(void)
+{
+    vi_tri_t xp, vt;
+    float loi, ox, oy;
+    uint16_t khop;
+    uint32_t c0 = chip_so_chu_ky(), mhz = chip_chu_ky_moi_us();
+    bool ok = xp_quet_uoc_luong(s_quet_mau, s_quet_n, &xp, &loi, &khop);
+    uint32_t ms = (chip_so_chu_ky() - c0) / (mhz ? mhz * 1000U : 1U);
+
+    odo_lay(&vt);
+    if (ok) {
+        /* xp: chỗ thật lúc bắt đầu quét. Dời odometry trong lúc quét (bánh trượt chút ít) xoay theo góc thật. */
+        float d = xp.th - s_quet_dau.th, c = cosf(d), s = sinf(d);
+        float dx = vt.x - s_quet_dau.x, dy = vt.y - s_quet_dau.y;
+        vi_tri_t moi = { xp.x + c * dx - s * dy, xp.y + s * dx + c * dy, vt.th + d };
+        odo_dat_lai(&moi);
+    }
+    goc_san_cm(&ox, &oy);
+    bt_in("# SCAN: %s: car was at arena (%d, %d) mm, heading %d deg off the lane, fit %d mm, %u of %u readings match,"
+          " solved in %lu ms\n", ok ? "used" : "NOT used, start pose kept", mm(xp.x + ox), mm(xp.y + oy),
+          (int)lroundf((xp.th - XP_HUONG_RAD) * 57.29578f), loi < 100.0f ? mm(loi) : -1, (unsigned)khop, (unsigned)s_quet_n,
+          UL(ms));
+    an_toan_dat_lai();
+    s_v_lenh = 0.0f;
+    s_quet_pha = QUET_XONG;
+}
+
+static void quet_buoc(void)
+{
+    vi_tri_t vt;
+    uint32_t bay_gio = chip_mili_giay();
+
+    odo_lay(&vt);
+    float phi = atan2f(sinf(vt.th - s_quet_dau.th), cosf(vt.th - s_quet_dau.th));
+    an_toan_bat(false, false);                   /* xoay tại chỗ sau vạch: không phanh vì ToF */
+    s_v_lenh = 0.0f;
+    if (s_quet_pha != QUET_DUNG && bay_gio - s_quet_t0_ms > XQ_TOI_DA_MS) {
+        bt_in("# SCAN: took too long (wheels stuck?), solving with %u readings\n", (unsigned)s_quet_n);
+        s_quet_pha = QUET_DUNG;
+        s_quet_ms = bay_gio;
+    }
+    if (s_quet_pha == QUET_TRAI && phi >= XQ_GOC_RAD) {
+        s_quet_pha = QUET_PHAI;
+    }
+    if (s_quet_pha == QUET_PHAI && phi <= -XQ_GOC_RAD) {
+        s_quet_pha = QUET_DUNG;
+        s_quet_ms = bay_gio;
+    }
+    if (s_quet_pha == QUET_TRAI) {
+        dk_dat_van_toc(0.0f, XQ_OMEGA_RADS);
+    } else if (s_quet_pha == QUET_PHAI) {
+        dk_dat_van_toc(0.0f, -XQ_OMEGA_RADS);
+    } else {
+        dk_dat_van_toc(0.0f, 0.0f);
+        if (bay_gio - s_quet_ms >= XQ_DUNG_MS) {
+            quet_giai();
+        }
+    }
+}
+
 static void buoc_chay(void)
 {
     /* Buông tay: nếu bộ bám đường ngừng cập nhật thì dừng bánh. */
@@ -1413,6 +1918,13 @@ static void buoc_chay(void)
     }
     if (cb_bi_nhac()) {
         vao_phuc_hoi("picked up");
+        return;
+    }
+    if (s_quet_pha != QUET_XONG) {
+        quet_buoc();
+        /* 29/11: quet_giai chiếm vòng lặp chính lúc tính (xe đứng yên): đó không phải bộ bám đường bị kẹt (xe thật
+         * vào RECOVERY "tracker stalled" ngay sau lượt quét). */
+        s_bam_duong_cuoi_ms = chip_mili_giay();
         return;
     }
     if (an_toan_tof_bo_cuoc()) {
@@ -1446,15 +1958,51 @@ static void buoc_chay(void)
 
     odo_lay(&vi_tri);
 
+    /* Hết đường dạy: đi thẳng thêm KH_QUA_DICH_CM theo hướng cuối đường để cả thân xe chắc chắn
+     * qua vạch đích (xe thật 28/11 dừng cách đích 15 cm), dừng sớm nếu ToF trước thấy vật gần. */
+    if (s_qua_dich) {
+        const uint16_t *r_qua = cb_tof_khoang_cach();
+        float dx = vi_tri.x - s_qua_x, dy = vi_tri.y - s_qua_y;
+        if (dx * dx + dy * dy >= KH_QUA_DICH_CM * KH_QUA_DICH_CM || r_qua[TOF_TRUOC_TRAI] < KH_QUA_DICH_TRUOC_MM ||
+            r_qua[TOF_TRUOC_PHAI] < KH_QUA_DICH_TRUOC_MM || an_toan_dang_giu_banh()) {
+            ket_thuc_luot(&vi_tri);
+            return;
+        }
+        float e = atan2f(sinf(s_qua_h - vi_tri.th), cosf(s_qua_h - vi_tri.th));
+        s_v_lenh = p->toc_do_chay_cms;
+        dk_dat_van_toc(s_v_lenh, 2.5f * e);
+        return;
+    }
+
 #if LM_KE_HOACH
     {
         /* Lớp an toàn vừa phanh gấp (ToF trước < 25 mm / chéo < 15 mm): lối đang đi không lọt,
          * cấm chỗ trước mũi để kế hoạch chọn lối khác (như test_ke_hoach). */
         static bool s_giu_cu;
         bool giu = an_toan_dang_giu_banh();
-        if (chay_duong_lai_mau() && giu && !s_giu_cu && kh_cam_truoc(&s_kh, &vi_tri, s_kh_s)) {
-            bt_in("# PLAN: hard brake at %d cm, marked that spot closed\n", (int)lroundf(s_kh_s));
-            s_kh_ms = 0U;
+        if (chay_duong_lai_mau() && giu && !s_giu_cu && s_thoat.pha != THOAT_KHONG) {
+            /* 28/11: phanh lúc đang lùi theo vệt: mũi xe có thể đang chĩa ngang, cấm trước mũi là cấm
+             * nhầm lối trống. Không cấm, chỉ ghi log. */
+            bt_in("# ESCAPE: safety brake while backing at %d cm (not marked closed)\n", (int)lroundf(s_kh_s));
+        } else if (chay_duong_lai_mau() && giu && !s_giu_cu) {
+            /* 28/11: xe thật phanh gấp ở 8 cm ngay sau xuất phát (không rõ vì sao: log không có số đo),
+             * cấm chỗ đó, rồi vướng chính vùng cấm và dừng hẳn. Giờ ghi số đo, và chỉ cấm khi ToF vẫn
+             * còn thấy vật sát (không phải một lần đọc nhầm). */
+            const uint16_t *rp = cb_tof_khoang_cach();
+            bool con_thay = rp[TOF_TRUOC_TRAI] < KH_PHANH_CAM_TRUOC_MM || rp[TOF_TRUOC_PHAI] < KH_PHANH_CAM_TRUOC_MM ||
+                            rp[TOF_CHEO_TRAI] < KH_PHANH_CAM_CHEO_MM || rp[TOF_CHEO_PHAI] < KH_PHANH_CAM_CHEO_MM;
+            bool cam = con_thay && s_kh_s >= s_kh_mu_den_s && kh_cam_truoc(&s_kh, &vi_tri, s_kh_s);
+            bt_in("# PLAN: hard brake at %d cm (DL %u FL %u FR %u DR %u mm), %s\n", (int)lroundf(s_kh_s),
+                  rp[TOF_CHEO_TRAI], rp[TOF_TRUOC_TRAI], rp[TOF_TRUOC_PHAI], rp[TOF_CHEO_PHAI],
+                  cam ? "marked that spot closed, backing along the trail"
+                      : (con_thay ? "closed-spot limit reached" : "no object seen now (ToF blip?), not marked"));
+            if (cam) {
+                s_kh_giu_den_ms = chip_mili_giay();   /* sắp chạm: bỏ đường đang giữ */
+                s_kh_ms = 0U;
+                s_kh_co = false;
+                s_kh_het_khe = true;                  /* không bò lại vào chỗ vừa suýt chạm */
+                kh_thoat_bat_dau(&s_thoat, s_kh_s, rp);   /* xong phanh thì lùi theo vệt ngay */
+            }
         }
         s_giu_cu = giu;
     }
@@ -1463,6 +2011,59 @@ static void buoc_chay(void)
     }
 #endif
 
+    if (VN_BAT && !chay_duong_lai_mau() && s_vn_lui_den_ms != 0U) {
+        if ((int32_t)(chip_mili_giay() - s_vn_lui_den_ms) < 0 && vn_lui_duoc(&vi_tri) &&
+            (vn_qua_gan(&s_vn, &vi_tri, VN_NOI_CM + 1.0f) || vn_tof_sat(cb_tof_khoang_cach()))) {
+            an_toan_bat(false, false);                 /* lùi thẳng ra theo đường vừa tới */
+            s_v_lenh = 0.0f;
+            dk_dat_van_toc(-VN_LUI_CMS, 0.0f);
+            return;
+        }
+        s_vn_lui_den_ms = 0U;
+        dk_dat_van_toc(0.0f, 0.0f);
+        if (s_lui_ve_duong) {
+            s_lui_ve_duong = false;              /* lượt 1: bám lại đường chính */
+            an_toan_dat_lai();
+            s_v_lenh = 0.0f;
+        } else {
+            (void)tim_duong_quanh_vat(true);
+        }
+    }
+    if (s_kn_cho && !chay_duong_lai_mau()) {
+        /* Khối đặt trên Hub: vào gần cột phải mới quyết. Chắn đường chính thì tìm đường quanh nó ngay (như
+         * web vẽ), không thì cứ đi đường chính (nhanh nhất). */
+        float ox_k, oy_k;
+        goc_san_cm(&ox_k, &oy_k);
+        if (vi_tri.x + ox_k > VN_X_NHANH_CM) {
+            float kc = 1e9f;
+            s_kn_cho = false;
+            (void)duong_chieu_xe(s_bd.duong, s_vn.x, s_vn.y, s_bd.s, duong_chieu_dai_cm(s_bd.duong), &kc);
+            if (kc <= DD_NUA_KHOI_CM + VN_NOI_RONG_CM) {
+                s_vn_can_tim = true;
+                bt_in("# CUBE: it blocks the route (%d cm from it), planning around it\n", (int)lroundf(kc));
+            } else {
+                bt_in("# CUBE: route is clear (%d cm from it), staying on the route\n", (int)lroundf(kc));
+            }
+        }
+    }
+    if (!chay_duong_lai_mau() && s_vn_can_tim) {
+        s_vn_can_tim = false;
+        if (s_so_lan_tim_lai < DD_SO_LAN_TIM_LAI) {
+            /* Dừng bánh rồi mới tìm: A* (tới 10 lần chạy) chiếm vòng lặp chính vài chục - vài trăm ms,
+             * trong lúc đó xe không được lái. Không được thì bộ an toàn lo, rồi thử lại khi bỏ cuộc.
+             * Thấy khối khi đã sát (khối nằm sát khối cố định thì thấy muộn): lùi ra trước, như nhóm
+             * Tuấn (backRange); tìm đường từ chỗ quá gần thì đường vẫn sát. */
+            if ((vn_qua_gan(&s_vn, &vi_tri, VN_NOI_CM) || vn_tof_sat(cb_tof_khoang_cach())) && vn_lui_duoc(&vi_tri)) {
+                s_vn_lui_den_ms = chip_mili_giay() + VN_LUI_MS;
+                s_so_lan_tim_lai++;
+                dk_dat_van_toc(0.0f, 0.0f);
+                bt_in("# RANDOM cube seen close: backing off before planning\n");
+            } else {
+                /* 29/11: A* chỉ ~35 ms trên xe: đổi đường ngay khi đang chạy, không dừng bánh (né mượt hơn). */
+                (void)tim_duong_quanh_vat(!VN_TIM_KHI_CHAY);
+            }
+        }
+    }
     if (!chay_duong_lai_mau()) {
         /* Định vị lại bằng tường: khi cả hai tia ToF chéo thấy hai tường bên của hành lang thì
          * đẩy nhẹ vị trí odometry về giữa. Mức đẩy phải được giữ, nên ghi ngược vào trạng thái
@@ -1517,14 +2118,7 @@ static void buoc_chay(void)
                 hang_rao = 38.0f; /* ponytail: cú đâm qua lối ngoài ở Ô 5 dịch ~31 cm ngang qua làn đích rộng 60 cm */
             }
         }
-#if LM_KE_HOACH
-        /* Kế hoạch Lượt 2: hàng rào theo làn sa bàn (kh_dat_rao), không phải 18 cm quanh đường dạy. */
-        (void)hang_rao;
-        tat = kh_lech(&s_kh, vi_tri.x, vi_tri.y, s_kh_s, NULL);
-        if (kh_ra_bien(&s_kh, &vi_tri, s_kh_s, tat)) {
-#else
         if (tat > hang_rao) {
-#endif
             vao_phuc_hoi("fence");
             return;
         }
@@ -1549,20 +2143,29 @@ static void buoc_chay(void)
             return;
         }
     }
-    if (ra.xong) {
-        uint32_t t = chip_mili_giay() - s_chay_t0_ms;
-        dk_dat_che_do(DK_PHANH);
-        an_toan_bat(false, false);
-        led_kieu_nhay(LED_KIEU_SANG_LIEN);
-        dat_trang_thai(TT_VE_DICH);
-        if (LM_KE_HOACH && chay_duong_lai_mau()) {
-            bt_in("# PLAN stats: %lu plans, longest %lu us, %u obstacle cells on the map\n", UL(s_kh_so_lan),
-                  UL(s_kh_us_max), (unsigned)s_kh.so_o_vat);
-        }
-        bt_in("# FINISH t=%lu.%lus line_events=%u tof_events=%u xte_max=%dmm end=%d,%dmm tof_fix=%dmm n=%u fwd_fix=%dmm n=%u\n", UL(t / 1000U),
-                    UL(t % 1000U / 100U), an_toan_so_lan_vach(), an_toan_so_lan_tof(),
-                    mm(s_lech_ngang_max_cm), mm(vi_tri.x), mm(vi_tri.y), mm(s_tof_sua_cm), (unsigned)s_tof_sua_n, mm(s_sua_doc_cm), (unsigned)s_sua_doc_n);
+    if (ra.xong && chay_duong_lai_mau() && KH_QUA_DICH_CM > 0.0f && !s_qua_dich) {
+        const duong_t *tp_cuoi = lai_mau_duong();
+        s_qua_dich = true;
+        s_qua_x = vi_tri.x;
+        s_qua_y = vi_tri.y;
+        s_qua_h = duong_huong_tai(tp_cuoi, duong_chieu_dai_cm(tp_cuoi));
+        bt_in("# END of the taught path, driving %d cm further to clear the finish line\n", (int)KH_QUA_DICH_CM);
         return;
+    }
+    if (ra.xong) {
+        ket_thuc_luot(&vi_tri);
+        return;
+    }
+    if (VN_BAT && !chay_duong_lai_mau()) {
+        /* Luật: cả xe qua vạch đích (mép dưới cột phải, y sân = 0) là về đích, dù đường vòng A*
+         * chưa hết (mô phỏng 28/11: qua vạch rồi bộ bám còn quặt ở cuối đường). */
+        float ox, oy;
+        goc_san_cm(&ox, &oy);
+        float duoi_y = vi_tri.y + oy - XE_DUOI_CM * sinf(vi_tri.th);
+        if (vi_tri.x + ox > 115.0f && duoi_y < -VN_VE_DICH_CM && sinf(vi_tri.th) < -0.5f) {
+            ket_thuc_luot(&vi_tri);
+            return;
+        }
     }
 
     /* Bảo vệ vạch tắt khi mũi xe được phép đi qua vạch xuất phát và vạch đích; mọi chỗ
@@ -1585,18 +2188,35 @@ static void buoc_chay(void)
     }
 
     float v_tran = p->toc_do_chay_cms;
+    if (VN_BAT && !chay_duong_lai_mau()) {
+        float ox_v, oy_v;
+        goc_san_cm(&ox_v, &oy_v);
+        v_tran = vn_toc_do_vung(v_tran, s_bd.duong == &g_duong_chinh, vi_tri.x + ox_v);
+        /* 29/11: xe đặt lệch xa đường (quét xuất phát đã tìm ra): nhập vào đường chính chậm, không ôm cua quá đà
+         * vào khối (5, 15) (mô phỏng: đặt lệch 18 cm, nhập ở 30 cm/s thì chạm). */
+        if (s_bd.duong == &g_duong_chinh && ra.s < SK_DAU_CM && (ra.lech_ngang > XQ_NHAP_LECH_CM || fabsf(ra.sai_huong) > XQ_NHAP_GOC_RAD) &&
+            v_tran > XQ_NHAP_V_CMS) {
+            v_tran = XQ_NHAP_V_CMS;
+        }
+    }
     if (LM_KE_HOACH && chay_duong_lai_mau() && s_bd.duong != lai_mau_duong()) {
         float v_ne = s_kh_ra.bo_gia_dinh ? KH_V_NOI_CMS : KH_V_NE_CMS;   /* né vật: chậm lại */
         v_tran = v_tran < v_ne ? v_tran : v_ne;
+    }
+    if (VN_BAT && !chay_duong_lai_mau() && s_bd.duong == &s_tim_lai.duong) {
+        v_tran = v_tran < VN_V_CMS ? v_tran : VN_V_CMS;            /* đường vòng A* quanh khối ngẫu nhiên */
+    }
+    if (LM_KE_HOACH && chay_duong_lai_mau() && (kh_dang_gan_vat(cb_tof_khoang_cach()) || s_kh_s < s_kh_mu_den_s)) {
+        v_tran = v_tran < KH_V_GAN_CMS ? v_tran : KH_V_GAN_CMS;   /* gần vật: chậm, kịp thấy và tìm đường */
     }
     float v_muc_tieu = ho_so_toc_do_gioi_han(duong, ra.s, v_tran, p->gia_toc_giam_cms2, p->gia_toc_ngang_cms2);
     s_v_lenh = ho_so_toc_do_tang_dan(s_v_lenh, v_muc_tieu, p->gia_toc_tang_cms2, p->gia_toc_giam_cms2, BUOC_DT);
 
     float v = s_v_lenh, w;
-    if (fabsf(ra.sai_huong) > XOAY_SAI_HUONG_RAD) {
+    if (fabsf(ra.sai_huong) > ((VN_BAT && !chay_duong_lai_mau() && s_bd.duong == &s_tim_lai.duong) ? VN_XOAY_RAD : XOAY_SAI_HUONG_RAD)) {
         /* Mũi xe chĩa lệch xa khỏi đường (ví dụ sau khi chạy tiếp): xoay tại chỗ. */
         v = s_v_lenh = 0.0f;
-        w = ra.sai_huong > 0.0f ? XOAY_OMEGA_RADS : -XOAY_OMEGA_RADS;
+        w = xoay_em(s_w_xoay, ra.sai_huong, BUOC_DT);   /* 29/11: tăng dần, theo độ lệch (hết rít bánh) */
     } else if (!(ra.do_cong == ra.do_cong) || fabsf(ra.do_cong) < 1e-4f) {
         /* Độ cong không hữu hạn hoặc suy biến: chạy thẳng thay vì chia cho nó. */
         w = 0.0f;
@@ -1609,6 +2229,7 @@ static void buoc_chay(void)
             v = w / ra.do_cong;
         }
     }
+    s_w_xoay = w;
     dk_dat_van_toc(v, w);
 }
 
@@ -1740,6 +2361,38 @@ static void khi_co_mau_tof(uint8_t cam_bien, uint16_t khoang_cach_mm)
 {
     vi_tri_t vi_tri;
 
+    if (s_cal_tof_k == (int8_t)cam_bien && khoang_cach_mm < 2000U) {
+        const tham_so_t *ts = tham_so_xe();
+        const float bu[4] = { ts->tof_bu0, ts->tof_bu1, ts->tof_bu2, ts->tof_bu3 };
+        s_cal_tof_tong += (float)khoang_cach_mm - bu[cam_bien];      /* số đo chưa cộng sai số */
+        if (++s_cal_tof_dem >= CAL_TOF_SO_MAU) {
+            static const char *const k_ten_bu[4] = { "TOF_BU0", "TOF_BU1", "TOF_BU2", "TOF_BU3" };
+            float tho = s_cal_tof_tong / (float)s_cal_tof_dem, bu_moi = s_cal_tof_mm - tho;
+            if (tham_so_dat(k_ten_bu[cam_bien], bu_moi)) {
+                lenh_chu_gui("ACK,CAL,TOF,%u,%d,%d", (unsigned)cam_bien, (int)lroundf(tho), (int)lroundf(bu_moi));
+            } else {
+                lenh_chu_gui("NAK,CAL,TOF,RANGE,%u,%d", (unsigned)cam_bien, (int)lroundf(bu_moi));
+            }
+            s_cal_tof_k = -1;
+        }
+    }
+
+    if (s_trang_thai == TT_CHAY && s_quet_pha != QUET_XONG) {
+        /* 29/11: đang quét xuất phát: chỉ ghi số đo kèm góc gyro (quet_buoc). */
+        if ((s_quet_pha == QUET_TRAI || s_quet_pha == QUET_PHAI) && s_quet_n < XQ_SO_MAU_TOI_DA && cam_bien < SO_TOF) {
+            float wt = 0.0f, wp = 0.0f;
+            odo_lay(&vi_tri);
+            dk_lay_toc_do_banh(&wt, &wp);
+            /* Số đo tới tay trễ chừng XQ_TRE_MS so với lúc đo (xe đang xoay): lấy góc lúc đo. */
+            float phi = atan2f(sinf(vi_tri.th - s_quet_dau.th), cosf(vi_tri.th - s_quet_dau.th)) -
+                        (wp - wt) / VET_BANH_CM * (0.001f * (float)XQ_TRE_MS);
+            s_quet_mau[s_quet_n].goc_mrad = (int16_t)lroundf(phi * 1000.0f);
+            s_quet_mau[s_quet_n].cam_bien = cam_bien;
+            s_quet_mau[s_quet_n].mm = khoang_cach_mm;
+            s_quet_n++;
+        }
+        return;
+    }
     if (s_trang_thai == TT_CHAY) {
         /* Bản đồ đã biết, nên một tia ở gần mà không khối cố định nào giải thích được là khối
          * ngẫu nhiên (hoặc xe đã lạc): để bộ an toàn dừng xe, và nạp điểm chạm đó vào lưới tìm
@@ -1747,22 +2400,59 @@ static void khi_co_mau_tof(uint8_t cam_bien, uint16_t khoang_cach_mm)
          * khối này, nên các tia chạm vào nó là chuyện dự kiến và không được chốt bộ an toàn. */
         odo_lay(&vi_tri);
         bool lai_mau = chay_duong_lai_mau();
+        bool tren_duong_chinh = s_bd.duong == &g_duong_chinh;
+        if (!lai_mau && s_ghi_mau && tren_duong_chinh) {
+            mau_tof_ghi(&s_mau_moi, s_bd.s, cam_bien, khoang_cach_mm);
+        }
+        /* Có mẫu Lượt 1 ở chỗ này và số đo không ngắn hơn mẫu bao nhiêu: vật cũ, không phải vật lạ. */
+        uint16_t r_mau = (!lai_mau && tren_duong_chinh && s_mau.co) ? mau_tof_lay(&s_mau, s_bd.s, cam_bien) : 0U;
+        bool giong_mau = r_mau != 0U && khoang_cach_mm + (uint16_t)(VN_MAU_GIONG_CM * 10.0f) >= r_mau;
+        /* Lượt 1 (đang ghi mẫu) theo luật chưa có khối ngẫu nhiên: chỉ né 17 khối của map, không tìm khối ngẫu
+         * nhiên (khỏi đi vòng vì khối ảo, để lượt này đi trọn đường chính và lưu được mẫu). */
+        if (!lai_mau && VN_BAT && !s_ghi_mau) {
+            float gx, gy;
+            goc_san_cm(&gx, &gy);
+            if (vn_nap(&s_vn, &vi_tri, cam_bien, khoang_cach_mm, gx, gy, s_bd.duong, s_bd.s, tren_duong_chinh ? &s_mau : NULL)) {
+                s_vn_can_tim = true;
+                bt_in("# RANDOM cube at arena (%d, %d) cm (%u readings): looking for a way around\n",
+                      (int)lroundf(s_vn.x + gx), (int)lroundf(s_vn.y + gy), (unsigned)s_vn.n);
+            }
+        }
         /* Đường dạy (NE_SOM_TU_XA = 0): vật lạ ở 11 cm không làm xe dừng nữa; cú né khi tới
          * gần (lm_phat_hien_gan) lo việc đó, phanh cứng ToF vẫn còn ở LM_TRUOC_DUNG_MM. */
+        /* 29/11: vùng chỉ có khối cố định: vật "lạ" ở đây chỉ là khối cố định khi xe đang lệch, không dừng vì nó
+         * (xe thật dừng, lùi, tiến lặp lại); phanh cứng khi ToF sát vẫn còn. */
+        bool chi_khoi = !lai_mau && VN_BAT && vung_khoi_co_dinh(&vi_tri);
         bool vat_la = khoang_cach_mm < TOF_VAT_LA_DUNG_MM &&
                        (lai_mau ? (NE_SOM_TU_XA && lm_bi_chan(&vi_tri, cam_bien, khoang_cach_mm))
-                               : !tia_tof_cham_khoi_co_dinh(&vi_tri, cam_bien, khoang_cach_mm) && !vong_giai_thich(&vi_tri, cam_bien, khoang_cach_mm));
+                               : !tia_tof_cham_khoi_co_dinh(&vi_tri, cam_bien, khoang_cach_mm) && !vong_giai_thich(&vi_tri, cam_bien, khoang_cach_mm) &&
+                                 !vn_giai_thich(&s_vn, &vi_tri, cam_bien, khoang_cach_mm) && !giong_mau && !s_ghi_mau && !chi_khoi);
+        /* !s_ghi_mau: lượt 1 không có vật lạ theo luật; xe thật 29/11 dừng vì khối cố định (95, 65), (145, 45)
+         * hơi lệch map. Còn phanh cứng khi ToF sát (TOF_DUNG_MM) như mọi lượt. */
         an_toan_tof_vat_la(cam_bien, vat_la);
         if (lai_mau && LM_KE_HOACH) {
-            lm_sua_tof(&vi_tri, cam_bien, khoang_cach_mm);
-            /* Chỉ ghi vật MỚI: số đo khớp lúc lái Lượt 1 (cùng chỗ, cùng khoảng cách) là đồ
-             * vật vốn có, đường dạy đã đi qua an toàn. Ghi cả chúng thì nón 25 độ của ToF bắt
-             * mép đồ hai bên đường và lấp kín bản đồ (xe thật 23/11: 100 ô, "no way through"). */
-            static const uint8_t k_anh[SO_TOF] = { 0U, LAI_MAU_TOF_TRUOC_TRAI, LAI_MAU_TOF_TRUOC_PHAI, 1U };
-            bool moi = lai_mau_vat_la_phia_truoc(k_anh[cam_bien], s_kh_s, khoang_cach_mm);
-            /* 24/11: vật cũ cũng ghi (bit KH_MOI tắt). Đúng vệt Lượt 1 thì kế hoạch bỏ qua vật cũ
-             * (xe đã đi qua an toàn), nên chúng không lấp kín đường như 23/11; nhưng đi lệch ra
-             * thì phải tránh chúng (xe thật 24/11 quẹt khối cũ khi đi vòng). */
+            static const uint8_t k_anh_lm[SO_TOF] = { 0U, LAI_MAU_TOF_TRUOC_TRAI, LAI_MAU_TOF_TRUOC_PHAI, 1U };
+            /* Số đo khớp lúc lái Lượt 1 (cùng chỗ, cùng khoảng cách) là vật cũ: vẫn ghi (28/11) nhưng
+             * không đánh dấu mới. Trên vệt Lượt 1 kế hoạch bỏ qua vật cũ (không lấp kín đường như
+             * 23/11); đi vòng thì phải tránh cả chúng. */
+            /* 28/11: phân loại theo VỊ TRÍ trên bản đồ Lượt 1 (kh_vat_moi): chịu được xe đặt lệch /
+             * nghiêng vài cm. So từng số đo với Lượt 1 cùng chỗ (cách cũ) nhận nhầm khối cũ thành vật
+             * mới khi xe lệch (xe thật: 48 ô "vật mới" khi không đặt vật nào). */
+            /* Vật mới chỉ khi CẢ HAI cách cùng nói mới: theo vị trí trên bản đồ Lượt 1 (chịu được đặt
+             * lệch) và số đo khác Lượt 1 cùng chỗ (chịu được nón ToF bắt mép khối cạnh lối, điều làm
+             * xe thật 28/11 tưởng có vật mới trên lối ngay từ 3-41 cm rồi đi vòng 12 cm, lẹm khối cũ). */
+            bool moi = (lai_mau_vat_la_phia_truoc(k_anh_lm[cam_bien], s_kh_s, khoang_cach_mm) &&
+                        (!s_kh.co_lan1 || kh_vat_moi(&s_kh, &vi_tri, cam_bien, khoang_cach_mm, s_kh_s))) ||
+                       (kh_tren_lan_than(&s_kh, &vi_tri, cam_bien, khoang_cach_mm, s_kh_s) &&
+                        lai_mau_khac_lan1(k_anh_lm[cam_bien], s_kh_s, khoang_cach_mm, KH_LAN_THAN_GIONG_MM)) ||
+                       (khoang_cach_mm < KH_SAT_HON_MM &&
+                        lai_mau_gan_hon_lan1(k_anh_lm[cam_bien], s_kh_s, khoang_cach_mm, KH_SAT_HON_LAN1_MM));
+            /* Chỉ chỉnh vị trí bằng số đo của vật cũ. Số đo của vật mới (khác Lượt 1) mà dùng để chỉnh
+             * thì xe tưởng mình lệch: vật mới bên trái làm xe dời sang phải, vào khối cũ bên phải (xe
+             * thật 28/11: tof_fix 24 mm, lẹm khối cũ bên phải; fwd_fix -28 mm, dừng sai chỗ). */
+            if (!moi) {
+                lm_sua_tof(&vi_tri, cam_bien, khoang_cach_mm);
+            }
             kh_nap_tof(&s_kh, &vi_tri, cam_bien, khoang_cach_mm, s_kh_s, moi);
         } else if (lai_mau) {
             lm_sua_tof(&vi_tri, cam_bien, khoang_cach_mm);
@@ -1780,6 +2470,29 @@ static void khi_co_mau_tof(uint8_t cam_bien, uint16_t khoang_cach_mm)
             luoi_danh_dau_tof_cm(hx + ox, hy + oy);
         }
         vong_phat_hien(cam_bien, khoang_cach_mm, &vi_tri);
+        /* 28/11: chạy theo map: tự chỉnh vị trí bằng ToF chạm khối cố định đã biết toạ độ (đặt
+         * lệch, trượt bánh, gyro trôi). Bỏ số đo quanh 4 vị trí bốc thăm (khối ngẫu nhiên không có
+         * trong mô hình, vị trí 4 lại sát một khối cố định). */
+        if (!lai_mau && SK_HE_SO > 0.0f && !gan_vi_tri_boc_tham(&vi_tri, cam_bien, khoang_cach_mm) &&
+            !vn_giai_thich(&s_vn, &vi_tri, cam_bien, khoang_cach_mm)) {
+            float dn, dd;
+            /* 29/11: đoạn đầu đường chính (xe tự học chỗ đặt lệch) và vùng chỉ có khối cố định: cổng rộng, bước lớn;
+             * đang đứng vì bị chặn thì bước lớn hơn nữa (số đo đứng yên: sửa nhanh rồi đi tiếp, không lùi tiến mãi). */
+            bool rong = (s_bd.duong == &g_duong_chinh && s_bd.s < SK_DAU_CM) || chi_khoi;
+            float buoc = !rong ? SK_BUOC_TOI_DA_CM : (an_toan_dang_giu_banh() ? SK_GIU_BUOC_TOI_DA_CM : SK_DAU_BUOC_TOI_DA_CM);
+            float dg = 0.0f;
+            if (tof_sua_theo_khoi(&vi_tri, cam_bien, khoang_cach_mm, rong ? SK_DAU_LECH_TOI_DA_CM : SK_LECH_TOI_DA_CM, buoc,
+                                  &dn, &dd, rong ? &dg : NULL)) {
+                odo_dich_ngang(dn);
+                odo_dich_doc(dd);
+                odo_xoay(dg);
+                s_sua_goc_rad += dg;
+                s_tof_sua_cm += dn;
+                s_tof_sua_n++;
+                s_sua_doc_cm += dd;
+                s_sua_doc_n++;
+            }
+        }
     } else if (s_trang_thai == TT_LAI_TAY && khoang_cach_mm <= 600U && s_telemetry_chu_ky_ms != 0U && !hub_dang_noi(chip_mili_giay())) {
         float x, y;
 
@@ -1938,7 +2651,7 @@ static void lenh_mac_dinh(const lenh_chu_t *c)
  * phép ở SẴN SÀNG, lúc bánh đã tắt. */
 static void lenh_luu(const lenh_chu_t *c)
 {
-    static float v[32];
+    static float v[48];                       /* 28/11: 32 -> 48, bảng có 34 tham số (thêm TOF_BU0..3, ODO_K) */
     uint32_t n = tham_so_so_luong();
 
     (void)c;
@@ -2092,6 +2805,41 @@ static void lenh_hieu_chuan(const lenh_chu_t *c)
         } else {
             lenh_chu_gui("NAK,CAL,FLOOR");      /* quá tối / quá ít mẫu: giữ nguyên ngưỡng */
         }
+    } else if (c->so_tham_so >= 4U && lenh_chu_so_chuoi(c->ds_tham_so[1], "TOF")) {
+        /* $CAL,TOF,k,mm: tấm phẳng vuông góc với ToF k (0 chéo trái, 1 trước trái, 2 trước phải, 3 chéo
+         * phải), cách MẶT cảm biến đúng mm. Xe lấy trung bình CAL_TOF_SO_MAU số đo rồi đặt TOF_BUk. */
+        uint32_t k = 0U;
+        float that = 0.0f;
+        if (!lenh_chu_doc_so_nguyen(c->ds_tham_so[2], &k) || k >= SO_TOF || !lenh_chu_doc_so_thuc(c->ds_tham_so[3], &that) ||
+            that < 30.0f || that > 600.0f) {
+            lenh_chu_gui("NAK,CAL,TOF,ARG");
+        } else {
+            s_cal_tof_k = (int8_t)k;
+            s_cal_tof_mm = that;
+            s_cal_tof_tong = 0.0f;
+            s_cal_tof_dem = 0U;
+            lenh_chu_gui("ACK,CAL,TOF,START,%u", (unsigned)k);
+        }
+    } else if (c->so_tham_so >= 3U && lenh_chu_so_chuoi(c->ds_tham_so[1], "ODO")) {
+        /* $CAL,ODO,0: xoá đếm. Đẩy xe THẲNG đúng N cm (thước / băng dính), rồi $CAL,ODO,N: đặt ODO_K. */
+        float n_cm = 0.0f;
+        int32_t tl = 0, tr = 0;
+        dk_lay_tong_encoder(&tl, &tr);
+        if (!lenh_chu_doc_so_thuc(c->ds_tham_so[2], &n_cm) || n_cm < 0.0f) {
+            lenh_chu_gui("NAK,CAL,ODO,ARG");
+        } else if (n_cm < 1.0f) {
+            s_cal_odo_trai = tl;
+            s_cal_odo_phai = tr;
+            lenh_chu_gui("ACK,CAL,ODO,ZERO");
+        } else {
+            float xung = 0.5f * (float)((tl - s_cal_odo_trai) + (tr - s_cal_odo_phai));
+            float k_moi = xung > 10.0f ? n_cm / (fabsf(xung) * CM_MOI_XUNG) : 0.0f;
+            if (!tham_so_dat("ODO_K", k_moi)) {
+                lenh_chu_gui("NAK,CAL,ODO,RANGE,%d", (int)lroundf(k_moi * 1000.0f));
+            } else {
+                lenh_chu_gui("ACK,CAL,ODO,%d,%d", (int)lroundf(xung), (int)lroundf(k_moi * 1000.0f));
+            }
+        }
     } else if (c->so_tham_so >= 2U && lenh_chu_so_chuoi(c->ds_tham_so[1], "GYRO")) {
         imu_do_lech_hoc_lai();
         const vi_tri_t vi_tri_goc = { 0.0f, 0.0f, XP_HUONG_RAD };
@@ -2163,6 +2911,64 @@ static void ghi_ket_thuc(void)
  * lưu, về SẴN SÀNG), $REC,INFO, $REC,CLEAR (quay về đường chính), $REC,DUMP[,from].
  * Việc xuất dữ liệu được ghi_xuat_phuc_vu() chia nhịp, vì bộ đệm vòng UART bỏ mất phần
  * không vừa. */
+/* $REF: báo mẫu ToF Lượt 1 (có chưa, mấy đoạn); $REF,0: xoá mẫu, lượt sau ghi lại (sân chưa có khối
+ * ngẫu nhiên). Mẫu chỉ ở RAM: tắt nguồn cũng là xoá. */
+static void lenh_mau(const lenh_chu_t *c)
+{
+    uint32_t v = 1U;
+
+    if (c->so_tham_so >= 2U && lenh_chu_doc_so_nguyen(c->ds_tham_so[1], &v) && v == 0U) {
+        mau_tof_xoa(&s_mau);
+        if (chip_flash_doc(CHIP_LUU_DUONG_DI)[0] == MTL_MA_LUU) {
+            (void)chip_flash_ghi(CHIP_LUU_DUONG_DI, 0U, 0U, 0U, NULL, 0U);   /* xoá cả bản trong flash (~1-2 s) */
+        }
+        lenh_chu_gui("ACK,REF,CLEARED");
+        return;
+    }
+    lenh_chu_gui("ACK,REF,%u,%u", s_mau.co ? 1U : 0U, (unsigned)mau_tof_so_o(&s_mau));
+}
+
+/* $SCAN: hỏi; $SCAN,0: tắt quét xuất phát (đặt xe bằng khuôn, nhanh hơn ~2,5 s); $SCAN,1: bật lại. */
+static void lenh_quet(const lenh_chu_t *c)
+{
+    uint32_t v = 0U;
+
+    if (c->so_tham_so >= 2U && lenh_chu_doc_so_nguyen(c->ds_tham_so[1], &v)) {
+        s_quet_bat = v != 0U;
+    }
+    lenh_chu_gui("ACK,SCAN,%u", s_quet_bat ? 1U : 0U);
+}
+
+/* $CUBE,x,y: khối ngẫu nhiên đặt trên bản đồ Hub, toạ độ sân (cm, tâm khối); $CUBE,0: xoá; $CUBE: hỏi.
+ * Lượt chạy sau biết trước chỗ khối (và không ghi mẫu lượt 1). */
+static void lenh_khoi_hub(const lenh_chu_t *c)
+{
+    float ox, oy, x = 0.0f, y = 0.0f;
+
+    goc_san_cm(&ox, &oy);
+    if (c->so_tham_so >= 3U && lenh_chu_doc_so_thuc(c->ds_tham_so[1], &x) && lenh_chu_doc_so_thuc(c->ds_tham_so[2], &y)) {
+        if (x < 115.0f || x > 185.0f || y < -5.0f || y > 125.0f) {
+            lenh_chu_gui("NAK,CUBE,RANGE");             /* luật: khối ngẫu nhiên ở cột phải */
+            return;
+        }
+        s_kn_co = true;
+        s_kn_x = x - ox;
+        s_kn_y = y - oy;
+        lenh_chu_gui("ACK,CUBE,%d,%d", (int)lroundf(x), (int)lroundf(y));
+        return;
+    }
+    if (c->so_tham_so >= 2U && lenh_chu_doc_so_thuc(c->ds_tham_so[1], &x) && x == 0.0f) {
+        s_kn_co = false;
+        lenh_chu_gui("ACK,CUBE,CLEARED");
+        return;
+    }
+    if (s_kn_co) {
+        lenh_chu_gui("ACK,CUBE,%d,%d", (int)lroundf(s_kn_x + ox), (int)lroundf(s_kn_y + oy));
+    } else {
+        lenh_chu_gui("ACK,CUBE,NONE");
+    }
+}
+
 static void lenh_ghi(const lenh_chu_t *c)
 {
     if (c->so_tham_so >= 2U && lenh_chu_so_chuoi(c->ds_tham_so[1], "START")) {
@@ -2238,6 +3044,9 @@ static const lenh_t k_bang_lenh[] = {
     { "MAN",  LENH_KHONG_TONG_KIEM, lenh_lai_tay },
     { "ARM",  LENH_KHONG_TONG_KIEM, lenh_san_sang },
     { "REC",  0U, lenh_ghi },
+    { "REF",  0U, lenh_mau },
+    { "SCAN", 0U, lenh_quet },
+    { "CUBE", 0U, lenh_khoi_hub },
     { "SET",  LENH_BAN_THU, lenh_dat },
     { "DEF",  LENH_BAN_THU, lenh_mac_dinh },
     { "SAVE", LENH_BAN_THU, lenh_luu },
@@ -2505,6 +3314,16 @@ void khoi_dong_ung_dung(void)
         st = chip_flash_doc(CHIP_LUU_DUONG_DI);
         if (st[0] == GHI_MA_LUU && lai_mau_nap_flash((const anh_lai_mau_t *)&st[3], (uint16_t)st[1], st[2])) {
             bt_in("# taught path loaded: %d cm\n", (int)duong_chieu_dai_cm(lai_mau_duong()));
+        }
+        if (st[0] == MTL_MA_LUU && st[1] == (uint32_t)sizeof s_mau.mm) {
+            memcpy(s_mau.mm, &st[3], sizeof s_mau.mm);
+            s_mau.co = mau_tof_crc(&s_mau) == st[2];
+            if (s_mau.co) {
+                bt_in("# REF: run-1 reference loaded from flash (%u bins). New field? press Xoa mau ($REF,0)\n",
+                      (unsigned)mau_tof_so_o(&s_mau));
+            } else {
+                mau_tof_xoa(&s_mau);
+            }
         }
     }
     if (!chip_dung_thach_anh()) {

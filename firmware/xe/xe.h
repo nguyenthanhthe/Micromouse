@@ -594,6 +594,8 @@ typedef struct {
     float ne_sang_ben_cm, ne_toi_da, som_toi_thieu_mm, som_toi_da_mm;
     float he_so_sua, sua_toi_da_cm;
     float gyro_he_so;                       /* hệ số nhân tốc độ quay, đo bằng cách quay tay */
+    float tof_bu0, tof_bu1, tof_bu2, tof_bu3;   /* 28/11: sai số cộng vào số đo từng ToF (mm), $CAL,TOF */
+    float odo_k;                            /* 28/11: hệ số nhân quãng đường bánh xe, $CAL,ODO */
 } tham_so_t;
 
 /* Con trỏ tới bộ tham số đang dùng. */
@@ -658,7 +660,8 @@ void odo_lay(vi_tri_t *ra);
 /* Dời vị trí xe sang ngang (sửa lệch bằng ToF). */
 void odo_dich_ngang(float d_ngang_cm);   /* định vị lại bằng tường: đẩy nhẹ theo trục ngang của xe */
 /* Dời vị trí xe theo chiều dọc (sửa lệch bằng ToF trước). */
-void odo_dich_doc(float d_doc_cm);   /* định vị lại bằng ToF phía trước: đẩy nhẹ theo hướng mũi xe */
+void odo_dich_doc(float d_doc_cm);
+void odo_xoay(float d_goc_rad);       /* 29/11: sửa góc bằng ToF chạm khối cố định (+ = trái) */   /* định vị lại bằng ToF phía trước: đẩy nhẹ theo hướng mũi xe */
 
 /* Đưa góc về khoảng -π..+π. */
 float quy_ve_pi(float a);
@@ -925,6 +928,94 @@ bool tia_tof_cham_khoi_co_dinh(const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_
 
 /* Vị trí (cm, cùng hệ toạ độ với vị trí xe) của bề mặt mà một mẫu ToF chạm vào - dùng để vẽ bản đồ ở Lượt 1. */
 void tia_tof_cham(const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_t khoang_cach_mm, float *x_cm, float *y_cm);
+/* Số đo ToF dự kiến (cm, gần nhất trong cả nón) tới 17 khối cố định từ tư thế vi_tri; > tam_cm: không thấy. */
+float tof_du_kien_cm(const vi_tri_t *vi_tri, uint8_t cam_bien, float tam_cm);
+/* Tự chỉnh vị trí theo khối cố định: từ một số đo ToF chạm khối đã biết, tính lượng dời (cm) theo
+ * ngang (+ = trái xe) và dọc (+ = trước) để số đo dự kiến khớp số đo thật. false: không dùng được. */
+/* lech_toi_da_cm: số đo lệch dự kiến quá chừng này là vật khác; buoc_toi_da_cm: mỗi số đo sửa tối đa chừng này
+ * (thường SK_LECH_TOI_DA_CM / SK_BUOC_TOI_DA_CM; đoạn đầu đường chính rộng hơn, xem SK_DAU_CM). */
+bool tof_sua_theo_khoi(const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_t khoang_cach_mm, float lech_toi_da_cm,
+                       float buoc_toi_da_cm, float *d_ngang_cm, float *d_doc_cm, float *d_goc_rad);
+/* d_goc_rad (29/11): khác NULL thì sửa cả góc xe (rad, + = trái), chia phần sai lệch theo độ nhạy của số đo với
+ * ngang / dọc / góc; NULL: chỉ sửa vị trí như trước. */
+
+/* Khối ngẫu nhiên (luật: một khối 10 cm trong cột phải), ước lượng từ số đo ToF bằng mô hình:
+ * thử VN_UV_N x VN_UV_N vị trí tâm quanh lần thấy đầu, mỗi số đo của cả 4 ToF (kể cả "không
+ * thấy gì") cộng sai số giữa số đo thật và số đo dự kiến (nón ToF, cả 17 khối cố định) vào từng
+ * vị trí; chọn vị trí sai số nhỏ nhất. */
+typedef struct {
+    bool  co;                 /* đã chốt */
+    bool  dang_gom;           /* đã thấy, đang gom số đo */
+    float x, y;               /* tâm khối đã chốt (lúc tìm đường), hệ xuất phát (cm) */
+    float x0, y0;             /* tâm lưới vị trí thử */
+    float loi[VN_UV_N * VN_UV_N];
+    uint16_t n, n_cham;       /* số đo đã gom / số đo chạm vật lạ */
+    int16_t k_chot;           /* ô thử đang dùng để tìm đường */
+    uint8_t so_doi_khung;     /* số lần đã dời khung thử (tối đa 2: không dời mãi khi mô hình lệch) */
+} vat_ngau_t;
+void vn_dat_lai(vat_ngau_t *vn);
+
+/* Mẫu ToF Lượt 1 (29/11, ý của nhóm Tuấn): số đo NHỎ NHẤT của từng ToF trên mỗi đoạn MTL_O_CM của
+ * đường chính, ghi ở lượt chạy sạch đầu tiên (chưa có khối ngẫu nhiên). Lượt sau so với mẫu này thay vì
+ * so với map, nên khối trên sân lệch vài cm hay mô hình nón sai đều không thành vật lạ. */
+#define MTL_O_CM     3.0f
+#define MTL_SO_O     96                     /* 288 cm, đường chính 270 cm */
+typedef struct {
+    uint16_t mm[MTL_SO_O][SO_TOF];          /* 0 = chưa ghi; 0xFFFF = không thấy gì */
+    bool co;                                /* mẫu đã chốt, dùng được */
+} mau_tof_t;
+void mau_tof_xoa(mau_tof_t *m);
+void mau_tof_ghi(mau_tof_t *m, float s_cm, uint8_t cam_bien, uint16_t khoang_cach_mm);
+uint16_t mau_tof_so_o(const mau_tof_t *m);  /* số đoạn đã ghi (đủ cả 4 ToF) */
+/* Số đo nhỏ nhất của mẫu quanh s (+-MTL_CUA_SO đoạn); 0: không có mẫu ở đó. */
+uint16_t mau_tof_lay(const mau_tof_t *m, float s_cm, uint8_t cam_bien);
+/* Mã kiểm tra của bảng số đo (lưu mẫu vào flash sector 7, chỗ đường lái mẫu cũ không dùng khi chạy theo map). */
+uint32_t mau_tof_crc(const mau_tof_t *m);
+#define MTL_MA_LUU   0x4D544C32U            /* "MTL2": mẫu ToF lượt 1 trong flash (29/11: đổi khi nới khe đường chính, mẫu cũ bỏ) */
+
+/* Nạp một số đo ToF (mọi ToF, mọi số đo). true: vừa chốt khối, hoặc ước lượng đã dời quá
+ * VN_DOI_CM (bên gọi tìm đường quanh nó). goc_x/y: gốc đường trên sân (cm), để chỉ nhận vật
+ * trong cột phải. duong / s_xe: đường đang đi và chỗ xe trên đó, để chỉ nhận vật sát đường
+ * (NULL: bỏ điều kiện này). mau: mẫu Lượt 1 khi xe đang trên đường chính (NULL: so với map). */
+bool vn_nap(vat_ngau_t *vn, const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_t khoang_cach_mm, float goc_x_cm, float goc_y_cm,
+            const duong_t *duong, float s_xe, const mau_tof_t *mau);
+/* Bị chặn sát mà khối đang chốt không giải thích được số đo gần nhất: chốt lại khối ngay ở vật đang
+ * chặn (29/11, xe thật: đoán khối ở (135, 33), vật thật chặn ở làn phải, xe lùi rồi lao lại 3 lần). */
+/* Chốt khối ngẫu nhiên ở đúng (cx, cy) (hệ xuất phát, cm): vật chặn xe, hoặc vật đặt trên Hub ($CUBE). */
+void vn_chot_tai(vat_ngau_t *vn, float cx, float cy);
+bool vn_chot_tai_vat_chan(vat_ngau_t *vn, const vi_tri_t *vi_tri, const uint16_t tof_mm[SO_TOF], const uint16_t *mau_mm,
+                          float *x_cm, float *y_cm);   /* mau_mm: mẫu lượt 1 của 4 ToF ở chỗ này (NULL: không có) */
+/* Lấy ngay chỗ khớp nhất làm khối đã chốt (bỏ ngưỡng chống nhảy): dùng khi bộ an toàn phải phanh
+ * vì khối, nghĩa là chỗ đang dùng đã sai. */
+void vn_chot_lai(vat_ngau_t *vn);
+/* Tâm xe cách hộp khối ngẫu nhiên đã chốt dưới le_cm (nên lùi ra trước khi tìm đường). */
+bool vn_qua_gan(const vat_ngau_t *vn, const vi_tri_t *vi_tri, float le_cm);
+/* Lùi thẳng tiếp được không: điểm VN_LUI_DUOI_CM sau tâm còn cách mọi khối cố định >= VN_LUI_KHOI_CM. */
+bool vn_lui_duoc(const vi_tri_t *vi_tri);
+/* Xe đang sát vật (theo chính số đo ToF, không cần ước lượng khối đúng). */
+bool vn_tof_sat(const uint16_t tof_mm[4]);
+/* Dò chỗ đặt xe theo map: từ số đo ToF trung bình lúc đứng ở vạch xuất phát (theo chỉ số cảm biến,
+ * 0xFFFF = không thấy), tìm độ lệch so với chỗ xuất phát chuẩn: ngang dn (+ trái), dọc dd (+ trước),
+ * góc dth (rad, + trái). loi_cm: sai số trung bình sau khi khớp. la_mask: bit k = ToF k thấy vật không
+ * có trong map (ngắn hơn dự kiến quá XP_MAP_LA_CM). false: không đủ ToF thấy khối để dò. */
+bool xp_uoc_luong_map(const uint16_t tof_mm[4], float *dn, float *dd, float *dth, float *loi_cm, uint8_t *la_mask);
+/* 29/11: một số đo ToF trong lượt quét tại chỗ lúc xuất phát: góc gyro so với lúc bắt đầu quét (mrad, + trái). */
+typedef struct {
+    int16_t goc_mrad;
+    uint8_t cam_bien;
+    uint16_t mm;
+} mau_quet_t;
+/* Từ lượt quét đó, tìm tư thế lúc bắt đầu quét (hệ xuất phát: chuẩn là (0, 0, XP_HUONG_RAD)) khớp nhất với
+ * 17 khối của map. loi_cm: sai số trung bình; so_khop: số đo khớp dưới 2 cm. false: không đủ tin (dùng chỗ chuẩn). */
+bool xp_quet_uoc_luong(const mau_quet_t *m, uint16_t n, vi_tri_t *xp, float *loi_cm, uint16_t *so_khop);
+/* 29/11: gộp các góc trong (không phải điểm đầu / cuối) cách nhau dưới DD_GOP_GOC_CM thành điểm giữa. Trả số điểm mới. */
+uint8_t dd_gop_goc(diem_duong_t *d, uint8_t n);
+/* 29/11: tốc độ xoay tại chỗ êm: theo độ lệch hướng, đổi dần từ w_truoc (rad/s) trong dt giây. */
+float xoay_em(float w_truoc, float sai_huong_rad, float dt);
+/* Tốc độ trần theo vùng: trên đường chính ở ô 1-3 (sân x < VN_X_NHANH_CM) chạy nhanh hơn CRUISE. */
+float vn_toc_do_vung(float cruise_cms, bool tren_duong_chinh, float san_x_cm);
+/* Số đo này là chính khối ngẫu nhiên đã chốt. */
+bool vn_giai_thich(const vat_ngau_t *vn, const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_t khoang_cach_mm);
 
 /* Định vị lại bằng tường: khi cả hai tia chéo thấy tường hai bên trong cửa sổ khoảng
  * hở vuông góc (TOF_TUONG_TOI_THIEU_MM..MAX_MM) và xe không đang quay (|omega| <=
@@ -962,6 +1053,8 @@ typedef enum {
 void an_toan_khoi_dong(void);
 /* Bật/tắt phanh khi chạm vạch và khi ToF thấy vật lạ. */
 void an_toan_bat(bool dong, bool tof);
+/* Bị ToF chặn: lùi thử lại chừng này lần rồi mới bỏ cuộc (mặc định AT_TOF_SO_LAN_THU). */
+void an_toan_dat_so_lan_thu_tof(uint8_t n);
 /* Xoá trạng thái an toàn (bắt đầu lượt mới). */
 void an_toan_dat_lai(void);                 /* xoá trạng thái và bộ đếm */
 
@@ -1075,12 +1168,17 @@ float lai_mau_sua_doc(uint8_t phia_truoc, float s_cm, uint16_t khoang_cach_mm);
  * mẫu, + = trái / tiến, cm. Trả về đã tìm được độ lệch nào trong hai. */
 #define LAI_MAU_LECH_NGANG 1U
 #define LAI_MAU_LECH_DOC 2U
+#define LAI_MAU_LECH_DOC_CHAC 4U   /* hai ToF trước cùng thấy và khớp nhau: độ lệch dọc đáng tin */
 uint8_t lai_mau_lech_cho_dat_xe(const uint16_t hien_thoi_mm[4], float *ngang_cm, float *doc_cm);
 
 /* Một ToF phía trước đọc được số này tại quãng đường s: true khi lúc lái mẫu không
  * thấy gì giống vậy quanh đây, tức là vật mới chứ không phải thứ đường đã đi ngang. */
 /* ToF trước thấy vật mà lúc lái mẫu không có (vật mới chắn đường). */
 bool lai_mau_vat_la_phia_truoc(uint8_t phia_truoc, float s_cm, uint16_t khoang_cach_mm);
+/* Như trên nhưng tự chọn độ giống (mm): khác mọi số đo Lượt 1 quanh s hơn giong_mm. */
+bool lai_mau_khac_lan1(uint8_t phia_truoc, float s_cm, uint16_t khoang_cach_mm, int giong_mm);
+/* Số đo này gần hơn mọi số đo Lượt 1 quanh s ít nhất hon_mm: xe đang sát vật hơn lúc dạy. */
+bool lai_mau_gan_hon_lan1(uint8_t phia_truoc, float s_cm, uint16_t khoang_cach_mm, int hon_mm);
 
 /* Bị chặn ngay phía trước trên đường lái mẫu tại quãng đường s. Né về phía nào: +1
  * trái, -1 phải, 0 không đủ chỗ. Xe đọc xa hơn so với lúc lái mẫu là đã trôi về phía
@@ -1170,7 +1268,9 @@ extern "C" {
 #define DD_NOI_RONG_CM   4.0f       /* lề nửa bề rộng xe quanh vật cản */
 #define DD_NUA_KHOI_CM 5.0f       /* các khối cố định cỡ 10 x 10 cm */
 #define DD_DANH_DAU_TOF_CM  7.0f       /* hình tròn đánh dấu cho một điểm ToF lạ */
-#define DD_DICH_TRONG_Y_CM 8.0f   /* một hàng trống phía trên mép nam đã nới rộng */
+#define DD_DICH_TRONG_Y_CM 10.0f  /* một hàng trống phía trên mép nam đã nới rộng (DD_LE_BIEN_CM + 2) */
+#define DD_LE_BIEN_CM   8.0f       /* 29/11: tâm xe cách biên sân và ô giữa chữ U: nửa thân 4,6 + băng dính 1,7 + 1,7
+                                    * (4 cm cũ cho đường vòng chạy dọc y = 114, thân xe đè lên vạch biên trên) */
 #define DD_SO_DIEM_TOI_DA       128        /* == astar::kSoDiemToiDa (kiểm tra trong tim_duong_astar.cpp) */
 
 typedef struct {
@@ -1202,6 +1302,13 @@ bool luoi_tim_duong_cm(float dau_x_cm, float dau_y_cm, float dich_x_cm, float di
 
 /* RAM mà bộ tìm đường dùng (bản đồ chiếm chỗ + vùng nháp), để báo trong $STAT. */
 uint16_t luoi_so_byte_ram(void);
+
+/* Chặn một khối vuông 10 cm với lề nới noi_cm (tâm xe phải cách mặt khối chừng này). */
+void luoi_chan_khoi_noi_cm(float tam_x_cm, float tam_y_cm, float noi_cm);
+
+/* A* tới từng đích trong danh sách, giữ đường ngắn nhất. false: không đích nào tới được. */
+bool luoi_tim_duong_nhieu_dich_cm(float dau_x_cm, float dau_y_cm, const float *dich_x_cm, const float *dich_y_cm,
+                                  uint8_t so_dich, ds_diem_den_t *ra);
 
 #ifdef __cplusplus
 }
@@ -1333,17 +1440,17 @@ void vong_lap_chinh(void);
 #define KE_HOACH_H
 
 #define KH_O_CM          2.0f    /* cạnh ô bản đồ */
-#define KH_SO_HANG       320     /* hàng theo s: 6,4 m đường dạy (chữ U khoảng 3,3 m) */
-#define KH_COT_GIUA      25      /* cột của d = 0 */
-#define KH_SO_COT        51      /* d = -50 .. +50 cm */
+#define KH_SO_HANG       512     /* hàng theo s: 10 m đường dạy */
+#define KH_COT_GIUA      11      /* cột của d = 0 */
+#define KH_SO_COT        23      /* d = -22 .. +22 cm */
 #define KH_DIEM_TOI_DA   64      /* đỉnh đường gấp khúc trả ra */
 #define KH_LA_VAT        0x80U   /* bit trạng thái của ô: đang là vật */
 #define KH_THAY_THAT     0x40U   /* bit: tia ToF đã chạm đúng ô này (không chỉ là bề dày giả định) */
 #define KH_DA_XEM        0x20U   /* bit: đã có tia bay qua hoặc chạm ô này */
 #define KH_CAM           0x10U   /* bit: chỗ xe đã thử mà không lọt, cấm đi lại (tia ToF không xoá) */
-#define KH_MOI           0x08U   /* bit: ô có điểm chạm của vật MỚI (Lượt 1 không thấy). Ô vật không có bit
-                                  * này là vật cũ: đúng vệt Lượt 1 bỏ qua nó (xe đã đi qua an toàn) */
-#define KH_DEM           0x07U   /* 3 bit thấp: độ tin có vật 0..KH_CHAM_TOI_DA */
+#define KH_MOI           0x08U   /* bit: ô có điểm chạm của vật MỚI (Lượt 1 không thấy). Ô vật không có bit này là
+                                  * vật cũ: trên vệt Lượt 1 bỏ qua (xe đã đi qua an toàn), lệch ra thì phải tránh */
+#define KH_DEM           0x07U   /* 3 bit thấp: độ tin có vật 0..KH_CHAM_TOI_DA (<= 7) */
 
 typedef struct {
     const duong_t *duong;               /* đường dạy */
@@ -1353,15 +1460,10 @@ typedef struct {
     bool da_doi;                        /* có ô đổi trạng thái vật / trống từ lần tìm trước */
     uint16_t so_o_vat;                  /* đếm để báo */
     uint8_t so_lan_cam;                 /* số lần đã cấm một khe không lọt (kh_cam_truoc) */
-    /* Hàng rào theo từng hàng s: tâm xe được lệch tối đa rao_trai cột sang trái (d > 0) và
-     * rao_phai cột sang phải. Theo làn sa bàn nếu đường dạy khớp sa bàn (kh_dat_rao). */
-    int8_t rao_trai[KH_SO_HANG], rao_phai[KH_SO_HANG];
-    bool theo_san;                      /* hàng rào lấy từ làn sa bàn (false: đều hai bên) */
-    float khop_ho_cm;                   /* đường dạy cách mép làn gần nhất bao xa (đo lúc khớp) */
-    float khop_dx_cm, khop_dy_cm, khop_goc_rad;   /* chỉnh gốc sa bàn tìm được khi khớp */
-    float goc_x_cm, goc_y_cm;           /* gốc sa bàn của điểm đầu đường dạy (trước khi chỉnh) */
-    bool cho_giu_hep;                   /* bên gọi đặt trước kh_tim: 4 ToF thấy trước mũi còn trống,
-                                         * được giữ đường "vừa đủ" cũ khi lần tìm mới không ra */
+    /* Bản đồ Lượt 1 (kh_nap_lan1): bit = có vật Lượt 1 trong KH_LAN1_NOI_CM quanh ô này. Điểm
+     * chạm Lượt 2 rơi vào ô có bit là vật cũ, ngoài ra là vật mới (kh_vat_moi). */
+    uint8_t lan1[KH_SO_HANG][(KH_SO_COT + 7) / 8];
+    bool co_lan1;
 } ban_do_kh_t;
 
 typedef struct {
@@ -1376,39 +1478,39 @@ typedef struct {
 } ket_qua_kh_t;
 
 void kh_bat_dau(ban_do_kh_t *bd, const duong_t *duong_day);
-/* Chạy tiếp (luật 5): giữ bản đồ và hàng rào, bỏ ô cấm (đội đã dọn đường), tìm lại từ đầu. */
-void kh_chay_tiep(ban_do_kh_t *bd);
-/* Dựng hàng rào: goc_x/y_cm = toạ độ sân của điểm đầu đường dạy (g_goc_duong_tren_san).
- * Đường dạy khớp được vào làn chữ U (cho xê dịch vài cm, xoay vài độ) thì hàng rào là mép
- * làn trừ nửa thân xe và lề KH_LAN_LE_CM; không khớp (sàn tập ở nhà) thì đều hai bên
- * KH_RAO_MAC_DINH_CM. Trả bd->theo_san. */
-bool kh_dat_rao(ban_do_kh_t *bd, float goc_x_cm, float goc_y_cm);
-/* Sau khi khớp được làn (bd->theo_san): ghi sẵn 17 khối cố định đã công bố (g_khoi_co_dinh) lên
- * bản đồ là vật cũ, để đường vòng xa đường dạy không quẹt mặt khối mà ToF chưa kịp thấy. Khối
- * không có thật thì tia ToF bay qua tự xoá. Trả số khối đã ghi. */
-int kh_nap_khoi_co_dinh(ban_do_kh_t *bd);
-/* Điểm (s, d) có ra ngoài hàng rào quá them_cm không (them_cm < 0: còn cách rào chừng đó). */
-bool kh_ngoai_rao(const ban_do_kh_t *bd, float s, float d, float them_cm);
-/* Khoảng (cm) từ điểm sân (x, y) tới mép làn chữ U gần nhất: dương = trong làn. */
-float kh_ho_lan_cm(float x, float y);
-/* Biên thật: có làn sa bàn thì xét 4 góc thân xe với mép làn; không có thì |d| với hàng rào.
- * kh_ra_bien: đã vượt biên (dừng lượt). kh_gan_bien: còn cách biên dưới cach_cm. */
-bool kh_ra_bien(const ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s, float d);
-bool kh_gan_bien(const ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s, float d, float cach_cm);
 /* Lệch ngang có dấu của (x, y) so với đường dạy, tìm quanh s_goi_y. *s_ra nhận s. */
 float kh_lech(const ban_do_kh_t *bd, float x, float y, float s_goi_y, float *s_ra);
 /* Một số đo ToF (mm; >= 2000 = không thấy gì) của cảm biến `cam_bien` khi xe ở vi_tri,
  * s_xe = quãng của xe trên đường dạy. */
-/* moi = false: số đo khớp Lượt 1 (vật cũ): vẫn ghi điểm chạm nhưng không đánh dấu KH_MOI. */
+/* ghi_cham = false: chỉ xoá ô trống dọc tia, không ghi điểm chạm (vật Lượt 1 cũng thấy ở đây). */
 void kh_nap_tof(ban_do_kh_t *bd, const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_t khoang_cach_mm, float s_xe,
                 bool moi);
 /* Đánh dấu vật tại điểm (x, y) trên sân (test, hoặc vật đã biết). */
 void kh_dat_vat(ban_do_kh_t *bd, float x, float y, float s_goi_y);
+/* Bản đồ Lượt 1 có sẵn (28/11): dựng lại vật Lượt 1 từ số đo ToF đã lưu cùng đường dạy (anh, n
+ * điểm, mỗi điểm 2 cm), ghi lên bản đồ là vật cũ và đánh dấu vùng "vật cũ" để phân loại. */
+void kh_nap_lan1(ban_do_kh_t *bd, const anh_lai_mau_t *anh, uint16_t n);
+/* Số đo ToF này của vật mới không (điểm chạm không có vật Lượt 1 nào quanh đó). Chưa có bản đồ
+ * Lượt 1 thì trả true. */
+bool kh_vat_moi(const ban_do_kh_t *bd, const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_t khoang_cach_mm, float s_xe);
+/* Điểm chạm ToF này nằm trên lối thân xe Lượt 1 (lệch vệt dưới KH_LAN_THAN_CM, phía trước xe trong
+ * KH_LAN_THAN_XA_CM) không: vật đó phải né dù cũ hay mới. */
+bool kh_tren_lan_than(const ban_do_kh_t *bd, const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_t khoang_cach_mm, float s_xe);
+/* Đang ở gần vật (ToF trước / chéo đọc gần): chạy chậm KH_V_GAN_CMS. */
+bool kh_dang_gan_vat(const uint16_t tof_mm[4]);
+/* Đường dạy từ s_tu, dài dai_cm, rộng bằng thân xe, không có vật MỚI nào trên bản đồ. */
+bool kh_duong_day_trong(const ban_do_kh_t *bd, float s_tu, float dai_cm);
+/* Một dòng bản đồ (2 hàng ô = 4 cm từ s) để ghi log, trái xe bên trái: '#' vật cũ, 'x' vật mới,
+ * 'c' ô cấm, '|' vệt Lượt 1 (trống), '.' trống. out cần KH_SO_COT + 1 ký tự. */
+void kh_dong_ban_do(const ban_do_kh_t *bd, float s, char *out);
+/* Xoá mọi ô cấm (dấu ảo), trả số ô đã xoá. */
+unsigned kh_xoa_cam(ban_do_kh_t *bd);
 /* Tìm đường từ xe (vi_tri, s_xe) tới cuối đường dạy. false: không có đường qua. */
 bool kh_tim(ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe, ket_qua_kh_t *ra);
-/* Lách khe khi bản đồ bế tắc: tof_mm 4 số đo, e_huong = góc cần quay tới hướng đường dạy,
- * gan_rao = xe đã sát hàng rào (không lách tiếp). true: ra lệnh v, w bò qua; false: có vật ngay trước mũi. */
-bool kh_lach_khe(const uint16_t tof_mm[4], float e_huong, bool gan_rao, float *v, float *w);
+/* Lách khe khi bản đồ bế tắc: tof_mm 4 số đo, e_huong = góc cần quay tới hướng đường dạy.
+ * true: ra lệnh v, w bò qua; false: có vật ngay trước mũi. */
+bool kh_lach_khe(const ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe,
+                 const uint16_t tof_mm[4], float e_huong, float lech_cm, float *v, float *w);
 /* Khe không lọt: cấm vùng ngay trước mũi xe để lần tìm sau chọn lối khác. false: đã cấm đủ. */
 bool kh_cam_truoc(ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe);
 /* ---- Thoát khi bị bịt (kiểu Bug2): lùi theo vệt vừa đi, rồi men theo mép vật cản tới khi
@@ -1433,22 +1535,18 @@ typedef struct {
     float vx[KH_VET_N], vy[KH_VET_N];
     int vet_n, vet_cuoi;         /* số điểm vệt, chỉ số điểm mới nhất */
     int vet_lui;                 /* đang lùi về điểm vệt này */
-    float mat_t;                 /* men vật: đã mất mép vật (ToF không thấy gì) bao lâu, s */
-    bool chi_lui;                /* chỉ lùi theo vệt để tìm đường rộng hơn (kh_lui_truoc_bat_dau): hết vệt
-                                  * thì THOAT_XONG, không men vật */
 } thoat_t;
 void kh_thoat_dat_lai(thoat_t *t);
 /* Ghi vệt khi xe đang tiến (bên gọi gọi mỗi bước, tự bỏ qua nếu chưa đi đủ 2 cm). */
 void kh_vet_ghi(thoat_t *t, float x, float y);
 void kh_thoat_bat_dau(thoat_t *t, float s_xe, const uint16_t tof_mm[4]);
-/* Chỉ có đường "vừa đủ" sát vật: lùi theo đúng vệt vừa đi (tối đa KH_LUI_TRUOC_CM) để có chỗ
- * và để ToF nhìn rộng hơn; bên gọi vẫn tìm đường mỗi nhịp và thôi lùi khi có đường rộng. */
-void kh_lui_truoc_bat_dau(thoat_t *t, float s_xe);
 /* Một bước thoát: ra lệnh v, w. Trả pha sau bước (đổi pha thì bên gọi ghi log). */
 pha_thoat_t kh_thoat_buoc(thoat_t *t, const ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe, float d_xe,
                           const uint16_t tof_mm[4], float dt, float *v, float *w);
 
-/* Lùi chậm có an toàn không (bản đồ không có vật sau đuôi và hai bên đuôi). */
+/* Có vật MỚI (hoặc ô cấm) trên bản đồ trong xa_cm phía trước xe, trong hành lang thân xe không. */
+bool kh_moi_chan_truoc(const ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe, float xa_cm);
+/* Lùi chậm có an toàn không (bản đồ không có vật ngay sau đuôi). */
 bool kh_lui_duoc(const ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe);
 
 #endif

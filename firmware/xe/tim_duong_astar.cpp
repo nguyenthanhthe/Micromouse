@@ -7,6 +7,7 @@
 
 #include <cstdint>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 
 
@@ -33,7 +34,9 @@ extern "C" {
 #define DD_NOI_RONG_CM   4.0f       /* lề nửa bề rộng xe quanh vật cản */
 #define DD_NUA_KHOI_CM 5.0f       /* các khối cố định cỡ 10 x 10 cm */
 #define DD_DANH_DAU_TOF_CM  7.0f       /* hình tròn đánh dấu cho một điểm ToF lạ */
-#define DD_DICH_TRONG_Y_CM 8.0f   /* một hàng trống phía trên mép nam đã nới rộng */
+#define DD_DICH_TRONG_Y_CM 10.0f  /* một hàng trống phía trên mép nam đã nới rộng (DD_LE_BIEN_CM + 2) */
+#define DD_LE_BIEN_CM   8.0f       /* 29/11: tâm xe cách biên sân và ô giữa chữ U: nửa thân 4,6 + băng dính 1,7 + 1,7
+                                    * (4 cm cũ cho đường vòng chạy dọc y = 114, thân xe đè lên vạch biên trên) */
 #define DD_SO_DIEM_TOI_DA       128        /* == astar::kSoDiemToiDa (kiểm tra trong phần cầu nối) */
 
 typedef struct {
@@ -64,6 +67,13 @@ bool luoi_tim_duong_cm(float dau_x_cm, float dau_y_cm, float dich_x_cm, float di
 
 /* RAM mà bộ tìm đường dùng (bản đồ chiếm chỗ + vùng nháp), để báo trong $STAT. */
 uint16_t luoi_so_byte_ram(void);
+
+/* Chặn một khối vuông 10 cm với lề nới noi_cm (tâm xe phải cách mặt khối chừng này). */
+void luoi_chan_khoi_noi_cm(float tam_x_cm, float tam_y_cm, float noi_cm);
+
+/* A* tới từng đích trong danh sách, giữ đường ngắn nhất. false: không đích nào tới được. */
+bool luoi_tim_duong_nhieu_dich_cm(float dau_x_cm, float dau_y_cm, const float *dich_x_cm, const float *dich_y_cm,
+                                  uint8_t so_dich, ds_diem_den_t *ra);
 
 #ifdef __cplusplus
 }
@@ -152,6 +162,9 @@ private:
     void datBiChan(int ix, int iy);
     int  chiSoO(int ix, int iy) const { return iy * kLuoiNX + ix; }
     bool nhinThang(int ax, int ay, int bx, int by, int &ngan_sach);
+    bool nhinThangCm(float x0, float y0, float x1, float y1, int &ngan_sach) const;
+    float khoangTrongCm(float x, float y) const;
+    void dayGiuaLan(DsDiemDen &ra) const;
 
     uint8_t  chiem_[(kSoO + 7) / 8];     /* bản đồ chiếm chỗ lưu lâu dài, 875 B */
     TimKiem   nhap_;
@@ -169,6 +182,9 @@ private:
  * số 3): chỗ nào cũng có giới hạn. Vòng mở rộng A* bị chặn trên, ngân sách nhìn thẳng
  * khi kéo thẳng đường bị chặn trên, và vượt giới hạn nào cũng báo thất bại chứ không
  * lặp - bên gọi khi đó quay về trạng thái phục hồi, đúng như lúc chưa có bộ tìm đường. */
+extern "C" void chip_watchdog_cho_an(void);
+static inline void chip_watchdog_cho_an_astar(void) { chip_watchdog_cho_an(); }
+
 namespace astar {
 namespace {
 
@@ -346,6 +362,37 @@ bool BoTimDuong::tim_duong(float dau_x_cm, float dau_y_cm, float dich_x_cm, floa
     int gx = kep_nguyen((int)((dich_x_cm - kX0Cm) / kOCm), 0, kLuoiNX - 1);
     int gy = kep_nguyen((int)((dich_y_cm - kY0Cm) / kOCm), 0, kLuoiNY - 1);
 
+    /* 29/11: xe đứng trong lề xe (vùng nới rộng) quanh khối / ô giữa chữ U thì 3x3 ô bên dưới vẫn bị bọc
+     * kín và A* không ra đường (xe thật: "no route" liên tục ở khe hẹp; mô phỏng: góc chữ U, xe đâm vào
+     * khối ngẫu nhiên). Xe đang đứng đó thật, chỉ lề xe bọc nó: mở một lối rộng 3 ô, thẳng từ ô xe tới ô
+     * trống gần nhất (tối đa kThoatO ô). */
+    if (bi_chan(sx, sy)) {
+        const int kThoatO = 6;               /* 12 cm */
+        int bx = -1, by = -1, bd = 1 << 30;
+        for (int dy = -kThoatO; dy <= kThoatO; dy++) {
+            for (int dx = -kThoatO; dx <= kThoatO; dx++) {
+                int d = dx * dx + dy * dy;
+                if (d > 2 && d < bd && !bi_chan(sx + dx, sy + dy)) {
+                    bd = d;
+                    bx = sx + dx;
+                    by = sy + dy;
+                }
+            }
+        }
+        if (bx >= 0) {
+            int n = std::abs(bx - sx) > std::abs(by - sy) ? std::abs(bx - sx) : std::abs(by - sy);
+            for (int k = 0; k <= n; k++) {
+                int cx = sx + ((bx - sx) * k * 2 + (bx > sx ? n : -n)) / (2 * n);
+                int cy = sy + ((by - sy) * k * 2 + (by > sy ? n : -n)) / (2 * n);
+                for (int dy = -1; dy <= 1; dy++) {
+                    for (int dx = -1; dx <= 1; dx++) {
+                        int i = chiSoO(kep_nguyen(cx + dx, 0, kLuoiNX - 1), kep_nguyen(cy + dy, 0, kLuoiNY - 1));
+                        chiem_[i >> 3] &= (uint8_t)~(1u << (i & 7));
+                    }
+                }
+            }
+        }
+    }
     /* Xe đang đứng trên ô xuất phát và vạch đích chắc chắn là sàn trống: giải phóng 3x3 ô
      * quanh cả hai, bất kể ToF đã đánh dấu gì. */
     for (int dy = -1; dy <= 1; dy++) {
@@ -405,6 +452,9 @@ bool BoTimDuong::tim_duong(float dau_x_cm, float dau_y_cm, float dich_x_cm, floa
             }
             if (--ngan_sach < 0) {
                 return false;                /* bản đồ quái lạ: thất bại có giới hạn */
+            }
+            if ((ngan_sach & 1023) == 0) {
+                chip_watchdog_cho_an_astar();   /* 28/11: một lần tìm dài không được để watchdog 200 ms reset */
             }
             const int cx = hien_tai % kLuoiNX, cy = hien_tai / kLuoiNX;
             for (int k = 0; k < 8; k++) {
@@ -502,7 +552,75 @@ bool BoTimDuong::tim_duong(float dau_x_cm, float dau_y_cm, float dich_x_cm, floa
     ra.x_cm[ra.n] = dich_x_cm;
     ra.y_cm[ra.n] = dich_y_cm;
     ra.n++;
+    dayGiuaLan(ra);
     return true;
+}
+
+/* 29/11: đoạn thẳng giữa hai điểm (cm) có thông không, mỗi 1 cm một mẫu (dùng cho dayGiuaLan). */
+bool BoTimDuong::nhinThangCm(float x0, float y0, float x1, float y1, int &ngan_sach) const
+{
+    float dx = x1 - x0, dy = y1 - y0;
+    float kc = std::sqrt(dx * dx + dy * dy);
+    int n = (int)(kc / 1.0f) + 1;            /* mỗi 1 cm (ô lưới 2 cm) */
+    for (int k = 0; k <= n; k++) {
+        if (--ngan_sach <= 0) {
+            return false;
+        }
+        float t = (float)k / (float)n;
+        float x = x0 + dx * t, y = y0 + dy * t;
+        if (bi_chan((int)((x - kX0Cm) / kOCm), (int)((y - kY0Cm) / kOCm))) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* Khoảng cách (cm) từ điểm tới ô bị chặn gần nhất, tối đa 10 cm. */
+float BoTimDuong::khoangTrongCm(float x, float y) const
+{
+    const int cx = (int)((x - kX0Cm) / kOCm), cy = (int)((y - kY0Cm) / kOCm);
+    int tot = 26;
+    for (int dy = -5; dy <= 5; dy++) {
+        for (int dx = -5; dx <= 5; dx++) {
+            int d = dx * dx + dy * dy;
+            if (d < tot && bi_chan(cx + dx, cy + dy)) {
+                tot = d;
+            }
+        }
+    }
+    return kOCm * std::sqrt((float)tot);
+}
+
+/* 29/11: dời mỗi góc (trong +-6 cm) tới chỗ xa vùng cấm nhất, trừ phần đường dài thêm: đường kéo căng ôm sát mép
+ * vùng cấm (xe thật quẹo góc 90 độ sát khối (145, 45) dù làn bên phải còn rộng). Góc dạt ra giữa làn thì vòng làm
+ * tròn rộng hơn mà vẫn xa khối. */
+void BoTimDuong::dayGiuaLan(DsDiemDen &ra) const
+{
+    int ngan_sach = 60000;
+    for (int vong = 0; vong < 2; vong++) {
+        for (int k = 1; k + 1 < (int)ra.n; k++) {
+            const float ax = ra.x_cm[k - 1], ay = ra.y_cm[k - 1], cx = ra.x_cm[k + 1], cy = ra.y_cm[k + 1];
+            const float bx = ra.x_cm[k], by = ra.y_cm[k];
+            const float dai0 = std::sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)) +
+                               std::sqrt((cx - bx) * (cx - bx) + (cy - by) * (cy - by));
+            float tot = khoangTrongCm(bx, by), tx = bx, ty = by;
+            for (int dy = -3; dy <= 3; dy++) {
+                for (int dx = -3; dx <= 3; dx++) {
+                    const float nx = bx + kOCm * (float)dx, ny = by + kOCm * (float)dy;
+                    const float dai = std::sqrt((nx - ax) * (nx - ax) + (ny - ay) * (ny - ay)) +
+                                      std::sqrt((cx - nx) * (cx - nx) + (cy - ny) * (cy - ny));
+                    const float diem = khoangTrongCm(nx, ny) - 0.5f * (dai - dai0);
+                    if (diem > tot + 0.5f && nhinThangCm(ax, ay, nx, ny, ngan_sach) && nhinThangCm(nx, ny, cx, cy, ngan_sach)) {
+                        tot = diem;
+                        tx = nx;
+                        ty = ny;
+                    }
+                }
+            }
+            ra.x_cm[k] = tx;
+            ra.y_cm[k] = ty;
+        }
+    }
 }
 
 }  // namespace astar
@@ -526,9 +644,9 @@ extern "C" {
 void luoi_dat_lai(void)
 {
     g_luoi.dat_lai();
-    g_luoi.chanVienSanCm(DD_NOI_RONG_CM);
+    g_luoi.chanVienSanCm(DD_LE_BIEN_CM);
     /* Phần giữa chữ U: đi tắt qua đó không được điểm (luật 4). */
-    g_luoi.chanHinhChuNhatCm(90.0f, 30.0f, 30.0f + DD_NOI_RONG_CM, 30.0f + DD_NOI_RONG_CM);
+    g_luoi.chanHinhChuNhatCm(90.0f, 30.0f, 30.0f + DD_LE_BIEN_CM, 30.0f + DD_LE_BIEN_CM);
 }
 
 /* Đánh dấu một khối vào lưới (nới thêm nửa bề rộng xe). */
@@ -592,6 +710,43 @@ bool luoi_tim_duong_cm(float dau_x_cm, float dau_y_cm, float dich_x_cm, float di
 uint16_t luoi_so_byte_ram(void)
 {
     return (uint16_t)sizeof(g_luoi);
+}
+
+void luoi_chan_khoi_noi_cm(float tam_x_cm, float tam_y_cm, float noi_cm)
+{
+    g_luoi.chanHinhChuNhatCm(tam_x_cm, tam_y_cm, DD_NUA_KHOI_CM + noi_cm, DD_NUA_KHOI_CM + noi_cm);
+}
+
+static float do_dai_duong(const ds_diem_den_t *d)
+{
+    float l = 0.0f;
+    for (int i = 1; i < (int)d->n; i++) {
+        float dx = d->x_cm[i] - d->x_cm[i - 1], dy = d->y_cm[i] - d->y_cm[i - 1];
+        l += std::sqrt(dx * dx + dy * dy);
+    }
+    return l;
+}
+
+bool luoi_tim_duong_nhieu_dich_cm(float dau_x_cm, float dau_y_cm, const float *dich_x_cm, const float *dich_y_cm,
+                                  uint8_t so_dich, ds_diem_den_t *ra)
+{
+    static ds_diem_den_t thu;                  /* tĩnh: không cấp phát, ~1 KB */
+    bool co = false;
+    float tot = 1e9f;
+
+    for (uint8_t k = 0; k < so_dich; k++) {
+        chip_watchdog_cho_an();                /* nhiều lần A* liền nhau: không để watchdog 200 ms reset xe */
+        if (!luoi_tim_duong_cm(dau_x_cm, dau_y_cm, dich_x_cm[k], dich_y_cm[k], &thu)) {
+            continue;
+        }
+        float l = do_dai_duong(&thu);
+        if (l < tot) {
+            tot = l;
+            *ra = thu;
+            co = true;
+        }
+    }
+    return co;
 }
 
 }  // extern "C"

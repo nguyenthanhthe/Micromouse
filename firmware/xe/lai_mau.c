@@ -5,6 +5,7 @@
  ******************************************************************************/
 
 #include <math.h>
+#include <stdlib.h>
 
 #include "xe.h"
 
@@ -27,7 +28,7 @@
 #define SUA_CHENH_TOI_DA_MM    60      /* chênh hơn mức này là vật khác, không phải độ lệch */
 #define SUA_KHOANG           2       /* +-4 cm dọc theo đường */
 #define SUA_DOC_TOI_DA_MM   140     /* dốc hơn là mép vật; đoạn tiến tới hộp đo được khoảng 130 */
-#define SUA_SIN_TIA        0.64f   /* sin 40 độ: mặt vật vuông góc với tia, độ lệch nhỏ nhất khớp được */
+#define SUA_SIN_TIA        0.707f  /* sin 45 độ (ToF chéo +-45 độ, J3/J6): mặt vật vuông góc với tia, độ lệch nhỏ nhất khớp được */
 #define SUA_BUOC_TOI_DA_CM    0.2f
 /* Sửa theo chiều dọc bằng ToF phía trước (thay cho cách lùi theo tường gần near_wall()
  * của micromouse-hust trên sàn trống): chỉ khi số đo lúc lái mẫu giảm nhanh đúng bằng
@@ -272,6 +273,30 @@ static int lm_gan_mm(uint8_t ben, float s_cm)
 /* ToF trước thấy vật mà lúc lái mẫu không có (vật mới chắn đường). */
 bool lai_mau_vat_la_phia_truoc(uint8_t phia_truoc, float s_cm, uint16_t khoang_cach_mm)
 {
+    return lai_mau_khac_lan1(phia_truoc, s_cm, khoang_cach_mm, TRUOC_GIONG_MM);
+}
+
+bool lai_mau_gan_hon_lan1(uint8_t phia_truoc, float s_cm, uint16_t khoang_cach_mm, int hon_mm)
+{
+    if (!s_hop_le || phia_truoc > LAI_MAU_TOF_TRUOC_PHAI) {
+        return false;
+    }
+    int c = (int)lroundf(s_cm * 10.0f / (float)DUNG_BUOC_MM);
+
+    /* Gần hơn mọi số đo Lượt 1 quanh s ít nhất hon_mm (Lượt 1 không thấy gì cũng tính là xa). */
+    for (int i = c - TRUOC_SO_DIEM_NHIN; i <= c + TRUOC_SO_DIEM_NHIN; i++) {
+        if (i < 0 || i >= (int)s_nhin.n || s_anh.tof[phia_truoc][i] == LAI_MAU_TOF_KHONG) {
+            continue;
+        }
+        if ((int)khoang_cach_mm > 2 * (int)s_anh.tof[phia_truoc][i] - hon_mm) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool lai_mau_khac_lan1(uint8_t phia_truoc, float s_cm, uint16_t khoang_cach_mm, int giong_mm)
+{
     if (!s_hop_le || phia_truoc > LAI_MAU_TOF_TRUOC_PHAI) {   /* 0, 1 = chéo trái/phải; 2, 3 = trước */
         return false;
     }
@@ -283,7 +308,7 @@ bool lai_mau_vat_la_phia_truoc(uint8_t phia_truoc, float s_cm, uint16_t khoang_c
         }
         int d = (int)khoang_cach_mm - 2 * (int)s_anh.tof[phia_truoc][i];
 
-        if (d >= -TRUOC_GIONG_MM && d <= TRUOC_GIONG_MM) {
+        if (d >= -giong_mm && d <= giong_mm) {
             return false;
         }
     }
@@ -787,6 +812,9 @@ uint8_t lai_mau_lech_cho_dat_xe(const uint16_t hien_thoi_mm[4], float *ngang_cm,
     if (nf > 0) {
         *doc_cm = -0.1f * (float)((fl != INT32_MIN ? fl : 0) + (fr != INT32_MIN ? fr : 0)) / (float)nf;
         da_lay |= LAI_MAU_LECH_DOC;
+        if (nf == 2 && abs(fl - fr) <= XP_HAI_BEN_MM) {
+            da_lay |= LAI_MAU_LECH_DOC_CHAC;   /* cùng một mặt vật, xe không bị xoay: tin được */
+        }
     }
     return da_lay;
 }

@@ -28,6 +28,7 @@ TANG_TREN = ["bam_duong.c", "du_lieu_duong_di.c", "dieu_khien_banh_xe.c", "an_to
 TESTS = {
     "host_sim":         ("c", ["-O2"], ["kiem_thu/host_sim.c", "kiem_thu/test_matrix.c"] + TANG_TREN, [[], ["matrix"]]),
     "test_mat_vach":    ("c", C_FLAGS, ["kiem_thu/test_mat_vach.c"] + TANG_TREN, [[]]),
+    "test_an_toan":     ("c", C_FLAGS, ["kiem_thu/test_an_toan.c"] + TANG_TREN, [[]]),
     "test_path_rec":    ("c", C_FLAGS, ["kiem_thu/test_path_rec.c", "lai_mau.c"] + TANG_TREN, [[]]),
     "test_ne_vat":      ("c", C_FLAGS, ["kiem_thu/test_ne_vat.c", "lai_mau.c"] + TANG_TREN, [[]]),
     "test_ke_hoach":    ("c", C_FLAGS, ["kiem_thu/test_ke_hoach.c", "lai_mau.c"] + TANG_TREN, [[]]),
@@ -35,6 +36,7 @@ TESTS = {
     "test_path_smooth": ("c", C_FLAGS, ["kiem_thu/test_path_smooth.c", "lai_mau.c"] + TANG_TREN, [[]]),
     "test_link":        ("c", C_FLAGS, ["kiem_thu/test_link.c", "bluetooth.c"] + TANG_TREN, [[]]),
     "test_binlink":     ("c", C_FLAGS, ["kiem_thu/test_binlink.c"], [[]]),      # tự include ../bluetooth.c
+    "test_ngau_nhien":  ("c+astar", ["-O2"], ["kiem_thu/test_ngau_nhien.c", "lai_mau.c"] + TANG_TREN, [[]]),
     "test_a_star":      ("cpp", ["-std=c++17", "-O2", "-Wall", "-Wextra", "-Werror", "-Wdouble-promotion"],
                          ["kiem_thu/test_a_star.cpp"], [[]]),                   # tự include ../tim_duong_astar.cpp
 }
@@ -64,6 +66,16 @@ def main() -> int:
             obj = OUT / "du_lieu_duong_di.o"
             subprocess.run(cc + ["-c", "-O2"] + DEFS + ["du_lieu_duong_di.c", "-o", str(obj)], cwd=XE, check=True)
             cmd = cxx + flags + DEFS + srcs + [str(obj), "-o", str(out)]
+        elif lang == "c+astar":
+            # Bài C cần A* (C++): biên dịch tim_duong_astar.cpp riêng rồi link vào (bằng c++).
+            obj = OUT / "tim_duong_astar.o"
+            subprocess.run(cxx + ["-c", "-O2", "-std=c++17"] + DEFS + ["tim_duong_astar.cpp", "-o", str(obj)], cwd=XE, check=True)
+            objs = []
+            for i, src in enumerate(srcs):
+                o_c = OUT / f"{ten}_{i}.o"
+                subprocess.run(cc + ["-c"] + flags + DEFS + [src, "-o", str(o_c)], cwd=XE, check=True)
+                objs.append(str(o_c))
+            cmd = cxx + objs + [str(obj)] + (["-lm"] if os.name != "nt" else []) + ["-o", str(out)]
         else:
             cmd = cc + flags + DEFS + srcs + (["-lm"] if os.name != "nt" else []) + ["-o", str(out)]
         print(f"== build {ten}", flush=True)

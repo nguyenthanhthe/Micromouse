@@ -60,7 +60,7 @@
 #define VONG_LAP_NGAN_SACH_US           350U      /* nhịp 1 kHz phải chạy xong trong khoảng này (báo trong $L) */
 
 /* ---- Bám đường ----------------------------------------------------------- */
-#define TOC_DO_CHAY_CMS         10.0f     /* tốc độ chạy an toàn: chạy sạch quan trọng hơn chạy nhanh (đã thử ổn định) */
+#define TOC_DO_CHAY_CMS         20.0f     /* 28/11: chạy theo map 20 cm/s (~14 s, điểm tốc độ đã gần trần); mô phỏng 24/24 ở 20. Cũ: 10. 29/11: mặc định 35 (nhầm) -> 20, như xe đang lưu */
 #define TOC_DO_TOI_THIEU_CMS            6.0f
 #define GIA_TOC_TANG_CMS2               60.0f
 #define GIA_TOC_GIAM_CMS2               80.0f
@@ -70,7 +70,13 @@
 #define NHIN_TRUOC_TOI_DA_CM         12.0f     /* ổn định mượt trên đoạn thẳng */
 #define NHIN_TRUOC_KV_S           0.18f     /* tự co giãn: Ld = kẹp(MIN + KV * v, MIN, MAX) */
 #define XOAY_SAI_HUONG_RAD    1.05f     /* lệch hướng hơn mức này thì xoay tại chỗ trước */
-#define XOAY_OMEGA_RADS         2.0f
+#define XOAY_OMEGA_RADS         4.0f      /* 29/11: 2 -> 5 rad/s (bánh 18 cm/s), xoay về hướng đường mới nhanh như nhóm Khôi.
+                                            * 29/11 chiều: 5 -> 4 và tăng dần (xe thật rít bánh ở khúc quẹo gặp vật / góc 90 độ) */
+#define XOAY_OMEGA_MIN_RADS     1.5f      /* ... còn lệch ít thì xoay chậm dần tới chừng này (khỏi lố rồi xoay ngược) */
+#define XOAY_KP                 4.0f      /* ... tốc độ xoay = chừng này x độ lệch (rad), kẹp trong [MIN, XOAY_OMEGA_RADS] */
+#define XOAY_GIA_TOC_RADS2      25.0f     /* ... tốc độ xoay đổi tối đa chừng này mỗi giây (0 -> 4 rad/s trong 0,16 s) */
+#define DD_GOP_GOC_CM           5.0f      /* góc đường A* cách nhau dưới chừng này thì gộp làm một trước khi làm tròn: hai góc
+                                            * 2,8 cm thì vòng làm tròn chỉ ~1,4 cm, góc 90 độ gần như vuông, xe phải đứng xoay */
 /* Giới hạn gia tốc ngang (hướng tâm) khi vào cua: a_lat = v^2 / R <= 3,5 m/s^2 -> góc
  * bo R = 8,0 cm chạy tối đa 52,9 cm/s. Ở tốc độ chạy hiện tại nó không tác dụng; tự có
  * hiệu lực khi tăng CRUISE. */
@@ -90,7 +96,7 @@
  * IN8 (mắt hỏng không làm xe phanh bậy). Xe chạy chữ U theo chiều kim đồng hồ nên vạch
  * biên ngoài luôn nằm bên TRÁI xe: mắt trái canh đúng phía dễ văng ra nhất ở khúc cua.
  * Thay mắt phải xong thì đặt lại 1. */
-#define MAT_VACH_PHAI_DUNG_DUOC  0
+#define MAT_VACH_PHAI_DUNG_DUOC  1   /* 28/11/2026: đã thay SENS2 mới, bật lại cả hai mắt */
 /* 02/11: $TEST,BTN cho thấy PA15/SW4 bị giữ ở mức THẤP với CẢ HAI kiểu điện trở kéo -
  * đường SW4 chập GND (nút kẹt hoặc sai đường mạch). SW3/PB5 đọc đúng, nên chức năng
  * nút chuyển hết sang SW3: bấm ngắn = đổi SẴN SÀNG <-> LÁI TAY (chế độ bàn thử), giữ =
@@ -109,19 +115,23 @@
  * J6: chéo phải -40 độ). Vị trí gắn tính so với tâm trục bánh (X=130,78 mm, Y=99,19
  * mm): x tiến, y trái, góc ngược kim đồng hồ tính từ hướng thẳng (+X). */
 #define SO_TOF                4
-#define TOF_GAN_X_CM           { 4.95f,  5.56f,  5.78f,  5.84f }
-#define TOF_GAN_Y_CM           { 3.86f,  1.98f, -0.65f, -3.00f }
-#define TOF_GOC_GAN_RAD      { 0.6981f, 0.1745f, -0.1745f, -0.6981f }
+/* 28/11/2026 (lấy từ bản 26/11 đã đo theo hardware/Mircomouse.kicad_pcb): vị trí gắn = TÂM hàng
+ * chân header J3-J6 (trước đây lấy nhầm chân 1 của footprint: lệch ~0,5 cm, hai bên không đối
+ * xứng), hai ToF chéo xoay +-45 độ trên PCB (trước đây code dùng +-40 độ: ở 20 cm điểm chạm lệch
+ * ngang ~1,7 cm, xe tưởng vật xa hơn thật nên quệt). */
+#define TOF_GAN_X_CM           { 5.40f,  5.67f,  5.67f,  5.40f }
+#define TOF_GAN_Y_CM           { 3.41f,  1.35f, -1.28f, -3.45f }
+#define TOF_GOC_GAN_RAD      { 0.7854f, 0.1745f, -0.1745f, -0.7854f }
 #define TOF_NUA_GOC_NHIN_RAD         0.218f    /* nón đo của VL53L0X: góc mở 25 độ */
-/* Trên xe thật (Hưng, 23/11/2026) mỗi ToF cắm vào header cái, nhô ra như mái hiên và NGỬA
- * LÊN ~25 độ, không nằm ngang như hình PCB. Số đo là đường xiên: khoảng cách ngang = số đo
- * x cos(25 độ). Khối 10 cm chỉ còn nằm trong nón tới khoảng 30 cm ngang; xa hơn ToF thấy đồ
- * cao (bàn, ghế, người). Đặt TOF_HE_SO_NGANG = 1 nếu đã chỉnh ToF nằm ngang. */
-#define TOF_NGUA_RAD                 0.436f    /* 25 độ */
-#define TOF_HE_SO_NGANG              0.906f    /* cos(TOF_NGUA_RAD) */
+/* 23/11/2026: ToF cắm header ngửa lên ~25 độ (số đo x cos 25, khối 10 cm chỉ thấy trong ~30 cm).
+ * 28/11/2026 (Hưng): đã bẻ 4 ToF NHÌN NGANG: số đo là khoảng cách ngang, khối thấy được từ xa (nhóm
+ * khác dùng ToF ngang thấy khối 50-80 cm). Nếu bẻ lại nghiêng a độ: TOF_HE_SO_NGANG = cos(a),
+ * TOF_HE_SO_NGANG_XA = cos(a - 12,5 độ), và VN_TAM_MM về ~300. */
+#define TOF_NGUA_RAD                 0.0f      /* 28/11: nhìn ngang (trước: 0,436 = 25 độ) */
+#define TOF_HE_SO_NGANG              1.0f      /* cos(TOF_NGUA_RAD) (trước: 0,906) */
 #define TOF_DOI_NGANG_TOI_DA_MM      2000U     /* chỉ đổi số đo thật, không đổi mã "không thấy" */
 #define TOF_GAN_TIA_GIUA_MM          150U      /* ngang tới chừng này tia giữa còn chạm mặt khối 10 cm */
-#define TOF_HE_SO_NGANG_XA           0.976f    /* xa hơn: mép dưới nón chạm, cos(25 - 12,5 độ) */
+#define TOF_HE_SO_NGANG_XA           1.0f      /* xa hơn (trước: 0,976 = cos 12,5 độ khi ngửa 25 độ) */
 #define TOF_NGAN_SACH_THOI_GIAN_US     20000U
 #define TOF_HOP_LE_TOI_DA_MM         2000U
 /* Hai khoảng dừng. Xe biết bản đồ, nên tia chạm vào khối cố định là chuyện bình thường
@@ -130,7 +140,7 @@
  * quẹt sườn (28 mm), hai ToF trước +-10 độ giữ 40 mm để không đâm thẳng. Tia chạm mà
  * bản đồ không giải thích được là khối ngẫu nhiên: dừng đủ sớm để kịp phanh
  * (tools/test_matrix.c kiểm cả hai). */
-#define TOF_DUNG_MM              { 28U, 40U, 40U, 28U }   /* chéo trái, trước trái, trước phải, chéo phải */
+#define TOF_DUNG_MM              { 25U, 40U, 40U, 25U }   /* chéo trái, trước trái, trước phải, chéo phải; chéo 25 mm x sin 45 - 0,65 = sườn còn ~1,1 cm */
 #define TOF_VAT_LA_DUNG_MM      110U      /* tia chạm không khối cố định nào giải thích được */
 #define TOF_SAI_SO_KHOI_CM        10.0f     /* CHỈNH: sai số odometry cho phép khi so với khối cố định */
 #define TOF_DUNG_THONG_THEM_MM  30U
@@ -157,7 +167,9 @@
 #define AT_XOAY_MS           120U      /* xoay nhẹ 15 độ vào trong */
 #define AT_LUI_CMS        7.0f      /* tốc độ lùi có kiểm soát */
 #define AT_XOAY_CMS          6.0f      /* tốc độ bánh khi xoay vào trong */
-#define AT_TOF_CHAN_MS       1500U     /* bị chặn lâu như vậy -> lùi và thử lại */
+#define AT_TOF_CHAN_MS       500U      /* bị chặn lâu như vậy -> lùi và thử lại (29/11: 1500 -> 500, bỏ cuộc sau ~2,5 s thay vì 6,5 s) */
+#define AT_TOF_THONG_MS      300U      /* thông liên tục chừng này mới đếm lại 1,5 s từ đầu (29/11: số đo dao động quanh
+                                          ngưỡng 110 mm bật tắt cờ chặn liên tục, xe đứng im 6 phút trong RUN) */
 #define AT_TOF_SO_LAN_THU    3         /* rồi chờ đội (phục hồi) */
 #define AT_VACH_SO_LAN_THU   3U        /* số lần chạm vạch trước khi trả xe cho người điều khiển */
 #define NHAC_XE_NGHIENG_G            0.57f     /* ~35 độ; 0 = tắt phát hiện nhấc xe */
@@ -181,7 +193,12 @@
 #endif
 
 /* Mặc định khi chạy lại đường lái mẫu: đổi được hết từ Hub ($SET, $SAVE). */
-#define LM_GHI_TOC_DO_TOI_DA_CMS       15.0f     /* tốc độ tối đa khi lái mẫu: gần tốc độ chạy lại, cùng mức trượt và độ trễ ToF */
+/* Qua vạch đích (28/11, xe thật dừng cách đích 15 cm sau khi đi vòng dài: đếm bánh trôi, và Lượt 1
+ * dừng sát vạch). Hết đường dạy thì đi thẳng thêm chừng này theo hướng cuối đường rồi mới dừng;
+ * ToF trước thấy vật gần hơn KH_QUA_DICH_TRUOC_MM thì dừng ngay. Luật chỉ đòi cả thân xe qua vạch. */
+#define KH_QUA_DICH_CM          20.0f
+#define KH_QUA_DICH_TRUOC_MM    80U
+#define LM_GHI_TOC_DO_TOI_DA_CMS       10.0f     /* tốc độ tối đa khi lái mẫu = tốc độ chạy lại (CRUISE): cùng mức trượt và độ trễ ToF. 28/11: 15 -> 10 (Hưng) */
 /* Nửa hành lang mà tia ToF trước chạm vào thì coi là bị chặn. 22/11/2026: 3,5 -> 6,0 cm.
  * Xe rộng 8,2 cm (nửa 4,1 cm): với 3,5 cm, vật lệch đường 4-6 cm vẫn quẹt thân xe mà
  * không bị coi là cản đường, xe không phanh không né mà đâm thẳng vào. Vật lúc lái mẫu
@@ -220,23 +237,9 @@
  * LM_KE_HOACH = 1: Lượt 2 dùng bản đồ + tìm đường, thay cho cú né từng bước (lm_ne_gan /
  * bộ luồn). Đặt 0 để quay về bản 22/11. */
 #define LM_KE_HOACH           1
-#define KH_K_TOI_DA           22    /* tâm xe lệch đường dạy tối đa 22 cột x 2 cm = 44 cm: làn rộng 60 cm, đường dạy sát một mép thì lối còn lại có thể ở mép kia (hàng rào thật nhỏ hơn: kh_dat_rao) */
-/* Hàng rào (24/11/2026): mép làn sa bàn thay cho 16 cm quanh đường dạy, để Lượt 2 dùng được
- * mọi khe còn lại trong làn khi khe Lượt 1 bị bịt. Xe không thấy băng dính: vị trí làn suy
- * ra từ chỗ đặt xe (g_goc_duong_tren_san), kiểm lại bằng đường dạy (Lượt 1 đi trong làn). */
-#define KH_RAO_THEO_SAN       1     /* 0: luôn dùng hàng rào đều hai bên */
-#define KH_NAP_KHOI_CO_DINH   1     /* khớp được làn thì ghi sẵn 17 khối cố định lên bản đồ (0: chỉ dựa vào ToF) */
-#define KH_KHOI_NAP_DEM       4     /* độ tin ghi sẵn: vừa đủ là vật, vài tia bay qua là xoá (khối bị dời) */
-#define KH_KHOI_NAP_NOI_CM    1.5f  /* khối ghi sẵn to thêm chừng này mỗi phía: xe Lượt 2 đặt lệch, khối đặt lệch vài cm */
-#define KH_LAN_LE_CM          3.0f  /* lề giữa thân xe và mép làn: bù đặt xe xê dịch, odometry trôi */
-#define KH_LAN_DUOI_CM        40.0f /* hai chân chữ U kéo dài dưới vạch xuất phát / đích chừng này */
-#define KH_KHOP_XE_CM         4.0f  /* khi khớp: thử dời gốc sa bàn tới chừng này mỗi chiều ... */
-#define KH_KHOP_GOC_RAD       0.0524f /* ... và xoay tới 3 độ (đặt xe lệch, gyro trôi lúc dạy) */
-#define KH_KHOP_MIN_CM        1.0f  /* tâm xe Lượt 1 phải ở trong làn ít nhất chừng này, không thì coi là sàn khác */
-#define KH_RAO_MAC_DINH_CM    24.0f /* hàng rào đều hai bên khi không khớp được sa bàn */
-#define KH_RAO_DUNG_CM        2.0f  /* không có làn: tâm xe ra ngoài hàng rào quá chừng này thì RECOVERY (fence) */
-#define KH_LAN_DUNG_CM        0.5f  /* có làn: góc thân xe đè lên băng dính quá chừng này thì RECOVERY (fence) */
-#define KH_DOC_TOI_DA         5     /* lệch tối đa 5 cột (10 cm) mỗi hàng 4 cm: chéo tới 68 độ, gần như xoay ngang */
+#define KH_LUON_CU            0     /* 1: khi bế tắc thử bài luồn bản 22/11 (lùi, xoay, đi ngang, không dùng bản đồ) */
+#define KH_K_TOI_DA           8     /* tâm xe lệch đường dạy tối đa 8 cột x 2 cm = 16 cm (hàng rào 18) */
+#define KH_DOC_TOI_DA         4     /* lệch tối đa 4 cột (8 cm) mỗi hàng 4 cm: chéo tới 63 độ. 28/11: 5 (68 độ) làm mô phỏng chạm vật khi ngoặt gắt, 3 (56 độ) không kịp né vật hiện ra gần */
 #define KH_HANG_CM            4.0f  /* khoảng cách hàng khi tìm đường: 1 cột / hàng = đi chéo 27 độ */
 #define KH_NHIN_CM            150.0f /* tìm đường trong chừng này phía trước */
 #define KH_TAM_MM             300U  /* ToF ngửa 25 độ: xa hơn chừng này (ngang) khối 10 cm đã ra khỏi nón, chỉ còn đồ cao: không ghi */
@@ -253,30 +256,174 @@
 #define KH_CHAM_CONG_CUNG     0     /* mỗi tia phụ của cung chạm cộng chừng này (tia giữa KH_CHAM_CONG) */
 #define KH_CHAM_CONG          2     /* mỗi lần chạm cộng chừng này (2 lần chạm = vật) */
 #define KH_CHAM_TOI_DA        7     /* trần độ tin: một vật bị nhấc đi thì vài tia trống là xoá được */
-#define KH_GHI_LEN_VAT_CU     1     /* tia giữa rơi vào ô đã thấy trống: ghi điểm chạm lên vật đã có trong nón (kh_nap_tof) */
-#define KH_VET_CU_CM          2.0f  /* dải quanh vệt Lượt 1 (sai số bám đường) mà kế hoạch bỏ qua vật cũ khi đi theo hướng đường */
 /* Thân xe (mũi 6,3, đuôi 3,0, nửa rộng 4,1) bọc bằng 3 hình tròn tâm trên trục dọc xe. */
 #define KH_TRON_U0_CM         (-1.45f)
 #define KH_TRON_U1_CM         1.65f
 #define KH_TRON_U2_CM         4.75f
 #define KH_TRON_R_CM          4.39f /* sqrt(1,55^2 + 4,1^2): phủ kín góc thân */
-#define KH_HO_CUNG_CM         1.0f  /* thân xe cách vật dưới chừng này: cấm */
+/* 4 tấm ToF đứng trên header, ngả ra trước 25 độ, chìa ra ngoài thân (module VL53L0X 25 x 10,7
+ * mm): hai tấm chéo tới y = +-4,64 cm (thân 4,1), mép trước tới x = 6,6 cm (mũi 6,3). Bọc thêm
+ * một hình tròn ở x = 3,8 cm, bán kính 5,0 cm (phủ mọi góc tấm, dư >= 0,27 cm). */
+#define KH_TRON_U3_CM         3.8f
+#define KH_TRON_R3_CM         5.0f
+#define XE_NUA_RONG_TOF_CM    4.7f  /* nửa bề rộng gồm tấm ToF chìa ra (thoát, cấm khe, lùi) */
+#define XE_MUI_TOF_CM         6.6f  /* mép trước tấm ToF */
+#define KH_VET_CU_CM          2.0f  /* 28/11: dải quanh vệt Lượt 1 (sai số bám đường) mà kế hoạch bỏ qua vật cũ khi đi theo hướng đường */
+#define KH_HANH_LANG_CM       7.0f  /* 28/11: chỉ rời đường dạy khi có vật MỚI trong chừng này quanh vệt Lượt 1 phía trước
+                                     * (nửa rộng gồm tấm ToF 4,7 + hở 2 + làm tròn). Vật "mới" bên ngoài (thường là vật cũ
+                                     * bị nhận nhầm khi xe đặt lệch / nghiêng) không làm xe đi lệch nữa */
+#define KH_HO_CUNG_CM         2.0f  /* thân xe (cả tấm ToF) cách vật dưới chừng này: cấm. 28/11: 1 -> 2 cm, xe thật quệt vật ở mép */
 #define KH_HO_CUNG_HEP_CM     0.0f  /* lớp cuối: hở tính được >= 0 (thật >= ~0,3 cm do đã trừ nửa ô và bọc tròn) */
 #define KH_HO_MEM_CM          4.0f  /* dưới chừng này: phạt, càng sát càng phạt */
-#define KH_CP_SAT             3.0f  /* phạt sát vật, mỗi cm thiếu mỗi cm đường */
+#define KH_CP_SAT             1.5f  /* phạt sát vật, mỗi cm thiếu mỗi cm đường */
 #define KH_CP_LECH            0.12f /* phạt lệch khỏi đường dạy, mỗi cm lệch mỗi cm đường */
 #define KH_CP_RE              3.0f  /* phạt mỗi nấc đổi hướng: đường mượt, ít lắc */
 #define KH_CP_DOC             4.0f  /* phạt đi dốc: (số cột mỗi hàng)^2 mỗi hàng; nên né sớm, chéo nhẹ */
 #define KH_CP_GIU             0.10f /* phạt khác đường lần trước, mỗi cm khác mỗi cm đường: không đổi ý */
 #define KH_CP_CUOI            1.0f  /* hàng cuối (chưa tới đích): mỗi cm lệch */
 #define KH_CP_DICH            60.0f /* hàng cuối là đích: phải về đúng điểm cuối */
-#define KH_V_NE_CMS           8.0f  /* tốc độ khi đi đường kế hoạch (né vật) */
+#define KH_LAN_THAN_CM        4.7f  /* điểm chạm ToF (tia giữa) lệch vệt Lượt 1 dưới chừng này, phía trước xe: nằm trên lối
+                                     * thân xe Lượt 1 đã đi qua, nên dù cũ hay mới cũng phải né (vật mới, hoặc xe đặt lệch).
+                                     * 28/11: xe thật quẹt khối cũ khi đặt lệch 3-4 cm, tông vật mới đặt sát khối cũ */
+#define KH_LAN_THAN_GIONG_MM  25    /* ... và số đo khác Lượt 1 cùng chỗ hơn chừng này (khối cũ đúng chỗ thì không tính) */
+#define CHAY_THEO_MAP         1     /* 1 (28/11): $RUN luôn chạy đường chính theo map chính thức (17 khối + 4 đường
+                                     * vòng), bỏ qua đường lái mẫu. 0: có đường lái mẫu thì chạy đường đó */
+#define VN_BAT                1     /* 1 (28/11): khối ngẫu nhiên ở BẤT KỲ đâu trong cột phải: nhận ra từ xa, ghi hình
+                                     * khối 10 cm lên lưới A*, tìm đường quanh nó ngay khi đang chạy. Thay 4 đường vòng
+                                     * tính sẵn (chỉ đúng 4 điểm đoán, mô phỏng: 45/223 vị trí xe dừng hẳn) */
+#define VN_TAM_MM             500U  /* ... nhận số đo ToF tới chừng này. 28/11: ToF nhìn ngang thấy xa hơn, nhưng số đo xa nón rộng, ước
+                                     * lượng sai: mô phỏng 600 mm chạm 1-2 lần, 350 mm 0 lần (trước 300 khi ngửa 25 độ).
+                                     * 29/11: nhận vật chặt (ngắn hơn hẳn số đo dự kiến, sát đường) nên 500 mm: thấy sớm, cùng
+                                     * VN_V_CMS 16 né nhanh hơn ~1,2 s, khe nhỏ nhất 0,7 -> 1,0 cm, 0 chạm (5 bộ mô phỏng) */
+#define VN_VUNG_X0_CM         117.0f /* ... chỉ trong cột phải trên sân (x >= chừng này, luật: ô 4 và ô 5) */
+#define VN_XAC_NHAN           3U    /* ... chốt khi đã có chừng này số đo chạm vật lạ ... */
+#define VN_NGAN_HON_CM        4.0f  /* 29/11, như nhóm Tuấn (map: 40 mm + 8%): số đo phải ngắn hơn số đo dự kiến tới 17 */
+#define VN_NGAN_HON_TL        0.08f /* ... khối chừng này cm + chừng này phần mới là vật lạ (xe lệch 2-3 cm không còn đủ) */
+#define VN_DU_KIEN_XA_CM      80.0f /* ... số đo dự kiến tính tới chừng này (không khối nào: coi như xa hơn) */
+#define VN_GAN_DUONG_CM       12.0f /* ... và điểm chạm cách đường xe sắp đi tối đa chừng này (nửa khối 5 + nửa xe 4,6 + 2,4) */
+#define VN_SAU_XE_CM          10.0f /* ... tính từ chừng này sau chỗ xe trên đường */
+#define VN_MAU_NGAN_HON_CM    10.0f /* có mẫu Lượt 1 (mau_tof_t): vật lạ khi ngắn hơn mẫu chừng này (nhóm Tuấn: 100 mm) */
+#define VN_MAU_GIONG_CM       5.0f  /* ... và số đo không ngắn hơn mẫu quá chừng này là vật cũ: không giữ bánh */
+#define MTL_CUA_SO            2     /* so với mẫu trong +- chừng này đoạn 3 cm (hai lượt lệch nhau vài cm dọc đường) */
+#define MTL_DU_PHAN_TRAM      80U   /* chỉ chốt mẫu khi đã ghi chừng này % số đoạn của đường chính */
+#define VN_CHAN_LAI_MM        200U  /* bị chặn: vật gần hơn chừng này mà khối đã chốt không giải thích ... */
+#define VN_CHAN_LAI_XA_CM     16.0f /* ... và cách khối đã chốt quá chừng này: chốt lại khối ở vật đó (29/11: 12 -> 16, tia chạm
+                                     * góc xa của CHÍNH khối đã chốt cho tâm lệch tới ~14 cm; dời đi thì A* đi sát khối thật) */
+#define VN_SO_DO_TOI_THIEU    8U    /* ... và chừng này số đo (mọi ToF, kể cả "không thấy gì") để chọn chỗ khối */
+#define VN_UV_N               11    /* ước lượng tâm khối: lưới VN_UV_N x VN_UV_N vị trí thử ... */
+#define VN_UV_BUOC_CM         2.0f  /* ... cách nhau chừng này, quanh lần thấy đầu (nón ToF ở 30 cm rộng +-6 cm) */
+#define VN_GOM_CM             70.0f /* ... chỉ dùng số đo khi cảm biến cách vùng thử dưới chừng này (28/11: 45 -> 70, thấy xa hơn) */
+#define VN_DOI_CM             3.0f  /* ước lượng dời quá chừng này so với lúc tìm đường: tìm lại */
+#define VN_GIAI_THICH_CM      5.0f  /* số đo khớp số đo dự kiến của khối đã chốt trong chừng này: chính khối đó */
+#define VN_NOI_CM             7.0f  /* lề quanh mọi khối trên lưới A* (tâm xe cách mặt khối): tấm ToF 4,64 + 1,9 */
+#define VN_NOI_XA_CM          13.0f /* 29/11: lần tìm đầu chừa chừng này quanh mọi khối (còn chỗ thì đi giữa làn, xa khối) ... */
+#define VN_TRON_XA_CM         12.0f /* ... và làm tròn góc bán kính chừng này (lề thường: 8 cm) */
+#define VN_TRON_CM            10.0f /* ... lề thường (góc đã dạt ra giữa làn): bán kính chừng này; lề hẹp: 8 cm */
+#define VN_NOI_RONG_CM        9.0f  /* A* thử lề này trước (đường giữa khe, bám lệch vẫn còn chỗ), không có đường thì VN_NOI_CM */
+#define VN_DOI_LOI            1.5f  /* ước lượng khối chỉ đổi khi sai số chỗ cũ lớn hơn chỗ mới chừng này lần (không nhảy qua lại) */
+#define VN_VE_DICH_CM         1.0f  /* chạy theo map: đuôi xe qua vạch đích (y sân < 0) chừng này là về đích */
+#define VN_XOAY_RAD           0.55f /* trên đường vòng A*: lệch hướng hơn chừng này thì xoay tại chỗ (vừa chạy vừa quay thì góc xe quét vào khối; mô phỏng 28/11). 29/11: 0,35 -> 0,55 (đổi đường khi đang chạy, A* đã thoát được vùng cấm): ít đứng xoay, né mượt hơn, mô phỏng 0 chạm */
+#define VN_SAT_TRUOC_MM       80U   /* ToF trước dưới chừng này ... */
+#define VN_SAT_CHEO_MM        50U   /* ... hoặc ToF chéo dưới chừng này: xe đang sát vật, lùi ra trước khi tìm đường */
+#define CAL_TOF_SO_MAU        30U   /* $CAL,TOF,k,mm: lấy trung bình chừng này số đo của ToF k rồi đặt sai số TOF_BUk */
+#define XP_MAP_TAM_CM         60.0f /* dò chỗ đặt xe theo map: dùng số đo ToF tới chừng này */
+#define XP_MAP_LOI_TOI_DA_CM  2.5f  /* ... sai số trung bình sau khi khớp dưới chừng này mới tin */
+#define XP_MAP_SUA_TOI_DA_CM  4.0f  /* ... sửa vị trí xuất phát tối đa chừng này (ngang và dọc) ... */
+#define XP_MAP_XOAY_TOI_DA_RAD 0.07f /* ... và góc tối đa chừng này (4 độ) */
+#define XP_MAP_LA_CM          8.0f  /* ... ToF đọc ngắn hơn dự kiến quá chừng này: thấy vật không có trong map (sàn?) */
+#define VN_LUI_MS             500U  /* bị chặn sát khối ngẫu nhiên: lùi thẳng tối đa chừng này ms (29/11: 1200 -> 500) ... */
+#define VN_LUI_CMS            15.0f /* ... ở tốc độ này (~7 cm), rồi mới tìm đường (29/11: 6 -> 15, lùi nhanh như nhóm Khôi) */
+#define VN_LUI_DUOI_CM        9.0f  /* ... dừng lùi khi điểm sau tâm chừng này ... */
+#define VN_LUI_KHOI_CM        7.5f  /* ... cách khối cố định dưới chừng này (không lùi vào khối sau lưng) */
+#define VN_X_NHANH_CM         105.0f /* tốc độ theo vùng (học nhóm Tuấn): trên đường chính, sân x dưới chừng này (ô 1-3,
+                                     * không thể có khối ngẫu nhiên) chạy nhanh ... */
+#define VN_HE_SO_NHANH        1.5f  /* ... CRUISE x chừng này (20 -> 30 cm/s; đặt CRUISE 10 để thử thì 15) ... */
+#define VN_V_NHANH_TOI_DA_CMS 30.0f /* ... nhưng không quá chừng này (29/11: thử 36: nhanh hơn 0,5 s nhưng bài chốt khối sai 25 cm chạm 1 lần; 40
+                                     * trong mô phỏng nhưng xe thật lệch đường 3,5 cm ở 30 cm/s nên chưa dám). Mô phỏng 28/11: thời gian giữa 13 -> 8,6 s, 0 chạm
+                                     * (669 lượt); bộ lỗi phần cứng 24/24. 35 cm/s: đặt lệch 2,5 cm + 2 độ thì lệch đường
+                                     * 3,6 cm (quá giới hạn 3,5) */
+#define VN_TIM_KHI_CHAY       1     /* 29/11: thấy khối ngẫu nhiên thì đổi sang đường vòng ngay khi đang chạy (A* ~35 ms),
+                                     * không dừng bánh rồi mới đi (giật, chậm) */
+#define VN_V_CMS              20.0f /* tốc độ trên đường vòng tìm bằng A* (29/11: 12 -> 16 -> 20: sau khi A* thoát được vùng cấm thì 20
+                                     * không còn chạm; mô phỏng 4 cấu hình khó: 0 chạm, lượt 2 trung bình 12,5 -> 11,3 s) */
+#define SK_TOI_DA_MM          150U  /* tự chỉnh vị trí theo khối cố định: chỉ dùng số đo ToF dưới chừng này (nón hẹp) */
+#define SK_LECH_TOI_DA_CM     3.0f  /* ... số đo lệch dự kiến quá chừng này là vật khác: bỏ */
+#define SK_HE_SO              0.10f /* ... mỗi số đo sửa chừng này phần sai lệch */
+#define SK_BUOC_TOI_DA_CM     0.05f  /* ... mỗi số đo sửa tối đa chừng này */
+#define SK_DAU_CM             80.0f /* 29/11: chừng này cm đầu đường chính: xe tự học chỗ đặt lệch ngang (đặt sau vạch là
+                                     * được, không cần đúng từng mm), nên ... */
+#define SK_DAU_LECH_TOI_DA_CM 6.0f  /* ... nhận số đo lệch dự kiến tới chừng này (đặt lệch 4 cm vẫn nhận ra khối) ... */
+#define SK_DAU_BUOC_TOI_DA_CM 0.15f /* ... và mỗi số đo sửa tối đa chừng này. Cổng rộng / bước lớn này dùng cả ở vùng chỉ
+                                     * có khối cố định (x sân < VN_X_NHANH_CM: luật chỉ cho khối ngẫu nhiên ở cột phải) */
+#define XQ_BAT                1     /* 29/11: chạy theo map: lúc xuất phát xe xoay tại chỗ qua lại để tự tìm chỗ mình
+                                     * được đặt (lệch ngang tới XQ_NGANG_CM, nghiêng tới XQ_GOC_TOI_DA_RAD): đội chỉ cần
+                                     * đặt xe sau vạch, không cần khuôn. 0: tắt (dùng chỗ chuẩn, như trước) ... */
+#define XQ_MAC_DINH           0     /* ... lúc khởi động: 0 = tắt ($SCAN,1 để bật). 29/11 xe thật: khớp 2,4-2,5 cm (mô phỏng 1 cm),
+                                     * góc dò được nhảy -8..+4 độ dù đặt cùng chỗ: chưa dùng được, mà tốn ~5 s mỗi lượt */
+#define XQ_GOC_RAD            1.31f /* ... xoay trái tới +75 độ rồi phải tới -75 độ so với hướng lúc đặt ... */
+#define XQ_OMEGA_RADS         2.5f  /* ... tốc độ xoay ... */
+#define XQ_DUNG_MS            150U  /* ... đứng yên chừng này rồi mới tính ... */
+#define XQ_TRE_MS             15U   /* ... số đo ToF tới tay trễ chừng này so với lúc đo (xoay 2,5 rad/s: 2 độ) ... */
+#define XQ_TOI_DA_MS          4000U /* ... quét quá chừng này (bánh kẹt): thôi, tính với số mẫu đã có ... */
+#define XQ_SO_MAU_TOI_DA      448U  /* ... giữ tối đa chừng này số đo ToF ... */
+#define XQ_TAM_CM             80.0f /* ... dùng số đo tới chừng này ... */
+#define XQ_NGANG_CM           20.0f /* ... tìm chỗ đặt sang phải tới chừng này (một gang tay) ... */
+#define XQ_NGANG_TRAI_CM      13.0f /* ... sang trái tới chừng này: xa hơn thì thân xe đè vạch mép trái (tâm xe cách mép
+                                     * trái 19,5 cm lúc chuẩn); tìm cả ở đó thì có lúc ra chỗ đối xứng sai 25 độ */
+#define XQ_DOC_TRUOC_CM       6.0f  /* ... dọc: tới chừng này trước chỗ chuẩn ... */
+#define XQ_DOC_SAU_CM         10.0f /* ... và chừng này sau ... */
+#define XQ_GOC_TOI_DA_RAD     0.611f /* ... góc +-35 độ ... */
+#define XQ_KHOP_TOI_THIEU     20U   /* ... cần ít nhất chừng này số đo khớp map (sai dưới 2 cm) ... */
+#define XQ_LOI_TOI_DA_CM      2.2f  /* ... và sai số trung bình dưới chừng này, không thì dùng chỗ chuẩn */
+#define XQ_NHAP_LECH_CM       3.0f  /* xe còn lệch đường chính quá chừng này ở đoạn đầu (đặt lệch xa) ... */
+#define XQ_NHAP_GOC_RAD       0.26f /* ... hoặc còn lệch hướng quá chừng này (15 độ, đang quẹo về đường) ... */
+#define XQ_NHAP_V_CMS         12.0f /* ... thì nhập vào đường chậm thế này */
+#define SK_GOC_TAY_CM         20.0f /* 29/11: vùng chỉ có khối cố định: sửa cả góc xe; 1 cm sửa ngang tương đương
+                                     * 1/chừng này rad góc (quét xuất phát lệch góc 2-4 độ khi khối đặt lệch map 2 cm) */
+#define SK_GOC_H_RAD          0.01f /* ... bước xoay thử để đo độ nhạy theo góc */
+#define SK_GIU_BUOC_TOI_DA_CM 0.30f /* ... đang đứng vì bị chặn ở vùng đó: số đo đứng yên, sửa nhanh hơn nữa */
+#define VN_DAY_CM             1.0f  /* vùng chỉ có khối cố định, bị chặn: dời đường chừng này về phía thoáng mỗi lần ... */
+#define VN_DAY_TOI_DA_CM      3.0f  /* ... cộng dồn tối đa chừng này */
+#define VN_SO_LAN_LUI_KHOI    10U   /* ... thử lại tối đa chừng này lần trước khi vào RECOVERY (trước: 6, rồi A* không lọt khe) */
+#define VN_AT_SO_LAN_THU      1U    /* chạy theo map: bộ an toàn lùi thử lại chừng này lần rồi giao cho máy trạng thái (trước 3,
+                                     * xe lùi 2 cm rồi tiến vào đúng chỗ cũ, mất ~2,5 s) */
+#define TOF_RAC_MM            12U   /* ToF đọc dưới chừng này là số rác (tấm ToF không đo được vật gần thế): coi như không
+                                     * thấy gì. 28/11: ToF chéo trái đọc 3 và 5 mm giữa chỗ trống, xe phanh gấp, cấm, dừng */
+#define KH_LOG_BAN_DO_TU_CM   (-4.0f) /* không thấy lối: ghi bản đồ từ chừng này (so với xe) ... */
+#define KH_LOG_BAN_DO_DONG    10    /* ... chừng này dòng, mỗi dòng 4 cm */
+#define KH_MU_CM              30.0f /* thoát hết cách: không dừng, bám lại đường dạy chậm chừng này cm (an toàn vẫn bật) */
+#define KH_PHANH_CAM_TRUOC_MM 60U   /* phanh gấp: chỉ cấm chỗ trước mũi khi ToF trước còn đọc dưới chừng này ... */
+#define KH_PHANH_CAM_CHEO_MM  40U   /* ... hoặc ToF chéo dưới chừng này (không thì là một lần đọc nhầm) */
+#define KH_SAT_HON_MM         100U  /* ToF đọc dưới chừng này ... */
+#define KH_SAT_HON_LAN1_MM    15    /* ... và gần hơn Lượt 1 cùng chỗ chừng này: xe đang sát vật hơn lúc dạy (đặt lệch,
+                                     * hoặc vật mới dính khối cũ), coi là vật phải né. 28/11: xe thật quẹt khối cũ */
+#define KH_LAN_THAN_XA_CM     30.0f /* ... chỉ xét điểm chạm trong chừng này phía trước */
+#define KH_GAN_TRUOC_MM       150U  /* ToF trước dưới chừng này ... */
+#define KH_GAN_CHEO_MM        100U  /* ... hoặc ToF chéo dưới chừng này: đang ở gần vật, chạy chậm */
+#define KH_V_GAN_CMS          5.0f  /* ... còn chừng này, để kịp ghi vật lên bản đồ và tìm đường trước khi tới sát */
+#define KH_V_NE_CMS           8.0f  /* tốc độ khi đi đường kế hoạch (né vật). 28/11 thử 10 và 9 cm/s: mô phỏng chạm vật 1 lần mỗi mức, giữ 8 */
 #define KH_V_KHE_CMS          3.0f  /* lách khe khi bản đồ bế tắc */
-#define KH_KHE_TRUOC_MM       60U   /* lách khe chỉ khi cả hai ToF trước đều xa hơn chừng này */
-#define KH_KHE_CHEO_MIN_MM    28U   /* ToF chéo dưới chừng này: khe hẹp hơn ~11,5 cm (dư < 1,5 cm mỗi bên), không chui */
-#define KH_KHE_RAO_CM         2.0f  /* còn cách hàng rào dưới chừng này: không lách tiếp */
-#define KH_GIU_HEP_LAN        120   /* giữ đường "vừa đủ" cũ tối đa chừng này lần tìm hỏng liền ... */
-#define KH_GIU_HEP_QUA_CM     6.0f  /* ... tới khi xe qua chỗ hẹp nhất chừng này */
+#define KH_KHE_TRUOC_MM       60U   /* lách khe chỉ khi cả hai ToF trước đều xa hơn chừng này. 28/11 thử 150: khe hẹp 13-14 cm không qua được nữa (hai mép khe luôn trong tầm), giữ 60; xe thật bò
+                                     * tới sát khối chắn ngang (ToF 57 mm) mới biết bị chặn */
+#define KH_MOI_CHAN_CM         0.0f  /* > 0: vật mới (bản đồ) trong chừng này phía trước giữa lối thì không bò vào khe. 28/11
+                                      * thử 25: khe hẹp 13-14 cm thật cũng bị coi là bịt (nón ToF vẽ mép khe vào giữa lối
+                                      * khi nhìn từ xa), nên tắt; bò vào vẫn dừng ở 6 cm (KH_KHE_TRUOC_MM) */
+#define KH_MOI_CHAN_RONG_CM    2.5f  /* ... chỉ xét dải giữa lối rộng chừng này mỗi bên */
+#define KH_GIU_CHAN_CM         20.0f /* đang giữ đường sau khi lùi: vật mới trên đường đó trong chừng này thì thôi giữ */
+#define KH_GIU_TRUOC_MM        150U  /* ... hoặc ToF trước đọc dưới chừng này */
+#define KH_GIU_SAU_LUI_MS      2000U /* lùi rồi tìm được đường: giữ đường đó chừng này dù vài lần tìm sau không ra
+                                      * (xe thật 28/11: lùi - thấy đường - mất đường - lùi lặp 6 lần rồi dừng) */
+#define KH_LAN1_NOI_CM        4.0f  /* bản đồ Lượt 1: điểm chạm Lượt 2 cách vật Lượt 1 dưới chừng này là vật cũ */
+#define KH_LAN1_LOI_CM        4.0f  /* ... trừ trong chừng này quanh vệt Lượt 1: thân xe đã đi qua đó, không thể là vật cũ */
+#define KH_LAN1_GHI_BAN_DO    0     /* 1: ghi luôn vật Lượt 1 lên bản đồ tìm đường lúc đầu lượt (0: chỉ dùng để phân loại cũ / mới) */
+#define KH_KHE_CHEO_MIN_MM    33U   /* ToF chéo dưới chừng này (mép nón ~57 độ: mép tấm ToF còn dưới ~1,4 cm tới vật): không chui.
+                                     * 28/11: 28 -> 33 (xe thật lách khe ở 1,7-2,2 m dính vật); 45 thì khe 13-14 cm thật
+                                     * cũng không chui được (khe 13 cm đã đọc ~37 mm) */
+#define TOF_GAN_X_CHEO_CM     5.4f  /* chỗ gắn ToF chéo (x, cm trước tâm): sau chỗ này sườn xe không ToF nào thấy */
+#define KH_KHE_LE_CM          0.0f  /* lách khe: hai sườn sau ToF chéo và đuôi (cả tấm ToF) không được đè vật trên bản đồ trong
+                                     * KH_DOAN_S giây tới, không thì không chui. Lề 0,5 / 1: khe 13 cm thật không chui được
+                                     * (nón ToF vẽ vật phình ~3 cm, nên lề 0 trên bản đồ đã dư thật) */
+#define KH_KHE_RAO_CM         14.0f /* đã lệch đường dạy quá chừng này: không lách tiếp */
 #define KH_CAM_DAI_CM         8.0f  /* khe không lọt: cấm vùng dài chừng này trước mũi xe */
 #define KH_CAM_GAN_CM         20.0f /* chỉ cấm chỗ hẹp của đường "vừa đủ" khi nó ở trong chừng này trước xe ... */
 #define KH_CAM_GAN_NGANG_CM   6.0f  /* ... và lệch ngang với xe dưới chừng này */
@@ -285,16 +432,19 @@
 #define KH_KHE_K_HUONG        1.5f  /* rad/s mỗi rad lệch hướng đường dạy */
 #define KH_KHE_K_BEN          0.006f /* rad/s mỗi mm chênh hai ToF chéo */
 #define KH_KHE_K_TRUOC        0.004f /* rad/s mỗi mm chênh hai ToF trước */
-#define KH_KHE_W_TOI_DA       1.0f
+#define KH_KHE_W_TOI_DA       1.0f  /* 28/11 thử 0,4 và 0,7: xe quay không kịp theo khe, mô phỏng quẹt khối (so le), giữ 1,0 */
 #define KH_V_HEP_CMS          4.0f  /* ... khi chỉ có khe vừa đủ thân xe */
 #define KH_V_NOI_CMS          5.0f  /* ... khi chỉ có đường lúc bỏ bề dày giả định: chậm để kịp thấy mặt bên */
 #define KH_THU_LOP_THAP_LAN   1     /* đang đi ở lớp nới: cứ chừng này lần tìm thì thử lớp thận trọng hơn */
 #define KH_DOAN_S             0.45f /* men vật: thử trước mỗi lệnh trên bản đồ trong chừng này giây */
 #define KH_DOAN_LE_CM         0.5f  /* ... với thân xe nới thêm chừng này */
 #define KH_THOAT_LUI_CM       30.0f /* thoát: lùi theo vệt tối đa chừng này */
-#define KH_LUI_TRUOC_CM       30.0f /* chỉ có đường "vừa đủ": lùi theo vệt tối đa chừng này tìm đường rộng hơn */
-#define KH_LUI_TRUOC_QUA_CM   20.0f /* đã lùi một lần ở chỗ này: qua thêm chừng này mới được lùi lại */
 #define KH_THOAT_V_CMS        4.0f  /* tốc độ lùi theo vệt và men vật */
+#define KH_LUI_NHIN_CM        6.0f  /* lùi theo vệt: nhắm điểm vệt cách sau chừng này. 28/11: nhắm điểm 2 cm sau, xe lệch
+                                     * 1 cm là sai góc 30-90 độ, đứng yên xoay, sát vật thì phanh, lặp 33 s */
+#define KH_LUI_W_TOI_DA       0.8f  /* lùi theo vệt: quay tối đa chừng này (rad/s), vừa lùi vừa lái */
+#define KH_LUI_XOAY_RAD       0.6f  /* lệch hướng hơn chừng này: đứng yên xoay cho thẳng (bản đồ cho phép) rồi mới lùi */
+#define KH_LUI_BAO_CM         5.0f  /* lùi theo vệt: cứ chừng này cm ghi một dòng log */
 #define KH_THOAT_CACH_MM      60U   /* men vật: giữ ToF chéo phía vật đọc chừng này (thân xe cách mép ~3-4 cm) */
 #define KH_THOAT_MAT_MM       200U  /* ToF chéo phía vật xa hơn chừng này: mất mép vật, vòng vào */
 #define KH_THOAT_TRUOC_MM     80U   /* ToF trước dưới chừng này: vật ngay trước mặt, xoay ra */
@@ -302,11 +452,8 @@
 #define KH_THOAT_NHAP_CM      2.0f  /* Bug2: cách đường dạy dưới chừng này ... */
 #define KH_THOAT_QUA_CM       5.0f  /* ... và đã qua chỗ bị chặn chừng này thì nhập lại */
 #define KH_THOAT_MEN_MS       25000U /* men một phía tối đa chừng này rồi thử phía kia */
-#define KH_THOAT_MEN_BAT      0     /* 1: lùi hết vệt mà chưa có đường thì men theo vật (Bug2). 0 (24/11): dừng
-                                     * an toàn. Mô phỏng sân thi: men vật chưa cứu được lần nào mà có lần
-                                     * quay vòng ra khỏi làn */
-#define KH_THOAT_MAT_S        2.0f  /* men vật mà mất mép vật lâu hơn chừng này (chỗ trống): thôi vòng tròn, */
-#define KH_THOAT_DICH_CM      15.0f /* ... nhắm điểm trên đường dạy qua chỗ bị chặn chừng này */
+#define KH_THOAT_MEN_BAT      0     /* 1: lùi hết vệt mà chưa có đường thì men theo vật (Bug2). 0 (28/11): dừng an
+                                     * toàn; mô phỏng: men vật / quay đầu là lúc xe chạm vật giữa nhiều vật mới */
 #define KH_CHU_KY_MS          150U  /* tìm lại đường ít nhất mỗi chừng này, ... */
 #define KH_CHU_KY_MIN_MS      50U   /* ... và khi bản đồ đổi, nhưng không dày hơn chừng này */
 #define KH_LUI_TIM_CM         25.0f /* không có đường: lùi chậm tối đa chừng này cho rộng chỗ rồi tìm lại */
@@ -315,7 +462,8 @@
 #define KH_LUI_LE_CM          1.0f  /* ... và hai bên đuôi rộng thêm chừng này */
 #define KH_LUI_TIM_CMS        5.0f
 #define KH_KHONG_TIEN_MS      15000U /* quá chừng này không tiến thêm được trên đường dạy: dừng hẳn */
-#define KH_BE_TAC_TOI_DA_MS   40000U /* trần tuyệt đối: chừng này không tiến được trên đường dạy thì dừng (RECOVERY) */
+#define KH_BE_TAC_TOI_DA_MS   40000U /* trần tuyệt đối: bộ thoát đặt lại đồng hồ trên mỗi lần bắt đầu, nên
+                                      * lùi - thấy đường - mất đường lặp mãi thì xe không bao giờ dừng */
 #define KH_TIEN_CM            3.0f  /* tiến thêm chừng này mới tính là có tiến */
 #define KH_CHO_MS             3000U /* không có đường qua: đứng chờ (vật có thể được nhấc đi) rồi mới dừng hẳn */
 #define LUON_V_CMS            8.0f  /* tốc độ đi ngang và chạy qua vật */
@@ -350,6 +498,9 @@
 #define LM_SOM_TOI_DA_MM      250.0f
 #define LM_HE_SO_SUA          0.03f     /* mức sửa ToF mỗi mẫu, khoảng 50 mẫu/s mỗi cảm biến */
 #define LM_SUA_TOI_DA_CM        4.0f      /* sai số đặt xe lớn nhất có thể; hơn nữa là số đo hỏng */
+#define LM_SUA_DOC_CHAC_CM      6.0f      /* 28/11: lệch dọc lúc xuất phát được tự sửa tới chừng này khi hai ToF trước khớp nhau */
+#define XP_CHI_DAT_XE_MS        120000U   /* ở SẴN SÀNG: chừng này đầu tiên, mỗi giây báo xe lệch chỗ đặt Lượt 1 bao nhiêu */
+#define XP_CHI_DAT_XE_DUNG_MM   5         /* lệch dưới chừng này cả hai chiều: báo OK */
 /* Lệnh MODE RUN/RESUME nhị phân từ Hub (cách khởi động tin cậy, có xác nhận). Không
  * phụ thuộc CHE_DO_BAN_THU để bản build thi vẫn khởi động được từ Hub nếu ban giám
  * khảo cho phép; 0 = chỉ khởi động bằng SW3. */

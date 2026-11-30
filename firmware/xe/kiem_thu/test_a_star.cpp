@@ -8,6 +8,8 @@
 #include <cstdio>
 
 #include "../tim_duong_astar.cpp"   /* bộ tìm đường A*, biên dịch chung với test */
+
+extern "C" void chip_watchdog_cho_an(void) {}   /* trên máy tính không có watchdog */
 extern "C" {
 #include "xe.h"                         /* bảng đường chính và các khối */
 }

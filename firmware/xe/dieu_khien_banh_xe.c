@@ -146,7 +146,8 @@ static void ngat_dieu_khien_1khz(void)
     int32_t dl = ENCODER_PHAI_DAU * (int32_t)chip_encoder_phai_tang();   /* hai kênh bị nối chéo, xem cau_hinh.h */
     int32_t dr = ENCODER_TRAI_DAU * (int32_t)chip_encoder_trai_tang();
 
-    odo_cap_nhat_banh((float)dl * CM_MOI_XUNG, (float)dr * CM_MOI_XUNG);
+    const float cm_moi_xung = CM_MOI_XUNG * tham_so_xe()->odo_k;   /* ODO_K: chỉnh bằng $CAL,ODO */
+    odo_cap_nhat_banh((float)dl * cm_moi_xung, (float)dr * cm_moi_xung);
     s_tich_luy_trai += dl;
     s_tich_luy_phai += dr;
     s_encoder_tong_trai += dl;
@@ -186,8 +187,8 @@ static void ngat_dieu_khien_1khz(void)
         dt = 0.050f;
     }
 
-    float vl = (float)s_tich_luy_trai * CM_MOI_XUNG / dt;
-    float vr = (float)s_tich_luy_phai * CM_MOI_XUNG / dt;
+    float vl = (float)s_tich_luy_trai * CM_MOI_XUNG * tham_so_xe()->odo_k / dt;
+    float vr = (float)s_tich_luy_phai * CM_MOI_XUNG * tham_so_xe()->odo_k / dt;
     s_tich_luy_trai = s_tich_luy_phai = 0;
     s_toc_do_trai += TOC_DO_LOC * (vl - s_toc_do_trai);
     s_toc_do_phai += TOC_DO_LOC * (vr - s_toc_do_phai);
@@ -492,6 +493,14 @@ void odo_dich_doc(float d_doc_cm)
     chip_ngat_khoi_phuc(pm);
 }
 
+/* 29/11: xoay góc xe (sửa góc bằng ToF chạm khối cố định). */
+void odo_xoay(float d_goc_rad)
+{
+    uint32_t pm = chip_ngat_tam_tat();
+    s_vi_tri.th += d_goc_rad;
+    chip_ngat_khoi_phuc(pm);
+}
+
 /* ===================================================================== */
 /* 29 tham số chỉnh qua Bluetooth  (file gốc: control/params.c) */
 /* ===================================================================== */
@@ -535,6 +544,11 @@ static const dinh_nghia_tham_so_t k_bang_tham_so[] = {
     P("FIX_GAIN",  he_so_sua,         LM_HE_SO_SUA,          0.0f,  0.2f),
     P("FIX_MAX",   sua_toi_da_cm,       LM_SUA_TOI_DA_CM,        0.0f,  15.0f),
     P("GYRO_K",    gyro_he_so,       IMU_GYRO_HE_SO,           0.9f,  1.1f),
+    P("TOF_BU0",   tof_bu0,          0.0f,                    -80.0f, 80.0f),
+    P("TOF_BU1",   tof_bu1,          0.0f,                    -80.0f, 80.0f),
+    P("TOF_BU2",   tof_bu2,          0.0f,                    -80.0f, 80.0f),
+    P("TOF_BU3",   tof_bu3,          0.0f,                    -80.0f, 80.0f),
+    P("ODO_K",     odo_k,            1.0f,                     0.9f,  1.1f),
 };
 
 #define SO_THAM_SO ((uint8_t)(sizeof k_bang_tham_so / sizeof k_bang_tham_so[0]))
