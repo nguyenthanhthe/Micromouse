@@ -123,13 +123,13 @@ VBATT_MAX = 8.4
 # --------------------------------------------------------------------------
 TOF_MODEL = "VL53L0X"
 # (label, x fwd cm, y left cm, facing deg CCW from straight ahead), XSHUT_1..4.
-# Measured from axle centre (X=130.78mm, Y=99.19mm) to header centres/angles:
-# J3: +40 deg, J4: +10 deg, J5: -10 deg, J6: -40 deg.
+# Measured from axle centre to true header centres/angles on Mircomouse.kicad_pcb (26/11/2026):
+# J3: +45 deg, J4: +10 deg, J5: -10 deg, J6: -45 deg.
 TOF_MOUNTS = (
-    ("L40", 4.95, 3.86, 40.0),    # J3  XSHUT_1 0x30 (+40 deg Diag-L)
-    ("L10", 5.56, 1.98, 10.0),    # J4  XSHUT_2 0x31 (+10 deg Front-L)
-    ("R10", 5.78, -0.65, -10.0),  # J5  XSHUT_3 0x32 (-10 deg Front-R)
-    ("R40", 5.84, -3.00, -40.0),  # J6  XSHUT_4 0x33 (-40 deg Diag-R)
+    ("L45", 5.40, 3.41, 45.0),    # J3  XSHUT_1 0x30 (+45 deg Diag-L)
+    ("L10", 5.67, 1.35, 10.0),    # J4  XSHUT_2 0x31 (+10 deg Front-L)
+    ("R10", 5.67, -1.28, -10.0),  # J5  XSHUT_3 0x32 (-10 deg Front-R)
+    ("R45", 5.40, -3.45, -45.0),  # J6  XSHUT_4 0x33 (-45 deg Diag-R)
 )
 TOF_HALF_FOV_DEG = 12.5    # datasheet 25 deg full cone
 TOF_RANGE_MAX = 200.0      # cm, datasheet
@@ -155,11 +155,11 @@ I2C_FREQ_HZ = 400_000
 # --------------------------------------------------------------------------
 # Control (firmware/app/robot_config.h)
 # --------------------------------------------------------------------------
-V_CRUISE = 10.0            # cm/s, firmware CRUISE_SPEED_CMS
-A_ACCEL = 60.0             # cm/s^2
-A_DECEL = 80.0
-A_LAT = 60.0               # cm/s^2 lateral limit used to slow down in curves
-W_MAX = 3.0                # rad/s
+V_CRUISE = 25.0            # cm/s, firmware CRUISE_SPEED_CMS
+A_ACCEL = 120.0            # cm/s^2
+A_DECEL = 150.0
+A_LAT = 90.0               # cm/s^2 lateral limit used to slow down in curves
+W_MAX = 5.5                # rad/s
 LOOKAHEAD = 10.0           # cm
 PIVOT_HEADING_ERR = 1.05   # rad
 PIVOT_OMEGA = 2.0          # rad/s

@@ -134,7 +134,7 @@ static bool early_detect_step(det_filter_t *f, const pose_t *pose, uint8_t senso
         f->spot_y[sensor] = hy;
         return false;
     }
-    return ++f->streak[sensor] >= 5U;
+    return ++f->streak[sensor] >= 4U;
 }
 
 /* Mirrors upgraded app_fsm.c SENS1 line guard arming formula. */
@@ -281,21 +281,37 @@ static void test_detection_and_line_guard(void)
     }
     CHECK(!glitch_trig);
 
-    /* 3. Stationary real block in O4 confirms on 5th consecutive sample (not 3rd). */
+    /* 3. Stationary real block in O4 confirms on 4th consecutive sample (not 3rd). */
     det_filter_t f3 = { 0 };
-    bool at3 = false, at5 = false;
-    for (int i = 1; i <= 5; i++) {
+    bool at3 = false, at4 = false;
+    for (int i = 1; i <= 4; i++) {
         bool ok = early_detect_step(&f3, &p_o4, 1U, 180U, s_o4);
         if (i == 3) at3 = ok;
-        if (i == 5) at5 = ok;
+        if (i == 4) at4 = ok;
     }
-    CHECK(!at3 && at5);
+    CHECK(!at3 && at4);
 
     /* 4. tof_ray_cube_center projects +5 cm behind surface hit along beam. */
     float hx, hy, cx, cy;
     tof_ray_hit(&p_o4, 1U, 180U, &hx, &hy);
     tof_ray_cube_center(&p_o4, 1U, 180U, &cx, &cy);
     CHECK(fabsf(hypotf(cx - hx, cy - hy) - 5.0f) < 0.05f);
+
+    /* 4b. 9-ray VL53L0X static-map localization nudges odometry toward truth & rejects random blocks. */
+    {
+        /* True pose near static cube #1 (5, 15) cm: arena (19.5, 5.0) heading +Y. */
+        pose_t truth = { 0.0f, 12.0f, 1.5707963f };
+        float r_true = tof_expected_static_cm(&truth, 0U, 50.0f);
+        CHECK(r_true > 4.0f && r_true < 35.0f);
+        /* Perturb believed pose 2.0 cm to the right (x + 2.0) and verify nudge pulls LEFT (dl > 0). */
+        pose_t belief = { truth.x + 2.0f, truth.y, truth.th };
+        float dl = 0.0f, df = 0.0f, dth = 0.0f;
+        bool loc_ok = tof_localize_static(&belief, 0U, (uint16_t)lroundf(r_true * 10.0f),
+                                          6.0f, 0.15f, &dl, &df, &dth);
+        CHECK(loc_ok && dl > 0.01f);
+        /* An unexplained random return far shorter than any static cube must be rejected. */
+        CHECK(!tof_localize_static(&belief, 1U, 80U, 3.0f, 0.05f, &dl, &df, NULL));
+    }
 
     /* 5. SENS1 line guard MUST stay armed during O4/O5 detour (even at s=5 cm, rem=20 cm)
      *    and only disarm once past y_arena <= 25 cm in the finish lane. */

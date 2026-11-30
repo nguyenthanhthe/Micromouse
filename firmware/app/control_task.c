@@ -1,9 +1,12 @@
 #include "control_task.h"
 
+#include <math.h>
+
 #include "bsp.h"
 #include "drv8833.h"
 #include "motor_pid.h"
 #include "odometry.h"
+#include "params.h"
 #include "robot_config.h"
 #include "safety_guard.h"
 #include "itr1502.h"
@@ -11,9 +14,11 @@
 #define SPEED_LOOP_DIV 5                 /* 1 kHz / 5 = 200 Hz */
 #define SPEED_LOOP_DT  (0.001f * SPEED_LOOP_DIV)
 #define SPEED_LPF      0.5f
+#define YAW_DAMP_MAX_RADS 2.5f           /* cap gyro rate correction against IMU spikes */
 
 static volatile control_mode_t s_mode;
 static volatile float s_target_l, s_target_r;
+static volatile float s_target_v, s_target_w;
 static volatile float s_speed_l, s_speed_r;
 static volatile float s_vbat = VBAT_NOMINAL_V;
 static motor_pid_t s_pid_l, s_pid_r;
@@ -39,6 +44,7 @@ void control_task_init(void)
 {
     s_mode = CONTROL_COAST;
     s_target_l = s_target_r = 0.0f;
+    s_target_v = s_target_w = 0.0f;
     motor_pid_reset(&s_pid_l);
     motor_pid_reset(&s_pid_r);
     s_budget_cyc = LOOP_BUDGET_US * bsp_cycles_per_us();
@@ -77,6 +83,8 @@ void control_task_set_twist(float v_cms, float omega_rads)
     float half = 0.5f * WHEEL_TRACK_CM * omega_rads;
 
     uint32_t pm = bsp_irq_save();
+    s_target_v = v_cms;
+    s_target_w = omega_rads;
     s_target_l = v_cms - half;
     s_target_r = v_cms + half;
     bsp_irq_restore(pm);
@@ -189,11 +197,27 @@ static void control_tick(void)
     }
 
     float tl = s_target_l, tr = s_target_r;
+    float tv = s_target_v, tw = s_target_w;
     guard_cmd_t cmd = safety_guard_command(&tl, &tr);
     if (cmd == GUARD_CMD_BRAKE) {
         drv8833_brake();
         pid_stop();
         return;
+    }
+    /* Gyro yaw-rate damping (200 Hz): counters tyre slip & smooths high-speed corners
+     * without interfering with safety-guard brake/backoff overrides. */
+    float yaw_k = params()->yaw_k;
+    if (cmd == GUARD_CMD_NONE && yaw_k > 0.0f && odom_gyro_active() &&
+        (fabsf(tv) > 0.5f || fabsf(tw) > 0.05f)) {
+        float dw = yaw_k * (tw - odom_gyro_rate());
+        if (dw > YAW_DAMP_MAX_RADS) {
+            dw = YAW_DAMP_MAX_RADS;
+        } else if (dw < -YAW_DAMP_MAX_RADS) {
+            dw = -YAW_DAMP_MAX_RADS;
+        }
+        float d_wheel = 0.5f * WHEEL_TRACK_CM * dw;
+        tl -= d_wheel;
+        tr += d_wheel;
     }
     s_pid_running = true;
     float vbat = s_vbat;

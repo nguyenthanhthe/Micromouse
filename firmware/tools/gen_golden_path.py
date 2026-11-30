@@ -34,8 +34,8 @@ from sim.robot import Pose, body_corners  # noqa: E402
 from sim.solver import RunConfig, golden_route, simulate  # noqa: E402
 
 STEP_CM = 2.0            # spacing of the stored path points
-V_TABLE_MAX = 45.0       # cm/s, cap of the stored curvature speed limit
-BRANCH_CM = 25.0         # bypass leaves the golden path this far before the cube
+V_TABLE_MAX = 60.0       # cm/s, cap of the stored curvature speed limit
+BRANCH_CM = 38.0         # bypass leaves the golden path 38 cm before cube (smooth mid-O3 divergence)
 BRANCH_MAX_APPROACH_CM = 12.0   # spot further than this from the path never blocks it
 TAUGHT_RADIUS_CM = 8.5   # clearance the detours around a random cube aim for
 TAUGHT_REVERSE_DEG = 120.0      # a sharper corner between 2 cm steps means the car backed up

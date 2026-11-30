@@ -190,11 +190,11 @@ static void test_start_offset(void)
         CHECK(fabsf(lat) < 0.05f && fabsf(fwd) < 0.05f);
     }
     {
-        /* Left and 2 cm forward. Lateral uses the smallest offset that fits (x sin 40),
-         * as path_rec_tof_fix does: 20 mm of range is 1.28 cm, the run fix does the rest. */
+        /* Left and 2 cm forward. Lateral uses the smallest offset that fits (x sin 45),
+         * as path_rec_tof_fix does: 20 mm of range is 1.41 cm, the run fix does the rest. */
         const uint16_t live[4] = { 100U, 220U, 280U, 280U };
         CHECK(path_rec_start_offset(live, &lat, &fwd) == (PATH_REC_START_LAT | PATH_REC_START_FWD));
-        CHECK(fabsf(lat - 1.28f) < 0.05f && fabsf(fwd - 2.0f) < 0.1f);
+        CHECK(fabsf(lat - 1.41f) < 0.05f && fabsf(fwd - 2.0f) < 0.1f);
     }
     {
         const uint16_t live[4] = { 133U, 65535U, 65535U, 320U }; /* right by 0.8 cm, back 2 cm, one sensor each */

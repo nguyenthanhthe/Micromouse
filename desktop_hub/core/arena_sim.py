@@ -108,7 +108,7 @@ class ArenaSim:
     def telemetry_fields(self, dt: float) -> dict:
         """Số liệu cho khung telemetry 15 byte (ToF thật từ sim.sensors)."""
         tof = sensors.tof_readings(self.pose, self.layout.obstacles())
-        vals = [tof["L40"], tof["L10"], tof["R10"], tof["R40"]]
+        vals = [tof[m[0]] for m in P.TOF_MOUNTS]
         el = max(-508, min(508, int(round(self.vl * dt / CM_PER_COUNT))))
         er = max(-508, min(508, int(round(self.vr * dt / CM_PER_COUNT))))
         v = (self.vl + self.vr) * 0.5

@@ -57,22 +57,25 @@
 #define LOOP_BUDGET_US           350U      /* 1 kHz tick must finish within this (reported in $L) */
 
 /* ---- Trajectory tracking ---------------------------------------------- */
-#define CRUISE_SPEED_CMS         10.0f     /* safe cruise: clean run beats speed (tested stable) */
-#define MIN_SPEED_CMS            6.0f
-#define ACCEL_CMS2               60.0f
-#define DECEL_CMS2               80.0f
-#define OMEGA_MAX_RADS           3.0f
+#define CRUISE_SPEED_CMS         25.0f     /* fast & smooth default (~10 s lap; raise to 32-45 via Hub presets) */
+#define MIN_SPEED_CMS            8.0f
+#define ACCEL_CMS2               120.0f
+#define DECEL_CMS2               150.0f
+#define OMEGA_MAX_RADS           5.5f
 #define LOOKAHEAD_CM             10.0f     /* default fallback lookahead */
-#define LOOKAHEAD_MIN_CM         7.5f      /* Argon: tight lookahead in curves to eliminate corner-cutting */
-#define LOOKAHEAD_MAX_CM         12.0f     /* smooth stability on straight segments */
-#define LOOKAHEAD_KV_S           0.18f     /* adaptive scaling: Ld = clamp(MIN + KV * v, MIN, MAX) */
+#define LOOKAHEAD_MIN_CM         7.0f      /* tight lookahead in curves to eliminate corner-cutting */
+#define LOOKAHEAD_MAX_CM         14.0f     /* smooth stability on straight segments up to 45 cm/s */
+#define LOOKAHEAD_KV_S           0.14f     /* adaptive scaling: Ld = clamp(MIN + KV * v, MIN, MAX) */
 #define PIVOT_HEADING_ERR_RAD    1.05f     /* beyond this, turn in place first */
 #define PIVOT_OMEGA_RADS         2.0f
+#define PIVOT_OMEGA_MIN_RADS     1.5f      /* smooth pivot ramp floor (prevents tire squeal/slip) */
+#define PIVOT_OMEGA_MAX_RADS     4.0f      /* smooth pivot ramp ceiling */
 /* Lateral (centripetal) acceleration limit for cornering: a_lat = v^2 / R
- * <= 3.5 m/s^2 -> a full R = 8.0 cm fillet tops out at 52.9 cm/s. Above the
- * cruise speed it is inert; it binds automatically when CRUISE is raised. */
-#define A_LAT_MAX_CMS2           350.0f    /* 3.5 m/s^2 */
-#define PP_XTE_GAIN              0.6f      /* cross-track pull-in fraction (0 = plain pure pursuit) */
+ * <= 4.2 m/s^2 -> a full R = 8.5 cm fillet runs up to ~59.7 cm/s. */
+#define A_LAT_MAX_CMS2           420.0f    /* 4.2 m/s^2 */
+#define PP_XTE_GAIN              0.75f     /* cross-track pull-in fraction (tight corner tracking at 25-45 cm/s) */
+#define YAW_RATE_DAMP_GAIN       0.35f     /* Gyro yaw-rate feedback damping in 200 Hz loop (0 = off) */
+#define O4_SCAN_MAX_CMS          28.0f     /* smooth speed cap while scanning unconfirmed O4/O5 at high CRUISE */
 
 /* ---- Line sensors (ITR1502SR40A on ADC1 IN8/IN9) ---------------------
  * Everlight ITR1502SR40A/TR8 SMD reflective photointerrupters (SENS1, SENS2).
@@ -101,29 +104,26 @@
 #define LINE_MOUNT_Y_SPAN_CM     6.54f
 
 /* ---- ToF array --------------------------------------------------------
- * Order follows XSHUT_1..4 (J3: Diag-L +40 deg, J4: Front-L +10 deg,
- * J5: Front-R -10 deg, J6: Diag-R -40 deg).
- * Mount pose is relative to axle center (X=130.78mm, Y=99.19mm):
+ * Order follows XSHUT_1..4 (J3: Diag-L +45 deg, J4: Front-L +10 deg,
+ * J5: Front-R -10 deg, J6: Diag-R -45 deg).
+ * True header-centre mount pose relative to axle (Mircomouse.kicad_pcb, verified 26-30/11/2026):
  * x forward, y left, angle CCW from straight ahead (+X). */
 #define TOF_COUNT                4
-#define TOF_MOUNT_X_CM           { 4.95f,  5.56f,  5.78f,  5.84f }
-#define TOF_MOUNT_Y_CM           { 3.86f,  1.98f, -0.65f, -3.00f }
-#define TOF_MOUNT_ANGLE_RAD      { 0.6981f, 0.1745f, -0.1745f, -0.6981f }
+#define TOF_MOUNT_X_CM           { 5.40f,  5.67f,  5.67f,  5.40f }
+#define TOF_MOUNT_Y_CM           { 3.41f,  1.35f, -1.28f, -3.45f }
+#define TOF_MOUNT_ANGLE_RAD      { 0.7854f, 0.1745f, -0.1745f, -0.7854f }
 #define TOF_HALF_FOV_RAD         0.218f    /* VL53L0X cone: 25 deg full angle */
-/* 4 ToF sensors angled slightly upward (~15 deg) to clear the floor and see 10 cm cubes.
- * Convert slant range to horizontal range (cos 15 deg = 0.966f); set to 1.0f if flat. */
-#define TOF_HORIZ_SCALE          0.966f
+/* Verified from physical car photos (30/11/2026): all 4 VL53L0X are mounted horizontally (0 deg).
+ * Keep configurable scale: 1.0f for horizontal, cos(pitch) if tilted upward. */
+#define TOF_HORIZ_SCALE          1.0f
 #define TOF_HORIZ_SCALE_MAX_MM   2000U
 #define TOF_TIMING_BUDGET_US     20000U
 #define TOF_MAX_VALID_MM         2000U
 /* Two halt distances. The car knows the map, so a return that a static cube
- * accounts for is expected - along the golden path they come as close as
- * 82 mm, and under 40 mm when the car is yawed a few degrees off (diced
- * placement, gyro drift). The geometric split: the +-40 deg diagonals only
- * brake for a flank scrape (28 mm), the +-10 deg fronts keep 40 mm against
- * a head-on hit. A return the map does not explain is the random cube: halt
- * early enough to stop (tools/test_matrix.c checks both). */
-#define TOF_HALT_MM              { 28U, 40U, 40U, 28U }   /* Diag-L, Front-L, Front-R, Diag-R */
+ * accounts for is expected. Geometric split: the +-45 deg diagonals only brake
+ * for a flank scrape (25 mm -> ~1.1 cm side clearance), the +-10 deg fronts
+ * keep 40 mm against a head-on hit. Unknown return: halt early enough to stop. */
+#define TOF_HALT_MM              { 25U, 40U, 40U, 25U }   /* Diag-L, Front-L, Front-R, Diag-R */
 #define TOF_UNKNOWN_HALT_MM      110U      /* a return no static cube explains */
 #define TOF_STATIC_TOL_CM        10.0f     /* TUNE: odometry drift allowed when matching a static cube */
 #define TOF_HALT_CLEAR_EXTRA_MM  30U
@@ -153,7 +153,8 @@
 #define GUARD_PIVOT_MS           120U      /* gentle 15 deg pivot inward */
 #define GUARD_BACKOFF_CMS        7.0f      /* controlled reverse speed */
 #define GUARD_PIVOT_CMS          6.0f      /* wheel speed while pivoting inward */
-#define GUARD_TOF_BLOCK_MS       1500U     /* blocked this long -> back off and retry */
+#define GUARD_TOF_BLOCK_MS       500U      /* blocked this long -> back off and retry (29/11 real-car tuned) */
+#define GUARD_TOF_CLEAR_MS       300U      /* continuous clear required to reset halt timer (anti-flicker) */
 #define GUARD_TOF_MAX_RETRIES    3         /* then wait for the team (recovery) */
 #define GUARD_LINE_MAX_RETRIES   3U        /* tape episodes before handing back to the operator */
 #define PICKUP_TILT_G            0.57f     /* ~35 deg; 0 disables pickup detection */
@@ -187,7 +188,7 @@
 #define TAUGHT_DETOUR_SIDE_CM    12.0f     /* half a 10 cm cube, half the car and a margin */
 #define TAUGHT_DETOUR_MAX        1.0f      /* per run: allow 1 if-else detour for the 1 random obstacle in Lap 2 */
 #define TAUGHT_EARLY_MIN_MM      150.0f    /* front return seen in time to steer without stopping */
-#define TAUGHT_EARLY_MAX_MM      250.0f
+#define TAUGHT_EARLY_MAX_MM      450.0f    /* horizontal 4 ToF see 10 cm cubes cleanly out to ~45-60 cm */
 #define TAUGHT_FIX_GAIN          0.03f     /* ToF correction per sample, about 50 samples/s per sensor */
 #define TAUGHT_FIX_MAX_CM        4.0f      /* the most a start error can be; more means bad readings */
 /* Binary MODE RUN/RESUME from the hub (the reliable, acknowledged start).
@@ -208,7 +209,8 @@
 /* ---- Start procedure ---------------------------------------------------
  * The run starts at pose (0, 0, START_HEADING_RAD): the origin is the car
  * itself when START is released, +Y straight ahead. */
-#define START_DELAY_MS           1500U     /* 1.5 s settle delay after the button is released */
+#define START_DELAY_MS           1500U     /* 1.5 s settle delay after trigger */
+#define AUTO_START_WAIT_MS       2000U     /* PWR-ON auto-start wait after gyro ready (SW3/SW4 broken) */
 #define START_HEADING_RAD        1.5707963f
 
 #endif

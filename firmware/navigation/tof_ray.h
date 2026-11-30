@@ -29,6 +29,17 @@ void tof_ray_hit(const pose_t *pose, uint8_t sensor, uint16_t range_mm, float *x
 /* Estimated centre (cm, same frame as pose) of a 10x10 cm cube behind a ToF surface hit (+5 cm along beam). */
 void tof_ray_cube_center(const pose_t *pose, uint8_t sensor, uint16_t range_mm, float *cx_cm, float *cy_cm);
 
+/* 9-ray VL53L0X cone (+-12.5 deg) expected distance to the nearest static cube (cm).
+ * Returns > max_cm when no static cube intersects the cone within max_cm. */
+float tof_expected_static_cm(const pose_t *pose, uint8_t sensor, float max_cm);
+
+/* Static-map ToF localization (odometry anti-drift): compares one ToF sample against
+ * the 9-ray cone expectation on the 17 static cubes and computes a bounded least-squares
+ * pose nudge (d_lat_cm, d_fwd_cm, optional d_th_rad). Returns true if valid & observable. */
+bool tof_localize_static(const pose_t *pose, uint8_t sensor, uint16_t range_mm,
+                         float max_err_cm, float max_step_cm,
+                         float *d_lat_cm, float *d_fwd_cm, float *d_th_rad);
+
 /* Wall re-localization: when both diagonal beams see the side walls inside
  * the perpendicular clearance window (TOF_WALL_MIN_MM..MAX_MM) and the car
  * is not turning (|omega| <= TOF_REALIGN_OMEGA_MAX), nudge pose_inout

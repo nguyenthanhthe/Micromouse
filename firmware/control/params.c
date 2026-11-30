@@ -43,6 +43,7 @@ static const param_def_t k_defs[] = {
     P("FIX_GAIN",  fix_gain,         TAUGHT_FIX_GAIN,          0.0f,  0.2f),
     P("FIX_MAX",   fix_max_cm,       TAUGHT_FIX_MAX_CM,        0.0f,  15.0f),
     P("GYRO_K",    gyro_scale,       IMU_GYRO_SCALE,           0.9f,  1.1f),
+    P("YAW_K",     yaw_k,            YAW_RATE_DAMP_GAIN,       0.0f,  2.0f),
     P("LINE_EN",   line_en,          LINE_GUARD_DEFAULT_EN,  0.0f, 1.0f),
     P("LINE_THR",  line_thr,         LINE_DEFAULT_THRESHOLD, 100.0f, 4000.0f),
 };

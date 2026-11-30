@@ -25,7 +25,7 @@ static volatile sg_state_t s_state;
 static volatile bool s_line_latch;
 static volatile bool s_line_armed, s_tof_armed;
 static volatile bool s_tof_blocked;
-static uint16_t s_timer_ms;
+static uint16_t s_timer_ms, s_tof_clear_ms;
 static uint8_t s_confirm, s_clear;
 static bool s_hit_left, s_hit_right;
 static uint8_t s_line_retries;
@@ -40,6 +40,7 @@ static void enter(sg_state_t st)
 {
     s_state = st;
     s_timer_ms = 0;
+    s_tof_clear_ms = 0;
 }
 
 void safety_guard_init(void)
@@ -172,14 +173,23 @@ void safety_guard_tick_1khz(bool left_on_tape, bool right_on_tape)
         break;
 
     case SG_TOF_HALT:
-        if (!s_tof_blocked || !s_tof_armed) {
+        if (!s_tof_armed) {
             enter(SG_CLEAR);
-        } else if (++s_timer_ms >= GUARD_TOF_BLOCK_MS) {
-            if (s_tof_retries >= GUARD_TOF_MAX_RETRIES) {
-                enter(SG_TOF_GAVE_UP);
-            } else {
-                s_tof_retries++;
-                enter(SG_TOF_BACKOFF);
+        } else if (!s_tof_blocked) {
+            /* Real-car 29/11 fix: require continuous clear for GUARD_TOF_CLEAR_MS
+             * so a ToF flickering around 110 mm cannot reset the halt timer forever. */
+            if (++s_tof_clear_ms >= GUARD_TOF_CLEAR_MS) {
+                enter(SG_CLEAR);
+            }
+        } else {
+            s_tof_clear_ms = 0;
+            if (++s_timer_ms >= GUARD_TOF_BLOCK_MS) {
+                if (s_tof_retries >= GUARD_TOF_MAX_RETRIES) {
+                    enter(SG_TOF_GAVE_UP);
+                } else {
+                    s_tof_retries++;
+                    enter(SG_TOF_BACKOFF);
+                }
             }
         }
         break;

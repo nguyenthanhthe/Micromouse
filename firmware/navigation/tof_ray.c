@@ -63,8 +63,138 @@ void tof_ray_cube_center(const pose_t *pose, uint8_t sensor, uint16_t range_mm, 
     *cy_cm = pose->y + s * k_mount_x[sensor] + c * k_mount_y[sensor] + r * sinf(a);
 }
 
+/* Ray-AABB slab intersection: distance >= 0 along unit ray (dx,dy) from (px,py) to
+ * 10x10 cm cube centred at (cx,cy); returns -1.0f on miss. */
+static float ray_hit_cube_cm(float px, float py, float dx, float dy, float cx, float cy)
+{
+    float tmin = 0.0f, tmax = 1e9f;
+    const float p[2] = { px, py }, d[2] = { dx, dy };
+    const float lo[2] = { cx - CUBE_HALF_CM, cy - CUBE_HALF_CM };
+    const float hi[2] = { cx + CUBE_HALF_CM, cy + CUBE_HALF_CM };
+
+    for (int k = 0; k < 2; k++) {
+        if (fabsf(d[k]) < 1e-6f) {
+            if (p[k] < lo[k] || p[k] > hi[k]) {
+                return -1.0f;
+            }
+        } else {
+            float t1 = (lo[k] - p[k]) / d[k], t2 = (hi[k] - p[k]) / d[k];
+            if (t1 > t2) {
+                float tmp = t1;
+                t1 = t2;
+                t2 = tmp;
+            }
+            if (t1 > tmin) {
+                tmin = t1;
+            }
+            if (t2 < tmax) {
+                tmax = t2;
+            }
+            if (tmin > tmax) {
+                return -1.0f;
+            }
+        }
+    }
+    return tmin;
+}
+
+float tof_expected_static_cm(const pose_t *pose, uint8_t sensor, float max_cm)
+{
+    if (pose == NULL || sensor >= TOF_COUNT || !(max_cm > 0.0f)) {
+        return max_cm + 1.0f;
+    }
+    float c = cosf(pose->th), s = sinf(pose->th);
+    float px = pose->x + c * k_mount_x[sensor] - s * k_mount_y[sensor];
+    float py = pose->y + s * k_mount_x[sensor] + c * k_mount_y[sensor];
+    float best = max_cm + 1.0f;
+    float reach2 = (max_cm + CUBE_DIAG_CM) * (max_cm + CUBE_DIAG_CM);
+
+    for (int f = -4; f <= 4; f++) {                  /* 9 rays spanning +-12.5 deg VL53L0X cone */
+        float a = pose->th + k_mount_a[sensor] + (float)f * (TOF_HALF_FOV_RAD * 0.25f);
+        float dx = cosf(a), dy = sinf(a);
+        for (uint8_t i = 0; i < g_static_cube_count; i++) {
+            float cx = 0.1f * (float)g_static_cubes[i].x_mm;
+            float cy = 0.1f * (float)g_static_cubes[i].y_mm;
+            float vx = cx - px, vy = cy - py;
+            if (vx * vx + vy * vy > reach2) {
+                continue;
+            }
+            float r = ray_hit_cube_cm(px, py, dx, dy, cx, cy);
+            if (r >= 0.0f && r < best) {
+                best = r;
+            }
+        }
+    }
+    return best;
+}
+
+bool tof_localize_static(const pose_t *pose, uint8_t sensor, uint16_t range_mm,
+                         float max_err_cm, float max_step_cm,
+                         float *d_lat_cm, float *d_fwd_cm, float *d_th_rad)
+{
+    const float h = 0.5f;
+    const float lever_cm = 20.0f;                    /* yaw lever arm: 1 cm shift <-> 0.05 rad */
+    const float gain = 0.10f;
+
+    if (d_lat_cm != NULL) { *d_lat_cm = 0.0f; }
+    if (d_fwd_cm != NULL) { *d_fwd_cm = 0.0f; }
+    if (d_th_rad != NULL) { *d_th_rad = 0.0f; }
+    if (pose == NULL || sensor >= TOF_COUNT || range_mm < 25U || range_mm > 500U ||
+        !(max_err_cm > 0.0f) || !(max_step_cm > 0.0f)) {
+        return false;
+    }
+    float r = 0.1f * (float)range_mm;
+    float max_cm = r + 2.0f * max_err_cm;
+    float r0 = tof_expected_static_cm(pose, sensor, max_cm);
+    float err = r - r0;
+    if (r0 > max_cm || fabsf(err) > max_err_cm) {
+        return false;                                /* unexplained hit or outside static gate */
+    }
+    float c = cosf(pose->th), s = sinf(pose->th);
+    pose_t p = *pose;
+    p.x -= h * s;
+    p.y += h * c;
+    float g_lat = (tof_expected_static_cm(&p, sensor, max_cm + 1.0f) - r0) / h;
+
+    p = *pose;
+    p.x += h * c;
+    p.y += h * s;
+    float g_fwd = (tof_expected_static_cm(&p, sensor, max_cm + 1.0f) - r0) / h;
+
+    float g_ang = 0.0f;
+    if (d_th_rad != NULL) {
+        p = *pose;
+        p.th += h / lever_cm;
+        g_ang = (tof_expected_static_cm(&p, sensor, max_cm + 1.0f) - r0) / h;
+    }
+
+    float g2 = g_lat * g_lat + g_fwd * g_fwd + g_ang * g_ang;
+    if (g2 < 0.04f || !(g2 == g2)) {
+        return false;                                /* ray grazing parallel to face: unobservable */
+    }
+    float alpha = gain * err / g2;
+    float dl = alpha * g_lat;
+    float df = alpha * g_fwd;
+    float trans = hypotf(dl, df);
+    if (trans > max_step_cm) {
+        float sc = max_step_cm / trans;
+        dl *= sc;
+        df *= sc;
+    }
+    if (d_lat_cm != NULL) { *d_lat_cm = dl; }
+    if (d_fwd_cm != NULL) { *d_fwd_cm = df; }
+    if (d_th_rad != NULL) {
+        float da = (alpha * g_ang) / lever_cm;
+        float max_da = max_step_cm / lever_cm;
+        if (da > max_da) { da = max_da; }
+        else if (da < -max_da) { da = -max_da; }
+        *d_th_rad = da;
+    }
+    return true;
+}
+
 /* ---- wall re-localization ------------------------------------------------ */
-#define TOF_SIN_DIAG 0.64278761f     /* sin 40 deg: the diagonals point +-40 deg, TOF_MOUNT_ANGLE_RAD */
+#define TOF_SIN_DIAG 0.70710678f     /* sin 45 deg: the diagonals point +-45 deg, TOF_MOUNT_ANGLE_RAD */
 
 bool tof_wall_realign_step(const tof_ray_t *ray, pose_t *pose_inout, float dt)
 {

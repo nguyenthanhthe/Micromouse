@@ -185,7 +185,7 @@ async def api_params(refresh: int = 1) -> JSONResponse:
     if refresh and engine.state == "connected" and not engine.mock:
         await asyncio.get_running_loop().run_in_executor(None, engine.pull_params)
     return JSONResponse({"values": engine.params, "groups": params_meta.GROUPS,
-                         "profiles": params_meta.load_profiles(LOGS_DIR / params_meta.PROFILE_FILE)})
+                         "profiles": params_meta.all_profiles(LOGS_DIR / params_meta.PROFILE_FILE)})
 
 
 @app.post("/api/profiles")
@@ -194,8 +194,8 @@ async def api_profiles(req: dict) -> JSONResponse:
     name = str(req.get("name", "")).strip()
     if not name:
         return JSONResponse({"ok": False, "error": "thiếu tên hồ sơ"}, status_code=400)
-    profiles = params_meta.save_profile(HERE / "logs" / params_meta.PROFILE_FILE, name, req.get("values"))
-    return JSONResponse({"ok": True, "profiles": profiles})
+    params_meta.save_profile(HERE / "logs" / params_meta.PROFILE_FILE, name, req.get("values"))
+    return JSONResponse({"ok": True, "profiles": params_meta.all_profiles(HERE / "logs" / params_meta.PROFILE_FILE)})
 
 
 @app.post("/api/tuning")

@@ -18,12 +18,17 @@ def _firmware_table():
 
 def test_every_firmware_param_is_on_the_dashboard_and_ranges_match():
     table = _firmware_table()
-    assert len(table) >= 31
-    assert {"LINE_EN", "LINE_THR"} <= params_meta.known_names()
+    assert len(table) >= 32
+    assert {"LINE_EN", "LINE_THR", "YAW_K"} <= params_meta.known_names()
     assert params_meta.known_names() == set(table)
     for g in params_meta.GROUPS:
         for p in g["params"]:
             assert (p["min"], p["max"]) == table[p["name"]], p["name"]
+    for pname, pvals in params_meta.BUILTIN_PRESETS.items():
+        for k, v in pvals.items():
+            assert k in table, f"Preset {pname} has unknown param {k}"
+            lo, hi = table[k]
+            assert lo <= v <= hi, f"Preset {pname}.{k}={v} outside [{lo}, {hi}]"
 
 
 def _line(body: str) -> str:

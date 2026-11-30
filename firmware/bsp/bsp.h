@@ -25,6 +25,9 @@ void     bsp_iwdg_feed(void);
 bool     bsp_store_write(uint8_t slot, uint32_t magic, uint32_t count, uint32_t crc, const void *data, uint32_t bytes);
 const uint32_t *bsp_store_read(uint8_t slot);    /* { magic, count, crc, data... } */
 const char *bsp_reset_cause_take(void); /* why we restarted; clears the flags, call once */
+bool        bsp_reset_was_nrst(void);   /* true when the last reset was an NRST pin press */
+uint32_t    bsp_bkp_read(uint8_t idx);  /* RTC backup register 0..19 (survives NRST while PWR stays on) */
+void        bsp_bkp_write(uint8_t idx, uint32_t val);
 
 /* DWT cycle counter (100 MHz core clock): for loop-budget measurement. */
 static inline uint32_t bsp_cycles(void) { return DWT->CYCCNT; }

@@ -1,8 +1,40 @@
 # CHANGELOG
 
-Nhật ký dự án Micromouse, cập nhật 28/11/2026. Chỉ ghi kết quả đã kiểm tra được; số đo trên xe thật sẽ thêm khi có.
+Nhật ký dự án Micromouse, cập nhật 30/11/2026. Chỉ ghi kết quả đã kiểm tra được; số đo trên xe thật sẽ thêm khi có.
 
 ## Đã làm
+
+### Nâng cấp toàn diện bản thi đấu `main`: `PWR+NRST` tự chạy, đồng bộ 4 ToF ngang `0°` / `±45°`, định vị nón 9 tia & A\* 2D đổi đường khi đang chạy `45 cm` (30/11/2026)
+- **Thay thế hoàn toàn nút `SW3`/`SW4` bị hỏng bằng `PWR + NRST` qua `RTC->BKP0R/BKP1R` (`bsp.h`, `bsp_system.c`, `app_fsm.c`, `robot_config.h`)**:
+  * Không dùng `BOOT0` (treo ROM DFU) hay `KEY`/`PA0` (trùng chân PWM `TIM2_CH1`).
+  * Bật nguồn `PWR ON` (có pin 2S $\ge 6{,}6\text{ V}$, không có lệnh Hub BLE): mặc định vào **`AUTO-RUN`** → tự hiệu chuẩn Gyro (~2 s) → LED nháy nhanh 2 s (`AUTO_START_WAIT_MS = 2000U`) → đếm ngược 1,5 s → **tự động chạy** (`PWR-AUTO`). Cắm USB không pin hoặc gửi lệnh Hub tự hủy auto-start để an toàn trên bàn.
+  * Bấm nhả nút **`NRST`** trên Black Pill 1 lần: đảo sang **`BENCH/HUB`** (lưu qua `NRST` trong `RTC->BKP0R`, LED sáng đứng trong `ARMED` để kết nối Hub/lái tay/hiệu chuẩn); bấm `NRST` lần nữa quay lại `AUTO-RUN`.
+- **Đồng bộ đúng phần cứng 4 ToF theo ảnh thực tế & PCB `Mircomouse.kicad_pcb` + chống lệch odometry (`robot_config.h`, `sim/params.py`, `tof_ray.c/h`, `path_rec.c`, `app_fsm.c`, `desktop_hub/core/arena_sim.py`)**:
+  * Xác nhận từ 3 ảnh chụp xe thật 30/11: cả 4 VL53L0X gắn **ngang `0°`** (`TOF_HORIZ_SCALE = 1.0f`), đồng bộ tọa độ tâm header thật `X = {5.40, 5.67, 5.67, 5.40}`, `Y = {3.41, 1.35, -1.28, -3.45} cm`, góc chéo **`±45°`** (`0.7854 rad`, `TOF_HALT_MM = {25, 40, 40, 25}`), `FIX_SIN_RAY = 0.7071f` (`sin 45°`).
+  * Bổ sung **định vị nón VL53L0X 9 tia theo 17 khối tĩnh** (`tof_expected_static_cm()`, `tof_localize_static()`): sửa liên tục `(d_lat, d_fwd, d_yaw)` ở Ô 1–3 (`x < 105 cm`, cổng `6 cm`, bước `0,15 cm`) và sửa vị trí chặt ở Ô 4–5 (`x >= 105 cm`, cổng `3 cm`, bước `0,05 cm`) để chống trôi odometry ở tốc độ cao.
+- **Đổi đường A\* 2D khi đang chạy ở tầm `45 cm` cho MỌI vị trí vật cản ngẫu nhiên + chạy mượt `25–45 cm/s` (`app_fsm.c`, `safety_guard.c`, `gen_golden_path.py`, `golden_path_data.c`, `params_meta.py`)**:
+  * Nâng `BYPASS_MAX_MM = 450U`, `TAUGHT_EARLY_MAX_MM = 450.0f`, `BYPASS_CONFIRM_SAMPLES = 4U`, `BRANCH_CM = 38.0`, `V_TABLE_MAX = 60.0`: khi gặp bất kỳ khối ngẫu nhiên nào ở Ô 4/Ô 5 (không giới hạn 4 ô mẫu), xe đánh dấu tâm khối và kích hoạt `ROLLING_A*` **khi đang lăn bánh (không dừng, không lùi)** nếu vật còn $\ge 18\text{ cm}$ và góc lệch $\le 40^\circ$.
+  * Nâng tốc độ mặc định lên `CRUISE_SPEED_CMS = 25.0f` (`ACCEL = 120`, `DECEL = 150`, `OMEGA_MAX = 5.5`, `A_LAT = 420`, `LA_MIN = 7.0`, `LA_KV = 0.14`, `PP_XTE_GAIN = 0.75`), xoay tại chỗ tăng dần êm `1,5..4,0 rad/s`, cập nhật 3 preset Hub (`Safe 18`, `Fast 32`, `Race 45`).
+  * Vá lỗi treo ngưỡng ToF `110 mm` từ kinh nghiệm xe thật 29/11 (`GUARD_TOF_CLEAR_MS = 300U`, `GUARD_TOF_BLOCK_MS = 500U` trong `safety_guard.c`).
+- **Kiểm tra đã thực hiện (sau chỉnh sửa cuối)**:
+  * `check_firmware.py` (**11/11 PASS**), `.\scripts\exam_option2.ps1 -BuildOnly` (**5/5 PASS**, `sim.main --quick` ở `25 cm/s`: `11,1–11,4 s`, `273,1–273,2` điểm, 0 va chạm).
+  * `host_sim` (`FINISHED t = 10,8 s`, `xte = 1,2 cm`, `centre-to-cube = 7,7 cm`) & `host_sim matrix` (**12/12 PASSED**), `test_taught_o4_o5` (**77/77 PASS**, gồm kiểm định vị nón 9 tia), `test_a_star` (**ALL PASS**), `test_path_rec` (**161/161 PASS**), `test_binlink` (**35/35 PASS**), `test_link` (**97/97 PASS**), `pytest desktop_hub/tests` (**108/108 PASS**).
+  * Build ARM Cortex-M4F Release (`mircomouse.elf`): **ROM `75.872 B / 256 KB` (`28,94%`)**, **RAM `59.096 B / 128 KB` (`45,09%`)**, **0 cảnh báo**, **0 heap**, **0 soft-double**. **Chưa nạp, chưa chạy thử trên xe thật.**
+
+### Công cụ số hóa ảnh sân ngày thi, nâng cấp pipeline Phương án 2 & điều khiển bám đường tốc độ cao (28/11/2026)
+- **Công cụ số hóa ảnh sân 100% offline & kiểm chứng hình học (`scripts/photo_to_layout.py`, `desktop_hub/tests/test_photo_to_layout.py`)**:
+  * Hỗ trợ cả quy trình **CLI phối hợp AI** (`warp` duỗi phối cảnh 4 góc về `1800×1200 px` `10 px/cm` kèm lưới `5/10 cm` + `verify` vẽ chồng 17 khối tĩnh `#1..#17` & 4 ô bốc thăm `?1..4` lên ảnh đã duỗi + `check` kiểm tra tràn biên, đè vùng cấm chữ U, trùng khối) và quy trình **GUI tương tác hoàn toàn offline** (`edit` click 4 góc → đặt/chỉnh 17 khối + 4 ứng viên → lưu JSON + ảnh overlay kiểm chứng).
+- **Nâng cấp pipeline 5 phút ngày thi & tài liệu thực chiến (`scripts/exam_option2.ps1`, `docs/QUY_TRINH_PHUONG_AN_2_NGAY_THI.md`)**:
+  * Khắc phục lỗi `sim.main --quick` trước đây chưa nhận `--layout $Layout`; bổ sung bước `[1/5]` kiểm tra hình học JSON bằng `photo_to_layout.py check`, tự cấu hình CMake Release nếu thiếu, và in bảng kiểm cuối lệnh gồm tọa độ đặt xe `x_start` trích từ `golden_path_data.c` cùng cảnh báo xóa đường dạy cũ ở Sector 7 (`$REC,CLEAR`, kiểm tra log `# path: golden`).
+- **Tối ưu bám đường mượt tốc độ cao & tầm quét ToF bẻ ngửa (`odometry.c/h`, `control_task.c`, `robot_config.h`, `params.c/h`, `app_fsm.c`, `desktop_hub/core/params_meta.py`, `desktop_hub/server.py`)**:
+  * Thêm vòng phản hồi giảm chấn tốc độ quay theo Gyro ở `200 Hz` (`YAW_K`, mặc định `0.35`, dải `0..2`, trần chỉnh `±2.5 rad/s`, tự tắt khi đứng yên / mất IMU / safety guard can thiệp; `N_PARAMS = 32/32`, lưu Sector 6 sạch không tăng buffer).
+  * Mở tầm phát hiện sớm 4 ToF bẻ ngửa (`BYPASS_MAX_MM = 380U`, `TAUGHT_EARLY_MAX_MM = 380.0f`) và thêm giới hạn vận tốc mượt `O4_SCAN_MAX_CMS = 28.0f` khi xe chạy `CRUISE > 28 cm/s` tiến vào vùng quét Ô 4/Ô 5 chưa xác nhận vật cản.
+  * Tích hợp sẵn 3 hồ sơ tốc độ trên Desktop Hub (`Safe 15 (An toàn)`, `Fast 28 (Nhanh êm)`, `Race 40 (Tốc độ)`) qua `params_meta.BUILTIN_PRESETS` / `all_profiles()`.
+- **Kiểm tra đã thực hiện (sau chỉnh sửa cuối)**:
+  * `pytest desktop_hub/tests -q` (**108/108 PASS**, gồm `test_photo_to_layout.py` sai số homography `< 0.05 cm` và `test_params_meta.py` kiểm `YAW_K` + 3 preset), diễn tập `photo_to_layout.py warp` trên khung hình cắt từ video sân thật (**PASS**).
+  * `.\scripts\exam_option2.ps1 -BuildOnly` (**5/5 bước PASS**), mô phỏng tốc độ cao `sim.main --quick --speed 30` (`9.5–11.0 s`, `273.2–273.4` điểm) & `--speed 40` (`7.9–9.4 s`, `273.4–273.7` điểm, **0 va chạm**).
+  * Host C/C++ (`-Wall -Wextra -Wshadow -Wdouble-promotion -Werror`): `test_a_star` (**ALL PASS**), `test_taught_o4_o5` (**74/74 PASS**), `test_path_rec` (**161/161 PASS**), `test_binlink` (**35/35 PASS**), `test_link` (**97/97 PASS**), `host_sim matrix` (**12/12 PASSED**).
+  * Build ARM Release: **ROM `73.012 B / 256 KB` (`27.85%`)**, **RAM `59.080 B / 128 KB` (`45.07%`)**, **0 cảnh báo**, **0 heap**, **0 soft-double**. **Chưa nạp, chưa thử trên xe thật.**
 
 ### Giải quyết triệt để bài toán né vật cản ngẫu nhiên Ô 4 & Ô 5 trên `main` (28/11/2026)
 - **Kiểm định thực trạng trước sửa trên `main` (`95a53f7`)** cùng tham chiếu `firmware-xe` (`6988b38`) và `justmangoou/micromouse`:

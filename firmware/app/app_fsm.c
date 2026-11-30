@@ -81,8 +81,8 @@ static bool s_grid_ready;            /* static cubes rasterized at least once */
  * brakes. Runs in the main loop (sensor_hub_poll and the tracker step share
  * the app_loop context); s_pp has no ISR reader. */
 #define BYPASS_MIN_MM          150U   /* nearer than this the guard owns it */
-#define BYPASS_MAX_MM          250U
-#define BYPASS_CONFIRM_SAMPLES 5U     /* ~150 ms stationary confirm (rejects open-floor VL53L0X bursts) */
+#define BYPASS_MAX_MM          450U   /* horizontal 4 ToF see 10 cm cubes cleanly out to ~45-60 cm */
+#define BYPASS_CONFIRM_SAMPLES 4U     /* ~80 ms stationary confirm (fast rolling bypass & A* trigger) */
 #define DET_SPOT_TOL_CM        5.0f   /* max hit drift between samples of the same obstacle */
 #define DET_WING_MIN_X_CM      115.0f /* arena X: right wing (O4/O5), never O1-O3 or #13 */
 #define DET_APPROACH_MIN_X_CM  100.0f /* arena X: car approaching right wing */
@@ -92,12 +92,16 @@ static bool s_grid_ready;            /* static cubes rasterized at least once */
 #define BYPASS_SPOT_TOL_CM     10.0f  /* hit point to spot centre; cube half-diag is 7.1 cm */
 #define TOF_FRONT_LEFT         1U     /* +-10 deg fronts, robot_config.h mount table */
 #define TOF_FRONT_RIGHT        2U
+#define BOOT_BKP_MAGIC         0x4D4D3032U  /* "MM02": validates RTC->BKP0R mode across NRST */
 /* One streak per front sensor: the other front cone often sees a published
  * cube at the same time, and a shared counter was reset by it every sample. */
 static uint8_t s_bypass_streak[TOF_COUNT];
 static float s_det_spot_x[TOF_COUNT], s_det_spot_y[TOF_COUNT];
 static uint8_t s_bypass_k;
 static bool s_bypass_done;
+static bool s_early_replan;
+static bool s_auto_run_armed;        /* PWR-ON auto-start (SW3/SW4 broken); NRST toggles to BENCH/HUB */
+static uint32_t s_auto_ready_ms;
 
 /* Run 1 */
 static uint8_t s_manual_gear = 5;    /* 1..9, speed = MAN_V * gear / 5 */
@@ -460,52 +464,84 @@ static bool bypass_explains(const pose_t *pose, uint8_t sensor, uint16_t range_m
     return dx * dx + dy * dy <= BYPASS_SPOT_TOL_CM * BYPASS_SPOT_TOL_CM;
 }
 
-/* Feed one forward ToF sample; on the third consecutive unexplained return
- * in the 15-25 cm band that lands on a candidate spot, hand the tracker the
- * spot's bypass route. The car never stops: s_v_cmd is untouched and pure
- * pursuit re-projects onto the overlapping early stretch of the branch. */
+/* Feed one forward ToF sample on a golden-path run: on BYPASS_CONFIRM_SAMPLES
+ * consecutive stationary unexplained hits in BYPASS_MIN_MM..BYPASS_MAX_MM inside
+ * the right wing (O4/O5), either swap immediately onto a pre-computed bypass
+ * g_bypass_paths[k] OR mark the cube centre and trigger a rolling 2D A* replan
+ * (zero stop / zero reverse whenever the obstacle is >= 18 cm away). */
 static void bypass_detect(uint8_t sensor, uint16_t range_mm, const pose_t *pose)
 {
-    bool in_band;
+    float hx, hy, ox, oy;
 
-    if (s_bypass_done || s_pp.path != &g_golden_path ||
-        (sensor != TOF_FRONT_LEFT && sensor != TOF_FRONT_RIGHT)) {
+    if (run_is_taught() || (sensor != TOF_FRONT_LEFT && sensor != TOF_FRONT_RIGHT)) {
         return;
     }
-    in_band = range_mm >= BYPASS_MIN_MM && range_mm <= BYPASS_MAX_MM &&
-              !tof_ray_hits_static(pose, sensor, range_mm);
-    if (!in_band) {
-        s_bypass_streak[sensor] = 0;
+    arena_origin_cm(&ox, &oy);
+    if (pose->x + ox < DET_APPROACH_MIN_X_CM ||
+        range_mm < BYPASS_MIN_MM || range_mm > BYPASS_MAX_MM ||
+        tof_ray_hits_static(pose, sensor, range_mm) ||
+        bypass_explains(pose, sensor, range_mm)) {
+        s_bypass_streak[sensor] = 0U;
+        return;
+    }
+    tof_ray_hit(pose, sensor, range_mm, &hx, &hy);
+    if (hx + ox < DET_WING_MIN_X_CM || hy + oy < 0.0f ||
+        nav_grid_explains_random_cm(hx + ox, hy + oy)) {
+        s_bypass_streak[sensor] = 0U;
+        return;
+    }
+    /* Stationary hit-spot filter: real cubes stay put as the car closes in. */
+    if (s_bypass_streak[sensor] == 0U ||
+        hypotf(hx - s_det_spot_x[sensor], hy - s_det_spot_y[sensor]) > DET_SPOT_TOL_CM) {
+        s_bypass_streak[sensor] = 1U;
+        s_det_spot_x[sensor] = hx;
+        s_det_spot_y[sensor] = hy;
         return;
     }
     if (++s_bypass_streak[sensor] < BYPASS_CONFIRM_SAMPLES) {
         return;
     }
-    s_bypass_streak[sensor] = 0;
+    s_bypass_streak[sensor] = 0U;
 
-    float hx, hy, dx, dy;
-    tof_ray_hit(pose, sensor, range_mm, &hx, &hy);
-    for (uint8_t k = 0; k < g_bypass_count; k++) {
-        dx = 0.1f * (float)g_candidate_spots[k].x_mm - hx;
-        dy = 0.1f * (float)g_candidate_spots[k].y_mm - hy;
-        if (dx * dx + dy * dy > BYPASS_SPOT_TOL_CM * BYPASS_SPOT_TOL_CM) {
-            continue;
+    /* Fast path: if still on g_golden_path and hit matches a pre-computed bypass spot, swap at 0 ms. */
+    if (!s_bypass_done && s_pp.path == &g_golden_path) {
+        for (uint8_t k = 0; k < g_bypass_count; k++) {
+            float dx = 0.1f * (float)g_candidate_spots[k].x_mm - hx;
+            float dy = 0.1f * (float)g_candidate_spots[k].y_mm - hy;
+            if (dx * dx + dy * dy > BYPASS_SPOT_TOL_CM * BYPASS_SPOT_TOL_CM) {
+                continue;
+            }
+            float dist_cm;
+            float s = path_project(&g_bypass_paths[k], pose->x, pose->y, 0.0f,
+                                   path_length_cm(&g_bypass_paths[k]), &dist_cm);
+            if (dist_cm > BYPASS_JOIN_TOL_CM) {
+                return;    /* not near the branch yet: re-confirm on later samples */
+            }
+            s_pp.path = &g_bypass_paths[k];
+            s_pp.s = s;
+            s_bypass_k = k;
+            s_bypass_done = true;
+            hm10_printf("# BYPASS %u: join %d cm off golden, %d cm to go\n",
+                        (unsigned)k, (int)lroundf(dist_cm),
+                        (int)(path_length_cm(&g_bypass_paths[k]) - s));
+            return;
         }
-        float dist_cm;
-        float s = path_project(&g_bypass_paths[k], pose->x, pose->y, 0.0f,
-                               path_length_cm(&g_bypass_paths[k]), &dist_cm);
-        if (dist_cm > BYPASS_JOIN_TOL_CM) {
-            return;    /* not near the branch yet: re-confirm on later samples */
-        }
-        s_pp.path = &g_bypass_paths[k];
-        s_pp.s = s;
-        s_bypass_k = k;
-        s_bypass_done = true;
-        hm10_printf("# BYPASS %u: join %d cm off the golden path, %d cm to go\n",
-                    (unsigned)k, (int)lroundf(dist_cm),
-                    (int)(path_length_cm(&g_bypass_paths[k]) - s));
-        return;
     }
+
+    /* General path: ANY random cube anywhere in O4/O5 -> mark estimated cube centre and
+     * trigger an on-the-fly rolling 2D A* replan (no stop, no reverse). */
+    float cx, cy, cx_a, cy_a;
+    tof_ray_cube_center(pose, sensor, range_mm, &cx, &cy);
+    cx_a = cx + ox;
+    cy_a = cy + oy;
+    clamp_right_wing_cube(&cx_a, &cy_a);
+    nav_grid_mark_random_cm(cx_a, cy_a);
+    s_block_hx = hx;
+    s_block_hy = hy;
+    s_block_cx = cx;
+    s_block_cy = cy;
+    s_block_valid = true;
+    s_early_replan = true;
 }
 
 /* ------------------------------------------------------------------------ */
@@ -648,6 +684,7 @@ static bool begin_run(bool resume, uint8_t ckpt, const char *src)
         s_block_valid = false;
         s_detour_is_astar = false;
         s_early_detour = s_early_off = false;
+        s_early_replan = false;
     } else if (taught) {
         odom_get(&s_start_pose);     /* s_pp.s still says where it stopped */
         if (was_detour) {            /* unless it was counting along a detour */
@@ -791,6 +828,27 @@ static void step_armed(void)
     if (ui_click(BTN_START)) {
         (void)begin_run(s_ckpt_sel != 0U, s_ckpt_sel, "SW4");
         return;
+    }
+
+    /* PWR-ON auto-start (SW3 & SW4 broken on PCB): launches automatically once
+     * battery pack is present, gyro bias is settled, and no Hub BLE link is active.
+     * Tap Black Pill NRST once to toggle into BENCH/HUB (stays still in ARMED). */
+    if (s_auto_run_armed) {
+        if (!sensor_hub_pack_present() || battery_low() ||
+            binlink_active(bsp_millis()) || binlink_estop_active(bsp_millis())) {
+            s_auto_run_armed = false;
+            s_auto_ready_ms = 0U;
+        } else if (sensor_hub_gyro_ready() || s_state_ms >= 3000U) {
+            ui_led_blink(150U, 150U);
+            s_auto_ready_ms += STEP_MS;
+            if (s_auto_ready_ms >= AUTO_START_WAIT_MS) {
+                s_auto_run_armed = false;
+                s_auto_ready_ms = 0U;
+                (void)begin_run(false, 0U, "PWR-AUTO");
+                return;
+            }
+            return;
+        }
     }
 
     /* Solid when the car is ready to run, slow blink while it still learns
@@ -988,6 +1046,18 @@ static void step_run(void)
             s_early_off = true;      /* the guard still stops the car if it gets close */
         }
     }
+    if (s_early_replan) {
+        s_early_replan = false;
+        if (!run_is_taught() && !safety_guard_active() && s_replan_count < NAV_MAX_REPLANS) {
+            pose_t rpose;
+            odom_get(&rpose);
+            float d_obs = s_block_valid ? hypotf(s_block_hx - rpose.x, s_block_hy - rpose.y) : 99.0f;
+            bool park = d_obs < DET_CLOSE_PARK_CM;
+            if (nav_plan_to_finish_astar(&rpose, park, "ROLLING_A*")) {
+                s_replan_count++;
+            }
+        }
+    }
     if (safety_guard_line_gave_up()) {
         enter_recovery("blocked");
         return;
@@ -1112,14 +1182,29 @@ static void step_run(void)
     }
 
     float v_target = vel_profile_limit(path, out.s, p->cruise_cms, p->decel_cms2, p->a_lat_cms2);
+    /* High-speed O4/O5 scan cap: ease down to O4_SCAN_MAX_CMS while scanning an
+     * unconfirmed right wing so upward ToF has ~35 cm to swap/replan smoothly. */
+    float sc_ox, sc_oy;
+    arena_origin_cm(&sc_ox, &sc_oy);
+    if (v_target > O4_SCAN_MAX_CMS && pose.x + sc_ox >= DET_APPROACH_MIN_X_CM &&
+        pose.y + sc_oy > 15.0f && !s_bypass_done && s_pp.path != &s_replan.path) {
+        v_target = O4_SCAN_MAX_CMS;
+    }
     s_v_cmd = vel_profile_ramp(s_v_cmd, v_target, p->accel_cms2, p->decel_cms2, STEP_DT);
 
     float v = s_v_cmd, w;
     float pivot_rad = (s_pp.path == &s_replan.path) ? REPLAN_PIVOT_RAD : PIVOT_HEADING_ERR_RAD;
     if (fabsf(out.heading_err) > pivot_rad) {
-        /* Pointing well away from the path (e.g. after a resume): turn in place. */
+        /* Pointing well away from the path: smooth proportional pivot (1.5..4.0 rad/s)
+         * avoids tire squeal & wheel slip on smooth tiles. */
+        float w_mag = 4.0f * fabsf(out.heading_err);
+        if (w_mag < PIVOT_OMEGA_MIN_RADS) {
+            w_mag = PIVOT_OMEGA_MIN_RADS;
+        } else if (w_mag > PIVOT_OMEGA_MAX_RADS) {
+            w_mag = PIVOT_OMEGA_MAX_RADS;
+        }
         v = s_v_cmd = 0.0f;
-        w = out.heading_err > 0.0f ? PIVOT_OMEGA_RADS : -PIVOT_OMEGA_RADS;
+        w = out.heading_err > 0.0f ? w_mag : -w_mag;
     } else if (!(out.curvature == out.curvature) || fabsf(out.curvature) < 1e-4f) {
         /* Non-finite or degenerate curvature: drive straight instead of
          * dividing by it. */
@@ -1298,6 +1383,22 @@ static void on_tof_sample(uint8_t sensor, uint16_t range_mm)
         if (taught && !on_astar) {
             taught_tof_fix(&pose, sensor, range_mm);
             taught_early_detect(&pose, sensor, range_mm);
+        } else if (!taught && !safety_guard_active()) {
+            /* 9-ray VL53L0X cone localization against the 17 static cubes (anti-drift odometry).
+             * O1-O3 (x < 105 cm, pure static): 6 cm gate, 0.15 cm step + yaw correction.
+             * O4-O5 (x >= 105 cm, random cube possible): tight 3 cm gate, 0.05 cm pos-only. */
+            float ox_l, oy_l, dl = 0.0f, df = 0.0f, dth = 0.0f;
+            arena_origin_cm(&ox_l, &oy_l);
+            bool in_static = (pose.x + ox_l) < 105.0f;
+            if (tof_localize_static(&pose, sensor, range_mm,
+                                    in_static ? 6.0f : 3.0f,
+                                    in_static ? 0.15f : 0.05f,
+                                    &dl, &df, in_static ? &dth : NULL)) {
+                if (dl != 0.0f) { odom_shift_lat(dl); }
+                if (df != 0.0f) { odom_shift_fwd(df); }
+                if (in_static && dth != 0.0f) { odom_add_gyro(dth); }
+                odom_get(&pose);
+            }
         }
         bypass_detect(sensor, range_mm, &pose);
     } else if (s_state == ST_MANUAL && range_mm <= 600U && s_tlm_period_ms != 0U && !binlink_active(bsp_millis())) {
@@ -1963,6 +2064,7 @@ static void service_link(uint32_t now)
             continue;                /* accumulating a '$' command line */
         }
         if (r == LINK_RX_LINE) {
+            s_auto_run_armed = false;        /* any laptop/Hub command cancels PWR auto-start */
             on_link_command(&cmd);
             continue;
         }
@@ -2007,7 +2109,22 @@ void app_init(void)
     ui_led_pattern(LED_PATTERN_SOLID);
     bsp_led_set(true);
     s_reset_cause = bsp_reset_cause_take();
+    /* SW3 & SW4 broken on PCB: use PWR-ON for AUTO-RUN and Black Pill NRST tap
+     * to toggle into BENCH/HUB (persisted in RTC->BKP0R across NRST). */
+    {
+        uint32_t mode = 0U;
+        if (bsp_reset_was_nrst() && bsp_bkp_read(1U) == BOOT_BKP_MAGIC) {
+            mode = (bsp_bkp_read(0U) == 0U) ? 1U : 0U;
+        }
+        bsp_bkp_write(0U, mode);
+        bsp_bkp_write(1U, BOOT_BKP_MAGIC);
+        s_auto_run_armed = (mode == 0U);
+        s_auto_ready_ms = 0U;
+    }
     hm10_printf("\n# Mircomouse firmware (" __DATE__ " " __TIME__ ")\n");
+    hm10_printf("# BOOT MODE: %s (reset=%s; tap Black Pill NRST to toggle)\n",
+                s_auto_run_armed ? "AUTO-RUN (PWR-ON -> run after gyro+2s)" : "BENCH/HUB (stay ARMED)",
+                s_reset_cause);
     if (LINK_BENCH_MODE) {
         hm10_printf("# BENCH MODE: $SET/$DEF/$CAL/$RUN accepted (LINK_BENCH_MODE 0 for competition)\n");
     }

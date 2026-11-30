@@ -60,6 +60,8 @@ GROUPS = [
         _p("XTEK", "Hệ số kéo về đường", "", 0.05, 0, 1.5),
         _p("GYRO_K", "Hệ số thang gyro", "", 0.001, 0.9, 1.1,
            "Xoay tay 5 vòng: 1800 ÷ số độ xe đọc được, nhân với giá trị đang đặt"),
+        _p("YAW_K", "Giảm chấn quay theo Gyro", "", 0.05, 0, 2,
+           "0 = tắt; 0,35–0,45 chống trượt đuôi khi bo cua tốc độ cao"),
     ]},
     {"title": "VÒNG TỐC ĐỘ BÁNH", "params": [
         _p("KV", "KV", "V/(cm/s)", 0.001, 0, 0.5),
@@ -78,6 +80,28 @@ GROUPS = [
 ]
 
 
+BUILTIN_PRESETS: dict[str, dict[str, float]] = {
+    "Safe 18 (An toàn)": {
+        "CRUISE": 18.0, "ACCEL": 90.0, "DECEL": 120.0,
+        "OMEGA_MAX": 4.2, "ALAT": 350.0,
+        "LA_MIN": 7.5, "LA_MAX": 13.0, "LA_KV": 0.20,
+        "XTEK": 0.55, "YAW_K": 0.35, "EARLY_MAX": 420.0,
+    },
+    "Fast 32 (Nhanh êm)": {
+        "CRUISE": 32.0, "ACCEL": 140.0, "DECEL": 170.0,
+        "OMEGA_MAX": 6.0, "ALAT": 480.0,
+        "LA_MIN": 8.0, "LA_MAX": 16.0, "LA_KV": 0.25,
+        "XTEK": 0.40, "YAW_K": 0.40, "EARLY_MAX": 450.0,
+    },
+    "Race 45 (Tốc độ)": {
+        "CRUISE": 45.0, "ACCEL": 180.0, "DECEL": 220.0,
+        "OMEGA_MAX": 7.2, "ALAT": 580.0,
+        "LA_MIN": 8.5, "LA_MAX": 18.0, "LA_KV": 0.28,
+        "XTEK": 0.35, "YAW_K": 0.45, "EARLY_MAX": 450.0,
+    },
+}
+
+
 def known_names() -> set[str]:
     return {p["name"] for g in GROUPS for p in g["params"]}
 
@@ -88,6 +112,13 @@ def load_profiles(path: Path) -> dict:
     except (OSError, ValueError):
         return {}
     return data if isinstance(data, dict) else {}
+
+
+def all_profiles(path: Path) -> dict:
+    """Built-in speed presets merged under user-saved profiles (user values win on name collision)."""
+    out = {k: dict(v) for k, v in BUILTIN_PRESETS.items()}
+    out.update(load_profiles(path))
+    return out
 
 
 def save_profile(path: Path, name: str, values: dict | None) -> dict:

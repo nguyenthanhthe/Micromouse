@@ -93,6 +93,16 @@ void odom_set_gyro_rate(float gyro_z_rads)
     s_gyro_w = gyro_z_rads;
 }
 
+float odom_gyro_rate(void)
+{
+    return s_gyro_w;
+}
+
+bool odom_gyro_active(void)
+{
+    return s_use_gyro;
+}
+
 void odom_get(pose_t *out)
 {
     uint32_t pm = bsp_irq_save();

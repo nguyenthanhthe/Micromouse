@@ -27,6 +27,7 @@ typedef struct {
     float detour_side_cm, detour_max, early_min_mm, early_max_mm;
     float fix_gain, fix_max_cm;
     float gyro_scale;                       /* yaw rate multiplier, measured by hand turns */
+    float yaw_k;                            /* gyro yaw-rate feedback damping in 200 Hz loop */
     float line_en, line_thr;                /* ITR1502 line guard enable & ADC threshold */
 } params_t;
 

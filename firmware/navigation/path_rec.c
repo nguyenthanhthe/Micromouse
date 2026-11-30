@@ -19,7 +19,7 @@
 #define FIX_MAX_DIFF_MM    60      /* more than this is a different object, not an offset */
 #define FIX_SPAN           2       /* +-4 cm along the path */
 #define FIX_MAX_SLOPE_MM   140     /* steeper is an edge; the approach to the box measured about 130 */
-#define FIX_SIN_RAY        0.64f   /* sin 40 deg: a surface square to the ray, the smallest offset that fits */
+#define FIX_SIN_RAY        0.7071f /* sin 45 deg: true PCB diagonal mount angle (Mircomouse.kicad_pcb) */
 #define FIX_MAX_STEP_CM    0.2f
 /* Along-track fix from a front sensor (the open-floor stand-in for the
  * micromouse-hust near_wall() back-off): only while the taught reading falls as

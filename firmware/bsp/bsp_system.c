@@ -232,6 +232,8 @@ bool bsp_store_write(uint8_t slot, uint32_t magic, uint32_t count, uint32_t crc,
     return ok;
 }
 
+static bool s_reset_was_nrst;
+
 /* The flags pile up until cleared, and every reset also sets PIN (a power-on
  * sets BOR and PIN too), so the most specific flag wins. A fault shows up as
  * IWDG: fault_stop() stops feeding the watchdog. */
@@ -240,6 +242,7 @@ const char *bsp_reset_cause_take(void)
     uint32_t csr = RCC->CSR;
 
     RCC->CSR |= RCC_CSR_RMVF;
+    s_reset_was_nrst = false;
     if (csr & RCC_CSR_IWDGRSTF) {
         return "IWDG";
     }
@@ -258,7 +261,31 @@ const char *bsp_reset_cause_take(void)
     if (csr & RCC_CSR_BORRSTF) {
         return "BROWNOUT";
     }
-    return (csr & RCC_CSR_PINRSTF) ? "NRST" : "?";
+    if (csr & RCC_CSR_PINRSTF) {
+        s_reset_was_nrst = true;
+        return "NRST";
+    }
+    return "?";
+}
+
+bool bsp_reset_was_nrst(void) { return s_reset_was_nrst; }
+
+uint32_t bsp_bkp_read(uint8_t idx)
+{
+    if (idx >= 20U) {
+        return 0U;
+    }
+    PWR->CR |= PWR_CR_DBP;
+    return (&RTC->BKP0R)[idx];
+}
+
+void bsp_bkp_write(uint8_t idx, uint32_t val)
+{
+    if (idx >= 20U) {
+        return;
+    }
+    PWR->CR |= PWR_CR_DBP;
+    (&RTC->BKP0R)[idx] = val;
 }
 
 /* Called at the end of the tick: the update flag set again means the
