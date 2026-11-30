@@ -99,7 +99,7 @@ static int s_sua_goc = 1;      /* 1: sửa cả góc theo khối cố định (n
 static int s_quet = 1;         /* 1: quét tại chỗ lúc xuất phát (XQ_BAT) như xe; biến môi trường QUET=0 để so */
 static float s_dat_y;          /* đặt lệch dọc (cm, + trước), biến môi trường DAT_Y */
 static int s_hoc_dau = 1;      /* 1: học lệch ngang ở đoạn đầu (SK_DAU_CM) như xe; biến môi trường HOC_DAU=0 để so */
-static float s_cruise = 20.0f;          /* như xe đang lưu (CRUISE 20, 29/11), không phải mặc định trong code */
+static float s_cruise = TOC_DO_CHAY_CMS;          /* khớp mặc định trong cau_hinh.h */
 static int s_mau;
 /* Mẫu ToF Lượt 1 (như s_mau / s_mau_moi trong may_trang_thai.c): lượt sân trống đầu tiên ghi, các lượt sau
  * so với nó. s_khong_mau: bỏ mẫu (chỉ so với map, như khi xe mất nguồn giữa hai lượt). */
@@ -239,6 +239,7 @@ static kq_t chay(khoi_t ngau, float dat_x, float dat_th_deg)
     }
     float v_cmd = 0.0f, v = 0.0f, w = 0.0f, t = 0.0f, wl = 0.0f, wr = 0.0f;
     float w_lenh = 0.0f;                               /* như s_w_xoay */
+    bool dang_xoay = false;                            /* như s_dang_xoay */
     uint8_t vong_chuoi[SO_TOF] = { 0 };
     int vong_k = -1;
     unsigned chuoi = 0;
@@ -480,7 +481,9 @@ static kq_t chay(khoi_t ngau, float dat_x, float dat_th_deg)
             printf("  t=%.2f xe (%.1f,%.1f,%.0f) v %.1f w %.2f s %.1f/%.1f sai_huong %.2f\n", (double)t, (double)(vt.x + SAN_X0), (double)(vt.y + SAN_Y0), (double)(vt.th * 57.3f), (double)v, (double)w, (double)ra.s, (double)duong_chieu_dai_cm(pp.duong), (double)ra.sai_huong);
         }
         if (lui_den >= 0.0f) {                          /* như buoc_chay: đang lùi ra khỏi khối */
-            if (t < lui_den && vn_lui_duoc(&vt) && (vn_qua_gan(&s_vn, &vt, VN_NOI_CM + 1.0f) || vn_tof_sat(cuoi_mm))) {
+            if (t < lui_den && vn_lui_duoc(&vt) && (lui_ve_duong || vn_qua_gan(&s_vn, &vt, VN_NOI_CM + 1.0f) || vn_tof_sat(cuoi_mm))) {
+                w_lenh = 0.0f;
+                dang_xoay = false;
                 float vl_t = -VN_LUI_CMS, vr_t = -VN_LUI_CMS;
                 wl += (vl_t - wl) * (DT / WHEEL_TAU_S);
                 wr += (vr_t - wr) * (DT / WHEEL_TAU_S);
@@ -521,20 +524,27 @@ static kq_t chay(khoi_t ngau, float dat_x, float dat_th_deg)
                 kq.so_tim_lai++;                        /* như buoc_chay: thấy khi đã sát, lùi trước */
                 lui_den = t + 0.001f * (float)VN_LUI_MS;
                 v_cmd = 0.0f;
-            } else if (kq.so_tim_lai < 10 && tim_quanh(&vt, &pp)) { kq.so_tim_lai++; da_vong = true; if (!VN_TIM_KHI_CHAY) v_cmd = 0.0f; /* như firmware */ if (s_vet) printf("  t=%.2f A* lúc chạy: %.0f cm, xe (%.1f,%.1f,%.0f°)\n", (double)t, (double)duong_chieu_dai_cm(pp.duong), (double)(vt.x + SAN_X0), (double)(vt.y + SAN_Y0), (double)(vt.th * 57.3f)); }
+                w_lenh = 0.0f;
+                dang_xoay = false;
+                continue;
+            } else if (kq.so_tim_lai < 10 && tim_quanh(&vt, &pp)) { kq.so_tim_lai++; da_vong = true; if (!VN_TIM_KHI_CHAY) { v_cmd = 0.0f; w_lenh = 0.0f; dang_xoay = false; } else { pp.s = duong_chieu_xe(pp.duong, vt.x, vt.y, 0.0f, 25.0f, NULL); } /* như firmware */ if (s_vet) printf("  t=%.2f A* lúc chạy: %.0f cm, xe (%.1f,%.1f,%.0f°)\n", (double)t, (double)duong_chieu_dai_cm(pp.duong), (double)(vt.x + SAN_X0), (double)(vt.y + SAN_Y0), (double)(vt.th * 57.3f)); }
         }
         float nhin = NHIN_TRUOC_TOI_THIEU_CM + NHIN_TRUOC_KV_S * fabsf(v_cmd);
         nhin = fminf(fmaxf(nhin, NHIN_TRUOC_TOI_THIEU_CM), NHIN_TRUOC_TOI_DA_CM);
         bam_duong_cap_nhat(&pp, &vt, nhin, v_cmd, &ra);
         float v_tran = (VN_BAT && pp.duong == &s_tl.duong) ? fminf(s_cruise, VN_V_CMS) : s_cruise;
         if (pp.duong == &g_duong_chinh) {
-            v_tran = vn_toc_do_vung(s_cruise, true, vt.x + SAN_X0);   /* như buoc_chay: tốc độ theo vùng */
-            if (ra.s < SK_DAU_CM && (ra.lech_ngang > XQ_NHAP_LECH_CM || fabsf(ra.sai_huong) > XQ_NHAP_GOC_RAD) && v_tran > XQ_NHAP_V_CMS) v_tran = XQ_NHAP_V_CMS;   /* nhập đường chậm */
+            v_tran = vn_toc_do_vung(s_cruise, true, ghi_mau ? 0.0f : (vt.x + SAN_X0));   /* như buoc_chay: tốc độ theo vùng + Lượt 1 nhanh cả sân */
+            float lech_hd = fabsf(quy_ve_pi(vt.th - duong_huong_tai(pp.duong, ra.s)));
+            if (ra.s < SK_DAU_CM && (ra.lech_ngang > XQ_NHAP_LECH_CM || lech_hd > XQ_NHAP_GOC_RAD) && v_tran > XQ_NHAP_V_CMS) v_tran = XQ_NHAP_V_CMS;   /* nhập đường chậm */
         }
         float v_muc = ho_so_toc_do_gioi_han(pp.duong, ra.s, v_tran, GIA_TOC_GIAM_CMS2, GIA_TOC_NGANG_TOI_DA_CMS2);
         v_cmd = ho_so_toc_do_tang_dan(v_cmd, v_muc, GIA_TOC_TANG_CMS2, GIA_TOC_GIAM_CMS2, DT);
         float vc = v_cmd, wc;
-        if (fabsf(ra.sai_huong) > ((VN_BAT && pp.duong == &s_tl.duong) ? VN_XOAY_RAD : XOAY_SAI_HUONG_RAD)) {
+        float ng_xoay = (VN_BAT && pp.duong == &s_tl.duong) ? VN_XOAY_RAD : XOAY_SAI_HUONG_RAD;
+        if (!dang_xoay && fabsf(ra.sai_huong) > ng_xoay) dang_xoay = true;
+        else if (dang_xoay && fabsf(ra.sai_huong) < 0.25f) dang_xoay = false;
+        if (dang_xoay) {
             vc = v_cmd = 0.0f;
             wc = xoay_em(w_lenh, ra.sai_huong, DT);           /* như buoc_chay: tăng dần */
         } else {

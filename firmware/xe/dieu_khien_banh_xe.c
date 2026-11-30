@@ -497,7 +497,7 @@ void odo_dich_doc(float d_doc_cm)
 void odo_xoay(float d_goc_rad)
 {
     uint32_t pm = chip_ngat_tam_tat();
-    s_vi_tri.th += d_goc_rad;
+    s_vi_tri.th = quy_ve_pi(s_vi_tri.th + d_goc_rad);
     chip_ngat_khoi_phuc(pm);
 }
 

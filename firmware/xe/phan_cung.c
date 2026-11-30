@@ -195,10 +195,15 @@ void chip_ngat_1khz_bat(void)
 /* Bật watchdog: chương trình treo quá ~200 ms thì chip tự reset. */
 void chip_watchdog_bat(void)
 {
+    uint32_t t0 = HAL_GetTick();
+
     IWDG->KR = 0xCCCCU;          /* Bắt đầu bộ đếm watchdog */
+    while ((IWDG->SR & (IWDG_SR_PVU | IWDG_SR_RVU)) != 0U && HAL_GetTick() - t0 < 50U) {}
     IWDG->KR = 0x5555U;          /* Mở khoá ghi thanh ghi PR và RLR */
     IWDG->PR = IWDG_PR_PR_2;     /* Chia trước /64 -> 32 kHz / 64 = 500 Hz (2 ms mỗi nhịp) */
     IWDG->RLR = 100U - 1U;       /* 100 * 2 ms = hết giờ sau ~200 ms */
+    t0 = HAL_GetTick();
+    while ((IWDG->SR & (IWDG_SR_PVU | IWDG_SR_RVU)) != 0U && HAL_GetTick() - t0 < 50U) {}
     IWDG->KR = 0xAAAAU;          /* Giá trị nạp lại */
 }
 

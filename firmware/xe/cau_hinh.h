@@ -60,14 +60,15 @@
 #define VONG_LAP_NGAN_SACH_US           350U      /* nhịp 1 kHz phải chạy xong trong khoảng này (báo trong $L) */
 
 /* ---- Bám đường ----------------------------------------------------------- */
-#define TOC_DO_CHAY_CMS         20.0f     /* 28/11: chạy theo map 20 cm/s (~14 s, điểm tốc độ đã gần trần); mô phỏng 24/24 ở 20. Cũ: 10. 29/11: mặc định 35 (nhầm) -> 20, như xe đang lưu */
+#define TOC_DO_CHAY_CMS         26.0f     /* 30/11: tối ưu theo thước đo 11 s & ref phucnv1206 (cột phải quét vật 26 cm/s,
+                                           * cột trái 38 cm/s); đổi được bằng $SET,CRUISE (nhớ $DEF rồi $SAVE nếu flash còn lưu cũ) */
 #define TOC_DO_TOI_THIEU_CMS            6.0f
-#define GIA_TOC_TANG_CMS2               60.0f
-#define GIA_TOC_GIAM_CMS2               80.0f
-#define OMEGA_TOI_DA_RADS           3.0f
+#define GIA_TOC_TANG_CMS2               100.0f    /* 0,10 g: tăng tốc dứt khoát không trượt bánh */
+#define GIA_TOC_GIAM_CMS2               125.0f    /* 0,125 g: phanh vào cua gọn */
+#define OMEGA_TOI_DA_RADS           4.5f      /* đủ ôm cung R = 8,5 cm ở 38 cm/s không bị bóp tốc độ */
 #define NHIN_TRUOC_CM             10.0f     /* tầm nhìn trước mặc định */
 #define NHIN_TRUOC_TOI_THIEU_CM         7.5f      /* tầm nhìn ngắn ở khúc cua để không cắt góc */
-#define NHIN_TRUOC_TOI_DA_CM         12.0f     /* ổn định mượt trên đoạn thẳng */
+#define NHIN_TRUOC_TOI_DA_CM         14.0f     /* ổn định mượt trên đoạn thẳng tốc độ cao */
 #define NHIN_TRUOC_KV_S           0.18f     /* tự co giãn: Ld = kẹp(MIN + KV * v, MIN, MAX) */
 #define XOAY_SAI_HUONG_RAD    1.05f     /* lệch hướng hơn mức này thì xoay tại chỗ trước */
 #define XOAY_OMEGA_RADS         4.0f      /* 29/11: 2 -> 5 rad/s (bánh 18 cm/s), xoay về hướng đường mới nhanh như nhóm Khôi.
@@ -322,7 +323,8 @@
 #define VN_NOI_RONG_CM        9.0f  /* A* thử lề này trước (đường giữa khe, bám lệch vẫn còn chỗ), không có đường thì VN_NOI_CM */
 #define VN_DOI_LOI            1.5f  /* ước lượng khối chỉ đổi khi sai số chỗ cũ lớn hơn chỗ mới chừng này lần (không nhảy qua lại) */
 #define VN_VE_DICH_CM         1.0f  /* chạy theo map: đuôi xe qua vạch đích (y sân < 0) chừng này là về đích */
-#define VN_XOAY_RAD           0.55f /* trên đường vòng A*: lệch hướng hơn chừng này thì xoay tại chỗ (vừa chạy vừa quay thì góc xe quét vào khối; mô phỏng 28/11). 29/11: 0,35 -> 0,55 (đổi đường khi đang chạy, A* đã thoát được vùng cấm): ít đứng xoay, né mượt hơn, mô phỏng 0 chạm */
+#define VN_XOAY_RAD           0.85f /* trên đường vòng A*: chỉ xoay tại chỗ khi thật sự lệch > ~49 độ (có trễ thoát 0,25 rad),
+                                     * tránh chu kỳ dừng-chạy liên tục trên cung bo R = 8-10 cm khi Ld = 11-12 cm */
 #define VN_SAT_TRUOC_MM       80U   /* ToF trước dưới chừng này ... */
 #define VN_SAT_CHEO_MM        50U   /* ... hoặc ToF chéo dưới chừng này: xe đang sát vật, lùi ra trước khi tìm đường */
 #define CAL_TOF_SO_MAU        30U   /* $CAL,TOF,k,mm: lấy trung bình chừng này số đo của ToF k rồi đặt sai số TOF_BUk */
@@ -338,14 +340,10 @@
 #define VN_X_NHANH_CM         105.0f /* tốc độ theo vùng (học nhóm Tuấn): trên đường chính, sân x dưới chừng này (ô 1-3,
                                      * không thể có khối ngẫu nhiên) chạy nhanh ... */
 #define VN_HE_SO_NHANH        1.5f  /* ... CRUISE x chừng này (20 -> 30 cm/s; đặt CRUISE 10 để thử thì 15) ... */
-#define VN_V_NHANH_TOI_DA_CMS 30.0f /* ... nhưng không quá chừng này (29/11: thử 36: nhanh hơn 0,5 s nhưng bài chốt khối sai 25 cm chạm 1 lần; 40
-                                     * trong mô phỏng nhưng xe thật lệch đường 3,5 cm ở 30 cm/s nên chưa dám). Mô phỏng 28/11: thời gian giữa 13 -> 8,6 s, 0 chạm
-                                     * (669 lượt); bộ lỗi phần cứng 24/24. 35 cm/s: đặt lệch 2,5 cm + 2 độ thì lệch đường
-                                     * 3,6 cm (quá giới hạn 3,5) */
+#define VN_V_NHANH_TOI_DA_CMS 38.0f /* tốc độ trần ở vùng khối cố định (Ô 1-3) và trọn Lượt 1; bánh ngoài cua 54 cm/s < 65% trần N20 */
 #define VN_TIM_KHI_CHAY       1     /* 29/11: thấy khối ngẫu nhiên thì đổi sang đường vòng ngay khi đang chạy (A* ~35 ms),
                                      * không dừng bánh rồi mới đi (giật, chậm) */
-#define VN_V_CMS              20.0f /* tốc độ trên đường vòng tìm bằng A* (29/11: 12 -> 16 -> 20: sau khi A* thoát được vùng cấm thì 20
-                                     * không còn chạm; mô phỏng 4 cấu hình khó: 0 chạm, lượt 2 trung bình 12,5 -> 11,3 s) */
+#define VN_V_CMS              25.0f /* tốc độ trên đường vòng tìm bằng A* (mượt và nhanh khi né khối ngẫu nhiên) */
 #define SK_TOI_DA_MM          150U  /* tự chỉnh vị trí theo khối cố định: chỉ dùng số đo ToF dưới chừng này (nón hẹp) */
 #define SK_LECH_TOI_DA_CM     3.0f  /* ... số đo lệch dự kiến quá chừng này là vật khác: bỏ */
 #define SK_HE_SO              0.10f /* ... mỗi số đo sửa chừng này phần sai lệch */
@@ -520,7 +518,7 @@
 /* ---- Thủ tục xuất phát ---------------------------------------------------- Lượt
  * chạy bắt đầu ở vị trí (0, 0, XP_HUONG_RAD): gốc toạ độ là chính chiếc xe lúc nhả nút
  * START, +Y hướng thẳng phía trước. */
-#define XP_CHO_MS           1500U     /* chờ 1,5 s cho xe đứng yên sau khi nhả nút */
+#define XP_CHO_MS           1000U     /* chờ 1,0 s cho xe đứng yên sau khi nhả nút (500 ms cuối gom ~25 mẫu ToF/cảm biến) */
 #define XP_HUONG_RAD        1.5707963f
 
 #endif

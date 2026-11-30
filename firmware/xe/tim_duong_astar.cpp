@@ -141,6 +141,9 @@ public:
 
     /* Chỉ đọc trạng thái chiếm chỗ của một ô (test trên máy tính, telemetry). */
     bool oBiChanCongKhai(int ix, int iy) const { return bi_chan(ix, iy); }
+    void luuChiem(uint8_t *dst) const { std::memcpy(dst, chiem_, sizeof(chiem_)); }
+    void khoiPhucChiem(const uint8_t *src) { std::memcpy(chiem_, src, sizeof(chiem_)); }
+    static constexpr int kSoByteChiem = (kSoO + 7) / 8;
 
 private:
     struct TimKiem {
@@ -372,14 +375,15 @@ bool BoTimDuong::tim_duong(float dau_x_cm, float dau_y_cm, float dich_x_cm, floa
         for (int dy = -kThoatO; dy <= kThoatO; dy++) {
             for (int dx = -kThoatO; dx <= kThoatO; dx++) {
                 int d = dx * dx + dy * dy;
-                if (d > 2 && d < bd && !bi_chan(sx + dx, sy + dy)) {
+                if (d > 0 && d < bd && !bi_chan(sx + dx, sy + dy)) {
                     bd = d;
                     bx = sx + dx;
                     by = sy + dy;
                 }
             }
         }
-        if (bx >= 0) {
+        /* Nếu ô trống ở ngay lân cận 3x3 (bd <= 2) thì bước giải phóng 3x3 bên dưới đã nối tới nó rồi. */
+        if (bx >= 0 && bd > 2) {
             int n = std::abs(bx - sx) > std::abs(by - sy) ? std::abs(bx - sx) : std::abs(by - sy);
             for (int k = 0; k <= n; k++) {
                 int cx = sx + ((bx - sx) * k * 2 + (bx > sx ? n : -n)) / (2 * n);
@@ -475,7 +479,10 @@ bool BoTimDuong::tim_duong(float dau_x_cm, float dau_y_cm, float dich_x_cm, floa
                 }
                 s.g[n] = (uint16_t)ng;
                 s.trang_thai[n] = kDangMo;
-                const int nf = (int)ng + heuristicTamHuong(nx, ny, gx, gy);
+                int nf = (int)ng + heuristicTamHuong(nx, ny, gx, gy);
+                if (nf < f) {
+                    nf = f;                  /* tránh tràn vòng 64 xô khi nút cha từng giảm g tại chỗ */
+                }
                 if (nf > f + kFTangToiDa) {
                     return false;            /* phòng thủ: trạng thái hỏng */
                 }
@@ -599,6 +606,7 @@ void BoTimDuong::dayGiuaLan(DsDiemDen &ra) const
     int ngan_sach = 60000;
     for (int vong = 0; vong < 2; vong++) {
         for (int k = 1; k + 1 < (int)ra.n; k++) {
+            chip_watchdog_cho_an_astar();    /* tránh watchdog 200 ms khi đường có nhiều góc */
             const float ax = ra.x_cm[k - 1], ay = ra.y_cm[k - 1], cx = ra.x_cm[k + 1], cy = ra.y_cm[k + 1];
             const float bx = ra.x_cm[k], by = ra.y_cm[k];
             const float dai0 = std::sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)) +
@@ -731,11 +739,23 @@ bool luoi_tim_duong_nhieu_dich_cm(float dau_x_cm, float dau_y_cm, const float *d
                                   uint8_t so_dich, ds_diem_den_t *ra)
 {
     static ds_diem_den_t thu;                  /* tĩnh: không cấp phát, ~1 KB */
+    static uint8_t chiem_goc[astar::BoTimDuong::kSoByteChiem];   /* 875 B: giữ lưới nguyên giữa các lần thử đích */
     bool co = false;
     float tot = 1e9f;
 
+    g_luoi.luuChiem(chiem_goc);
     for (uint8_t k = 0; k < so_dich; k++) {
         chip_watchdog_cho_an();                /* nhiều lần A* liền nhau: không để watchdog 200 ms reset xe */
+        g_luoi.khoiPhucChiem(chiem_goc);
+        /* Bỏ đích nằm ngay trong vùng cấm đã nới của khối (ví dụ x=145, y=10 sát T16) trừ khi là đích chính k=0. */
+        if (k > 0U) {
+            float gy_in = dich_y_cm[k] < DD_DICH_TRONG_Y_CM ? DD_DICH_TRONG_Y_CM : dich_y_cm[k];
+            int gx_i = (int)((dich_x_cm[k] - astar::kX0Cm) / astar::kOCm);
+            int gy_i = (int)((gy_in - astar::kY0Cm) / astar::kOCm);
+            if (g_luoi.oBiChanCongKhai(gx_i, gy_i)) {
+                continue;
+            }
+        }
         if (!luoi_tim_duong_cm(dau_x_cm, dau_y_cm, dich_x_cm[k], dich_y_cm[k], &thu)) {
             continue;
         }
@@ -746,6 +766,7 @@ bool luoi_tim_duong_nhieu_dich_cm(float dau_x_cm, float dau_y_cm, const float *d
             co = true;
         }
     }
+    g_luoi.khoiPhucChiem(chiem_goc);
     return co;
 }
 

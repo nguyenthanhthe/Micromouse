@@ -176,8 +176,19 @@ void an_toan_nhip_1khz(bool trai_tren_vach, bool phai_tren_vach)
 
     case AT_VACH_LUI:
         if (++s_hen_gio_ms >= AT_LUI_MS) {
-            /* Cả hai mắt cùng thấy vạch: mũi xe vuông góc với vạch, chỉ lùi thẳng là an toàn. */
-            vao((s_cham_trai && s_cham_phai) ? AT_THONG : AT_VACH_XOAY);
+            /* Cả hai mắt cùng thấy vạch: mũi xe vuông góc với vạch, chỉ lùi thẳng là an toàn,
+             * nhưng vẫn phải đếm số lần thử để không lặp vô hạn khi đâm vuông góc vào vạch. */
+            if (s_cham_trai && s_cham_phai) {
+                if (s_vach_so_lan_thu >= AT_VACH_SO_LAN_THU) {
+                    s_vach_so_lan_thu++;
+                    vao(AT_VACH_BO_CUOC);
+                } else {
+                    s_vach_so_lan_thu++;
+                    vao(AT_THONG);
+                }
+            } else {
+                vao(AT_VACH_XOAY);
+            }
         }
         break;
 

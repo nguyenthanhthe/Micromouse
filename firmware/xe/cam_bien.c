@@ -285,9 +285,10 @@ bool tof_khoi_dong(cam_bien_tof_t *thiet_bi, uint8_t dia_chi_moi, uint32_t ngan_
     ghi8(thiet_bi, 0xFF, 0x00);
     ghi8(thiet_bi, 0x80, 0x00);
 
-    /* Không kiểm tra tốc độ tín hiệu cho MSRC / pre-range; giới hạn trả về 0,25 MCPS. */
+    /* Không kiểm tra tốc độ tín hiệu cho MSRC / pre-range; giới hạn trả về 0,10 MCPS (khớp
+     * ngưỡng tin_hieu >= 13 ở tof_doc() và tăng độ ổn định trên khối đen/nâu/bạc phản xạ kém). */
     ghi8(thiet_bi, MSRC_CONFIG_CONTROL, doc8(thiet_bi, MSRC_CONFIG_CONTROL) | 0x12U);
-    ghi16(thiet_bi, FINAL_RANGE_CONFIG_MIN_COUNT_RATE_RTN_LIMIT, 32U);
+    ghi16(thiet_bi, FINAL_RANGE_CONFIG_MIN_COUNT_RATE_RTN_LIMIT, 13U);
     ghi8(thiet_bi, SYSTEM_SEQUENCE_CONFIG, 0xFF);
 
     /* Khởi tạo tĩnh: SPAD tham chiếu. */
@@ -895,6 +896,7 @@ static void phuc_vu_tof(void)
     s_tof_doc_us = bay_gio_us;
 
     /* Đọc xoay vòng các cảm biến đã (gần) tới hạn mẫu. */
+    bool co_cap_nhat = false;
     for (uint8_t k = 0; k < SO_TOF; k++) {
         uint8_t i = (uint8_t)((s_tof_tiep + k) % SO_TOF);
 
@@ -906,9 +908,10 @@ static void phuc_vu_tof(void)
          * lên, mới được cho cảm biến nghỉ. */
         uint32_t so_loi_i2c = chip_i2c_so_loi();
         if (tof_doc(&s_tof[i], &mm)) {
-            /* ToF trên xe cắm header nhô ra như mái hiên, ngửa lên ~25 độ: số đo là đường xiên.
-             * Đổi ra khoảng cách ngang cho mọi bên dùng (bản đồ, an toàn, luồn, lách khe). Hệ số
-             * của tia giữa là nhỏ nhất, tức vật hiện ra gần hơn thật một chút: phía an toàn. */
+            /* Lọc số rác < TOF_RAC_MM TRƯỚC khi cộng bù sai số (tránh bù âm biến vật sát thành 65535). */
+            if (mm < TOF_RAC_MM) {
+                mm = TOF_NGOAI_TAM;            /* số rác: coi như không thấy gì */
+            }
             if (mm < TOF_DOI_NGANG_TOI_DA_MM) {
                 /* 28/11: sai số riêng của từng ToF ($CAL,TOF; nhóm khác đo được ToF đọc ngắn ~3 cm). */
                 const tham_so_t *ts = tham_so_xe();
@@ -925,13 +928,11 @@ static void phuc_vu_tof(void)
                 }
                 mm = (uint16_t)(ngang + 0.5f);
             }
-            if (mm < TOF_RAC_MM) {
-                mm = TOF_NGOAI_TAM;            /* số rác: coi như không thấy gì */
-            }
             s_khoang_cach[i] = mm;
             s_khoang_cach_ms[i] = bay_gio_ms;
             s_tof_den_han_us[i] = bay_gio_us + TOF_CHU_KY_US - TOF_SOM_US;
             s_tof_so_mau++;
+            co_cap_nhat = true;
             if (s_tof_goi_lai) {
                 s_tof_goi_lai(i, mm);
             }
@@ -939,14 +940,19 @@ static void phuc_vu_tof(void)
             if (chip_i2c_so_loi() != so_loi_i2c) {
                 s_tof_den_han_us[i] = bay_gio_us + TOF_I2C_NGHI_US;
             }
-            if (bay_gio_ms - s_khoang_cach_ms[i] > TOF_CU_MS) {
+            if (bay_gio_ms - s_khoang_cach_ms[i] > TOF_CU_MS && s_khoang_cach[i] != TOF_NGOAI_TAM) {
                 s_khoang_cach[i] = TOF_NGOAI_TAM;
+                an_toan_tof_vat_la(i, false);  /* hết hạn mẫu: xoá cờ vật lạ cũ của cảm biến này */
+                co_cap_nhat = true;
             }
         }
         break;
     }
-    /* Mỗi mili giây một lần như trước: TOF_DUNG_SO_MAU đếm số lần gọi này. */
-    an_toan_cap_nhat_tof(s_khoang_cach, SO_TOF);
+    /* Chỉ cập nhật lớp an toàn khi thật sự có mẫu ToF mới (hoặc hết hạn), để TOF_DUNG_SO_MAU = 2
+     * thật sự yêu cầu 2 mẫu cảm biến chứ không bị 1 mẫu nhiễu giữ trong mảng kích trong 2 ms. */
+    if (co_cap_nhat) {
+        an_toan_cap_nhat_tof(s_khoang_cach, SO_TOF);
+    }
 }
 
 static void phuc_vu_pin(void)

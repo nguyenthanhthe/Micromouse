@@ -204,6 +204,20 @@ int main()
         check(!p.tim_duong(20.0f, 20.0f, nan, 100.0f, wp), "NaN goal rejected");
     }
 
+    /* 7. Multi-goal search must preserve occupancy grid (no permanent 3x3 hole punched by earlier goals). */
+    {
+        luoi_dat_lai();
+        luoi_chan_khoi_noi_cm(145.0f, 15.0f, 7.0f);   /* T16 near finish */
+        int gx = (int)((145.0f - kX0Cm) / kOCm), gy = (int)((10.0f - kY0Cm) / kOCm);
+        bool truoc = g_luoi.oBiChanCongKhai(gx, gy);
+        const float dx[3] = { 128.5f, 145.0f, 165.0f };
+        const float dy[3] = { -16.0f, -16.0f, -16.0f };
+        ds_diem_den_t wp;
+        bool ok = luoi_tim_duong_nhieu_dich_cm(130.0f, 60.0f, dx, dy, 3U, &wp);
+        bool sau = g_luoi.oBiChanCongKhai(gx, gy);
+        check(ok && truoc && sau, "multi-goal: occupancy preserved and blocked goal not punched open");
+    }
+
     if (g_fail == 0) {
         std::printf("\nALL PASS\n");
         return 0;

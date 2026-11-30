@@ -347,7 +347,7 @@ static uint8_t s_df[KH_DF_HANG][KH_SO_COT];
 /* Chỉ vật MỚI (và ô cấm): cho nút trên vệt Lượt 1 đi theo hướng đường (xe đã qua đó an toàn). */
 static uint8_t s_df_moi[KH_DF_HANG][KH_SO_COT];
 static int s_df_r0, s_df_n;
-static int s_so_vat, s_so_moi_lo, s_so_moi_gan;
+static int s_so_moi_lo, s_so_moi_gan;
 static float s_v_sau[KH_NK][KH_NH], s_v_nay[KH_NK][KH_NH];
 static int8_t s_chon[KH_J_TOI_DA][KH_NK][KH_NH];
 static float s_hc[KH_NH], s_hs[KH_NH], s_hdai[KH_NH];   /* cos, sin, độ dài bước của từng hướng */
@@ -526,7 +526,6 @@ static bool tim(ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe, ket_qua_kh_
     }
 
     /* Ô vật trong vùng xét -> trường khoảng cách. */
-    s_so_vat = 0;
     s_so_moi_lo = 0;
     s_so_moi_gan = 0;
     int r_hien = hang_cua(s0);
@@ -555,7 +554,6 @@ static bool tim(ban_do_kh_t *bd, const vi_tri_t *vi_tri, float s_xe, ket_qua_kh_
                 }
             }
             s_df[r - r_tu][c] = vat ? 0U : 255U;
-            s_so_vat += vat ? 1 : 0;
             bool vat_moi = ((o & KH_LA_VAT) != 0U && (o & KH_MOI) != 0U && (lop < 2 || (o & KH_THAY_THAT) != 0U)) ||
                            (o & KH_CAM) != 0U;
             s_df_moi[r - r_tu][c] = vat_moi ? 0U : 255U;

@@ -115,12 +115,25 @@ static void test_thong_han_thi_chay_tiep(void)
     KIEM(!an_toan_dang_giu_banh(), "vật đã đi mà lớp an toàn vẫn giữ bánh");
 }
 
+static void test_hai_mat_vach_khong_lap_vo_han(void)
+{
+    /* Đâm vuông góc vào vạch (cả hai mắt cùng thấy vạch): phải bỏ cuộc sau AT_VACH_SO_LAN_THU lần lùi,
+     * không lặp tiến-lùi vô hạn. */
+    an_toan_khoi_dong();
+    an_toan_bat(true, false);
+    for (uint32_t t = 0U; t < 4000U && !an_toan_vach_bo_cuoc(); t++) {
+        an_toan_nhip_1khz(true, true);
+    }
+    KIEM(an_toan_vach_bo_cuoc(), "đâm vuông góc vạch (2 mắt) không vào AT_VACH_BO_CUOC");
+}
+
 int main(void)
 {
     test_rung_quanh_nguong_khong_dung_mai();
     test_chan_lien_tuc_nhu_cu();
     test_thong_du_lau_thi_dem_lai();
     test_thong_han_thi_chay_tiep();
+    test_hai_mat_vach_khong_lap_vo_han();
     printf("test_an_toan: %d đạt, %d hỏng\n", s_dat, s_hong);
     return s_hong ? 1 : 0;
 }

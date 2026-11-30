@@ -593,16 +593,33 @@ bool vn_nap(vat_ngau_t *vn, const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_t k
         return false;
     }
     /* Số đo thật (cm, "không thấy" = tầm), số đo dự kiến của 17 khối cố định: tính một lần. */
+    bool khong_thay = khoang_cach_mm >= 2000U;
     float m = khoang_cach_mm < VN_TAM_MM ? 0.1f * (float)khoang_cach_mm : tam;
     float r_co_dinh = tof_du_kien_cm(vi_tri, cam_bien, tam);
-    /* Số đo gần đáng tin hơn (nón hẹp hơn): ở 60 cm chỉ bằng 1/3 số đo ở 20 cm. 28/11: thấy khối từ
-     * 32 cm, ước lượng lệch 3 cm và các số đo gần sau đó không kéo lại được. */
+    /* Số đo gần đáng tin hơn (nón hẹp hơn): ở 60 cm chỉ bằng 1/3 số đo ở 20 cm.
+     * Bề mặt đen/bạc nghiêng thỉnh thoảng rớt tia (65535): giảm trọng số mẫu mất tín hiệu để không xoá khối thật. */
     float trong_so = 20.0f / (m > 20.0f ? m : 20.0f);
+    if (khong_thay) {
+        trong_so *= 0.35f;
+    }
+    /* Tính sẵn 9 tia nón 1 lần thay vì 121 lần lượng giác trong vòng lặp (~20x nhanh hơn trên STM32). */
+    float rdx[9], rdy[9];
+    for (int f = -4; f <= 4; f++) {
+        float a = vi_tri->th + k_goc_gan[cam_bien] + (float)f * (TOF_NUA_GOC_NHIN_RAD / 4.0f);
+        rdx[f + 4] = cosf(a);
+        rdy[f + 4] = sinf(a);
+    }
     int tot = 0;
     for (int i = 0; i < VN_UV_N * VN_UV_N; i++) {
         float cx = vn->x0 + VN_UV_BUOC_CM * (float)(i % VN_UV_N - VN_UV_N / 2);
         float cy = vn->y0 + VN_UV_BUOC_CM * (float)(i / VN_UV_N - VN_UV_N / 2);
-        float p = du_kien_mot_khoi(vi_tri, cam_bien, cx, cy, tam);
+        float p = tam + 1.0f;
+        for (int f = 0; f < 9; f++) {
+            float r = tia_cham_khoi(px, py, rdx[f], rdy[f], cx, cy);
+            if (r >= 0.0f && r < p) {
+                p = r;
+            }
+        }
         p = p < r_co_dinh ? p : r_co_dinh;
         p = p < tam ? p : tam;
         float e = fabsf(m - p);
@@ -614,6 +631,14 @@ bool vn_nap(vat_ngau_t *vn, const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_t k
     }
     vn->n++;
     vn->n_cham = (uint16_t)(vn->n_cham + (la ? 1U : 0U));
+    /* Chống khoá chết do 1 tia nhiễu: gom 24 mẫu mà vẫn chưa đủ VN_XAC_NHAN lần chạm lạ thì bỏ khung,
+     * để xe còn nhận ra khối ngẫu nhiên thật ở phía trước. */
+    if (!vn->co && vn->n >= 24U && vn->n_cham < VN_XAC_NHAN) {
+        vn->dang_gom = false;
+        vn->n = vn->n_cham = 0U;
+        vn->so_doi_khung = 0U;
+        return false;
+    }
     float bx = vn->x0 + VN_UV_BUOC_CM * (float)(tot % VN_UV_N - VN_UV_N / 2);
     float by = vn->y0 + VN_UV_BUOC_CM * (float)(tot / VN_UV_N - VN_UV_N / 2);
     int cot = tot % VN_UV_N, hang = tot / VN_UV_N;
@@ -625,7 +650,15 @@ bool vn_nap(vat_ngau_t *vn, const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_t k
         vn->y0 = by;
         memset(vn->loi, 0, sizeof vn->loi);
         vn->n = vn->n_cham = 0U;
-        vn->k_chot = (int16_t)(VN_UV_N * VN_UV_N / 2);
+        if (vn->co) {
+            int cc = (int)lroundf((vn->x - vn->x0) / VN_UV_BUOC_CM) + VN_UV_N / 2;
+            int hh = (int)lroundf((vn->y - vn->y0) / VN_UV_BUOC_CM) + VN_UV_N / 2;
+            cc = cc < 0 ? 0 : (cc >= VN_UV_N ? VN_UV_N - 1 : cc);
+            hh = hh < 0 ? 0 : (hh >= VN_UV_N ? VN_UV_N - 1 : hh);
+            vn->k_chot = (int16_t)(hh * VN_UV_N + cc);
+        } else {
+            vn->k_chot = (int16_t)(VN_UV_N * VN_UV_N / 2);
+        }
         return false;
     }
     if (vn->n < VN_SO_DO_TOI_THIEU || vn->n_cham < VN_XAC_NHAN) {
