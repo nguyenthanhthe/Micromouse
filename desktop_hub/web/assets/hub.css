@@ -862,6 +862,74 @@ body[data-page="log"] .term-tools { display: flex; }
 }
 
 /* ==================== Dialog chuẩn HTML5 ==================== */
+.wasd-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.wasd-state {
+  font-size: 12px;
+  color: var(--dim);
+}
+.wasd-state b {
+  color: var(--text);
+}
+.wasd-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.wasd-key {
+  height: 44px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--sunken);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.15;
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
+  transition: background 0.1s var(--ease), border-color 0.1s var(--ease), color 0.1s var(--ease);
+}
+.wasd-key small {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--dim);
+}
+.wasd-key:hover {
+  background: var(--hover);
+}
+.wasd-key.on {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+.wasd-key.on small {
+  color: var(--on-primary);
+  opacity: 0.9;
+}
+.wasd-key.stop {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.wasd-key.stop.on {
+  background: var(--danger);
+  color: #fff;
+}
+.wasd-key.stop.on small {
+  color: #fff;
+}
+
 dialog.hub-dialog {
   margin: auto;
   padding: 0;

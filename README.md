@@ -1,20 +1,49 @@
 # 🐭 Autonomous Micromouse Carrier Board & Embedded System (STM32F411CEU6)
 
+[![Achievement](https://img.shields.io/badge/Result-Top%202%20(4.28s%20vs%20Top%201%203.88s)-gold?style=flat-square&logo=trophy)]()
+[![Status](https://img.shields.io/badge/Course%20Status-Completed%20%26%20Frozen%20(v1.0)-16a34a?style=flat-square)]()
 [![Platform](https://img.shields.io/badge/Platform-STM32F411CEU6%20(Arm%20Cortex--M4%20%40%20100MHz)-002855?style=flat-square&logo=stmicroelectronics)](https://www.st.com/en/microcontrollers-microprocessors/stm32f411ce.html)
 [![EDA](https://img.shields.io/badge/EDA-KiCad%2010.0-blue?style=flat-square&logo=kicad)](https://www.kicad.org/)
 [![DRC](https://img.shields.io/badge/KiCad%20DRC-0%20Unconnected%20%7C%200%20Clearance%20Errors-brightgreen?style=flat-square)]()
-[![DFM](https://img.shields.io/badge/DFM-JLCPCB%202--Layer%20Pass-green?style=flat-square)]()
-[![Firmware](https://img.shields.io/badge/Firmware-Bare--Metal%20C%20%7C%2040.4KB%20Flash%20%7C%206.4KB%20RAM-orange?style=flat-square)]()
-[![Simulation](https://img.shields.io/badge/Verification-12%2F12%20Test%20Matrix%20Passed%20(100%25)-success?style=flat-square)]()
+[![Firmware](https://img.shields.io/badge/Firmware-Bare--Metal%20C%2FC%2B%2B17%20%7C%2075.9KB%20Flash%20%7C%2059.1KB%20RAM-orange?style=flat-square)]()
+[![Simulation](https://img.shields.io/badge/Verification-109%20Hub%20Tests%20%26%2012%2F12%20Matrix%20Pass-success?style=flat-square)]()
 [![Academic Report](https://img.shields.io/badge/Report-41%20Pages%20PDF%20%7C%20Typst%20(UET%20Standard)-red?style=flat-square)](report/Bao_Cao_Nhung_Micromouse.pdf)
 
 > **Dự án Bài tập lớn Môn học: Nhập môn Hệ thống nhúng (Lớp học phần: `2627I_ELT3240_1`)**  
 > **Trường Đại học Công nghệ — Đại học Quốc gia Hà Nội (VNU-UET)**  
 > **Giảng viên hướng dẫn:** TS. Phạm Đức Quang  
-> **Sinh viên thực hiện (Nhóm đề tài):**
+> **Sinh viên thực hiện (Nhóm 16):**
 > - **Nguyễn Thanh Thế** — MSSV: `24022911`
 > - **Phạm Quốc Hưng** — MSSV: `24022877`
 > - **Nguyễn Tài Đức** — MSSV: `24021737`
+
+---
+
+## 🏆 THÀNH TÍCH TỔNG KẾT MÔN HỌC — TOP 2 CHUNG CUỘC (`4,28s`)
+
+Môn học **Nhập môn Hệ thống nhúng** đã khép lại với thành tích **Top 2 toàn khóa — `4,28 giây`** hoàn thành toàn bộ sa bàn chữ U $180 \times 120\text{ cm}$ (chỉ đứng sau **Top 1: `3,88s`**) trong điều kiện thi đấu chính thức có **17 vật cản tĩnh + 2 vật cản ngẫu nhiên** và vượt dải phân cách về đích sạch sẽ.
+
+### Video lượt chạy chính thức (`4,28s` — Top 2)
+
+https://github.com/user-attachments/assets/875e7b94-a98c-488c-8770-20a738d51d21
+
+### Ảnh thực tế robot & Xem nhanh trên mọi thiết bị
+
+| Robot Micromouse thành phẩm thực tế | Lượt chạy `4,28s` trên sa bàn thi đấu |
+|:---:|:---:|
+| ![Robot Micromouse thực tế](docs/img_robot_real.jpg) | ![Lượt chạy 4.28s trên sa bàn](docs/run_4_28s.gif) |
+| *Bo mạch carrier 2 lớp, Black Pill STM32F411CEU6, 4× VL53L0X gắn ngang `0°`/`±45°`, MPU-6050, DRV8833, 2× N20 + encoder, pin Li-Po 2S.* | *Bản xem nhanh lặp tự động trên cả Desktop, Mobile Web và GitHub Mobile App.* |
+
+---
+
+## 🔒 CHỐT FIRMWARE & LỘ TRÌNH PHÁT TRIỂN SAU MÔN HỌC
+
+* **Chốt trạng thái hiện tại (Frozen — Kết thúc môn học):** Toàn bộ thiết kế phần cứng PCB V3 (`hardware/`), thuật toán điều khiển & firmware tự hành được **chốt đóng băng thuật toán** tại mốc hoàn thành môn học (`v1.0-final`):
+  * **Nhánh [`main`](https://github.com/nguyenthanhthe/Micromouse/tree/main):** Kiến trúc C99/C++17 (`firmware/`) với tự khởi động `PWR+NRST`, định vị nón 9 tia VL53L0X, bộ bám đường Pure Pursuit + lập lịch lại A\* 2D đa mục tiêu, trình mô phỏng [`sim/`](sim/) và trạm điều khiển [`desktop_hub/`](desktop_hub/) (hỗ trợ cả tay cầm Xbox và bàn phím `W/A/S/D` qua Bluetooth BLE).
+  * **Nhánh [`firmware-xe`](https://github.com/nguyenthanhthe/Micromouse/tree/firmware-xe):** Firmware thi đấu gọn nhẹ (`firmware/xe/`) đã nạp trực tiếp lên xe đạt thành tích **`4,28s` (Top 2)** trên sân thi thực tế (xem thêm bản cập nhật map tại nhánh [`update_map_obstacles`](https://github.com/nguyenthanhthe/Micromouse/tree/update_map_obstacles)).
+* **Tính năng phát triển tiếp ở giai đoạn sau (Future Work):**
+  * **📷 Tích hợp Camera & Thị giác máy tính:** Bổ sung camera xử lý ảnh nhận diện sa bàn / vật cản tầm xa, mở rộng khả năng quan sát ngoài mảng ToF đơn điểm.
+  * **📱 Android Bluetooth App:** Phát triển ứng dụng di động Android kết nối trực tiếp BLE `HM-10` (`0xFFE1`) để điều khiển từ xa, giám sát telemetry trực tiếp và nạp tham số/quỹ đạo không cần laptop.
 
 ---
 
@@ -61,8 +90,8 @@ Công thức tính điểm Lượt 2 phạt cực nặng lỗi đè vạch ($-5$
 | **Vi điều khiển chính** | **STM32F411CEU6** (WeAct Black Pill V3.1) | Lõi ARM Cortex-M4, $100\text{ MHz}$, 512KB Flash, 128KB SRAM |
 | **Mạch công suất động cơ** | TI **DRV8833** Dual H-Bridge Module | Dòng định mức 1.5A/kênh, điều khiển qua 4 kênh PWM đồng bộ pha |
 | **Động cơ & Encoder** | 2× Động cơ **N20** (tỉ số truyền 1:50) kèm Encoder từ | $1400\text{ xung/vòng}$ bánh xe; đường kính bánh $32\text{ mm}$, khoảng cách trục $72\text{ mm}$ |
-| **Cảm biến khoảng cách** | 4× **VL53L0X** Laser Time-of-Flight (ToF) | Mảng cánh cung đối xứng ($+45^\circ, +10^\circ, -10^\circ, -45^\circ$), đổi địa chỉ động `0x30..0x33` |
-| **Cảm biến dò vạch biên** | 2× **ITR1502SR40A** SMD quang phản xạ tại mũi xe | Đọc trực tiếp ADC1 12-bit, mạch cực phát chung (22k pull-down), ngắt AWD $\approx 33\ \mu\text{s}$, kích hoạt phát IR qua PA8 |
+| **Cảm biến khoảng cách** | 4× **VL53L0X** Laser Time-of-Flight (ToF) | Mảng gắn ngang $0^\circ$ đối xứng ($+45^\circ, +10^\circ, -10^\circ, -45^\circ$), đổi địa chỉ động `0x30..0x33` |
+| **Cảm biến dò vạch biên** | 2× **ITR1502SR40A** SMD quang phản xạ tại mũi xe | Đọc trực tiếp ADC1 12-bit, bản thực tế dùng đơn cảm biến trái `SENS1 (PB0)` (`SENS2` ngắt phần cứng), ngắt AWD $\approx 33\ \mu\text{s}$ |
 | **Cảm biến quán tính** | **MPU-6050** 6-DoF IMU Module | Giao tiếp bus I2C1 chung, ngắt Data Ready qua `PC13` (EXTI13) |
 | **Truyền thông không dây** | Module Bluetooth **HM-10** | UART1 ($115200\text{ bps}$), nhận lệnh điều khiển thủ công ở Lượt 1 |
 | **Khối nguồn** | Pin **Li-Po 2S** ($7.4\text{V} - 8.4\text{V}$) + Buck **MP1584EN** ($5\text{V}/3\text{A}$) | P-MOSFET AO3401A (Q1) chống cắm ngược; cầu phân áp đo pin $R_1=100\text{k}, R_2=33\text{k}$ |
@@ -106,18 +135,18 @@ Danh sách các chân ngoại vi vi điều khiển STM32F411CEU6 thực sự k�
 
 ---
 
-## 5. KIẾN TRÚC PHẦN MỀM NHÚNG (BARE-METAL C)
+## 5. KIẾN TRÚC PHẦN MỀM NHÚNG (BARE-METAL C / C++17)
 
-Toàn bộ mã nguồn firmware nằm tại thư mục [`firmware/`](firmware/) được thiết kế phân tầng rõ ràng, biên dịch không dùng RTOS để tối ưu tài nguyên ($40.4\text{ KB}$ Flash, $6.4\text{ KB}$ RAM):
+Toàn bộ mã nguồn firmware chính nằm tại thư mục [`firmware/`](firmware/) được thiết kế phân tầng rõ ràng, biên dịch không dùng RTOS và **không cấp phát động (0 heap)**:
 
 ```
 firmware/
-├── app/               ← Vòng lặp chính, máy trạng thái FSM (app_fsm.c, robot_config.h)
-├── bsp/               ← Tầng trừu tượng phần cứng (PWM, ADC, Encoder, I2C, UART, IWDG)
+├── app/               ← Vòng lặp chính, máy trạng thái FSM, PWR+NRST auto-start (app_fsm.c, robot_config.h)
+├── bsp/               ← Tầng trừu tượng phần cứng (PWM, ADC, Encoder, I2C, UART, IWDG, RTC Backup)
 ├── control/           ← PI vận tốc 200Hz, Pure Pursuit, profile tốc độ, guard an toàn, odometry
 ├── drivers/           ← Trình điều khiển linh kiện (DRV8833, VL53L0X, ITR1502, MPU6050, HM-10)
-├── navigation/        ← Đường chạy vàng (golden path), suy rộng ToF, re-localization tường
-└── tools/             ← Bộ kiểm thử trên máy tính (host_sim.c, test_matrix.c)
+├── navigation/        ← Đường chạy vàng, A* 2D đa mục tiêu (C++17), suy rộng ToF nón 9 tia, ghi đường mẫu
+└── tools/             ← Bộ kiểm thử trên máy tính (host_sim.c, test_matrix.c, test_a_star.cpp...)
 ```
 
 ### Các tính năng nhúng nổi bật:
@@ -150,9 +179,7 @@ typst watch report/main.typ report/Bao_Cao_Nhung_Micromouse.pdf
 
 ## 7. XUẤT FILE GIA CÔNG PCB (GERBER & DRILL)
 
-Trọn bộ file Gerber sẵn sàng gửi thẳng cho nhà máy JLCPCB đã được đóng gói tại [`gerber/Mircomouse_JLCPCB_gerber.zip`](gerber/Mircomouse_JLCPCB_gerber.zip).
-
-Nếu cần xuất lại từ file thiết kế KiCad 10:
+Nếu cần xuất lại bộ tệp Gerber và file khoan từ file thiết kế KiCad 10:
 ```powershell
 $KICAD = "C:\Program Files\KiCad\10.0\bin\kicad-cli.exe"
 
@@ -169,19 +196,23 @@ $KICAD = "C:\Program Files\KiCad\10.0\bin\kicad-cli.exe"
 
 ```
 Mircomouse/
-├── README.md                           ← Tài liệu tổng quan dự án (file này)
-├── report/                             ← Thư mục báo cáo học thuật Typst
-│   ├── Bao_Cao_Nhung_Micromouse.pdf    ← File PDF báo cáo 41 trang hoàn chỉnh
+├── README.md                           ← Tài liệu tổng quan & thành tích dự án (file này)
+├── CHANGELOG.md                        ← Nhật ký thay đổi và kết quả kiểm thử chi tiết
+├── desktop_hub/                        ← Trạm điều khiển & Telemetry BLE (FastAPI Web + PyQt6 + WASD/Xbox)
+├── sim/                                ← Bộ mô phỏng sa bàn động học (Python) & layout chính thức
+├── scripts/                            ← Công cụ số hóa ảnh sân ngày thi & pipeline nạp nhanh
+├── report/                             ← Thư mục báo cáo học thuật Typst (PDF 41 trang)
+│   ├── Bao_Cao_Nhung_Micromouse.pdf    ← File PDF báo cáo hoàn chỉnh
 │   ├── main.typ                        ← Mã nguồn văn bản báo cáo
 │   ├── uet_template.typ                ← Template phom dáng chuẩn UET
 │   └── images/                         ← Hình ảnh phục vụ in ấn báo cáo
-├── firmware/                           ← Mã nguồn C nhúng (bare-metal)
+├── firmware/                           ← Mã nguồn C/C++ nhúng chính (bare-metal, 0 heap)
 │   ├── app/                            ← Logic ứng dụng, FSM và cấu hình hệ thống
 │   ├── bsp/                            ← Trình khởi tạo ngoại vi STM32F4 (kèm IWDG)
 │   ├── control/                        ← Thuật toán điều khiển PI, Pure Pursuit & safety guard
 │   ├── drivers/                        ← Driver linh kiện (VL53L0X, DRV8833, MPU6050...)
-│   ├── navigation/                     ← Đường chạy vàng, suy rộng ToF, re-localization tường
-│   └── tools/                          ← Kiểm thử máy tính: host_sim.c, test_matrix.c
+│   ├── navigation/                     ← Đường chạy vàng, A* 2D, suy rộng ToF, re-localization tường
+│   └── tools/                          ← Kiểm thử máy tính: host_sim.c, test_matrix.c, test_a_star.cpp
 ├── hardware/                           ← Thiết kế phần cứng trên KiCad 10
 │   ├── Mircomouse.kicad_pcb            ← Bản vẽ mạch in PCB 2 lớp
 │   ├── Mircomouse.kicad_pro            ← File dự án KiCad
@@ -191,10 +222,9 @@ Mircomouse/
 │   ├── 04_Sensors_ToF.kicad_sch        ← Nguyên lý: Mảng ToF & Mắt Line
 │   ├── 05_User_Interface.kicad_sch     ← Nguyên lý: Nút bấm & Đèn LED
 │   └── Mircomouse.pretty/              ← Thư viện footprint linh kiện
-├── gerber/                             ← Bộ tệp gia công chuẩn RS-274X
-│   ├── Mircomouse_JLCPCB_gerber.zip    ← File nén nộp thẳng cho JLCPCB
-│   └── drc_final.rpt                   ← Báo cáo kiểm định DRC mạch in
-└── docs/                               ← Tài liệu kỹ thuật dự án
+└── docs/                               ← Tài liệu kỹ thuật, ảnh thực tế & media dự án
+    ├── img_robot_real.jpg              ← Ảnh robot Micromouse thành phẩm thực tế
+    ├── run_4_28s.gif                   ← Bản xem nhanh lượt chạy 4,28s (Top 2)
     ├── FIELD_BRINGUP_AND_TUNING_GUIDE.md ← Hướng dẫn bring-up phần cứng & tuning PID tại sân
     ├── TELEMETRY_PROTOCOL.md           ← Giao thức lệnh $-command qua Bluetooth (ground station)
     ├── GPIO_MAP.md                     ← Sơ đồ chân chi tiết V3.0

@@ -159,3 +159,41 @@ def test_long_set_goes_by_index():
     out = e._fit_ascii("$SET,diag_halt,15.5")
     assert out.startswith(b"$SET,#19,15.5*") and len(out) <= 20
     assert e._fit_ascii("$SET,FENCE,22").startswith(b"$SET,FENCE,22*")   # short lines keep the name
+
+
+def test_keyboard_wasd_ble_communication_and_safety():
+    """Phím WASD gửi qua /ws tạo lệnh CMD_DRIVE qua BLE, nhường tay cầm thật và dừng khi ngắt."""
+    from core import framing
+    from core.arbitrator import Arbitrator
+    from core.xbox_engine import XboxState
+
+    arb = Arbitrator(speed_limit=40)
+    now = time.monotonic()
+
+    # 1. Nhấn W (ry = -1.0): tiến thẳng tốc độ trần 40%
+    arb.set_xbox(XboxState(connected=True, name="Web Keyboard WASD", rx=0.0, ry=-1.0, ts=now), source="keyboard")
+    cmd = arb.tick(now)
+    assert cmd.cmd == framing.CMD_DRIVE
+    assert cmd.speed_l == 40 and cmd.speed_r == 40
+    assert arb.source == "WASD" and arb.input == "keyboard"
+
+    # 2. W + D + Shift (Turbo x1.6 -> limit 64%): bo cua phải êm
+    arb.set_xbox(XboxState(connected=True, name="Web Keyboard WASD", rx=1.0, ry=-1.0, rt=1.0, ts=now), source="keyboard")
+    cmd = arb.tick(now)
+    assert cmd.speed_l > cmd.speed_r > 0
+    assert cmd.flags & framing.FLAG_TURBO
+
+    # 3. Nếu tay cầm thật (web/pygame) đang giữ cần thì ưu tiên tay cầm thật
+    arb.set_xbox(XboxState(connected=True, name="Xbox", rx=0.0, ry=-0.5, ts=now), source="web")
+    arb.set_xbox(XboxState(connected=True, name="Web Keyboard WASD", rx=0.0, ry=1.0, ts=now), source="keyboard")
+    cmd = arb.tick(now)
+    assert arb.input == "web" and arb.source == "XBOX"
+    assert cmd.speed_l > 0
+
+    # 4. Ngắt nguồn bàn phím (hoặc thả phím) -> về IDLE 0, 0
+    arb.set_xbox(XboxState(connected=False, name="Xbox", ts=now), source="web")
+    arb.set_xbox(XboxState(connected=True, name="Web Keyboard WASD", rx=0.0, ry=-1.0, ts=now), source="keyboard")
+    assert arb.tick(now).speed_l > 0
+    arb.set_xbox(XboxState(connected=False, name="Web Keyboard WASD", ts=now), source="keyboard")
+    cmd = arb.tick(now)
+    assert cmd.cmd == framing.CMD_DRIVE and cmd.speed_l == 0 and cmd.speed_r == 0 and arb.source == "IDLE"

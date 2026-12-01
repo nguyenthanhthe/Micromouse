@@ -1,8 +1,14 @@
 # CHANGELOG
 
-Nhật ký dự án Micromouse, cập nhật 30/11/2026. Chỉ ghi kết quả đã kiểm tra được; số đo trên xe thật sẽ thêm khi có.
+Nhật ký dự án Micromouse, cập nhật 01/12/2026. Chỉ ghi kết quả đã kiểm tra được; số đo trên xe thật sẽ thêm khi có.
 
 ## Đã làm
+
+### Tổng kết môn học (`v1.0-final`): Top 2 thành tích `4,28s`, điều khiển WASD BLE trên Hub & mở public repository (01/12/2026)
+- **Kết quả thi đấu chính thức**: Hoàn thành sa bàn chữ U $180 \times 120\text{ cm}$ với **thành tích `4,28s` — Top 2 toàn khóa** (chỉ sau Top 1 `3,88s`). Đã chốt toàn bộ phần cứng PCB V3 và firmware thuật toán trên `main` và `firmware-xe` (`08fffe9` / `update_map_obstacles`), dành các tính năng mở rộng (**Camera thị giác máy tính**, **Android Bluetooth App**) cho giai đoạn phát triển sau.
+- **Cập nhật tài liệu & media trên `README.md`**: Đăng ảnh xe thành phẩm (`docs/img_robot_real.jpg`), video lượt chạy `4,28s` nhúng trực tiếp qua GitHub `user-attachments`, và bản xem nhanh `docs/run_4_28s.gif` hiển thị trực tiếp trên cả desktop lẫn mobile.
+- **Điều khiển bàn phím `W/A/S/D` qua BLE trên Desktop Hub (`desktop_hub/`)**: Bổ sung thẻ `#card-wasd`, WebSocket `type: "keyboard"` tại 30 Hz trong `server.py`, xử lý `source="keyboard"` (`source="WASD"`) trong `arbitrator.py` (tự nhường tay cầm Xbox nếu cắm, tự dừng khi mất focus/rớt kết nối), và unit test `test_keyboard_wasd_ble_communication_and_safety`.
+- **Kiểm tra đã thực hiện (sau chỉnh sửa cuối)**: `python -m pytest desktop_hub/tests -q` (**109/109 PASS**), `node --check desktop_hub/web/assets/app.js` (**Syntax OK**), `python firmware/tools/check_firmware.py` (**11/11 PASS**), `.\scripts\exam_option2.ps1 -BuildOnly` (**5/5 PASS**, ARM Release `ROM 75.872 B`, `RAM 59.096 B`, **0 heap**).
 
 ### Nâng cấp toàn diện bản thi đấu `main`: `PWR+NRST` tự chạy, đồng bộ 4 ToF ngang `0°` / `±45°`, định vị nón 9 tia & A\* 2D đổi đường khi đang chạy `45 cm` (30/11/2026)
 - **Thay thế hoàn toàn nút `SW3`/`SW4` bị hỏng bằng `PWR + NRST` qua `RTC->BKP0R/BKP1R` (`bsp.h`, `bsp_system.c`, `app_fsm.c`, `robot_config.h`)**:

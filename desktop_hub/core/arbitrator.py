@@ -80,9 +80,14 @@ class Arbitrator:
             self._pygame_seen = now
         elif source == "web" and now - self._pygame_seen < XBOX_STALE_S:
             return                            # pygame đang đọc chính tay cầm này
+        elif source == "keyboard":
+            # Tay cầm thật (pygame/web) đang giữ cần thì ưu tiên tay cầm; không thì cho bàn phím WASD lái.
+            if self.input in ("pygame", "web") and self.xbox is not None \
+                    and self.xbox.connected and self._fresh(self.xbox, now) and self.xbox.active:
+                return
         # Nếu gamepad gửi tới không connected, chỉ nhận nếu hiện tại chưa có gamepad connected nào
         if not st.connected and self.xbox is not None and self.xbox.connected \
-                and self._fresh(self.xbox, now):
+                and self._fresh(self.xbox, now) and source != self.input:
             return
         if not st.connected and source == self.input:
             log.warning("tay cầm %s đã ngắt", source)
@@ -194,10 +199,10 @@ class Arbitrator:
                 if hat_x != 0 and abs(steer) < 0.1:
                     steer = float(hat_x) # +1.0 rẽ phải, -1.0 rẽ trái
 
-            # Turbo tăng tốc mượt mà khi bóp cò RT (> 0.25)
+            # Turbo tăng tốc mượt mà khi bóp cò RT (> 0.25) hoặc giữ Shift trên bàn phím WASD
             limit = (self.speed_limit / 100.0) * (1.6 if xb.rt > 0.25 else 1.0)
             limit = min(1.0, limit)
-            self.source = "XBOX"
+            self.source = "WASD" if self.input == "keyboard" else "XBOX"
 
             k_steer = 0.40  # 40% hệ số quẹo êm: chống văng, chống xoay vòng tròn đột ngột
             if abs(thr) > 0.05:
@@ -237,7 +242,7 @@ class Arbitrator:
             "speed_limit": self.speed_limit, "steer_expo": self.steer_expo,
             "stick": None if xb is None else {
                 "lx": round(xb.lx, 2), "ly": round(xb.ly, 2),
-                "rx": round(xb.rx, 2), "rt": round(xb.rt, 2)},
+                "rx": round(xb.rx, 2), "ry": round(xb.ry, 2), "rt": round(xb.rt, 2)},
             "agent": None if ag is None else {
                 "speed": ag.speed, "remaining_ms": round(max(0.0, ag.deadline - now) * 1000)},
             "agent_revs": self.agent_revs,

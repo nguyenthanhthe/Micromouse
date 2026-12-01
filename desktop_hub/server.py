@@ -298,11 +298,29 @@ async def ws(sock: WebSocket) -> None:
                         ts=time.monotonic()
                     )
                     engine.arb.set_xbox(xb, source="web")
+                elif data.get("type") == "keyboard":
+                    enabled = bool(data.get("enabled", True))
+                    rx = max(-1.0, min(1.0, float(data.get("rx", 0.0))))
+                    ry = max(-1.0, min(1.0, float(data.get("ry", 0.0))))
+                    rt = max(0.0, min(1.0, float(data.get("rt", 0.0))))
+                    xb = XboxState(
+                        connected=enabled,
+                        name="Web Keyboard WASD",
+                        rx=rx if enabled else 0.0,
+                        ry=ry if enabled else 0.0,
+                        rt=rt if enabled else 0.0,
+                        buttons=dict(data.get("buttons", {})) if enabled else {},
+                        hat=(0, 0),
+                        ts=time.monotonic(),
+                    )
+                    engine.arb.set_xbox(xb, source="keyboard")
             except Exception:
                 pass
     except WebSocketDisconnect:
         pass
     finally:
+        if engine.arb.input == "keyboard":
+            engine.arb.set_xbox(XboxState(connected=False, name="Web Keyboard WASD"), source="keyboard")
         task.cancel()
 
 

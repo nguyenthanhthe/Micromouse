@@ -169,6 +169,27 @@
     </div>
 
     <div id="runcol">
+      <div class="card" id="card-wasd">
+        <div class="chead"><h2>Điều khiển WASD (BLE)</h2><small id="wasd-badge" class="mono">Sẵn sàng (30 Hz BLE)</small></div>
+        <div class="cbody">
+          <div class="wasd-bar">
+            <button class="btn primary sm" id="btn-wasd-toggle" type="button" title="Bật hoặc tắt bắt phím W/A/S/D từ bàn phím PC">Đang bật WASD</button>
+            <span class="wasd-state mono" id="wasd-live">BLE: <b>Đứng yên</b></span>
+          </div>
+          <div class="wasd-grid" role="group" aria-label="Phím lái WASD qua Bluetooth">
+            <button class="wasd-key" type="button" id="k-turbo" data-key="shift" title="Giữ Shift: tăng tốc Turbo x1.6">Shift<small>Turbo ×1.6</small></button>
+            <button class="wasd-key" type="button" id="k-w" data-key="w" title="W hoặc mũi tên lên: Tiến">W<small>Tiến</small></button>
+            <button class="wasd-key stop" type="button" id="k-stop" data-key="stop" title="Space: Dừng ngay lập tức">Space<small>Dừng</small></button>
+            <button class="wasd-key" type="button" id="k-a" data-key="a" title="A hoặc mũi tên trái: Rẽ trái">A<small>Trái</small></button>
+            <button class="wasd-key" type="button" id="k-s" data-key="s" title="S hoặc mũi tên xuống: Lùi">S<small>Lùi</small></button>
+            <button class="wasd-key" type="button" id="k-d" data-key="d" title="D hoặc mũi tên phải: Rẽ phải">D<small>Phải</small></button>
+          </div>
+          <div class="hint-row note">
+            <span>Giữ <code class="mono">W/A/S/D</code> hoặc mũi tên (hỗ trợ <code class="mono">W+A</code>, <code class="mono">W+D</code>). <code class="mono">[</code>/<code class="mono">]</code> đổi trần ±10%, <code class="mono">Shift</code> Turbo, <code class="mono">Space</code> dừng ngay.</span>
+          </div>
+        </div>
+      </div>
+
       <div class="card">
         <div class="chead"><h2>Quy trình vận hành</h2></div>
         <div class="cbody">
@@ -229,7 +250,7 @@
           </div>
           <div class="hint-row note">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="6" y1="10" x2="6" y2="10.01"/><line x1="10" y1="10" x2="10" y2="10.01"/><line x1="14" y1="10" x2="14" y2="10.01"/><line x1="18" y1="10" x2="18" y2="10.01"/><line x1="8" y1="15" x2="16" y2="15"/></svg>
-            <span>Phím lái W/A/S/D dùng tham số <code class="mono">MAN_V</code> trong tab Tham số.</span>
+            <span>Phím lái <code class="mono">W/A/S/D</code> (BLE): dùng cùng trần tốc độ ở trên; <code class="mono">[</code>/<code class="mono">]</code> đổi ±10%, giữ <code class="mono">Shift</code> Turbo ×1.6.</span>
           </div>
         </div>
       </div>

@@ -772,10 +772,16 @@
     $("release").classList.toggle("show", !!arb.estop);
 
     const pad = $("pad-pill");
-    const padOk = arb.xbox_connected;
+    const padOk = arb.xbox_connected || (wasdEnabled && !hasWebGamepad);
     pad.className = "tcell live " + (padOk ? "ok" : "warn");
-    $("xbs").textContent = padOk ? (arb.input === "web" ? "Trình duyệt" : "USB") : "Chưa có";
-    pad.title = (d.hints || []).find(h => /tay cầm/i.test(h)) || "Nguồn tay cầm";
+    const padLabel = arb.input === "keyboard" ? "Phím WASD (BLE)"
+      : (arb.xbox_connected ? (arb.input === "web" ? "Trình duyệt" : "USB")
+      : (wasdEnabled ? "WASD sẵn sàng" : "Chưa có"));
+    $("xbs").textContent = padLabel;
+    pad.title = arb.input === "keyboard"
+      ? "Đang điều khiển giao tiếp BLE bằng phím WASD trên PC"
+      : (wasdEnabled ? "Phím WASD (BLE) đã sẵn sàng — nhấn W/A/S/D để lái"
+        : ((d.hints || []).find(h => /tay cầm/i.test(h)) || "Nguồn tay cầm"));
 
     if (t) {
       $("vbat").textContent = t.vbat_v.toFixed(1);
@@ -933,10 +939,192 @@
     else showStick(0, 0, 0);
   }
 
+  /* ==================== Phím WASD (Giao tiếp BLE PC <-> Xe) ==================== */
+  let wasdEnabled = true;
+  const wasdHeld = { w: false, a: false, s: false, d: false, shift: false, stop: false };
+  let lastWasdSend = 0;
+  let wasdWasActive = false;
+
+  function isTypingTarget(el) {
+    if (!el) return false;
+    const tag = (el.tagName || "").toUpperCase();
+    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || !!el.isContentEditable;
+  }
+
+  function mapCodeToWasd(code) {
+    switch (code) {
+      case "KeyW": case "ArrowUp": return "w";
+      case "KeyS": case "ArrowDown": return "s";
+      case "KeyA": case "ArrowLeft": return "a";
+      case "KeyD": case "ArrowRight": return "d";
+      case "ShiftLeft": case "ShiftRight": return "shift";
+      case "Space": return "stop";
+      default: return null;
+    }
+  }
+
+  function wasdVector() {
+    if (!wasdEnabled || wasdHeld.stop) return { rx: 0, ry: 0, rt: 0, active: false };
+    const thr = (wasdHeld.w ? 1 : 0) - (wasdHeld.s ? 1 : 0);
+    const steer = (wasdHeld.d ? 1 : 0) - (wasdHeld.a ? 1 : 0);
+    const rt = wasdHeld.shift ? 1.0 : 0.0;
+    return { rx: steer, ry: -thr, rt, active: (thr !== 0 || steer !== 0) };
+  }
+
+  function renderWasdUi() {
+    const btn = $("btn-wasd-toggle");
+    const badge = $("wasd-badge");
+    const live = $("wasd-live");
+    if (btn) {
+      btn.classList.toggle("primary", wasdEnabled);
+      btn.textContent = wasdEnabled ? "Đang bật WASD" : "Bật phím WASD";
+    }
+    if (badge) badge.textContent = wasdEnabled ? "Sẵn sàng (30 Hz BLE)" : "Đã tắt";
+    for (const k of ["w", "a", "s", "d", "shift", "stop"]) {
+      const el = $("k-" + (k === "shift" ? "turbo" : k));
+      if (el) el.classList.toggle("on", wasdEnabled && !!wasdHeld[k]);
+    }
+    if (live) {
+      if (!wasdEnabled) {
+        live.innerHTML = "BLE: <b>Đã tắt</b>";
+      } else if (wasdHeld.stop) {
+        live.innerHTML = 'BLE: <b style="color:var(--danger)">DỪNG</b>';
+      } else {
+        const v = wasdVector();
+        const parts = [];
+        if (v.ry < 0) parts.push("Tiến");
+        else if (v.ry > 0) parts.push("Lùi");
+        if (v.rx < 0) parts.push("Trái");
+        else if (v.rx > 0) parts.push("Phải");
+        if (v.active && v.rt > 0.5) parts.push("TURBO");
+        live.innerHTML = "BLE: <b>" + (parts.length ? parts.join(" + ") : "Đứng yên") + "</b>";
+      }
+    }
+  }
+
+  function sendWasdNow(force) {
+    if (hasWebGamepad) return;
+    const v = wasdVector();
+    const shouldSend = force || v.active || wasdWasActive;
+    if (!shouldSend) return;
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({
+        type: "keyboard",
+        enabled: wasdEnabled,
+        rx: v.rx,
+        ry: v.ry,
+        rt: v.active ? v.rt : 0.0,
+        buttons: {},
+      }));
+    }
+    if (v.active) showStick(v.rx, v.ry, v.rt);
+    else if (wasdWasActive) showStick(0, 0, 0);
+    wasdWasActive = v.active;
+    lastWasdSend = performance.now();
+  }
+
+  function clearWasdKeys(sendStop) {
+    let changed = false;
+    for (const k of Object.keys(wasdHeld)) {
+      if (wasdHeld[k]) { wasdHeld[k] = false; changed = true; }
+    }
+    renderWasdUi();
+    if (sendStop && (changed || wasdWasActive)) sendWasdNow(true);
+  }
+
+  function stepWasdSpeed(delta) {
+    const cur = (rCap ? parseInt(rCap.value, 10) : 35) || 35;
+    const next = Math.max(15, Math.min(100, cur + delta));
+    if (rCap) rCap.value = String(next);
+    if ($("val-cap-pct")) $("val-cap-pct").textContent = next;
+    if ($("val-cap-cms")) $("val-cap-cms").textContent = Math.round(DRIVE_MAX_CMS * next / 100);
+    applyTuning(next, undefined);
+  }
+
+  function pollKeyboardWasd() {
+    if (!wasdEnabled || hasWebGamepad) return;
+    const v = wasdVector();
+    if (!v.active && !wasdWasActive) return;
+    const now = performance.now();
+    if (now - lastWasdSend >= 33) sendWasdNow(false);
+  }
+
+  window.addEventListener("keydown", e => {
+    if (!wasdEnabled || isTypingTarget(e.target)) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === "BracketLeft" || e.code === "Minus") {
+      e.preventDefault(); stepWasdSpeed(-10); return;
+    }
+    if (e.code === "BracketRight" || e.code === "Equal") {
+      e.preventDefault(); stepWasdSpeed(+10); return;
+    }
+    const k = mapCodeToWasd(e.code);
+    if (!k) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    if (k === "stop") {
+      wasdHeld.w = wasdHeld.a = wasdHeld.s = wasdHeld.d = false;
+      wasdHeld.stop = true;
+    } else {
+      wasdHeld.stop = false;
+      wasdHeld[k] = true;
+    }
+    renderWasdUi();
+    sendWasdNow(true);
+  });
+
+  window.addEventListener("keyup", e => {
+    const k = mapCodeToWasd(e.code);
+    if (!k || !wasdHeld[k]) return;
+    wasdHeld[k] = false;
+    renderWasdUi();
+    sendWasdNow(true);
+  });
+
+  window.addEventListener("blur", () => clearWasdKeys(true));
+  document.addEventListener("visibilitychange", () => { if (document.hidden) clearWasdKeys(true); });
+
+  if ($("btn-wasd-toggle")) {
+    $("btn-wasd-toggle").addEventListener("click", () => {
+      wasdEnabled = !wasdEnabled;
+      if (!wasdEnabled) clearWasdKeys(true);
+      else { renderWasdUi(); sendWasdNow(true); }
+    });
+  }
+  document.querySelectorAll("#card-wasd .wasd-key").forEach(btn => {
+    const k = btn.dataset.key;
+    const down = ev => {
+      ev.preventDefault();
+      if (!wasdEnabled) wasdEnabled = true;
+      if (k === "stop") {
+        wasdHeld.w = wasdHeld.a = wasdHeld.s = wasdHeld.d = false;
+        wasdHeld.stop = true;
+      } else {
+        wasdHeld.stop = false;
+        wasdHeld[k] = true;
+      }
+      renderWasdUi();
+      sendWasdNow(true);
+    };
+    const up = ev => {
+      ev.preventDefault();
+      if (!wasdHeld[k]) return;
+      wasdHeld[k] = false;
+      renderWasdUi();
+      sendWasdNow(true);
+    };
+    btn.addEventListener("pointerdown", down);
+    btn.addEventListener("pointerup", up);
+    btn.addEventListener("pointerleave", up);
+    btn.addEventListener("pointercancel", up);
+  });
+  renderWasdUi();
+
   let frameError = "";
   function frame() {
     try {
       pollWebGamepad();
+      pollKeyboardWasd();
       const page = document.body.dataset.page;
       if (page === "run") drawRunMap();
       if (page === "sensors") { drawAvatar(); drawXbox(); }
