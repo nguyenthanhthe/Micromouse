@@ -134,10 +134,10 @@ static float cach_than(const vi_tri_t *vt)
         };
         for (int t = 0; t < 4; t++) {                 /* 4 cạnh mỗi tấm ToF */
             float a = k_tof_hdr[t][2] * 0.0174533f, fx = cosf(a), fy = sinf(a), ax = -fy, ay = fx;
-            float m = -1.25f + 2.5f * u, l = 0.45f * u;
+            float m = -1.25f + 2.5f * u, l = 0.6f * u;    /* 30/11: tấm chìa 6 mm ngoài header (Hưng đo) */
             float h0x = k_tof_hdr[t][0], h0y = k_tof_hdr[t][1];
             vien[4 + 4 * t][0] = h0x + ax * m;          vien[4 + 4 * t][1] = h0y + ay * m;
-            vien[5 + 4 * t][0] = h0x + ax * m + fx * 0.45f; vien[5 + 4 * t][1] = h0y + ay * m + fy * 0.45f;
+            vien[5 + 4 * t][0] = h0x + ax * m + fx * 0.6f; vien[5 + 4 * t][1] = h0y + ay * m + fy * 0.6f;
             vien[6 + 4 * t][0] = h0x - ax * 1.25f + fx * l; vien[6 + 4 * t][1] = h0y - ay * 1.25f + fy * l;
             vien[7 + 4 * t][0] = h0x + ax * 1.25f + fx * l; vien[7 + 4 * t][1] = h0y + ay * 1.25f + fy * l;
         }

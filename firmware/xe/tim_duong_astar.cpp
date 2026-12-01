@@ -10,6 +10,8 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "cau_hinh.h"   /* VN_DAN_CM, VN_DAN_GOC_TOI_DA_RAD */
+
 
 /* ===================================================================== */
 /* Giao diện C cho phần còn lại của firmware  (file gốc: navigation/nav_bridge.h) */
@@ -70,10 +72,17 @@ uint16_t luoi_so_byte_ram(void);
 
 /* Chặn một khối vuông 10 cm với lề nới noi_cm (tâm xe phải cách mặt khối chừng này). */
 void luoi_chan_khoi_noi_cm(float tam_x_cm, float tam_y_cm, float noi_cm);
+void luoi_bo_goc(bool bat);
+void cong_lan_cam_vt(bool cam);
+void cong_lan_vt_tam(bool cam);
 
 /* A* tới từng đích trong danh sách, giữ đường ngắn nhất. false: không đích nào tới được. */
 bool luoi_tim_duong_nhieu_dich_cm(float dau_x_cm, float dau_y_cm, const float *dich_x_cm, const float *dich_y_cm,
                                   uint8_t so_dich, ds_diem_den_t *ra);
+bool luoi_tim_duong_theo_huong_cm(float dau_x_cm, float dau_y_cm, float huong_rad, const float *dich_x_cm,
+                                  const float *dich_y_cm, uint8_t so_dich, ds_diem_den_t *ra);
+bool cong_lan_tao(float x_cm, float y_cm, float huong_rad, ds_diem_den_t *ra);
+float cong_do_dai_cm(const ds_diem_den_t *d);
 
 #ifdef __cplusplus
 }
@@ -126,6 +135,8 @@ public:
     /* Chặn mọi ô có tâm nằm trong hình chữ nhật song song trục (tâm cx/cy, nửa kích
      * thước). */
     void chanHinhChuNhatCm(float cx, float cy, float nua_rong_cm, float nua_cao_cm);
+    /* 01/12 10:55: chặn ô có tâm cách hộp vuông (tâm cx, cy, nửa cạnh nua_cm) không quá noi_cm (nới bo góc). */
+    void chanHopBoGocCm(float cx, float cy, float nua_cm, float noi_cm);
 
     /* Chặn mọi ô có tâm nằm cách (cx, cy) không quá ban_kinh_cm. */
     void chanHinhTronCm(float cx, float cy, float ban_kinh_cm);
@@ -141,6 +152,8 @@ public:
 
     /* Chỉ đọc trạng thái chiếm chỗ của một ô (test trên máy tính, telemetry). */
     bool oBiChanCongKhai(int ix, int iy) const { return bi_chan(ix, iy); }
+    /* Đoạn thẳng (cm của sân) không qua ô bị chặn nào (30/11: đoạn đầu theo hướng xe). */
+    bool doanTrongCm(float x0, float y0, float x1, float y1) const { int ns = 600; return nhinThangCm(x0, y0, x1, y1, ns); }
     void luuChiem(uint8_t *dst) const { std::memcpy(dst, chiem_, sizeof(chiem_)); }
     void khoiPhucChiem(const uint8_t *src) { std::memcpy(chiem_, src, sizeof(chiem_)); }
     static constexpr int kSoByteChiem = (kSoO + 7) / 8;
@@ -262,6 +275,29 @@ bool BoTimDuong::bi_chan(int ix, int iy) const
     }
     int i = chiSoO(ix, iy);
     return (chiem_[i >> 3] & (uint8_t)(1u << (i & 7))) != 0u;
+}
+
+void BoTimDuong::chanHopBoGocCm(float cx, float cy, float nua_cm, float noi_cm)
+{
+    if (!(nua_cm >= 0.0f) || !(noi_cm >= 0.0f)) {
+        return;
+    }
+    const float r = nua_cm + noi_cm;
+    int x0 = kep_nguyen((int)(((cx - r) - kX0Cm) / kOCm), 0, kLuoiNX - 1);
+    int x1 = kep_nguyen((int)(((cx + r) - kX0Cm) / kOCm), 0, kLuoiNX - 1);
+    int y0 = kep_nguyen((int)(((cy - r) - kY0Cm) / kOCm), 0, kLuoiNY - 1);
+    int y1 = kep_nguyen((int)(((cy + r) - kY0Cm) / kOCm), 0, kLuoiNY - 1);
+    for (int iy = y0; iy <= y1; iy++) {
+        for (int ix = x0; ix <= x1; ix++) {
+            float dx = std::fabs(kX0Cm + kOCm * (float)ix - cx) - nua_cm;
+            float dy = std::fabs(kY0Cm + kOCm * (float)iy - cy) - nua_cm;
+            dx = dx > 0.0f ? dx : 0.0f;
+            dy = dy > 0.0f ? dy : 0.0f;
+            if (dx * dx + dy * dy <= noi_cm * noi_cm) {
+                datBiChan(ix, iy);
+            }
+        }
+    }
 }
 
 void BoTimDuong::chanHinhChuNhatCm(float cx, float cy, float nua_rong_cm, float nua_cao_cm)
@@ -720,8 +756,19 @@ uint16_t luoi_so_byte_ram(void)
     return (uint16_t)sizeof(g_luoi);
 }
 
+static bool g_bo_goc = false;                   /* 10:55: nới khối bo góc (mức lề hẹp / sát) */
+
+void luoi_bo_goc(bool bat)
+{
+    g_bo_goc = bat;
+}
+
 void luoi_chan_khoi_noi_cm(float tam_x_cm, float tam_y_cm, float noi_cm)
 {
+    if (g_bo_goc) {
+        g_luoi.chanHopBoGocCm(tam_x_cm, tam_y_cm, DD_NUA_KHOI_CM, noi_cm);
+        return;
+    }
     g_luoi.chanHinhChuNhatCm(tam_x_cm, tam_y_cm, DD_NUA_KHOI_CM + noi_cm, DD_NUA_KHOI_CM + noi_cm);
 }
 
@@ -768,6 +815,105 @@ bool luoi_tim_duong_nhieu_dich_cm(float dau_x_cm, float dau_y_cm, const float *d
     }
     g_luoi.khoiPhucChiem(chiem_goc);
     return co;
+}
+
+bool luoi_tim_duong_theo_huong_cm(float dau_x_cm, float dau_y_cm, float huong_rad, const float *dich_x_cm,
+                                  const float *dich_y_cm, uint8_t so_dich, ds_diem_den_t *ra)
+{
+    static ds_diem_den_t thu;                  /* tĩnh: không cấp phát */
+    const float lx = dau_x_cm + VN_DAN_CM * std::cos(huong_rad), ly = dau_y_cm + VN_DAN_CM * std::sin(huong_rad);
+
+    if (VN_DAN_CM > 0.0f && g_luoi.doanTrongCm(dau_x_cm, dau_y_cm, lx, ly) &&
+        luoi_tim_duong_nhieu_dich_cm(lx, ly, dich_x_cm, dich_y_cm, so_dich, &thu) && thu.n >= 2U &&
+        (int)thu.n + 1 <= DD_SO_DIEM_TOI_DA) {
+        float g = std::atan2(thu.y_cm[1] - thu.y_cm[0], thu.x_cm[1] - thu.x_cm[0]) - huong_rad;
+        g = std::atan2(std::sin(g), std::cos(g));
+        if (std::fabs(g) <= VN_DAN_GOC_TOI_DA_RAD) {
+            for (int i = (int)thu.n; i > 0; i--) {   /* thêm chỗ xe vào đầu: xe -> đoạn thẳng -> đường A* */
+                thu.x_cm[i] = thu.x_cm[i - 1];
+                thu.y_cm[i] = thu.y_cm[i - 1];
+            }
+            thu.x_cm[0] = dau_x_cm;
+            thu.y_cm[0] = dau_y_cm;
+            thu.n++;
+            *ra = thu;
+            return true;
+        }
+    }
+    return luoi_tim_duong_nhieu_dich_cm(dau_x_cm, dau_y_cm, dich_x_cm, dich_y_cm, so_dich, ra);
+}
+
+/* 01/12 06:50 (CONG_LIEN): A* tới đầu làn qua khe T17-T16, nối thêm điểm cuối làn thẳng xuống. Ở đây (không phải
+ * bam_duong.c) vì cần bộ tìm đường; các bài test không link A* vẫn build được. */
+static bool g_cam_vt = false;                  /* 11:05: đã bị chặn trên lối vào thẳng làn: chỉ dùng góc ngoài */
+
+static bool g_cam_vt_tam = false;              /* 11:10: lần tìm đường này không dùng lối vào thẳng làn */
+
+void cong_lan_cam_vt(bool cam)
+{
+    g_cam_vt = cam;
+}
+
+void cong_lan_vt_tam(bool cam)
+{
+    g_cam_vt_tam = cam;
+}
+
+bool cong_lan_tao(float x_cm, float y_cm, float huong_rad, ds_diem_den_t *ra)
+{
+    /* 01/12 07:00 (xe thật 06:54, Hưng: "khúc cua giữa 15 và 16 nên sâu hơn"): quẹo ở đúng đầu làn thì xe cắt góc, vào
+     * làn lệch về phía T15 / T17 rồi bị T17 chặn. Đi ngang quá làn tới CONG_LAN_VAO_X_CM rồi mới chéo về làn ở
+     * CONG_LAN_TREN_Y_CM - CONG_LAN_THANG_CM (trên mặt trên T15), thẳng làn trước khi xuống. */
+    /* 01/12 07:40 (Hưng: "chọn đường ngắn nhất"; xe thật 07:05 đang ở (130, 48) hướng xuống lại quay đầu vòng lên
+     * trên T15, 118 cm): xe thấp hơn mặt trên T15 thì thử cả lối hành lang giữa T15 và T17: đi ngang tới x
+     * CONG_HL_X_CM (quẹo sâu, quá làn) rồi xuống khe. Lấy đường ngắn hơn. */
+    static ds_diem_den_t hl;                           /* tĩnh: không cấp phát */
+    bool co_hl = false;
+    if (CONG_HL_BAT && y_cm < CONG_HL_TU_Y_CM) {
+        float hx = CONG_HL_X_CM, hy = CONG_HL_Y_CM;
+        co_hl = luoi_tim_duong_theo_huong_cm(x_cm, y_cm, huong_rad, &hx, &hy, 1U, &hl) && hl.n + 1 <= DD_SO_DIEM_TOI_DA;
+        if (co_hl) {
+            hl.x_cm[hl.n] = CONG_X_CM;
+            hl.y_cm[hl.n] = CONG_RA_Y_CM;
+            hl.n++;
+        }
+    }
+    float cx = CONG_LAN_VAO_X_CM, cy = CONG_LAN_TREN_Y_CM;
+    bool co_tren = luoi_tim_duong_theo_huong_cm(x_cm, y_cm, huong_rad, &cx, &cy, 1U, ra) && ra->n + 2 <= DD_SO_DIEM_TOI_DA;
+    if (co_tren) {
+        ra->x_cm[ra->n] = CONG_X_CM;
+        ra->y_cm[ra->n] = CONG_LAN_TREN_Y_CM - CONG_LAN_THANG_CM;
+        ra->n++;
+        ra->x_cm[ra->n] = CONG_X_CM;                   /* làn thẳng xuống qua giữa khe tới quá vạch đích */
+        ra->y_cm[ra->n] = CONG_RA_Y_CM;
+        ra->n++;
+    }
+    /* 10:15 (CONG_VT_BAT): lối vào thẳng làn, không quặt ra mép phải */
+    static ds_diem_den_t vt;
+    bool co_vt = false;
+    if (CONG_VT_BAT && !g_cam_vt && !g_cam_vt_tam && y_cm >= CONG_HL_TU_Y_CM) {
+        float vx = CONG_VT_X_CM, vy = CONG_VT_Y_CM;
+        co_vt = luoi_tim_duong_theo_huong_cm(x_cm, y_cm, huong_rad, &vx, &vy, 1U, &vt) && vt.n + 1 <= DD_SO_DIEM_TOI_DA;
+        if (co_vt) {
+            vt.x_cm[vt.n] = CONG_X_CM;
+            vt.y_cm[vt.n] = CONG_RA_Y_CM;
+            vt.n++;
+        }
+    }
+    float l_tot = co_tren ? do_dai_duong(ra) : 1e9f;
+    if (co_vt && do_dai_duong(&vt) < l_tot) {
+        *ra = vt;
+        l_tot = do_dai_duong(&vt);
+    }
+    if (co_hl && do_dai_duong(&hl) < l_tot) {
+        *ra = hl;
+    }
+    return co_hl || co_tren || co_vt;
+}
+
+float cong_do_dai_cm(const ds_diem_den_t *d)
+{
+    return do_dai_duong(d);
 }
 
 }  // extern "C"
