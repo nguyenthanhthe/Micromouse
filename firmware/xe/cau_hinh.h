@@ -60,16 +60,17 @@
 #define VONG_LAP_NGAN_SACH_US           350U      /* nhịp 1 kHz phải chạy xong trong khoảng này (báo trong $L) */
 
 /* ---- Bám đường ----------------------------------------------------------- */
-#define TOC_DO_CHAY_CMS         26.0f     /* 30/11: tối ưu theo thước đo 11 s & ref phucnv1206 (cột phải quét vật 26 cm/s,
-                                           * cột trái 38 cm/s); đổi được bằng $SET,CRUISE (nhớ $DEF rồi $SAVE nếu flash còn lưu cũ) */
+#define TOC_DO_CHAY_CMS         30.0f     /* 01/12 (sau test xe thật): cột phải quét vật 30 cm/s, đoạn thoáng Ô 1-3
+                                           * & phóng đích 42-45 cm/s, chữ S & khe chéo 30-36 cm/s (0 quẹt khối) */
 #define TOC_DO_TOI_THIEU_CMS            6.0f
-#define GIA_TOC_TANG_CMS2               60.0f     /* 09:45: 90 -> 60 (xe thật 09:53 đụng khối cố định 2 lần ở đoạn đầu) */
-#define GIA_TOC_GIAM_CMS2               80.0f
-#define OMEGA_TOI_DA_RADS           3.0f
+#define GIA_TOC_TANG_CMS2               72.0f     /* kết hợp soft-launch 0,65x lúc đề-pa v<15 cm/s (0 trượt bánh trên gạch men) */
+#define GIA_TOC_GIAM_CMS2               110.0f    /* phanh vào cua gọn, không khóa bánh / không sụt áp pin */
+#define OMEGA_TOI_DA_RADS           4.2f      /* đủ ôm mượt mọi khúc cua mà không giật văng đuôi trên sàn gạch */
 #define NHIN_TRUOC_CM             10.0f     /* tầm nhìn trước mặc định */
-#define NHIN_TRUOC_TOI_THIEU_CM         7.5f      /* tầm nhìn ngắn ở khúc cua để không cắt góc */
-#define NHIN_TRUOC_TOI_DA_CM         14.0f     /* ổn định mượt trên đoạn thẳng tốc độ cao */
-#define NHIN_TRUOC_KV_S           0.18f     /* tự co giãn: Ld = kẹp(MIN + KV * v, MIN, MAX) */
+#define NHIN_TRUOC_TOI_THIEU_CM         7.5f      /* tầm nhìn ngắn ở khúc cua để ôm tâm đường, không cắt góc */
+#define NHIN_TRUOC_TOI_DA_CM         13.5f     /* ổn định mượt trên đoạn thẳng 45 cm/s */
+#define NHIN_TRUOC_KV_S           0.14f     /* tự co giãn theo tốc độ + độ cong phía trước */
+#define NHIN_TRUOC_K_CONG         3.5f      /* hệ số thu ngắn tầm nhìn trước theo độ cong phía trước */
 #define XOAY_SAI_HUONG_RAD    1.05f     /* lệch hướng hơn mức này thì xoay tại chỗ trước */
 #define XOAY_OMEGA_RADS         5.0f      /* 29/11: 2 -> 5 rad/s (bánh 18 cm/s), xoay về hướng đường mới nhanh như nhóm Khôi.
                                             * 29/11 chiều: 5 -> 4 và tăng dần (xe thật rít bánh ở khúc quẹo gặp vật / góc 90 độ) */
@@ -82,7 +83,7 @@
  * bo R = 8,0 cm chạy tối đa 52,9 cm/s. Ở tốc độ chạy hiện tại nó không tác dụng; tự có
  * hiệu lực khi tăng CRUISE. */
 #define GIA_TOC_NGANG_TOI_DA_CMS2           350.0f    /* 3.5 m/s^2 */
-#define BD_HE_SO_LECH_NGANG              0.6f      /* tỉ lệ kéo về đường theo lệch ngang (0 = Pure Pursuit thuần) */
+#define BD_HE_SO_LECH_NGANG              0.6f      /* tỉ lệ kéo về đường theo lệch ngang (ổn định không dao động ở 50+ cm/s) */
 
 /* ---- Mắt dò vạch (ITR1502SR40A trên ADC1 IN8/IN9) ---------------------- Cảm biến
  * quang phản xạ dán bề mặt Everlight ITR1502SR40A/TR8 (SENS1, SENS2). Khoảng cách tới
@@ -386,18 +387,15 @@
 #endif
 #define CONG_LAN_THANG_CM     8.0f   /* ... về làn ở y đầu làn - chừng này (54 cm, trên mặt trên T15) rồi thẳng xuống */
 #define CONG_LAN_X0_CM        150.0f /* trong làn khi x sân lớn hơn chừng này (mặt phải T15 / T17) */
-#define CONG_GOC_V_CMS        20.0f  /* 10:30: trong CONG_GOC_GAN_CM quanh góc vào làn (CONG_LAN_VAO_X_CM, CONG_LAN_TREN_Y_CM, cách
-                                      * mép phải 8 cm, quay ~146 độ) chạy không quá chừng này (Hưng: xe ra khỏi mép phải) */
+#define CONG_GOC_V_CMS        24.0f  /* 01/12: trong CONG_GOC_GAN_CM quanh góc vào làn sát mép phải */
 #define CONG_GOC_GAN_CM       18.0f
 #ifndef CONG_KHE_V_CMS
-#define CONG_KHE_V_CMS        12.0f  /* 10:50 (Hưng: đi theo line xanh, rẽ thẳng xuống làn): trong làn, trục xe ở y CONG_KHE_Y0..Y1
-                                      * (ngay trên khe T16-T17) chạy không quá chừng này: ToF chéo chỉ thấy góc khối bên phải
-                                      * khe khi còn ~10 cm, chậm thì kịp giữ làn (mô phỏng xe lệch phải 9 cm) */
+#define CONG_KHE_V_CMS        16.0f  /* ngay trên khe T16-T17: đủ chậm để ToF chéo căn giữa khe nhưng không bò */
 #endif
 #define CONG_KHE_Y0_CM        30.0f
 #define CONG_KHE_Y1_CM        46.0f
 #ifndef CONG_LAN_V_CMS
-#define CONG_LAN_V_CMS        20.0f
+#define CONG_LAN_V_CMS        26.0f
 #endif
 /* 07:10 thích nghi trong làn (xe thật 06:54 / 07:05: bị góc T17 chặn, xe tưởng mình ở giữa làn): bị chặn trong làn thì
  * từ ToF gần nhất suy ra xe tưởng lệch bao nhiêu (cong_lan_sua_x), sửa x, lùi rồi đi thẳng xuống lại, không chặn khe. */
@@ -501,7 +499,10 @@
 #define VN_PHONG_BAT          1
 #define VN_PHONG_QUA_CM       13.0f
 #define VN_PHONG_SIN          (-0.7f)
-#define VN_PHONG_V_CMS        40.0f
+#define VN_PHONG_V_CMS        42.0f  /* phóng thẳng đoạn cuối qua vạch đích (ổn định, không sụt áp, không văng vạch) */
+#define VN_PHONG_CHINH_Y_CM   40.0f  /* trên đường chính ở Ô 5 (y < chừng này, ToF trước trống & 2 ToF chéo thoáng): phóng đích */
+#define VN_PHONG_TOF_MM       450U
+#define VN_PHONG_CHEO_MM      100U   /* cả hai ToF chéo phải thoáng >= chừng này mới phóng (sát T16 thì giữ 30 cm/s sửa làn) */
 #define CONG_LUON_D0_MM       93.0f  /* ToF chéo đọc chừng này khi xe ở giữa khe 20 cm (6,6 cm vuông góc / sin 45 độ) */
 #define CONG_LUON_THAY_MM     140U   /* chỉ dùng số đo dưới chừng này (xa hơn: tia chạm mặt trên khối, không cho biết ngang) */
 #define CONG_LUON_TRUOC_MM    100U   /* ToF trước dưới chừng này và gần hơn ToF trước kia 30 mm: vật ở phía đó, tránh ra */
@@ -542,14 +543,10 @@
 #define VN_X_NHANH_CM         105.0f /* tốc độ theo vùng (học nhóm Tuấn): trên đường chính, sân x dưới chừng này (ô 1-3,
                                      * không thể có khối ngẫu nhiên) chạy nhanh ... */
 #define VN_HE_SO_NHANH        2.0f  /* ... CRUISE x chừng này (20 -> 30 cm/s; đặt CRUISE 10 để thử thì 15) ... */
-#define VN_V_NHANH_TOI_DA_CMS 40.0f /* ... nhưng không quá chừng này (29/11: thử 36: nhanh hơn 0,5 s nhưng bài chốt khối sai 25 cm chạm 1 lần; 40
-                                     * trong mô phỏng nhưng xe thật lệch đường 3,5 cm ở 30 cm/s nên chưa dám). Mô phỏng 28/11: thời gian giữa 13 -> 8,6 s, 0 chạm
-                                     * (669 lượt); bộ lỗi phần cứng 24/24. 35 cm/s: đặt lệch 2,5 cm + 2 độ thì lệch đường
-                                     * 3,6 cm (quá giới hạn 3,5) */
+#define VN_V_NHANH_TOI_DA_CMS 45.0f /* 01/12 (sau test xe thật): trần Ô 1-3 & Lượt 1 = 45 cm/s (mượt, bám gạch men, 0 sụt áp) */
 #define VN_TIM_KHI_CHAY       1     /* 29/11: thấy khối ngẫu nhiên thì đổi sang đường vòng ngay khi đang chạy (A* ~35 ms),
                                      * không dừng bánh rồi mới đi (giật, chậm) */
-#define VN_V_CMS              30.0f /* 09:30 (Hưng: "max speed nhưng vẫn đến đích"): 20 -> 30, làn 16 -> 25, phóng 30 -> 40, xoay 4 -> 6 rad/s, tăng tốc 60 -> 90 cm/s2 (mô phỏng 5 cặp luật: về đích bằng, nhanh hơn ~0,8 s). tốc độ trên đường vòng tìm bằng A* (29/11: 12 -> 16 -> 20: sau khi A* thoát được vùng cấm thì 20
-                                     * không còn chạm; mô phỏng 4 cấu hình khó: 0 chạm, lượt 2 trung bình 12,5 -> 11,3 s) */
+#define VN_V_CMS              33.0f /* tốc độ trên đường vòng tìm bằng A* (nhanh và mượt) */
 #define SK_TOI_DA_MM          150U  /* tự chỉnh vị trí theo khối cố định: chỉ dùng số đo ToF dưới chừng này (nón hẹp) */
 #define SK_LECH_TOI_DA_CM     3.0f  /* ... số đo lệch dự kiến quá chừng này là vật khác: bỏ */
 #define SK_HE_SO              0.10f /* ... mỗi số đo sửa chừng này phần sai lệch */

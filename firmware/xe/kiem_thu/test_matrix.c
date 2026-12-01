@@ -283,10 +283,8 @@ static void run_scenario(const tc_t *sc, tc_res_t *r)
         (void)tof_canh_tuong_buoc(&tia, &belief, DT);
 
         /* --- control sees only the belief --- */
-        float v_hien_tai = fabsf(v_cmd);
-        float nhin_truoc = NHIN_TRUOC_TOI_THIEU_CM + NHIN_TRUOC_KV_S * v_hien_tai;
-        if (nhin_truoc > NHIN_TRUOC_TOI_DA_CM) nhin_truoc = NHIN_TRUOC_TOI_DA_CM;
-        if (nhin_truoc < NHIN_TRUOC_TOI_THIEU_CM) nhin_truoc = NHIN_TRUOC_TOI_THIEU_CM;
+        float nhin_truoc = bam_duong_nhin_truoc(pp.duong, pp.s, v_cmd,
+                                                NHIN_TRUOC_TOI_THIEU_CM, NHIN_TRUOC_TOI_DA_CM, NHIN_TRUOC_KV_S);
         bam_duong_cap_nhat(&pp, &belief, nhin_truoc, v_cmd, &ra);
 
         /* Lệch thật so với đường trên MAP (khung các khối): đặt lệch thì thế giới đã bị dời / xoay
@@ -305,6 +303,12 @@ static void run_scenario(const tc_t *sc, tc_res_t *r)
         }
 
         float v_vung = vn_toc_do_vung(cruise, pp.duong == &g_duong_chinh, belief.x + 0.1f * g_goc_duong_tren_san.x_mm);   /* như buoc_chay */
+        if (VN_PHONG_BAT && pp.duong == &g_duong_chinh && belief.x + ox > 120.0f && belief.y + oy < VN_PHONG_CHINH_Y_CM &&
+            sinf(belief.th) < VN_PHONG_SIN && last_mm[1] >= VN_PHONG_TOF_MM && last_mm[2] >= VN_PHONG_TOF_MM &&
+            last_mm[0] >= VN_PHONG_CHEO_MM && last_mm[3] >= VN_PHONG_CHEO_MM) {
+            float v_phong = fminf(cruise * VN_HE_SO_NHANH, VN_PHONG_V_CMS);
+            if (v_phong > v_vung) v_vung = v_phong;
+        }
         float v_muc_tieu = ho_so_toc_do_gioi_han(pp.duong, ra.s, v_vung, GIA_TOC_GIAM_CMS2, GIA_TOC_NGANG_TOI_DA_CMS2);
         v_cmd = ho_so_toc_do_tang_dan(v_cmd, v_muc_tieu, GIA_TOC_TANG_CMS2, GIA_TOC_GIAM_CMS2, DT);
         float vc = v_cmd, wc;

@@ -835,6 +835,9 @@ typedef struct {
 /* THUẬT TOÁN CHÍNH: tìm điểm nhắm phía trước trên đường, tính độ cong cần quẹo. */
 void bam_duong_cap_nhat(bam_duong_t *pp, const vi_tri_t *vi_tri, float nhin_truoc_cm,
                          float v_cms, bam_duong_ra_t *ra);
+/* Tầm nhìn trước thích nghi theo tốc độ và độ cong phía trước (ngắn ở cua để ôm tâm, dài trên thẳng để mượt). */
+float bam_duong_nhin_truoc(const duong_t *duong, float s_cm, float v_cms,
+                           float min_cm, float max_cm, float kv_s);
 
 #endif
 

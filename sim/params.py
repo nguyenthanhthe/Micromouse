@@ -34,8 +34,8 @@ FORBIDDEN = (60.0, 0.0, 120.0, 60.0)   # "CAM DI TAT" centre block
 TAPE_WIDTH = 2.0           # MEASURE: ~2.2 cm on the rule drawing
 
 N_STATIC = 17
-N_RANDOM = 1
-N_RANDOM_CANDIDATES = 4    # marked spots in tile 4 (right corner) + tile 5 (goal)
+N_RANDOM = 2
+N_RANDOM_CANDIDATES = 2    # marked spots 1 (145,65) & 2 (155,95) in tile 4; spots 3 & 4 removed
 
 PARTS_STRAIGHT = 6         # tiles 1, 3, 5 -> 6 parts each (10 cm)
 PARTS_CORNER = 3           # tiles 2, 4   -> 3 parts each (rays from the inner corner)

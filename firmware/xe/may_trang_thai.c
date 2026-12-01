@@ -210,7 +210,7 @@ static bool s_kh_da_luon, s_kh_dang_khe, s_kh_da_bao, s_kh_het_khe;
 static thoat_t s_thoat;              /* thoát khi bị bịt: lùi theo vệt, men vật (kiểu Bug2) */  /* đã thử cú luồn / đang lách khe trong lần bế tắc này */
 static uint32_t s_kh_so_lan, s_kh_us_max;
 static uint8_t s_luon_doi;           /* số lần đổi hướng đã báo qua Bluetooth */                /* bộ luồn qua vật; pha LUON_KHONG khi không luồn */
-#define THAM_SO_MA_LUU   0x50415231U
+#define THAM_SO_MA_LUU   0x50415233U   /* "PAR3": 01/12 bộ thông số bám đường Ô 1-2 & chống recovery cuối sân */
 #define GHI_MA_LUU     0x54415549U   /* đổi theo anh_lai_mau_t: không được nạp ảnh cũ */
 #define TOF_SUA_HUONG_TOI_DA 0.26f   /* rad; lệch khỏi đường hơn mức này thì tia ToF rơi chỗ khác */
 #define TOF_SUA_TOC_DO_TOI_THIEU_CMS     3.0f
@@ -1160,11 +1160,12 @@ static bool thu_tim_duong_lai(void)
         return false;
     }
     odo_lay(&vi_tri);
-    if (VN_BAT && (s_ghi_mau || vung_khoi_co_dinh(&vi_tri))) {
-        /* 29/11: lượt 1 (chưa có khối ngẫu nhiên) hoặc vùng chỉ có khối cố định. Bị chặn sát nghĩa là xe đang lệch
-         * đường cạnh một khối của map (hoặc khối đặt hơi lệch map): lùi ra, dời đường một chút về phía thoáng (phía
-         * ToF thấy xa hơn), rồi bám lại đường chính. Không tìm đường A* (đường vòng chạy sát biên; khe chéo thì A*
-         * không lọt). */
+    if (VN_BAT && (s_ghi_mau || vung_khoi_co_dinh(&vi_tri) ||
+                   (LUAT_4_O && s_bd.duong == &g_duong_chinh && vi_tri.x + 0.1f * (float)g_goc_duong_tren_san.x_mm > 115.0f &&
+                    vi_tri.y + 0.1f * (float)g_goc_duong_tren_san.y_mm < 28.0f))) {
+        /* 29/11 + 01/12: vùng chỉ có khối cố định (Ô 1-3) hoặc 28 cm cuối đường chính sát T16 (luật 4 ô: không có
+         * khối ngẫu nhiên dưới y = 30 cm). Bị chặn ở đây là do lệch ngang sát T16/khối cố định: lùi ra, dịch đường
+         * về phía thoáng rồi tiến chậm về đích — không gọi A* để tránh chốt nhầm T16 rồi báo no route -> RECOVERY. */
         if (s_so_lan_lui_khoi >= VN_SO_LAN_LUI_KHOI) {
             return false;
         }
@@ -2462,15 +2463,10 @@ static void buoc_chay(void)
         }
     }
 
-    /* Tầm nhìn trước tự co giãn theo tốc độ: ngắn ở khúc cua (7,5 cm) để không cắt góc,
-     * dài hơn khi chạy nhanh (tới 12 cm) để ổn định trên đoạn thẳng. */
-    float v_hien_tai = fabsf(s_v_lenh);
-    float nhin_truoc = p->nhin_truoc_min_cm + p->nhin_truoc_kv_s * v_hien_tai;
-    if (nhin_truoc > p->nhin_truoc_max_cm) {
-        nhin_truoc = p->nhin_truoc_max_cm;
-    } else if (nhin_truoc < p->nhin_truoc_min_cm) {
-        nhin_truoc = p->nhin_truoc_min_cm;
-    }
+    /* Tầm nhìn trước thích nghi theo tốc độ và độ cong phía trước: ngắn ở khúc cua để ôm tâm
+     * đường không cắt góc, dài trên đoạn thẳng để chạy tốc độ cao mượt như đường ray. */
+    float nhin_truoc = bam_duong_nhin_truoc(s_bd.duong, s_bd.s, s_v_lenh,
+                                            p->nhin_truoc_min_cm, p->nhin_truoc_max_cm, p->nhin_truoc_kv_s);
     bam_duong_cap_nhat(&s_bd, &vi_tri, nhin_truoc, s_v_lenh, &ra);
     const duong_t *duong = s_bd.duong;
     s_telemetry_s_cm = ra.s;
@@ -2568,7 +2564,7 @@ static void buoc_chay(void)
         bool qua_vach_xp = (s_bd.duong == &s_tim_lai.duong) || (ra.s > VACH_TAT_BAT_DAU_CM);
         bool truoc_vach_dich = chay_duong_lai_mau()
                                    ? (ra.quang_con_lai > VACH_TAT_KET_THUC_CM)
-                                   : (vi_tri.x + ox_l < 115.0f || vi_tri.y + oy_l > 10.0f);
+                                   : (vi_tri.x + ox_l < 115.0f || vi_tri.y + oy_l > 22.0f);
         /* Chỉ khi mắt vạch đã học được nền thật: ngưỡng mặc định có thể phanh bậy cả lượt. */
         an_toan_bat(mat_vach_da_hieu_chuan() && qua_vach_xp && truoc_vach_dich,
                     chay_duong_lai_mau() || ra.quang_con_lai > 10.0f);
@@ -2619,16 +2615,29 @@ static void buoc_chay(void)
     if (VN_BAT && !chay_duong_lai_mau() && s_bd.duong == &s_tim_lai.duong) {
         v_tran = v_tran < VN_V_CMS ? v_tran : VN_V_CMS;            /* đường vòng A* quanh khối ngẫu nhiên */
     }
-    /* 01/12 06:40: né xong khối ngẫu nhiên, đang xuống đích (không phải lúc luồn qua khe): phóng (VN_PHONG_*). */
-    if (VN_PHONG_BAT && VN_BAT && !chay_duong_lai_mau() && s_bd.duong == &s_tim_lai.duong && s_vn.co &&
-        s_cong.pha != CONG_TOI && s_cong.pha != CONG_QUA && sinf(vi_tri.th) < VN_PHONG_SIN && vi_tri.y < s_vn.y - VN_PHONG_QUA_CM) {
-        if (!s_da_phong) {
-            s_da_phong = true;
-            bt_in("# SPRINT: past the random cube, heading for the finish\n");
+    /* 01/12: phóng thẳng qua đích ở tốc độ cao (VN_PHONG_V_CMS):
+     *   (1) Đường vòng A*: đã né qua khối ngẫu nhiên và mũi xe hướng xuống đích (không phải luồn khe).
+     *   (2) Đường chính ở Ô 5: đã qua góc cua hướng thẳng xuống đích (y < VN_PHONG_CHINH_Y_CM) và cả 2 ToF
+     *       trước đều trống (>= VN_PHONG_TOF_MM), tránh bò chậm suốt 68 cm đoạn thẳng cuối. */
+    if (VN_PHONG_BAT && VN_BAT && !chay_duong_lai_mau() && s_cong.pha != CONG_TOI && s_cong.pha != CONG_QUA &&
+        sinf(vi_tri.th) < VN_PHONG_SIN) {
+        float ox_p, oy_p;
+        goc_san_cm(&ox_p, &oy_p);
+        const uint16_t *r_p = cb_tof_khoang_cach();
+        bool tof_truoc_trong = r_p[TOF_TRUOC_TRAI] >= VN_PHONG_TOF_MM && r_p[TOF_TRUOC_PHAI] >= VN_PHONG_TOF_MM;
+        bool tof_cheo_thoang = r_p[TOF_CHEO_TRAI] >= VN_PHONG_CHEO_MM && r_p[TOF_CHEO_PHAI] >= VN_PHONG_CHEO_MM;
+        bool phong_vong = (s_bd.duong == &s_tim_lai.duong) && s_vn.co && vi_tri.y < s_vn.y - VN_PHONG_QUA_CM;
+        bool phong_chinh = (s_bd.duong == &g_duong_chinh) && (vi_tri.x + ox_p > 120.0f) &&
+                           (vi_tri.y + oy_p < VN_PHONG_CHINH_Y_CM) && tof_truoc_trong && tof_cheo_thoang;
+        if (phong_vong || phong_chinh) {
+            if (!s_da_phong) {
+                s_da_phong = true;
+                bt_in("# SPRINT: clear straight to finish (%d cm/s)\n", (int)VN_PHONG_V_CMS);
+            }
+            float v_phong = p->toc_do_chay_cms * VN_HE_SO_NHANH;
+            v_phong = v_phong < VN_PHONG_V_CMS ? v_phong : VN_PHONG_V_CMS;
+            v_tran = v_tran > v_phong ? v_tran : v_phong;
         }
-        float v_phong = p->toc_do_chay_cms * VN_HE_SO_NHANH;
-        v_phong = v_phong < VN_PHONG_V_CMS ? v_phong : VN_PHONG_V_CMS;
-        v_tran = v_tran > v_phong ? v_tran : v_phong;
     }
     if (CONG_BAT && s_cong.pha == CONG_QUA) {
         v_tran = v_tran < CONG_V_CMS ? v_tran : CONG_V_CMS;          /* 01/12: qua khe T17-T16 chậm */

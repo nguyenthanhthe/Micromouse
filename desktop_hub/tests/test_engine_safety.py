@@ -159,3 +159,44 @@ def test_long_set_goes_by_index():
     out = e._fit_ascii("$SET,diag_halt,15.5")
     assert out.startswith(b"$SET,#19,15.5*") and len(out) <= 20
     assert e._fit_ascii("$SET,FENCE,22").startswith(b"$SET,FENCE,22*")   # short lines keep the name
+
+
+def test_keyboard_wasd_ble_communication_and_safety():
+    """WASD từ Hub WebSocket (source='keyboard') gửi CMD_DRIVE qua BLE và dừng ngay khi thả phím hoặc E-STOP."""
+    from core.arbitrator import Arbitrator
+
+    arb = Arbitrator(speed_limit=50, steer_expo=1.8)
+    now = time.monotonic()
+
+    # W (tiến thẳng): ry = -1.0
+    arb.set_xbox(XboxState(connected=True, name="Web Keyboard WASD", ry=-1.0, ts=now), source="keyboard")
+    cmd = arb.tick(now)
+    assert cmd.cmd == F.CMD_DRIVE and cmd.speed_l == 50 and cmd.speed_r == 50
+    assert arb.source == "WASD" and arb.input == "keyboard"
+
+    # W + D (tiến + rẽ phải): bánh trái nhanh hơn bánh phải
+    arb.set_xbox(XboxState(connected=True, name="Web Keyboard WASD", rx=1.0, ry=-1.0, ts=now), source="keyboard")
+    cmd = arb.tick(now)
+    assert cmd.cmd == F.CMD_DRIVE and cmd.speed_l > cmd.speed_r > 0
+
+    # A (xoay trái tại chỗ): bánh trái lùi, bánh phải tiến
+    arb.set_xbox(XboxState(connected=True, name="Web Keyboard WASD", rx=-1.0, ry=0.0, ts=now), source="keyboard")
+    cmd = arb.tick(now)
+    assert cmd.cmd == F.CMD_DRIVE and cmd.speed_l < 0 and cmd.speed_r > 0
+
+    # W + Shift (Turbo x1.6 -> 50 * 1.6 = 80)
+    arb.set_xbox(XboxState(connected=True, name="Web Keyboard WASD", ry=-1.0, rt=1.0, ts=now), source="keyboard")
+    cmd = arb.tick(now)
+    assert cmd.cmd == F.CMD_DRIVE and cmd.speed_l == 80 and cmd.speed_r == 80 and (cmd.flags & F.FLAG_TURBO)
+
+    # Thả phím -> dừng ngay (0, 0)
+    arb.set_xbox(XboxState(connected=True, name="Web Keyboard WASD", rx=0.0, ry=0.0, rt=0.0, ts=now), source="keyboard")
+    cmd = arb.tick(now)
+    assert cmd.cmd == F.CMD_DRIVE and cmd.speed_l == 0 and cmd.speed_r == 0 and arb.source == "IDLE"
+
+    # E-STOP luôn thắng tuyệt đối WASD
+    arb.estop()
+    arb.set_xbox(XboxState(connected=True, name="Web Keyboard WASD", ry=-1.0, ts=now), source="keyboard")
+    cmd = arb.tick(now)
+    assert cmd.cmd == F.CMD_BRAKE and arb.source == "E-STOP"
+

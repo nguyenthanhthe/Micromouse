@@ -22,13 +22,11 @@
     { "x": 175.0, "y": 25.0 },
     { "x": 145.0, "y": 15.0 }
   ],
-  "_random_rule": "Lượt 2: Đúng 1 vật cản ngẫu nhiên duy nhất, bốc thăm vị trí trong khoảng Ô 4 (góc phải trên) hoặc Ô 5 (trước vạch đích).",
-  "_random_warning": "Theo luật thi cập nhật 12/10/2026, chỉ có 1 vật cản ngẫu nhiên ở Ô 4 hoặc Ô 5. 4 vị trí dưới đây là các vị trí ứng viên: 2 điểm tại Ô 4 và 2 điểm tại Ô 5.",
-  "random_candidates_measured": false,
+  "_random_rule": "Lượt 2 (luật thi ngày 01/12/2026): Đúng 2 vật cản ngẫu nhiên tại Ô 4 — vị trí 1 (145, 65) và vị trí 2 (155, 95). Không có vị trí 3 (155, 35) và 4 (135, 55) vì chặn đường đi.",
+  "_random_warning": "Đã đo chính xác từ sơ đồ chính thức và ảnh sân thi ngày 01/12/2026 (lưới 5 cm, khối 10x10 cm). Chỉ còn 2 vị trí ứng viên 1 và 2 tại Ô 4.",
+  "random_candidates_measured": true,
   "random_candidates": [
-    [140.0, 115.0],
-    [155.0, 105.0],
-    [125.0, 20.0],
-    [135.0, 15.0]
+    [145.0, 65.0],
+    [155.0, 95.0]
   ]
 }

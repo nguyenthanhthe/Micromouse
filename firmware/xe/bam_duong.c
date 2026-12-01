@@ -95,6 +95,39 @@ void bam_duong_cap_nhat(bam_duong_t *pp, const vi_tri_t *vi_tri, float nhin_truo
     ra->xong = ra->quang_con_lai <= SAI_SO_VE_DICH_CM;
 }
 
+float bam_duong_nhin_truoc(const duong_t *duong, float s_cm, float v_cms,
+                           float min_cm, float max_cm, float kv_s)
+{
+    float ld = min_cm + kv_s * fabsf(v_cms);
+    if (duong != NULL && duong->buoc_mm > 0U && duong->n >= 3U) {
+        /* Ước lượng độ cong phía trước (s + 4..8 cm) để chủ động thu ngắn tầm nhìn khi vào cua,
+         * giúp xe ôm khít tâm đường không cắt góc mà vẫn giữ tầm nhìn dài mượt trên đoạn thẳng. */
+        float buoc_cm = 0.1f * (float)duong->buoc_mm;
+        float k_max = 0.0f;
+        for (int buoc = 1; buoc <= 4; buoc++) {
+            float s_xem = s_cm + (float)buoc * 2.0f;
+            int idx = (int)(s_xem / buoc_cm);
+            if (idx < 1) {
+                idx = 1;
+            }
+            if (idx > (int)duong->n - 2) {
+                idx = (int)duong->n - 2;
+            }
+            float k = fabsf(duong_do_cong_tai(duong, (uint16_t)idx));
+            if (k > k_max) {
+                k_max = k;
+            }
+        }
+        ld = min_cm + (ld - min_cm) / (1.0f + NHIN_TRUOC_K_CONG * k_max);
+    }
+    if (ld > max_cm) {
+        ld = max_cm;
+    } else if (ld < min_cm) {
+        ld = min_cm;
+    }
+    return ld;
+}
+
 /* ===================================================================== */
 /* Hồ sơ tốc độ (tăng / giảm tốc, chậm ở khúc cua)  (file gốc: control/vel_profile.c) */
 /* ===================================================================== */
@@ -125,23 +158,32 @@ float ho_so_toc_do_gioi_han(const duong_t *duong, float s_cm, float v_chay, floa
             v = tam_voi;
         }
     }
-    /* Về tới cuối đường ở tốc độ bò, không bao giờ dừng trước đích. */
+    /* Đường chính sân thi kết thúc 16 cm SAU vạch đích (y = -16 cm): băng qua vạch đích ở tốc độ cao
+     * rồi mới phanh ở ket_thuc_luot(), không giảm tốc bò về 6 cm/s ngay trước vạch đích.
+     * Đường lái mẫu vẫn về cuối đường ở TOC_DO_TOI_THIEU_CMS để dừng gọn. */
     float quang_con_lai = chieu_dai - s_cm;
     if (quang_con_lai < 0.0f) {
         quang_con_lai = 0.0f;
     }
-    float dung_lai = sqrtf(TOC_DO_TOI_THIEU_CMS * TOC_DO_TOI_THIEU_CMS + 2.0f * giam_toc * quang_con_lai);
+    float v_cuoi = (duong == &g_duong_chinh) ? 28.0f : TOC_DO_TOI_THIEU_CMS;
+    float dung_lai = sqrtf(v_cuoi * v_cuoi + 2.0f * giam_toc * quang_con_lai);
     if (dung_lai < v) {
         v = dung_lai;
     }
     return v;
 }
 
-/* Tăng / giảm tốc độ từ từ theo gia tốc cho phép. */
+/* Tăng / giảm tốc độ mượt: đề-pa êm chống trượt bánh (v < 18 cm/s dùng 60..100% gia tốc),
+ * khi bánh đã bám lăn tăng tốc tối đa; giảm tốc dứt khoát gọn cua. */
 float ho_so_toc_do_tang_dan(float v_hien_thoi, float v_muc_tieu, float gia_toc, float giam_toc, float dt)
 {
     if (v_muc_tieu > v_hien_thoi) {
-        v_hien_thoi += gia_toc * dt;
+        float a = gia_toc;
+        if (v_hien_thoi < 18.0f) {
+            float t = v_hien_thoi > 0.0f ? (v_hien_thoi / 18.0f) : 0.0f;
+            a = gia_toc * (0.60f + 0.40f * t);
+        }
+        v_hien_thoi += a * dt;
         return v_hien_thoi > v_muc_tieu ? v_muc_tieu : v_hien_thoi;
     }
     v_hien_thoi -= giam_toc * dt;
