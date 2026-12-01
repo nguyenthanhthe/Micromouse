@@ -1553,6 +1553,8 @@ static bool bat_dau_chay(bool chay_tiep, uint8_t moc, const char *nguon)
     s_vn_lui_den_ms = 0U;
     s_lui_ve_duong = false;
     s_ghi_mau = false;
+    duong_chon_bang_luot1(false);                 /* 01/12 thi: mặc định bảng Lượt 2 */
+    duong_dat_v_banh_toi_da(0.0f);
     s_kn_cho = false;
     an_toan_dat_so_lan_thu_tof((CHAY_THEO_MAP && !lai_mau) ? VN_AT_SO_LAN_THU : (uint8_t)AT_TOF_SO_LAN_THU);
     if (!chay_tiep) {
@@ -1572,6 +1574,8 @@ static bool bat_dau_chay(bool chay_tiep, uint8_t moc, const char *nguon)
         s_vn_can_tim = false;
         s_vn_lui_den_ms = 0U;
         s_ghi_mau = CHAY_THEO_MAP && !lai_mau && !s_mau.co && !s_kn_co;
+        duong_chon_bang_luot1(s_ghi_mau);             /* 01/12 thi: Lượt 1 bảng tốc độ nhanh */
+        duong_dat_v_banh_toi_da(s_ghi_mau ? LUOT1_V_BANH_CMS : 0.0f);
         s_kn_cho = false;
         s_lui_ve_duong = false;
         s_da_vong = false;
@@ -2594,6 +2598,9 @@ static void buoc_chay(void)
         goc_san_cm(&ox_v, &oy_v);
         /* Lượt 1 (ghi mẫu) sân trống không có khối ngẫu nhiên: giữ tốc độ nhanh trọn cả sân. */
         v_tran = vn_toc_do_vung(v_tran, s_bd.duong == &g_duong_chinh, s_ghi_mau ? 0.0f : (vi_tri.x + ox_v));
+        if (s_ghi_mau && s_bd.duong == &g_duong_chinh) {
+            v_tran = LUOT1_V_CMS;                      /* 01/12 thi: Lượt 1 nhanh, không theo CRUISE */
+        }
         /* 29/11: xe đặt lệch xa đường (quét xuất phát đã tìm ra): nhập vào đường chính chậm.
          * Dùng góc lệch tiếp tuyến đường thay vì góc điểm nhìn trước ra.sai_huong (nếu không xe đặt
          * chuẩn vẫn bị kéo về 12 cm/s ngay giữa khúc cua đầu s = 26..58 cm). */
@@ -2670,8 +2677,11 @@ static void buoc_chay(void)
     if (LM_KE_HOACH && chay_duong_lai_mau() && (kh_dang_gan_vat(cb_tof_khoang_cach()) || s_kh_s < s_kh_mu_den_s)) {
         v_tran = v_tran < KH_V_GAN_CMS ? v_tran : KH_V_GAN_CMS;   /* gần vật: chậm, kịp thấy và tìm đường */
     }
-    float v_muc_tieu = ho_so_toc_do_gioi_han(duong, ra.s, v_tran, p->gia_toc_giam_cms2, p->gia_toc_ngang_cms2);
-    s_v_lenh = ho_so_toc_do_tang_dan(s_v_lenh, v_muc_tieu, p->gia_toc_tang_cms2, p->gia_toc_giam_cms2, BUOC_DT);
+    const bool luot1 = s_ghi_mau && s_bd.duong == &g_duong_chinh;   /* 01/12 thi: bộ thông số Lượt 1 */
+    const float a_tang = luot1 ? LUOT1_TANG_CMS2 : p->gia_toc_tang_cms2, a_giam = luot1 ? LUOT1_GIAM_CMS2 : p->gia_toc_giam_cms2;
+    const float a_ngang = luot1 ? LUOT1_NGANG_CMS2 : p->gia_toc_ngang_cms2, w_max = luot1 ? LUOT1_OMEGA_RADS : p->omega_toi_da_rads;
+    float v_muc_tieu = ho_so_toc_do_gioi_han(duong, ra.s, v_tran, a_giam, a_ngang);
+    s_v_lenh = ho_so_toc_do_tang_dan(s_v_lenh, v_muc_tieu, a_tang, a_giam, BUOC_DT);
 
     float v = s_v_lenh, w;
     float nguong_xoay = (VN_BAT && !chay_duong_lai_mau() && s_bd.duong == &s_tim_lai.duong) ? VN_XOAY_RAD : XOAY_SAI_HUONG_RAD;
@@ -2694,8 +2704,8 @@ static void buoc_chay(void)
         w = 0.0f;
     } else {
         w = v * ra.do_cong;
-        if (fabsf(w) > p->omega_toi_da_rads) {
-            w = w > 0.0f ? p->omega_toi_da_rads : -p->omega_toi_da_rads;
+        if (fabsf(w) > w_max) {
+            w = w > 0.0f ? w_max : -w_max;
             /* Không ghi đè bộ tích phân tăng tốc: hồ sơ tốc độ giữ quyền với s_v_lenh. Thay vào đó
              * co tốc độ ra lệnh lại. */
             v = w / ra.do_cong;

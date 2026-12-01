@@ -325,7 +325,33 @@
 #define VN_TRON_CM            10.0f /* ... lề thường (góc đã dạt ra giữa làn): bán kính chừng này; lề hẹp: 8 cm */
 #define VN_NOI_RONG_CM        9.0f  /* A* thử lề này trước (đường giữa khe, bám lệch vẫn còn chỗ), không có đường thì VN_NOI_CM */
 #define VN_DOI_LOI            1.5f  /* ước lượng khối chỉ đổi khi sai số chỗ cũ lớn hơn chỗ mới chừng này lần (không nhảy qua lại) */
-#define VN_VE_DICH_CM         1.0f  /* chạy theo map: đuôi xe qua vạch đích (y sân < 0) chừng này là về đích */
+#ifndef VN_VE_DICH_CM
+#define VN_VE_DICH_CM         6.0f  /* chạy theo map: đuôi xe qua vạch đích (y sân < 0) chừng này là về đích. 01/12 thi (Hưng:
+                                     * "lúc về đích cố đi thêm chút nữa mới qua vạch"): 1 -> 6, odometry lệch vài cm vẫn qua hẳn vạch */
+#endif
+/* 01/12 thi (Hưng: "Lượt 1 đi 5 giây, sân chưa có vật cản"): bộ thông số riêng của Lượt 1 (ghi mẫu, đường chính), không
+ * theo tham số đã lưu ($SET/$SAVE). Khúc cua giới hạn theo gia tốc ngang và tốc độ bánh ngoài (LUOT1_V_BANH_CMS: bánh N20
+ * 500 vòng/phút, bán kính 1,71 cm, trần ~89 cm/s không tải). */
+#ifndef LUOT1_TANG_CMS2
+#define LUOT1_TANG_CMS2       150.0f
+#endif
+#ifndef LUOT1_GIAM_CMS2
+#define LUOT1_GIAM_CMS2       200.0f
+#endif
+#ifndef LUOT1_NGANG_CMS2
+#define LUOT1_NGANG_CMS2      500.0f
+#endif
+#ifndef LUOT1_OMEGA_RADS
+#define LUOT1_OMEGA_RADS      8.0f
+#endif
+#ifndef LUOT1_V_BANH_CMS
+#define LUOT1_V_BANH_CMS      75.0f
+#endif
+#ifndef LUOT1_V_CMS
+#define LUOT1_V_CMS           80.0f /* 01/12 thi (Hưng: "điểm Lượt 1 cũng tính, đi nhanh nhất mà vẫn mượt"): Lượt 1 (ghi mẫu, sân trống)
+                                     * trần tốc độ trên đường chính, không theo CRUISE đã lưu; khúc cua vẫn giới hạn theo bảng
+                                     * tốc độ đường và gia tốc ngang */
+#endif
 /* 30/11: đổi đường khi đang chạy, A* bắt đầu bằng một đoạn thẳng theo hướng xe (nếu trống) rồi mới quẹo:
  * trước đó đường mới chĩa thẳng tới góc đầu tiên, lệch hướng xe tới 85 độ, xe phải đứng xoay tại chỗ
  * (xe thật trường 30/11 15:23, giật ở khúc cua). */

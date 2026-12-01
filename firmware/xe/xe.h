@@ -765,7 +765,11 @@ typedef struct {
     uint16_t buoc_mm;
 } duong_t;
 
-extern const duong_t    g_duong_chinh;
+extern duong_t          g_duong_chinh;
+/* 01/12 thi: true: đường chính dùng bảng tốc độ Lượt 1 (nhanh), false: bảng Lượt 2. */
+void duong_chon_bang_luot1(bool luot1);
+/* 01/12 thi: > 0: duong_toc_do_max_tai giới hạn thêm để bánh ngoài ở khúc cua không quá chừng này (cm/s); 0: tắt. */
+void duong_dat_v_banh_toi_da(float v_cms);
 extern const diem_duong_t g_goc_duong_tren_san;     /* vị trí (0, 0) trên sân: đặt xe ở đây */
 extern const diem_duong_t g_khoi_co_dinh[];        /* tâm các khối, hệ xuất phát */
 extern const uint8_t   g_so_khoi_co_dinh;

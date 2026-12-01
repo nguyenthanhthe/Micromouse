@@ -226,6 +226,13 @@ float duong_do_cong_tai(const duong_t *duong, uint16_t i)
 }
 
 /* Tốc độ tối đa tại quãng đường s theo độ cong. */
+static float s_v_banh_toi_da = 0.0f;            /* 01/12 thi: > 0: tốc độ tối đa của bánh ngoài ở khúc cua (Lượt 1) */
+
+void duong_dat_v_banh_toi_da(float v_cms)
+{
+    s_v_banh_toi_da = v_cms;
+}
+
 float duong_toc_do_max_tai(const duong_t *duong, float s_cm, float gia_toc_ngang_cms2)
 {
     float t;
@@ -250,6 +257,10 @@ float duong_toc_do_max_tai(const duong_t *duong, float s_cm, float gia_toc_ngang
         if (k > 1e-4f) {
             float v_ngang = sqrtf(gia_toc_ngang_cms2 / k);
 
+            if (s_v_banh_toi_da > 0.0f) {           /* bánh ngoài = v (1 + k vết/2) không vượt trần */
+                float v_banh = s_v_banh_toi_da / (1.0f + k * (VET_BANH_CM * 0.5f));
+                v_ngang = v_banh < v_ngang ? v_banh : v_ngang;
+            }
             if (v_ngang < toc_do_max) {
                 toc_do_max = v_ngang;
             }
