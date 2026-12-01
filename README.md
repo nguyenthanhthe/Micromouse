@@ -21,18 +21,19 @@
 
 ## 🏆 THÀNH TÍCH TỔNG KẾT MÔN HỌC — TOP 2 CHUNG CUỘC (`4,28s`)
 
-Môn học **Nhập môn Hệ thống nhúng** đã khép lại với thành tích **Top 2 toàn khóa — `4,28 giây`** hoàn thành toàn bộ sa bàn chữ U $180 \times 120\text{ cm}$ (chỉ đứng sau **Top 1: `3,88s`**) trong điều kiện thi đấu chính thức có **17 vật cản tĩnh + 2 vật cản ngẫu nhiên** và vượt dải phân cách về đích sạch sẽ.
+Môn học **Nhập môn Hệ thống nhúng** đã khép lại với thành tích **Top 2 toàn khóa — `4,28 giây`** hoàn thành toàn bộ sa bàn chữ U **180 × 120 cm** (chỉ đứng sau **Top 1: `3,88s`**) trong điều kiện thi đấu chính thức có **17 vật cản tĩnh + 2 vật cản ngẫu nhiên** và vượt dải phân cách về đích sạch sẽ.
 
 ### Video lượt chạy chính thức (`4,28s` — Top 2)
 
-https://github.com/user-attachments/assets/875e7b94-a98c-488c-8770-20a738d51d21
+![Lượt chạy chính thức 4,28s — Top 2](docs/run_4_28s.gif)
 
-### Ảnh thực tế robot & Xem nhanh trên mọi thiết bị
+*Video lượt chạy thực tế `4,28 giây` trên sa bàn thi đấu chính thức (tự động phát trực tiếp trên cả Desktop, Mobile Web và GitHub Mobile App).*
 
-| Robot Micromouse thành phẩm thực tế | Lượt chạy `4,28s` trên sa bàn thi đấu |
-|:---:|:---:|
-| ![Robot Micromouse thực tế](docs/img_robot_real.jpg) | ![Lượt chạy 4.28s trên sa bàn](docs/run_4_28s.gif) |
-| *Bo mạch carrier 2 lớp, Black Pill STM32F411CEU6, 4× VL53L0X gắn ngang `0°`/`±45°`, MPU-6050, DRV8833, 2× N20 + encoder, pin Li-Po 2S.* | *Bản xem nhanh lặp tự động trên cả Desktop, Mobile Web và GitHub Mobile App.* |
+### Ảnh thực tế robot Micromouse thành phẩm
+
+<img src="docs/img_robot_real.jpg" alt="Robot Micromouse thành phẩm thực tế" width="520">
+
+*Bo mạch carrier 2 lớp, Black Pill STM32F411CEU6, 4× VL53L0X gắn ngang 0°/±45°, MPU-6050, DRV8833, 2× N20 + encoder, pin Li-Po 2S.*
 
 ---
 
