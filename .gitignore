@@ -50,9 +50,12 @@ desktop_hub/logs/*.json
 desktop_hub/logs/*.txt
 desktop_hub/logs/archive/
 
-# ===== Android bridge build outputs =====
+# ===== Android bridge & hub build outputs =====
 desktop_hub/android_bridge/bin/
+android_hub/bin/
+android_hub/debug.keystore
 *.apk
+*.apk.idsig
 *.dex
 .zcode/
 .zcodeignore
