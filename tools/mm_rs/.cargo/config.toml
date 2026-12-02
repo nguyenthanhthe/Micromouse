@@ -1,0 +1,3 @@
+# Use LLVM-MinGW UCRT target installed on this machine so `cargo test` / `cargo build` work without MSVC link.exe
+[build]
+target = "x86_64-pc-windows-gnullvm"

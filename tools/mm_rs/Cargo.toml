@@ -1,0 +1,11 @@
+[package]
+name = "mm_rs"
+version = "0.1.0"
+edition = "2021"
+description = "Zero-dependency binlink + $ASCII protocol CLI & codec for UET Team 16 Micromouse"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

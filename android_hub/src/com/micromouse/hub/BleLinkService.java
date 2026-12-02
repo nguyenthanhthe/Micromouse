@@ -73,7 +73,10 @@ public final class BleLinkService extends Service {
     private final IBinder binder = new LocalBinder();
     public final RobotState state = new RobotState();
     public final Protocol.ModeChannel modeChannel = new Protocol.ModeChannel();
+    public final PlayEngine playEngine = new PlayEngine();
     private final Protocol.StreamParser parser = new Protocol.StreamParser();
+    private final int[] playOut = new int[2];
+    private final int[] adasOut = new int[2];
 
     private Handler handler;
     private BluetoothAdapter adapter;
@@ -180,9 +183,15 @@ public final class BleLinkService extends Service {
                                 int tseq, int ack, int dnLost) {
             long now = SystemClock.elapsedRealtime();
             state.updateTelemetry(now, pitch, roll, yaw, encL, encR, t0, t1, t2, t3, vbat, status, ack, dnLost);
-            modeChannel.onAck(ack, (name, verdict) ->
-                    state.addLog("# hub: " + name + " -> " + verdict
-                            + ("ok".equals(verdict) ? "" : " (" + state.fsmState() + ")")));
+            modeChannel.onAck(ack, (name, verdict) -> {
+                if (state.pendingModeReq != 0
+                        && (!"ok".equals(verdict) || Protocol.modeName(state.pendingModeReq).equals(name))) {
+                    state.pendingModeReq = 0;
+                    state.pendingModeMs = 0;
+                }
+                state.addLog("# hub: " + name + " -> " + verdict
+                        + ("ok".equals(verdict) ? "" : " (" + state.fsmState() + ")"));
+            });
             maybeUpdateNotification(now);
         }
 
@@ -254,6 +263,7 @@ public final class BleLinkService extends Service {
     @Override
     public void onDestroy() {
         running = false;
+        stopPlayMode();
         handler.removeCallbacksAndMessages(null);
         stopScanIfNeeded();
         cleanupGatt("Service dừng");
@@ -284,6 +294,7 @@ public final class BleLinkService extends Service {
     }
 
     public void triggerEstop() {
+        stopPlayMode();
         zeroDrive();
         if (!state.estopLatched) {
             state.estopLatched = true;
@@ -318,6 +329,109 @@ public final class BleLinkService extends Service {
             return;
         }
         modeChannel.request(req, arg);
+    }
+
+    /**
+     * Smart 1-tap mode toggle:
+     *  - MANUAL while MANUAL -> toggles back to ARM
+     *  - RUN while RUN/START_DELAY -> toggles back to ARM
+     *  - RUN while MANUAL/FINISHED/RECOVERY -> queues ARM then RUN
+     *  - MANUAL while FINISHED/RECOVERY -> queues ARM then MANUAL
+     */
+    public void toggleOrRequestMode(int targetMode) {
+        if (targetMode != Protocol.MODE_ARM && state.estopLatched) {
+            state.addLog("# hub: Đang chốt E-STOP — nhả phanh trước khi gửi " + Protocol.modeName(targetMode));
+            return;
+        }
+        if (targetMode == Protocol.MODE_ARM
+                || targetMode == Protocol.MODE_RUN
+                || targetMode == Protocol.MODE_RESUME) {
+            stopPlayMode();
+        }
+
+        String fsm = state.fsmState();
+        long now = SystemClock.elapsedRealtime();
+
+        if (targetMode == Protocol.MODE_MANUAL && "MANUAL".equals(fsm)) {
+            stopPlayMode();
+            state.pendingModeReq = Protocol.MODE_ARM;
+            state.pendingModeMs = now;
+            modeChannel.request(Protocol.MODE_ARM, 0xFF);
+            return;
+        }
+        if (targetMode == Protocol.MODE_RUN && ("RUN".equals(fsm) || "START_DELAY".equals(fsm))) {
+            state.pendingModeReq = Protocol.MODE_ARM;
+            state.pendingModeMs = now;
+            modeChannel.request(Protocol.MODE_ARM, 0xFF);
+            return;
+        }
+        if (targetMode == Protocol.MODE_RUN
+                && ("MANUAL".equals(fsm) || "FINISHED".equals(fsm) || "RECOVERY".equals(fsm))) {
+            state.pendingModeReq = Protocol.MODE_RUN;
+            state.pendingModeMs = now;
+            modeChannel.request(Protocol.MODE_ARM, 0xFF);
+            modeChannel.request(Protocol.MODE_RUN, 0xFF);
+            return;
+        }
+        if (targetMode == Protocol.MODE_MANUAL
+                && ("FINISHED".equals(fsm) || "RECOVERY".equals(fsm))) {
+            state.pendingModeReq = Protocol.MODE_MANUAL;
+            state.pendingModeMs = now;
+            modeChannel.request(Protocol.MODE_ARM, 0xFF);
+            modeChannel.request(Protocol.MODE_MANUAL, 0xFF);
+            return;
+        }
+
+        state.pendingModeReq = targetMode;
+        state.pendingModeMs = now;
+        modeChannel.request(targetMode, 0xFF);
+    }
+
+    public void startPlayMode(int mode) {
+        if (state.estopLatched) {
+            state.addLog("# hub: Đang chốt E-STOP — nhả phanh trước khi chạy chế độ chơi");
+            return;
+        }
+        if (mode == PlayEngine.PLAY_NONE || mode == state.activePlayMode) {
+            stopPlayMode();
+            return;
+        }
+        if (!"MANUAL".equals(state.fsmState())) {
+            toggleOrRequestMode(Protocol.MODE_MANUAL);
+        }
+        playEngine.start(mode, state, SystemClock.elapsedRealtime());
+        state.activePlayMode = playEngine.getMode();
+        state.addLog("# play: Bật " + PlayEngine.modeLabel(mode));
+    }
+
+    public void startDrawPath(float[] turnDegs, float[] distCms) {
+        if (state.estopLatched) {
+            state.addLog("# hub: Đang chốt E-STOP — nhả phanh trước khi chạy nét vẽ");
+            return;
+        }
+        if (turnDegs == null || distCms == null || Math.min(turnDegs.length, distCms.length) == 0) {
+            stopPlayMode();
+            return;
+        }
+        if (!"MANUAL".equals(state.fsmState())) {
+            toggleOrRequestMode(Protocol.MODE_MANUAL);
+        }
+        playEngine.startDrawPath(turnDegs, distCms, state, SystemClock.elapsedRealtime());
+        state.activePlayMode = playEngine.getMode();
+        state.addLog("# play: Bắt đầu chạy nét vẽ (" + Math.min(turnDegs.length, distCms.length) + " đoạn)");
+    }
+
+    public void stopPlayMode() {
+        if (playEngine.isActive() || state.activePlayMode != PlayEngine.PLAY_NONE) {
+            playEngine.stop();
+            state.activePlayMode = PlayEngine.PLAY_NONE;
+            state.addLog("# play: Dừng chế độ chơi");
+        }
+    }
+
+    public void setAdasEnabled(boolean enabled) {
+        state.adasEnabled = enabled;
+        state.addLog("# hub: ADAS " + (enabled ? "BẬT" : "TẮT"));
     }
 
     public void sendAscii(String raw) {
@@ -392,17 +506,47 @@ public final class BleLinkService extends Service {
         // Pause binary heartbeat briefly during ASCII burst so HM-10 UART RX doesn't drop bytes
         if (asciiBusy) return;
 
+        // Clear stale pending mode indicator after 3s
+        if (state.pendingModeReq != 0 && (now - state.pendingModeMs) > 3000L) {
+            state.pendingModeReq = 0;
+            state.pendingModeMs = 0;
+        }
+
         // 2. Reliable MODE channel
-        byte[] modeFrame = modeChannel.pollDue(now, nextSeq(), (name, verdict) ->
-                state.addLog("# hub: " + name + " -> " + verdict));
+        byte[] modeFrame = modeChannel.pollDue(now, nextSeq(), (name, verdict) -> {
+            if (state.pendingModeReq != 0) {
+                state.pendingModeReq = 0;
+                state.pendingModeMs = 0;
+            }
+            state.addLog("# hub: " + name + " -> " + verdict);
+        });
         if (modeFrame != null) {
             enqueueTx(modeFrame, false);
             return;
         }
 
-        // 3. Drive or idle heartbeat (keeps STM32 500ms failsafe alive)
+        // 3. PlayEngine closed-loop mode
+        if (playEngine.isActive()) {
+            boolean stillActive = playEngine.step(now, state, playOut);
+            if (!stillActive) {
+                state.activePlayMode = PlayEngine.PLAY_NONE;
+            }
+            int sl = playOut[0];
+            int sr = playOut[1];
+            state.cmdLeftPct = sl;
+            state.cmdRightPct = sr;
+            enqueueTx(Protocol.buildCommand(Protocol.CMD_DRIVE, sl, sr, 0, nextSeq()), true);
+            return;
+        }
+
+        // 4. Manual drive or idle heartbeat (keeps STM32 500ms failsafe alive)
         int sl = targetLeftPct;
         int sr = targetRightPct;
+        if (state.adasEnabled) {
+            PlayEngine.applyAdas(sl, sr, state, adasOut);
+            sl = adasOut[0];
+            sr = adasOut[1];
+        }
         int flags = targetTurbo ? Protocol.FLAG_TURBO : 0;
         state.cmdLeftPct = sl;
         state.cmdRightPct = sr;

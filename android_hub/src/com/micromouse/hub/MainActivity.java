@@ -12,6 +12,10 @@ import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -21,6 +25,7 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.text.InputType;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
@@ -44,11 +49,12 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Lightweight Native Android Cockpit for UET Team 16 Micromouse.
- * Raycast GetDesign aesthetic, 3 zero-bloat tabs (Lái / Cảm biến / Tham số & Log),
- * always-connect BLE ForegroundService, Volume-Down instant E-STOP.
+ * Lightweight Native Android Cockpit v2.0 for UET Team 16 Micromouse.
+ * Raycast GetDesign aesthetic, 4 zero-bloat tabs (Lái / Nghịch / Cảm biến / Tham số & Log),
+ * 1-hand driving (Joystick + Tilt + ADAS + tap-to-toggle Turbo & 4-mode FSM),
+ * Always-Connect BLE ForegroundService, Volume-Down instant E-STOP.
  */
-public final class MainActivity extends Activity {
+public final class MainActivity extends Activity implements SensorEventListener {
     private static final int REQ_PERMS = 101;
     private static final long UI_REFRESH_MS = 100L; // 10 Hz
 
@@ -62,25 +68,52 @@ public final class MainActivity extends Activity {
     private LinearLayout hwAlertBar;
     private TextView tvHwAlert;
 
-    // Navigation & Flipper
+    // Navigation & Flipper (4 tabs)
     private ViewFlipper flipper;
-    private final TextView[] navBtns = new TextView[3];
+    private final TextView[] navBtns = new TextView[4];
     private int currentTab = 0;
 
     // Tab 0: Drive
     private JoystickView joystick;
-    private TextView tvDriveLR, btnTurbo;
+    private TextView tvDriveLR, btnTurbo, btnAdas, btnTilt;
+    private final TextView[] modeBtns = new TextView[4];
+    private static final String[] MODE_LABELS = {"ARM", "MANUAL", "RUN", "RESUME"};
+    private static final int[] MODE_CODES = {
+            Protocol.MODE_ARM, Protocol.MODE_MANUAL, Protocol.MODE_RUN, Protocol.MODE_RESUME
+    };
+    private static final int[] MODE_COLORS = {UiKit.C_INK, UiKit.C_BLUE, UiKit.C_GREEN, UiKit.C_YELLOW};
+    private static final int[] MODE_SOFT = {0x26FFFFFF, UiKit.C_BLUE_SOFT, UiKit.C_GREEN_SOFT, UiKit.C_YELLOW_SOFT};
+
     private boolean turboOn = false;
+    private boolean tiltOn = false;
+    private boolean tiltCalibrated = false;
+    private float tiltZeroX = 0f, tiltZeroY = 0f;
+    private SensorManager sensorMgr;
+    private Sensor accelSensor;
+
     private final TextView[] capBtns = new TextView[4];
     private static final int[] CAP_PRESETS = {20, 40, 70, 100};
 
-    // Tab 1: Sensors
+    // Tab 1: Playground (Nghịch)
+    private RadarDrawView radarDrawView;
+    private TextView tvPlayStatus, btnPlayStop, btnRunPath;
+    private final TextView[] playBtns = new TextView[7];
+    private static final int[] PLAY_BTN_MODES = {
+            PlayEngine.PLAY_FOLLOW_ME, PlayEngine.PLAY_ROOMBA, PlayEngine.PLAY_MINI_SUMO,
+            PlayEngine.PLAY_SPIN_180, PlayEngine.PLAY_SPIN_360, PlayEngine.PLAY_FIGURE_8, PlayEngine.PLAY_DANCE
+    };
+    private static final int[] PLAY_BTN_COLORS = {
+            UiKit.C_GREEN, UiKit.C_BLUE, UiKit.C_RED,
+            UiKit.C_YELLOW, UiKit.C_YELLOW, UiKit.C_BLUE, UiKit.C_GREEN
+    };
+
+    // Tab 2: Sensors
     private final ProgressBar[] tofBars = new ProgressBar[4];
     private final TextView[] tofVals = new TextView[4];
     private TextView tvImu, tvEnc, tvLineDetail, tvBleStats;
     private ProgressBar lineBar;
 
-    // Tab 2: Tune & Log
+    // Tab 3: Tune & Log
     private ListView paramList;
     private ArrayAdapter<String> paramAdapter;
     private final List<String> paramKeys = new ArrayList<>();
@@ -99,6 +132,8 @@ public final class MainActivity extends Activity {
             service = ((BleLinkService.LocalBinder) binder).getService();
             bound = true;
             syncSpeedCapHighlight();
+            setTurboState(service.state.turboActive);
+            syncAdasUi();
             refreshUi();
         }
 
@@ -124,6 +159,11 @@ public final class MainActivity extends Activity {
         getWindow().setStatusBarColor(UiKit.C_CANVAS);
         getWindow().setNavigationBarColor(UiKit.C_SURFACE);
 
+        sensorMgr = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+        if (sensorMgr != null) {
+            accelSensor = sensorMgr.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+        }
+
         setContentView(buildRootView());
         requestNeededPermissions();
         startAndBindService();
@@ -139,6 +179,7 @@ public final class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         uiHandler.removeCallbacks(uiTicker);
+        setTiltState(false);
         setTurboState(false);
         if (joystick != null) joystick.releaseStick();
         if (service != null) service.zeroDrive();
@@ -146,6 +187,7 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        setTiltState(false);
         if (bound) {
             try { unbindService(conn); } catch (Exception ignored) {}
             bound = false;
@@ -157,10 +199,11 @@ public final class MainActivity extends Activity {
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (event.getKeyCode() == KeyEvent.KEYCODE_VOLUME_DOWN && event.getAction() == KeyEvent.ACTION_DOWN) {
-            if (btnEstop != null) btnEstop.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-            setTurboState(false);
             if (service != null) {
+                if (btnEstop != null) btnEstop.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                 service.triggerEstop();
+                setTiltState(false);
+                setTurboState(false);
                 if (joystick != null) joystick.setEstop(true);
                 Toast.makeText(this, "E-STOP (Phím giảm âm lượng)", Toast.LENGTH_SHORT).show();
                 refreshUi();
@@ -169,6 +212,71 @@ public final class MainActivity extends Activity {
         }
         return super.dispatchKeyEvent(event);
     }
+
+    // ---- Tilt Accelerometer Steering ----
+
+    private void setTiltState(boolean enabled) {
+        if (enabled && accelSensor == null) {
+            Toast.makeText(this, "Thiết bị không có cảm biến gia tốc", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        tiltOn = enabled;
+        tiltCalibrated = false;
+        if (sensorMgr != null && accelSensor != null) {
+            if (enabled) {
+                sensorMgr.registerListener(this, accelSensor, SensorManager.SENSOR_DELAY_GAME);
+                if (service != null && !"MANUAL".equals(service.state.fsmState())) {
+                    service.toggleOrRequestMode(Protocol.MODE_MANUAL);
+                }
+            } else {
+                sensorMgr.unregisterListener(this);
+                if (service != null) service.zeroDrive();
+            }
+        }
+        if (btnTilt != null) {
+            btnTilt.setText(tiltOn ? "📱 NGHIÊNG ON" : "📱 LÁI NGHIÊNG");
+            btnTilt.setBackground(UiKit.box(this,
+                    tiltOn ? UiKit.C_BLUE_SOFT : UiKit.C_SURFACE,
+                    tiltOn ? UiKit.C_BLUE : UiKit.C_HAIRLINE, 6));
+            btnTilt.setTextColor(tiltOn ? UiKit.C_BLUE : UiKit.C_BODY);
+        }
+    }
+
+    @Override
+    public void onSensorChanged(SensorEvent event) {
+        if (!tiltOn || service == null || service.state.estopLatched || currentTab != 0) return;
+        float ax = event.values[0]; // +left, -right
+        float ay = event.values[1]; // +upright, -flat/forward
+        if (!tiltCalibrated) {
+            tiltZeroX = ax;
+            tiltZeroY = ay;
+            tiltCalibrated = true;
+            return;
+        }
+        // Steering: tilt phone left -> ax increases -> steer negative (left)
+        float dx = -(ax - tiltZeroX) / 4.2f;
+        // Throttle: tilt top of phone forward (away from user) -> ay decreases -> forward (+)
+        float dy = -(ay - tiltZeroY) / 4.2f;
+
+        dx = Math.max(-1f, Math.min(1f, dx));
+        dy = Math.max(-1f, Math.min(1f, dy));
+        if (Math.abs(dx) < 0.14f) dx = 0f;
+        if (Math.abs(dy) < 0.14f) dy = 0f;
+
+        float cap = turboOn ? Math.min(100f, service.state.speedCapPct * 1.6f) : service.state.speedCapPct;
+        float steer = (float) (Math.signum(dx) * Math.pow(Math.abs(dx), 1.5));
+        float l = (dy + steer * 0.75f) * cap;
+        float r = (dy - steer * 0.75f) * cap;
+        float mx = Math.max(Math.abs(l), Math.abs(r));
+        if (mx > 100f) {
+            l = l * 100f / mx;
+            r = r * 100f / mx;
+        }
+        service.setDriveTarget(Math.round(l), Math.round(r), turboOn);
+    }
+
+    @Override
+    public void onAccuracyChanged(Sensor sensor, int accuracy) {}
 
     private void requestNeededPermissions() {
         List<String> req = new ArrayList<>();
@@ -225,6 +333,7 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams fpLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
         flipper.addView(buildDriveTab());
+        flipper.addView(buildPlaygroundTab());
         flipper.addView(buildSensorsTab());
         flipper.addView(buildTuneLogTab());
         root.addView(flipper, fpLp);
@@ -242,7 +351,6 @@ public final class MainActivity extends Activity {
         int p = UiKit.dp(this, 8);
         bar.setPadding(p, UiKit.dp(this, 6), p, UiKit.dp(this, 6));
 
-        // Link cell
         LinearLayout linkBox = new LinearLayout(this);
         linkBox.setOrientation(LinearLayout.HORIZONTAL);
         linkBox.setGravity(Gravity.CENTER_VERTICAL);
@@ -260,7 +368,6 @@ public final class MainActivity extends Activity {
         linkBox.addView(tvLink);
         bar.addView(linkBox);
 
-        // FSM + VBAT + S1 compact readouts
         LinearLayout mid = new LinearLayout(this);
         mid.setOrientation(LinearLayout.HORIZONTAL);
         mid.setGravity(Gravity.CENTER_VERTICAL);
@@ -276,11 +383,10 @@ public final class MainActivity extends Activity {
         mid.addView(tvLineTop);
         bar.addView(mid, midLp);
 
-        // Prominent 1-thumb E-STOP / Release toggle
         btnEstop = UiKit.label(this, "■ E-STOP", 12, Color.WHITE, true, true);
         btnEstop.setGravity(Gravity.CENTER);
         btnEstop.setBackground(UiKit.estopBg(this, false));
-        btnEstop.setPadding(UiKit.dp(this, 12), UiKit.dp(this, 8), UiKit.dp(this, 12), UiKit.dp(this, 8));
+        btnEstop.setPadding(UiKit.dp(this, 10), UiKit.dp(this, 8), UiKit.dp(this, 10), UiKit.dp(this, 8));
         btnEstop.setOnClickListener(v -> {
             if (service == null) return;
             if (service.state.estopLatched) {
@@ -289,8 +395,9 @@ public final class MainActivity extends Activity {
                 joystick.setEstop(false);
             } else {
                 v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                setTurboState(false);
                 service.triggerEstop();
+                setTiltState(false);
+                setTurboState(false);
                 joystick.setEstop(true);
             }
             refreshUi();
@@ -315,16 +422,20 @@ public final class MainActivity extends Activity {
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
         nav.setBackgroundColor(UiKit.C_SURFACE);
-        int p = UiKit.dp(this, 6);
+        int p = UiKit.dp(this, 5);
         nav.setPadding(p, p, p, p);
 
-        String[] titles = {"▶ LÁI XE", "◎ CẢM BIẾN", "≡ THAM SỐ & LOG"};
-        for (int i = 0; i < 3; i++) {
+        String[] titles = {"▶ LÁI", "★ NGHỊCH", "◎ CẢM BIẾN", "≡ LOG"};
+        for (int i = 0; i < 4; i++) {
             final int idx = i;
-            TextView b = UiKit.pillButton(this, titles[i], UiKit.C_CARD, UiKit.C_HAIRLINE, UiKit.C_MUTE, 12);
+            TextView b = UiKit.pillButton(this, titles[i], UiKit.C_CARD, UiKit.C_HAIRLINE, UiKit.C_MUTE, 11);
+            b.setPadding(UiKit.dp(this, 4), UiKit.dp(this, 9), UiKit.dp(this, 4), UiKit.dp(this, 9));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-            if (i > 0) lp.leftMargin = UiKit.dp(this, 6);
-            b.setOnClickListener(v -> selectTab(idx));
+            if (i > 0) lp.leftMargin = UiKit.dp(this, 5);
+            b.setOnClickListener(v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                selectTab(idx);
+            });
             navBtns[i] = b;
             nav.addView(b, lp);
         }
@@ -335,8 +446,11 @@ public final class MainActivity extends Activity {
     private void selectTab(int idx) {
         currentTab = idx;
         if (flipper != null) flipper.setDisplayedChild(idx);
-        if (idx != 0 && joystick != null) joystick.releaseStick();
-        for (int i = 0; i < 3; i++) {
+        if (idx != 0) {
+            if (joystick != null) joystick.releaseStick();
+            if (tiltOn) setTiltState(false);
+        }
+        for (int i = 0; i < 4; i++) {
             boolean active = (i == idx);
             navBtns[i].setBackground(UiKit.box(this,
                     active ? UiKit.C_BLUE_SOFT : UiKit.C_SURFACE,
@@ -345,48 +459,52 @@ public final class MainActivity extends Activity {
         }
     }
 
-    // ---- TAB 0: DRIVE (Zero-Scroll Ergonomic Cockpit for 384dp A03s) ----
+    // ---- TAB 0: DRIVE (Smart 4-Mode Toggle + ADAS + Tilt + 1-Hand Joystick) ----
 
     private View buildDriveTab() {
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        int pad = UiKit.dp(this, 10);
+        int pad = UiKit.dp(this, 9);
         page.setPadding(pad, pad, pad, pad);
 
-        // 1. Primary 4 Ops Row (ARM, MANUAL, RUN, RESUME)
+        // 1. Smart 4-Mode Toggle Row (ARM / MANUAL / RUN / RESUME)
         LinearLayout opsRow = new LinearLayout(this);
         opsRow.setOrientation(LinearLayout.HORIZONTAL);
-        String[] opLabels = {"ARM", "MANUAL", "RUN", "RESUME"};
-        int[] opModes = {Protocol.MODE_ARM, Protocol.MODE_MANUAL, Protocol.MODE_RUN, Protocol.MODE_RESUME};
-        int[] opColors = {UiKit.C_INK, UiKit.C_BLUE, UiKit.C_GREEN, UiKit.C_YELLOW};
         for (int i = 0; i < 4; i++) {
-            final int mode = opModes[i];
-            TextView b = UiKit.pillButton(this, opLabels[i], UiKit.C_CARD, UiKit.C_HAIRLINE, opColors[i], 12);
+            final int mode = MODE_CODES[i];
+            TextView b = UiKit.pillButton(this, MODE_LABELS[i], UiKit.C_CARD, UiKit.C_HAIRLINE, MODE_COLORS[i], 11);
+            b.setPadding(UiKit.dp(this, 4), UiKit.dp(this, 9), UiKit.dp(this, 4), UiKit.dp(this, 9));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-            if (i > 0) lp.leftMargin = UiKit.dp(this, 6);
+            if (i > 0) lp.leftMargin = UiKit.dp(this, 5);
             b.setOnClickListener(v -> {
                 v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
-                if (mode == Protocol.MODE_ARM) setTurboState(false);
-                if (service != null) service.sendMode(mode, 0xFF);
+                if (mode == Protocol.MODE_ARM) {
+                    setTurboState(false);
+                    setTiltState(false);
+                }
+                if (service != null) service.toggleOrRequestMode(mode);
+                refreshUi();
             });
+            modeBtns[i] = b;
             opsRow.addView(b, lp);
         }
         page.addView(opsRow);
 
-        // 2. Speed Cap 4-Pill Bar + 1-Hand Tap-to-Toggle Turbo
-        LinearLayout speedCard = UiKit.card(this, 8);
+        // 2. Speed Cap + Tap-to-Toggle TURBO + ADAS + TILT
+        LinearLayout speedCard = UiKit.card(this, 7);
         LinearLayout.LayoutParams scLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        scLp.topMargin = UiKit.dp(this, 8);
+        scLp.topMargin = UiKit.dp(this, 7);
 
         LinearLayout capRow = new LinearLayout(this);
         capRow.setOrientation(LinearLayout.HORIZONTAL);
         capRow.setGravity(Gravity.CENTER_VERTICAL);
         for (int i = 0; i < 4; i++) {
             final int pct = CAP_PRESETS[i];
-            TextView b = UiKit.pillButton(this, pct + "%", UiKit.C_SURFACE, UiKit.C_HAIRLINE, UiKit.C_BODY, 12);
+            TextView b = UiKit.pillButton(this, pct + "%", UiKit.C_SURFACE, UiKit.C_HAIRLINE, UiKit.C_BODY, 11);
+            b.setPadding(UiKit.dp(this, 4), UiKit.dp(this, 7), UiKit.dp(this, 4), UiKit.dp(this, 7));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-            if (i > 0) lp.leftMargin = UiKit.dp(this, 5);
+            if (i > 0) lp.leftMargin = UiKit.dp(this, 4);
             b.setOnClickListener(v -> {
                 v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
                 if (service != null) service.setSpeedCap(pct);
@@ -397,29 +515,58 @@ public final class MainActivity extends Activity {
             capRow.addView(b, lp);
         }
 
-        // 1-Hand Tap-to-Toggle Turbo button
         btnTurbo = UiKit.pillButton(this, "⚡ TURBO", UiKit.C_SURFACE, UiKit.C_HAIRLINE, UiKit.C_MUTE, 11);
+        btnTurbo.setPadding(UiKit.dp(this, 8), UiKit.dp(this, 7), UiKit.dp(this, 8), UiKit.dp(this, 7));
         LinearLayout.LayoutParams tbLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        tbLp.leftMargin = UiKit.dp(this, 6);
+        tbLp.leftMargin = UiKit.dp(this, 5);
         btnTurbo.setOnClickListener(v -> {
             v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
             setTurboState(!turboOn);
         });
         capRow.addView(btnTurbo, tbLp);
         speedCard.addView(capRow);
+
+        // Assist Row: ADAS + Tilt Steering
+        LinearLayout assistRow = new LinearLayout(this);
+        assistRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams arLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        arLp.topMargin = UiKit.dp(this, 6);
+
+        btnAdas = UiKit.pillButton(this, "🛡 ADAS CHỐNG ĐÂM", UiKit.C_SURFACE, UiKit.C_HAIRLINE, UiKit.C_BODY, 11);
+        btnAdas.setPadding(UiKit.dp(this, 6), UiKit.dp(this, 7), UiKit.dp(this, 6), UiKit.dp(this, 7));
+        btnAdas.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+            if (service != null) {
+                service.setAdasEnabled(!service.state.adasEnabled);
+                syncAdasUi();
+            }
+        });
+        assistRow.addView(btnAdas, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        btnTilt = UiKit.pillButton(this, "📱 LÁI NGHIÊNG", UiKit.C_SURFACE, UiKit.C_HAIRLINE, UiKit.C_BODY, 11);
+        btnTilt.setPadding(UiKit.dp(this, 6), UiKit.dp(this, 7), UiKit.dp(this, 6), UiKit.dp(this, 7));
+        LinearLayout.LayoutParams tlLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        tlLp.leftMargin = UiKit.dp(this, 6);
+        btnTilt.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+            setTiltState(!tiltOn);
+        });
+        assistRow.addView(btnTilt, tlLp);
+        speedCard.addView(assistRow, arLp);
         page.addView(speedCard, scLp);
 
         // 3. Large Thumb-Zone Analog Virtual Joystick
         LinearLayout joyCard = UiKit.card(this, 8);
         LinearLayout.LayoutParams jcLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
-        jcLp.topMargin = UiKit.dp(this, 8);
+        jcLp.topMargin = UiKit.dp(this, 7);
 
         LinearLayout joyHead = new LinearLayout(this);
         joyHead.setOrientation(LinearLayout.HORIZONTAL);
         joyHead.setGravity(Gravity.CENTER_VERTICAL);
-        TextView jTitle = UiKit.label(this, "CẦN LÁI ANALOG (30 Hz BLE)", 11, UiKit.C_MUTE, true, true);
+        TextView jTitle = UiKit.label(this, "CẦN LÁI ANALOG (30 Hz)", 11, UiKit.C_MUTE, true, true);
         joyHead.addView(jTitle, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         tvDriveLR = UiKit.label(this, "L: 0% · R: 0%", 12, UiKit.C_BLUE, true, true);
         joyHead.addView(tvDriveLR);
@@ -427,17 +574,17 @@ public final class MainActivity extends Activity {
 
         joystick = new JoystickView(this);
         joystick.setListener((l, r) -> {
-            if (service != null) {
+            if (!tiltOn && service != null) {
                 service.setDriveTarget(l, r, turboOn);
             }
         });
         LinearLayout.LayoutParams jLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
-        jLp.topMargin = UiKit.dp(this, 4);
+        jLp.topMargin = UiKit.dp(this, 2);
         joyCard.addView(joystick, jLp);
 
         TextView hint = UiKit.label(this,
-                "1 tay lái · Chạm TURBO để bật/tắt · Thả tay = phanh 0% · Giảm âm = E-STOP",
+                "1 tay lái · Chạm Mode/TURBO/ADAS để bật-tắt · Giảm âm = E-STOP",
                 10, UiKit.C_ASH, false, false);
         hint.setGravity(Gravity.CENTER);
         joyCard.addView(hint);
@@ -446,16 +593,27 @@ public final class MainActivity extends Activity {
         return page;
     }
 
-    private void setTurboState(boolean on) {
-        turboOn = on;
-        if (joystick != null) joystick.setTurbo(turboOn);
-        if (service != null) service.setTurbo(turboOn);
+    private void setTurboState(boolean enabled) {
+        turboOn = enabled;
+        if (joystick != null) joystick.setTurbo(enabled);
+        if (service != null) service.setTurbo(enabled);
         if (btnTurbo != null) {
-            btnTurbo.setText(turboOn ? "⚡ TURBO ON" : "⚡ TURBO");
+            btnTurbo.setText(enabled ? "⚡ TURBO ON" : "⚡ TURBO");
             btnTurbo.setBackground(UiKit.box(this,
-                    turboOn ? UiKit.C_YELLOW_SOFT : UiKit.C_SURFACE,
-                    turboOn ? UiKit.C_YELLOW : UiKit.C_HAIRLINE, 6));
-            btnTurbo.setTextColor(turboOn ? UiKit.C_YELLOW : UiKit.C_MUTE);
+                    enabled ? UiKit.C_YELLOW_SOFT : UiKit.C_SURFACE,
+                    enabled ? UiKit.C_YELLOW : UiKit.C_HAIRLINE, 6));
+            btnTurbo.setTextColor(enabled ? UiKit.C_YELLOW : UiKit.C_MUTE);
+        }
+    }
+
+    private void syncAdasUi() {
+        boolean on = (service != null && service.state.adasEnabled);
+        if (btnAdas != null) {
+            btnAdas.setText(on ? "🛡 ADAS ON" : "🛡 ADAS CHỐNG ĐÂM");
+            btnAdas.setBackground(UiKit.box(this,
+                    on ? UiKit.C_GREEN_SOFT : UiKit.C_SURFACE,
+                    on ? UiKit.C_GREEN : UiKit.C_HAIRLINE, 6));
+            btnAdas.setTextColor(on ? UiKit.C_GREEN : UiKit.C_BODY);
         }
     }
 
@@ -471,7 +629,141 @@ public final class MainActivity extends Activity {
         }
     }
 
-    // ---- TAB 1: SENSORS & QUICK OPS ----
+    // ---- TAB 1: PLAYGROUND (★ NGHỊCH — Radar 2D + Draw-to-Drive + Fun Modes) ----
+
+    private View buildPlaygroundTab() {
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        int pad = UiKit.dp(this, 9);
+        page.setPadding(pad, pad, pad, pad);
+
+        // Status & Stop Bar
+        LinearLayout topRow = new LinearLayout(this);
+        topRow.setOrientation(LinearLayout.HORIZONTAL);
+        topRow.setGravity(Gravity.CENTER_VERTICAL);
+        tvPlayStatus = UiKit.label(this, "Sẵn sàng · Chọn trò nghịch hoặc vẽ đường", 11, UiKit.C_BLUE, true, true);
+        topRow.addView(tvPlayStatus, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        btnPlayStop = UiKit.pillButton(this, "■ DỪNG", UiKit.C_RED_SOFT, UiKit.C_RED, UiKit.C_RED, 11);
+        btnPlayStop.setPadding(UiKit.dp(this, 10), UiKit.dp(this, 5), UiKit.dp(this, 10), UiKit.dp(this, 5));
+        btnPlayStop.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+            if (service != null) service.stopPlayMode();
+            refreshUi();
+        });
+        topRow.addView(btnPlayStop);
+        page.addView(topRow);
+
+        // Live 2D ToF Radar + Interactive Draw-to-Drive Canvas
+        LinearLayout radarCard = UiKit.card(this, 6);
+        LinearLayout.LayoutParams rcLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+        rcLp.topMargin = UiKit.dp(this, 6);
+
+        radarDrawView = new RadarDrawView(this);
+        radarDrawView.setOnPathChangedListener(cnt -> {
+            if (btnRunPath != null) {
+                btnRunPath.setText(cnt >= 2 ? ("▶ CHẠY NÉT (" + cnt + "đ)") : "▶ CHẠY NÉT VẼ");
+            }
+        });
+        radarCard.addView(radarDrawView, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // Draw Path action row
+        LinearLayout pathRow = new LinearLayout(this);
+        pathRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams prLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        prLp.topMargin = UiKit.dp(this, 6);
+
+        btnRunPath = UiKit.pillButton(this, "▶ CHẠY NÉT VẼ", UiKit.C_BLUE_SOFT, UiKit.C_BLUE, UiKit.C_BLUE, 11);
+        btnRunPath.setPadding(UiKit.dp(this, 8), UiKit.dp(this, 7), UiKit.dp(this, 8), UiKit.dp(this, 7));
+        btnRunPath.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+            if (service == null) return;
+            if (!radarDrawView.hasPath()) {
+                Toast.makeText(this, "Hãy vẽ đường bằng ngón tay trên màn Radar trước!", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            float[][] segs = radarDrawView.extractSegments();
+            if (segs != null && segs.length == 2 && segs[0].length > 0) {
+                service.startDrawPath(segs[0], segs[1]);
+                refreshUi();
+            }
+        });
+        pathRow.addView(btnRunPath, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.4f));
+
+        TextView btnClearPath = UiKit.pillButton(this, "✕ XOÁ NÉT", UiKit.C_SURFACE, UiKit.C_HAIRLINE, UiKit.C_MUTE, 11);
+        btnClearPath.setPadding(UiKit.dp(this, 8), UiKit.dp(this, 7), UiKit.dp(this, 8), UiKit.dp(this, 7));
+        LinearLayout.LayoutParams cpLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.8f);
+        cpLp.leftMargin = UiKit.dp(this, 6);
+        btnClearPath.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+            radarDrawView.clearPath();
+        });
+        pathRow.addView(btnClearPath, cpLp);
+        radarCard.addView(pathRow, prLp);
+        page.addView(radarCard, rcLp);
+
+        // Fun Autonomous Modes (Row 1: 3 pills)
+        LinearLayout funCard = UiKit.card(this, 8);
+        LinearLayout.LayoutParams fcLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        fcLp.topMargin = UiKit.dp(this, 7);
+
+        funCard.addView(UiKit.label(this, "TỰ HÀNH TƯƠNG TÁC (NHẤN BẬT / NHẤN LẠI TẮT)", 10, UiKit.C_MUTE, true, true));
+        LinearLayout row1 = new LinearLayout(this);
+        row1.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams r1Lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        r1Lp.topMargin = UiKit.dp(this, 5);
+        String[] r1Names = {"✋ THEO TAY", "🌀 ROOMBA", "⚔ SUMO"};
+        for (int i = 0; i < 3; i++) {
+            final int idx = i;
+            TextView b = UiKit.pillButton(this, r1Names[i], UiKit.C_SURFACE, UiKit.C_HAIRLINE, PLAY_BTN_COLORS[i], 11);
+            b.setPadding(UiKit.dp(this, 4), UiKit.dp(this, 9), UiKit.dp(this, 4), UiKit.dp(this, 9));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            if (i > 0) lp.leftMargin = UiKit.dp(this, 5);
+            b.setOnClickListener(v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                if (service != null) service.startPlayMode(PLAY_BTN_MODES[idx]);
+                refreshUi();
+            });
+            playBtns[i] = b;
+            row1.addView(b, lp);
+        }
+        funCard.addView(row1, r1Lp);
+
+        // Tricks Choreography (Row 2: 4 pills)
+        TextView lblTrick = UiKit.label(this, "BIỂU DIỄN 1 CHẠM (MPU-6050 CLOSED-LOOP)", 10, UiKit.C_MUTE, true, true);
+        lblTrick.setPadding(0, UiKit.dp(this, 7), 0, 0);
+        funCard.addView(lblTrick);
+
+        LinearLayout row2 = new LinearLayout(this);
+        row2.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams r2Lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        r2Lp.topMargin = UiKit.dp(this, 5);
+        String[] r2Names = {"↺ 180°", "⟳ 360°", "∞ SỐ 8", "♪ NHẢY"};
+        for (int j = 0; j < 4; j++) {
+            final int idx = 3 + j;
+            TextView b = UiKit.pillButton(this, r2Names[j], UiKit.C_SURFACE, UiKit.C_HAIRLINE, PLAY_BTN_COLORS[idx], 11);
+            b.setPadding(UiKit.dp(this, 3), UiKit.dp(this, 9), UiKit.dp(this, 3), UiKit.dp(this, 9));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            if (j > 0) lp.leftMargin = UiKit.dp(this, 5);
+            b.setOnClickListener(v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                if (service != null) service.startPlayMode(PLAY_BTN_MODES[idx]);
+                refreshUi();
+            });
+            playBtns[idx] = b;
+            row2.addView(b, lp);
+        }
+        funCard.addView(row2, r2Lp);
+        page.addView(funCard, fcLp);
+        return page;
+    }
+
+    // ---- TAB 2: SENSORS & QUICK OPS ----
 
     private View buildSensorsTab() {
         ScrollView sv = new ScrollView(this);
@@ -480,7 +772,6 @@ public final class MainActivity extends Activity {
         int pad = UiKit.dp(this, 10);
         page.setPadding(pad, pad, pad, pad);
 
-        // Card 1: 4x ToF VL53L0X
         LinearLayout tofCard = UiKit.card(this, 10);
         tofCard.addView(UiKit.label(this, "CẢM BIẾN LASER ToF (VL53L0X ×4)", 11, UiKit.C_MUTE, true, true));
         String[] tofNames = {"T0 Diag-L (+40°)", "T1 Front-L (+10°)", "T2 Front-R (-10°)", "T3 Diag-R (-40°)"};
@@ -512,7 +803,6 @@ public final class MainActivity extends Activity {
         }
         page.addView(tofCard);
 
-        // Card 2: IMU & Encoders
         LinearLayout imuCard = UiKit.card(this, 10);
         LinearLayout.LayoutParams mTop = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -525,7 +815,6 @@ public final class MainActivity extends Activity {
         imuCard.addView(tvEnc);
         page.addView(imuCard, mTop);
 
-        // Card 3: ITR1502 Line Sensor (SENS1) + Calibration & Recording
         LinearLayout lineCard = UiKit.card(this, 10);
         lineCard.addView(UiKit.label(this, "CẢM BIẾN VẠCH ĐEN (SENS1 PB0 · SENS2 NGẮT)", 11, UiKit.C_MUTE, true, true));
         lineBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
@@ -538,7 +827,6 @@ public final class MainActivity extends Activity {
         tvLineDetail.setPadding(0, UiKit.dp(this, 4), 0, UiKit.dp(this, 8));
         lineCard.addView(tvLineDetail);
 
-        // Quick Calibration & Record buttons
         LinearLayout calRow1 = new LinearLayout(this);
         calRow1.setOrientation(LinearLayout.HORIZONTAL);
         addCmdBtn(calRow1, "CAL GYRO", "$CAL,GYRO", UiKit.C_BLUE, false);
@@ -557,7 +845,6 @@ public final class MainActivity extends Activity {
         lineCard.addView(calRow2, r2Lp);
         page.addView(lineCard, mTop);
 
-        // Card 4: BLE Diagnostics & Always-Connect Controls
         LinearLayout bleCard = UiKit.card(this, 10);
         bleCard.addView(UiKit.label(this, "CHẨN ĐOÁN BLE (HM-10 · ALWAYS-CONNECT)", 11, UiKit.C_MUTE, true, true));
         tvBleStats = UiKit.label(this, "MAC: " + BleLinkService.ROBOT_MAC + "\nChưa có dữ liệu", 11, UiKit.C_BODY, false, true);
@@ -587,6 +874,7 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         if (leftMargin) lp.leftMargin = UiKit.dp(this, 6);
         b.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
             if (service != null) service.sendAscii(cmd, 2);
         });
         parent.addView(b, lp);
@@ -607,7 +895,7 @@ public final class MainActivity extends Activity {
         }
     }
 
-    // ---- TAB 2: PARAMS (Presets + Dynamic $P List) & CONSOLE LOG ----
+    // ---- TAB 3: PARAMS (Presets + Dynamic $P List) & CONSOLE LOG ----
 
     private View buildTuneLogTab() {
         LinearLayout page = new LinearLayout(this);
@@ -615,7 +903,6 @@ public final class MainActivity extends Activity {
         int pad = UiKit.dp(this, 8);
         page.setPadding(pad, pad, pad, pad);
 
-        // Top Card: Presets + $GET / $SAVE / $DEF + Dynamic Param List
         LinearLayout pCard = UiKit.card(this, 8);
         LinearLayout.LayoutParams pcLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1.05f);
@@ -628,6 +915,7 @@ public final class MainActivity extends Activity {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
             if (i > 0) lp.leftMargin = UiKit.dp(this, 5);
             b.setOnClickListener(v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
                 if (service != null) service.applyPreset(idx);
             });
             pHead.addView(b, lp);
@@ -648,16 +936,18 @@ public final class MainActivity extends Activity {
         paramList.setBackgroundColor(UiKit.C_CARD);
         paramList.setDivider(UiKit.box(this, UiKit.C_HAIRLINE, Color.TRANSPARENT, 0));
         paramList.setDividerHeight(1);
+        final int rowPad = UiKit.dp(this, 10);
         paramAdapter = new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, paramRows) {
             @Override
             public View getView(int position, View convertView, ViewGroup parent) {
-                TextView tv = (TextView) super.getView(position, convertView, parent);
+                TextView tv = (convertView instanceof TextView)
+                        ? (TextView) convertView : new TextView(MainActivity.this);
+                tv.setText(getItem(position));
                 tv.setTextColor(UiKit.C_INK);
                 tv.setTypeface(Typeface.MONOSPACE);
-                tv.setTextSize(13);
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
                 tv.setBackgroundColor(UiKit.C_CARD);
-                int p = UiKit.dp(MainActivity.this, 10);
-                tv.setPadding(p, p, p, p);
+                tv.setPadding(rowPad, rowPad, rowPad, rowPad);
                 return tv;
             }
         };
@@ -673,13 +963,11 @@ public final class MainActivity extends Activity {
         pCard.addView(paramList, plLp);
         page.addView(pCard, pcLp);
 
-        // Bottom Card: Live Console Log + Quick Chips + Command Input
         LinearLayout lCard = UiKit.card(this, 8);
         LinearLayout.LayoutParams lcLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1.0f);
         lcLp.topMargin = UiKit.dp(this, 8);
 
-        // Filter & Utility bar
         HorizontalScrollView hsv = new HorizontalScrollView(this);
         hsv.setHorizontalScrollBarEnabled(false);
         LinearLayout tools = new LinearLayout(this);
@@ -725,7 +1013,6 @@ public final class MainActivity extends Activity {
         lsLp.topMargin = UiKit.dp(this, 6);
         lCard.addView(logScroll, lsLp);
 
-        // Command input row
         LinearLayout inRow = new LinearLayout(this);
         inRow.setOrientation(LinearLayout.HORIZONTAL);
         inRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -793,14 +1080,13 @@ public final class MainActivity extends Activity {
     }
 
     // =========================================================================
-    // 10 Hz UI Refresh (Only updates visible tab + persistent top bar)
+    // 10 Hz UI Refresh (Persistent Top Bar + Visible Tab Only)
     // =========================================================================
 
     private void refreshUi() {
         if (service == null) return;
         RobotState st = service.state;
 
-        // Top Bar
         int dotCol = (st.linkState == RobotState.LINK_CONNECTED) ? UiKit.C_GREEN
                 : (st.linkState == RobotState.LINK_CONNECTING ? UiKit.C_YELLOW : UiKit.C_RED);
         linkDot.setBackground(UiKit.box(this, dotCol, Color.TRANSPARENT, 4));
@@ -815,7 +1101,8 @@ public final class MainActivity extends Activity {
             tvLink.setTextColor(UiKit.C_RED);
         }
 
-        tvFsm.setText(st.estopLatched ? "E-STOP" : st.fsmState());
+        String fsm = st.fsmState();
+        tvFsm.setText(st.estopLatched ? "E-STOP" : fsm);
         tvFsm.setTextColor(st.estopLatched ? UiKit.C_RED : UiKit.C_BLUE);
 
         if (st.hasTelemetry) {
@@ -835,7 +1122,6 @@ public final class MainActivity extends Activity {
         btnEstop.setBackground(UiKit.estopBg(this, st.estopLatched));
         if (joystick != null) joystick.setEstop(st.estopLatched);
 
-        // Dynamic HW Guard Alert
         boolean showWarn = st.isVbatLow() || st.isLineGuardActive();
         hwAlertBar.setVisibility(showWarn ? View.VISIBLE : View.GONE);
         if (showWarn) {
@@ -844,11 +1130,48 @@ public final class MainActivity extends Activity {
                     : "CẢNH BÁO: BẢO VỆ VẠCH ĐEN (SENS1 PB0) ĐANG KÍCH HOẠT!");
         }
 
-        // Visible tab only
         if (currentTab == 0) {
-            tvDriveLR.setText(String.format(Locale.US, "L:%+3d%% · R:%+3d%%%s",
-                    st.cmdLeftPct, st.cmdRightPct, st.turboActive ? " [T]" : ""));
+            // Update 4-mode toggle button highlights (Active FSM + Pending ACK indicator)
+            int activeIdx = -1;
+            if ("ARMED".equals(fsm)) activeIdx = 0;
+            else if ("MANUAL".equals(fsm)) activeIdx = 1;
+            else if ("RUN".equals(fsm) || "START_DELAY".equals(fsm)) activeIdx = 2;
+            else if ("RECOVERY".equals(fsm)) activeIdx = 3;
+
+            for (int i = 0; i < 4; i++) {
+                boolean isAct = (i == activeIdx);
+                boolean isPending = (st.pendingModeReq == MODE_CODES[i]);
+                modeBtns[i].setText(isPending ? (MODE_LABELS[i] + "…") : (isAct ? ("● " + MODE_LABELS[i]) : MODE_LABELS[i]));
+                modeBtns[i].setBackground(UiKit.box(this,
+                        isAct ? MODE_SOFT[i] : UiKit.C_CARD,
+                        (isAct || isPending) ? MODE_COLORS[i] : UiKit.C_HAIRLINE, 6));
+                modeBtns[i].setTextColor((isAct || isPending) ? MODE_COLORS[i] : UiKit.C_MUTE);
+            }
+
+            tvDriveLR.setText(String.format(Locale.US, "L:%+3d%% · R:%+3d%%%s%s",
+                    st.cmdLeftPct, st.cmdRightPct,
+                    st.turboActive ? " [T]" : "",
+                    st.adasEnabled ? " [A]" : ""));
         } else if (currentTab == 1) {
+            // Playground tab: update Radar + active button highlights
+            radarDrawView.updateTelemetry(st.tof0, st.tof1, st.tof2, st.tof3, st.yawDeg);
+            int pm = st.activePlayMode;
+            tvPlayStatus.setText(pm == PlayEngine.PLAY_NONE
+                    ? "Sẵn sàng · Chọn trò nghịch hoặc vẽ đường"
+                    : ("▶ " + service.playEngine.statusText()));
+            tvPlayStatus.setTextColor(pm == PlayEngine.PLAY_NONE ? UiKit.C_MUTE : UiKit.C_GREEN);
+            btnPlayStop.setVisibility(pm == PlayEngine.PLAY_NONE ? View.INVISIBLE : View.VISIBLE);
+
+            for (int i = 0; i < playBtns.length; i++) {
+                boolean act = (pm == PLAY_BTN_MODES[i]);
+                int col = PLAY_BTN_COLORS[i];
+                int soft = (col & 0x00FFFFFF) | 0x26000000;
+                playBtns[i].setBackground(UiKit.box(this,
+                        act ? soft : UiKit.C_SURFACE,
+                        act ? col : UiKit.C_HAIRLINE, 6));
+                playBtns[i].setTextColor(act ? col : UiKit.C_BODY);
+            }
+        } else if (currentTab == 2) {
             int[] tofs = {st.tof0, st.tof1, st.tof2, st.tof3};
             for (int i = 0; i < 4; i++) {
                 int v = tofs[i];
@@ -872,7 +1195,7 @@ public final class MainActivity extends Activity {
                     st.rxFrames, st.txFrames, st.txDropped, st.crcErrors,
                     st.upLost, st.dnLost, st.reconnects,
                     service.modeChannel.okCount, service.modeChannel.retryCount, service.modeChannel.timeoutCount));
-        } else if (currentTab == 2) {
+        } else if (currentTab == 3) {
             if (st.paramsVersion != lastParamsVer) {
                 lastParamsVer = st.paramsVersion;
                 Map<String, Float> map = st.snapshotParams();

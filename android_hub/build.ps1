@@ -34,6 +34,7 @@ New-Item -ItemType Directory -Path $ClassesDir -Force | Out-Null
 Write-Host "==> [2/6] Compiling Java 17 sources..."
 $JavaFiles = (Get-ChildItem -Path $SrcDir -Filter "*.java").FullName
 & $Javac --release 17 -Xlint:deprecation -cp $AndroidJar -d $ClassesDir $JavaFiles
+if ($LASTEXITCODE -ne 0) { throw "javac failed with exit code $LASTEXITCODE" }
 
 Write-Host "==> [3/6] Running D8 (min-api 26) -> classes.dex..."
 $ClassFiles = (Get-ChildItem -Path "$ClassesDir\com\micromouse\hub" -Filter "*.class").FullName

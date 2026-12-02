@@ -58,6 +58,10 @@ public final class RobotState {
     public volatile boolean turboActive = false;
     public volatile int cmdLeftPct = 0;
     public volatile int cmdRightPct = 0;
+    public volatile boolean adasEnabled = false;
+    public volatile int activePlayMode = PlayEngine.PLAY_NONE;
+    public volatile int pendingModeReq = 0;
+    public volatile long pendingModeMs = 0;
 
     // Rx rate estimation
     private long hzWindowStartMs = 0;
