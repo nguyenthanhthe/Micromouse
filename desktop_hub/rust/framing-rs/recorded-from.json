@@ -1,0 +1,14 @@
+{
+  "unit": "core/framing.py",
+  "files": 1,
+  "fingerprint": "1fa6698032b35294",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false
+  },
+  "cases": 668,
+  "cases_hash": "e4d4600a1f92824e",
+  "generated": 668,
+  "dropped": 0,
+  "inapplicable": 0
+}

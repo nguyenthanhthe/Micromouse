@@ -55,6 +55,8 @@ desktop_hub/android_bridge/bin/
 android_hub/bin/
 android_hub/debug.keystore
 tools/mm_rs/target/
+desktop_hub/rust/**/target/
+*.pyd
 *.apk
 *.apk.idsig
 *.dex

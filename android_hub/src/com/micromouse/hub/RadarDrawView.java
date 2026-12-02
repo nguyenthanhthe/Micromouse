@@ -305,8 +305,8 @@ public final class RadarDrawView extends View {
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         cx = w * 0.5f;
-        cy = h * 0.86f;
-        maxR = Math.min(w * 0.46f, h * 0.76f);
+        cy = h * 0.88f;
+        maxR = Math.min(w * 0.47f, h * 0.80f);
     }
 
     @Override

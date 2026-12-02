@@ -1,0 +1,144 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "core/framing.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "framing-rs",
+  "exports": [
+    {
+      "name": "crc8",
+      "file": "core/framing.py",
+      "line": 55,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "pybytes",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "crc",
+          "ts_type": "int",
+          "optional": true,
+          "rest": false,
+          "default": "0"
+        }
+      ],
+      "returns": "int",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "build_command",
+      "file": "core/framing.py",
+      "line": 68,
+      "params": [
+        {
+          "name": "cmd",
+          "ts_type": "int",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "speed_l",
+          "ts_type": "int",
+          "optional": true,
+          "rest": false,
+          "default": "0"
+        },
+        {
+          "name": "speed_r",
+          "ts_type": "int",
+          "optional": true,
+          "rest": false,
+          "default": "0"
+        },
+        {
+          "name": "flags",
+          "ts_type": "int",
+          "optional": true,
+          "rest": false,
+          "default": "0"
+        },
+        {
+          "name": "seq",
+          "ts_type": "int",
+          "optional": true,
+          "rest": false,
+          "default": "0"
+        }
+      ],
+      "returns": "pybytes",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "pid_bytes",
+      "file": "core/framing.py",
+      "line": 79,
+      "params": [
+        {
+          "name": "kp",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "ki",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "kd",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "tuple",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "pack_line_telemetry",
+      "file": "core/framing.py",
+      "line": 263,
+      "reason": "takes LineTelemetry dataclass"
+    },
+    {
+      "name": "pack_telemetry",
+      "file": "core/framing.py",
+      "line": 270,
+      "reason": "takes Telemetry dataclass"
+    },
+    {
+      "name": "Telemetry",
+      "file": "core/framing.py",
+      "line": 87,
+      "reason": "class: `@property` method `auto_mode`, `@property` method `btn_sw3`, `@property` method `failsafe`, `@property` method `link`, `@property` method `state`, `@property` method `tof_cm`, `@property` method `vbat_low`, decorated with `@dataclass`, public class attribute `ack`, public class attribute `dn_lost`, public class attribute `enc_l`, public class attribute `enc_r`, public class attribute `pitch_deg`, public class attribute `roll_deg`, public class attribute `status`, public class attribute `tof0_cm`, public class attribute `tof1_cm`, public class attribute `tof2_cm`, public class attribute `tof3_cm`, public class attribute `ts`, public class attribute `tseq`, public class attribute `vbat_v`, public class attribute `yaw_deg`"
+    },
+    {
+      "name": "LineTelemetry",
+      "file": "core/framing.py",
+      "line": 149,
+      "reason": "class: `@property` method `guard_active`, `@property` method `guard_armed`, `@property` method `left_tape`, `@property` method `right_disabled`, `@property` method `right_tape`, decorated with `@dataclass`, public class attribute `flags`, public class attribute `left_raw`, public class attribute `right_raw`, public class attribute `threshold`, public class attribute `ts`"
+    },
+    {
+      "name": "TelemetryParser",
+      "file": "core/framing.py",
+      "line": 192,
+      "reason": "class: public attribute `crc_errors`, public attribute `frames`, public attribute `last_line`, public attribute `line_frames`, public attribute `lost`, public class attribute `MAX_BUF`"
+    }
+  ]
+}

@@ -57,6 +57,9 @@ import java.util.Map;
 public final class MainActivity extends Activity implements SensorEventListener {
     private static final int REQ_PERMS = 101;
     private static final long UI_REFRESH_MS = 100L; // 10 Hz
+    private static final String PREFS_NAME = "mm_hub_prefs";
+    private static final String KEY_DRIVE_ORDER = "drive_order";
+    private static final String KEY_PLAY_ORDER = "play_order";
 
     private BleLinkService service;
     private boolean bound = false;
@@ -64,9 +67,14 @@ public final class MainActivity extends Activity implements SensorEventListener 
 
     // Persistent Top Bar
     private View linkDot;
-    private TextView tvLink, tvFsm, tvVbat, tvLineTop, btnEstop;
-    private LinearLayout hwAlertBar;
+    private TextView tvLink, tvFsm, tvVbat, tvLineTop, btnEditLayout, btnEstop;
+    private LinearLayout hwAlertBar, editBannerBar;
     private TextView tvHwAlert;
+
+    // Draggable Containers (Drive + Playground)
+    private DraggableContainer driveContainer;
+    private DraggableContainer playContainer;
+    private boolean editLayoutMode = false;
 
     // Navigation & Flipper (4 tabs)
     private ViewFlipper flipper;
@@ -326,6 +334,7 @@ public final class MainActivity extends Activity implements SensorEventListener 
         root.setBackgroundColor(UiKit.C_CANVAS);
 
         root.addView(buildTopStrip());
+        root.addView(buildEditBannerBar());
         root.addView(buildHwAlertBar());
         root.addView(UiKit.hDivider(this));
 
@@ -383,6 +392,18 @@ public final class MainActivity extends Activity implements SensorEventListener 
         mid.addView(tvLineTop);
         bar.addView(mid, midLp);
 
+        // Layout Edit (Drag & Drop) toggle button
+        btnEditLayout = UiKit.pillButton(this, "✎", UiKit.C_CARD, UiKit.C_HAIRLINE, UiKit.C_MUTE, 13);
+        btnEditLayout.setPadding(UiKit.dp(this, 8), UiKit.dp(this, 6), UiKit.dp(this, 8), UiKit.dp(this, 6));
+        LinearLayout.LayoutParams elLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        elLp.rightMargin = UiKit.dp(this, 5);
+        btnEditLayout.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+            setEditLayoutMode(!editLayoutMode);
+        });
+        bar.addView(btnEditLayout, elLp);
+
         btnEstop = UiKit.label(this, "■ E-STOP", 12, Color.WHITE, true, true);
         btnEstop.setGravity(Gravity.CENTER);
         btnEstop.setBackground(UiKit.estopBg(this, false));
@@ -404,6 +425,61 @@ public final class MainActivity extends Activity implements SensorEventListener 
         });
         bar.addView(btnEstop);
         return bar;
+    }
+
+    private View buildEditBannerBar() {
+        editBannerBar = new LinearLayout(this);
+        editBannerBar.setOrientation(LinearLayout.HORIZONTAL);
+        editBannerBar.setGravity(Gravity.CENTER_VERTICAL);
+        editBannerBar.setBackgroundColor(0xFF0E2233);
+        editBannerBar.setPadding(UiKit.dp(this, 10), UiKit.dp(this, 5), UiKit.dp(this, 10), UiKit.dp(this, 5));
+
+        TextView msg = UiKit.label(this, "KÉO ⋮⋮ HOẶC ▲▼", 11, UiKit.C_BLUE, true, true);
+        editBannerBar.addView(msg, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView btnReset = UiKit.pillButton(this, "↺ MẶC ĐỊNH", UiKit.C_SURFACE, UiKit.C_HAIRLINE, UiKit.C_YELLOW, 10);
+        btnReset.setPadding(UiKit.dp(this, 8), UiKit.dp(this, 4), UiKit.dp(this, 8), UiKit.dp(this, 4));
+        btnReset.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+            if (currentTab == 0 && driveContainer != null) {
+                driveContainer.resetDefaultOrder();
+                getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().remove(KEY_DRIVE_ORDER).apply();
+            } else if (currentTab == 1 && playContainer != null) {
+                playContainer.resetDefaultOrder();
+                getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().remove(KEY_PLAY_ORDER).apply();
+            }
+        });
+        editBannerBar.addView(btnReset);
+
+        TextView btnDone = UiKit.pillButton(this, "✓ XONG", UiKit.C_BLUE_SOFT, UiKit.C_BLUE, UiKit.C_BLUE, 10);
+        btnDone.setPadding(UiKit.dp(this, 8), UiKit.dp(this, 4), UiKit.dp(this, 8), UiKit.dp(this, 4));
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        dlp.leftMargin = UiKit.dp(this, 5);
+        btnDone.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+            setEditLayoutMode(false);
+        });
+        editBannerBar.addView(btnDone, dlp);
+
+        editBannerBar.setVisibility(View.GONE);
+        return editBannerBar;
+    }
+
+    private void setEditLayoutMode(boolean enabled) {
+        editLayoutMode = enabled;
+        if (enabled && currentTab > 1) {
+            selectTab(0);
+        }
+        if (driveContainer != null) driveContainer.setEditMode(enabled);
+        if (playContainer != null) playContainer.setEditMode(enabled);
+        if (editBannerBar != null) editBannerBar.setVisibility(enabled ? View.VISIBLE : View.GONE);
+        if (btnEditLayout != null) {
+            btnEditLayout.setBackground(UiKit.box(this,
+                    enabled ? UiKit.C_BLUE_SOFT : UiKit.C_CARD,
+                    enabled ? UiKit.C_BLUE : UiKit.C_HAIRLINE, 6));
+            btnEditLayout.setTextColor(enabled ? UiKit.C_BLUE : UiKit.C_MUTE);
+        }
     }
 
     private View buildHwAlertBar() {
@@ -459,13 +535,16 @@ public final class MainActivity extends Activity implements SensorEventListener 
         }
     }
 
-    // ---- TAB 0: DRIVE (Smart 4-Mode Toggle + ADAS + Tilt + 1-Hand Joystick) ----
+    // ---- TAB 0: DRIVE (Modular Drag-and-Drop Cockpit: Modes + Control Deck + Joystick) ----
 
     private View buildDriveTab() {
-        LinearLayout page = new LinearLayout(this);
-        page.setOrientation(LinearLayout.VERTICAL);
+        driveContainer = new DraggableContainer(this);
         int pad = UiKit.dp(this, 9);
-        page.setPadding(pad, pad, pad, pad);
+        driveContainer.setPadding(pad, pad, pad, pad);
+        driveContainer.setModuleGapDp(7f);
+        driveContainer.setOnOrderChangedListener(ids ->
+                getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                        .edit().putString(KEY_DRIVE_ORDER, driveContainer.serializeOrder()).apply());
 
         // 1. Smart 4-Mode Toggle Row (ARM / MANUAL / RUN / RESUME)
         LinearLayout opsRow = new LinearLayout(this);
@@ -488,13 +567,10 @@ public final class MainActivity extends Activity implements SensorEventListener 
             modeBtns[i] = b;
             opsRow.addView(b, lp);
         }
-        page.addView(opsRow);
+        driveContainer.addModule("mode_bar", "CHẾ ĐỘ (ARM · MANUAL · RUN · RESUME)", opsRow, 0f);
 
         // 2. Speed Cap + Tap-to-Toggle TURBO + ADAS + TILT
         LinearLayout speedCard = UiKit.card(this, 7);
-        LinearLayout.LayoutParams scLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        scLp.topMargin = UiKit.dp(this, 7);
 
         LinearLayout capRow = new LinearLayout(this);
         capRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -555,13 +631,10 @@ public final class MainActivity extends Activity implements SensorEventListener 
         });
         assistRow.addView(btnTilt, tlLp);
         speedCard.addView(assistRow, arLp);
-        page.addView(speedCard, scLp);
+        driveContainer.addModule("control_deck", "TỐC ĐỘ · TURBO · ADAS · NGHIÊNG", speedCard, 0f);
 
         // 3. Large Thumb-Zone Analog Virtual Joystick
         LinearLayout joyCard = UiKit.card(this, 8);
-        LinearLayout.LayoutParams jcLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
-        jcLp.topMargin = UiKit.dp(this, 7);
 
         LinearLayout joyHead = new LinearLayout(this);
         joyHead.setOrientation(LinearLayout.HORIZONTAL);
@@ -584,13 +657,16 @@ public final class MainActivity extends Activity implements SensorEventListener 
         joyCard.addView(joystick, jLp);
 
         TextView hint = UiKit.label(this,
-                "1 tay lái · Chạm Mode/TURBO/ADAS để bật-tắt · Giảm âm = E-STOP",
+                "1 tay lái · Bấm ✎ để kéo thả bố cục · Giảm âm = E-STOP",
                 10, UiKit.C_ASH, false, false);
         hint.setGravity(Gravity.CENTER);
         joyCard.addView(hint);
 
-        page.addView(joyCard, jcLp);
-        return page;
+        driveContainer.addModule("joystick_deck", "CẦN LÁI ANALOG", joyCard, 1f);
+
+        String savedDriveOrder = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString(KEY_DRIVE_ORDER, null);
+        if (savedDriveOrder != null) driveContainer.applyOrder(savedDriveOrder);
+        return driveContainer;
     }
 
     private void setTurboState(boolean enabled) {
@@ -629,13 +705,16 @@ public final class MainActivity extends Activity implements SensorEventListener 
         }
     }
 
-    // ---- TAB 1: PLAYGROUND (★ NGHỊCH — Radar 2D + Draw-to-Drive + Fun Modes) ----
+    // ---- TAB 1: PLAYGROUND (★ NGHỊCH — Modular Drag-and-Drop Radar + Fun Modes) ----
 
     private View buildPlaygroundTab() {
-        LinearLayout page = new LinearLayout(this);
-        page.setOrientation(LinearLayout.VERTICAL);
+        playContainer = new DraggableContainer(this);
         int pad = UiKit.dp(this, 9);
-        page.setPadding(pad, pad, pad, pad);
+        playContainer.setPadding(pad, pad, pad, pad);
+        playContainer.setModuleGapDp(7f);
+        playContainer.setOnOrderChangedListener(ids ->
+                getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                        .edit().putString(KEY_PLAY_ORDER, playContainer.serializeOrder()).apply());
 
         // Status & Stop Bar
         LinearLayout topRow = new LinearLayout(this);
@@ -651,13 +730,10 @@ public final class MainActivity extends Activity implements SensorEventListener 
             refreshUi();
         });
         topRow.addView(btnPlayStop);
-        page.addView(topRow);
+        playContainer.addModule("play_status", "TRẠNG THÁI TRÒ NGHỊCH", topRow, 0f);
 
         // Live 2D ToF Radar + Interactive Draw-to-Drive Canvas
         LinearLayout radarCard = UiKit.card(this, 6);
-        LinearLayout.LayoutParams rcLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
-        rcLp.topMargin = UiKit.dp(this, 6);
 
         radarDrawView = new RadarDrawView(this);
         radarDrawView.setOnPathChangedListener(cnt -> {
@@ -702,13 +778,10 @@ public final class MainActivity extends Activity implements SensorEventListener 
         });
         pathRow.addView(btnClearPath, cpLp);
         radarCard.addView(pathRow, prLp);
-        page.addView(radarCard, rcLp);
+        playContainer.addModule("radar_deck", "RADAR 2D & VẼ ĐƯỜNG", radarCard, 1f);
 
-        // Fun Autonomous Modes (Row 1: 3 pills)
+        // Fun Autonomous Modes (Row 1: 3 pills) + Tricks (Row 2: 4 pills)
         LinearLayout funCard = UiKit.card(this, 8);
-        LinearLayout.LayoutParams fcLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        fcLp.topMargin = UiKit.dp(this, 7);
 
         funCard.addView(UiKit.label(this, "TỰ HÀNH TƯƠNG TÁC (NHẤN BẬT / NHẤN LẠI TẮT)", 10, UiKit.C_MUTE, true, true));
         LinearLayout row1 = new LinearLayout(this);
@@ -733,7 +806,6 @@ public final class MainActivity extends Activity implements SensorEventListener 
         }
         funCard.addView(row1, r1Lp);
 
-        // Tricks Choreography (Row 2: 4 pills)
         TextView lblTrick = UiKit.label(this, "BIỂU DIỄN 1 CHẠM (MPU-6050 CLOSED-LOOP)", 10, UiKit.C_MUTE, true, true);
         lblTrick.setPadding(0, UiKit.dp(this, 7), 0, 0);
         funCard.addView(lblTrick);
@@ -759,8 +831,11 @@ public final class MainActivity extends Activity implements SensorEventListener 
             row2.addView(b, lp);
         }
         funCard.addView(row2, r2Lp);
-        page.addView(funCard, fcLp);
-        return page;
+        playContainer.addModule("fun_deck", "TRÒ NGHỊCH & BIỂU DIỄN", funCard, 0f);
+
+        String savedPlayOrder = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString(KEY_PLAY_ORDER, null);
+        if (savedPlayOrder != null) playContainer.applyOrder(savedPlayOrder);
+        return playContainer;
     }
 
     // ---- TAB 2: SENSORS & QUICK OPS ----
