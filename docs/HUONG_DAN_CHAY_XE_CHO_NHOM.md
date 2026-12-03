@@ -261,7 +261,7 @@ Trước ngày thi, nạp bản thi:
 
 Bản thi **khoá** các lệnh chữ `$SET`, `$SAVE`, `$CAL`, `$RUN`. Xe khởi động bằng **giữ SW3**. Nạp xong vẫn phải tắt/bật lại xe và **dạy lại đường** trên sa bàn thi.
 
-**Đặt xe trên sa bàn thi (cả Lượt 1 và Lượt 2):** tâm trục bánh cách mép trong băng dính bên trái **19,5 cm**, mũi xe sát sau vạch xuất phát, thẳng theo làn. Xe không nhìn thấy băng dính: nó tính vị trí vạch cấm từ chỗ đặt này (cho lệch tối đa khoảng 4 cm). Đầu lượt chạy, Hub in `# FENCE: arena lane ...` là xe đã nhận ra làn; nếu in `# FENCE: taught path does not fit ...` thì xe chỉ dùng hàng rào 24 cm quanh đường đã dạy, đặt xe lại cho đúng rồi dạy lại.
+**Đặt xe trên sa bàn thi (cả Lượt 1 và Lượt 2):** từ 30/11 xe đặt **ở giữa vạch xuất phát** (giữa ô gạch 60 cm): tâm trục bánh cách mép ngoài băng dính bên trái **30 cm**, tâm trục sau vạch xuất phát 7 cm (mũi xe sát sau vạch), thẳng theo làn. Trước 30/11 là 19,5 cm; bản firmware mới cần chạy lại Lượt 1 để lưu mẫu mới. Xe không nhìn thấy băng dính: nó tính vị trí vạch cấm từ chỗ đặt này (cho lệch tối đa khoảng 4 cm). Đầu lượt chạy, Hub in `# FENCE: arena lane ...` là xe đã nhận ra làn; nếu in `# FENCE: taught path does not fit ...` thì xe chỉ dùng hàng rào 24 cm quanh đường đã dạy, đặt xe lại cho đúng rồi dạy lại.
 
 Quay về bản thường để thử nghiệm: chạy lại `.\firmware\xe\nap_xe.ps1` (không có `-Thi`).
 

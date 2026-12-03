@@ -33,6 +33,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 import uvicorn
 
 import config
@@ -76,12 +77,22 @@ def start_xbox_thread(arb: Arbitrator, hz: float = config.XBOX_POLL_HZ) -> threa
 
 
 # ---- FastAPI ----------------------------------------------------------------
-app = FastAPI(title="Micromouse Hub", docs_url=None, redoc_url=None)
+app = FastAPI(title="Team 16 · UET — Micromouse Hub", docs_url=None, redoc_url=None)
+# 01/12: giao diện 4 trang của Thế (web/index.html + web/assets) dùng cho firmware xe; Hub cũ ở /cu.
+ASSETS_DIR = HERE / "web" / "assets"
+if ASSETS_DIR.is_dir():
+    app.mount("/assets", StaticFiles(directory=str(ASSETS_DIR)), name="assets")
 
 
 @app.get("/", response_class=HTMLResponse)
 async def index() -> HTMLResponse:
-    return HTMLResponse((HERE / "web" / "index.html").read_text(encoding="utf-8"))
+    return HTMLResponse((HERE / "web" / "index.html").read_text(encoding="utf-8"), headers={"Cache-Control": "no-store"})
+
+
+@app.get("/cu", response_class=HTMLResponse)
+async def index_cu() -> HTMLResponse:
+    """Hub cũ của firmware xe (trước 01/12), để dự phòng."""
+    return HTMLResponse((HERE / "web" / "cu.html").read_text(encoding="utf-8"), headers={"Cache-Control": "no-store"})
 
 
 @app.post("/api/estop")
@@ -122,7 +133,9 @@ def map_payload(root: Path, logs: Path) -> dict:
             taught = {"name": files[-1].stem, "points": [to_arena(x, y) for x, y in pts]}
         except (ValueError, KeyError, TypeError) as e:
             log.warning("bỏ qua %s: %r", files[-1].name, e)
-    return {"cubes": [[o.x, o.y] for o in lay.static_obstacles],
+    return {"layout_name": "official-2026-10-12",
+            "origin": [ox / 10.0, oy / 10.0],              # chỗ đặt xe (tâm trục) trên sân, cm
+            "cubes": [[o.x, o.y] for o in lay.static_obstacles],
             "random": [list(c) for c in lay.random_candidates],
             "random_measured": lay.candidates_measured,
             "part_lines": A.part_lines(),

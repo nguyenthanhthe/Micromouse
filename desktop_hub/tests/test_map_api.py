@@ -14,7 +14,7 @@ def test_map_has_the_official_layout_and_the_golden_path(tmp_path):
     assert m["random_measured"] is False
     assert m["part_lines"]
     assert m["taught"] is None
-    assert m["golden"][0] == [19.5, -7.0]             # (0,0) của firmware là g_path_origin_arena
+    assert m["golden"][0] == [30.0, -7.0]             # (0,0) của firmware/xe là g_goc_duong_tren_san (30/11: giữa làn)
     assert 120.0 <= m["golden"][-1][0] <= 180.0       # kết thúc ở chân chữ U bên đích
 
 
@@ -23,7 +23,7 @@ def test_map_takes_the_newest_taught_file_in_arena_coordinates(tmp_path):
     (tmp_path / "taught_20261102_000000.json").write_text(json.dumps({"points_mm": [[0, 0], [10, 100]]}), encoding="utf-8")
     t = map_payload(ROOT, tmp_path)["taught"]
     assert t["name"] == "taught_20261102_000000"
-    assert t["points"] == [[19.5, -7.0], [20.5, 3.0]]
+    assert t["points"] == [[30.0, -7.0], [31.0, 3.0]]
 
 
 def test_map_survives_a_corrupt_taught_file(tmp_path):
