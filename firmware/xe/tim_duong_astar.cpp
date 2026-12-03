@@ -10,6 +10,8 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "cau_hinh.h"   /* VN_DAN_CM, VN_DAN_GOC_TOI_DA_RAD */
+
 
 /* ===================================================================== */
 /* Giao diện C cho phần còn lại của firmware  (file gốc: navigation/nav_bridge.h) */
@@ -74,6 +76,8 @@ void luoi_chan_khoi_noi_cm(float tam_x_cm, float tam_y_cm, float noi_cm);
 /* A* tới từng đích trong danh sách, giữ đường ngắn nhất. false: không đích nào tới được. */
 bool luoi_tim_duong_nhieu_dich_cm(float dau_x_cm, float dau_y_cm, const float *dich_x_cm, const float *dich_y_cm,
                                   uint8_t so_dich, ds_diem_den_t *ra);
+bool luoi_tim_duong_theo_huong_cm(float dau_x_cm, float dau_y_cm, float huong_rad, const float *dich_x_cm,
+                                  const float *dich_y_cm, uint8_t so_dich, ds_diem_den_t *ra);
 
 #ifdef __cplusplus
 }
@@ -141,6 +145,8 @@ public:
 
     /* Chỉ đọc trạng thái chiếm chỗ của một ô (test trên máy tính, telemetry). */
     bool oBiChanCongKhai(int ix, int iy) const { return bi_chan(ix, iy); }
+    /* Đoạn thẳng (cm của sân) không qua ô bị chặn nào (30/11: đoạn đầu theo hướng xe). */
+    bool doanTrongCm(float x0, float y0, float x1, float y1) const { int ns = 600; return nhinThangCm(x0, y0, x1, y1, ns); }
 
 private:
     struct TimKiem {
@@ -747,6 +753,32 @@ bool luoi_tim_duong_nhieu_dich_cm(float dau_x_cm, float dau_y_cm, const float *d
         }
     }
     return co;
+}
+
+bool luoi_tim_duong_theo_huong_cm(float dau_x_cm, float dau_y_cm, float huong_rad, const float *dich_x_cm,
+                                  const float *dich_y_cm, uint8_t so_dich, ds_diem_den_t *ra)
+{
+    static ds_diem_den_t thu;                  /* tĩnh: không cấp phát */
+    const float lx = dau_x_cm + VN_DAN_CM * std::cos(huong_rad), ly = dau_y_cm + VN_DAN_CM * std::sin(huong_rad);
+
+    if (VN_DAN_CM > 0.0f && g_luoi.doanTrongCm(dau_x_cm, dau_y_cm, lx, ly) &&
+        luoi_tim_duong_nhieu_dich_cm(lx, ly, dich_x_cm, dich_y_cm, so_dich, &thu) && thu.n >= 2U &&
+        (int)thu.n + 1 <= DD_SO_DIEM_TOI_DA) {
+        float g = std::atan2(thu.y_cm[1] - thu.y_cm[0], thu.x_cm[1] - thu.x_cm[0]) - huong_rad;
+        g = std::atan2(std::sin(g), std::cos(g));
+        if (std::fabs(g) <= VN_DAN_GOC_TOI_DA_RAD) {
+            for (int i = (int)thu.n; i > 0; i--) {   /* thêm chỗ xe vào đầu: xe -> đoạn thẳng -> đường A* */
+                thu.x_cm[i] = thu.x_cm[i - 1];
+                thu.y_cm[i] = thu.y_cm[i - 1];
+            }
+            thu.x_cm[0] = dau_x_cm;
+            thu.y_cm[0] = dau_y_cm;
+            thu.n++;
+            *ra = thu;
+            return true;
+        }
+    }
+    return luoi_tim_duong_nhieu_dich_cm(dau_x_cm, dau_y_cm, dich_x_cm, dich_y_cm, so_dich, ra);
 }
 
 }  // extern "C"

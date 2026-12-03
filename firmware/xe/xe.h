@@ -952,8 +952,23 @@ typedef struct {
     uint16_t n, n_cham;       /* số đo đã gom / số đo chạm vật lạ */
     int16_t k_chot;           /* ô thử đang dùng để tìm đường */
     uint8_t so_doi_khung;     /* số lần đã dời khung thử (tối đa 2: không dời mãi khi mô hình lệch) */
+    /* 30/11: khối lạ đã chốt trước đó (chốt lại ở vật đang chặn không xoá chúng; xe thật 30/11 chốt lại
+     * khối ngẫu nhiên sang khối cố định đặt lệch rồi quên khối thật, đổi đường 4 lần). A* chặn cả chúng. */
+    float cu_x[VN_CU_TOI_DA], cu_y[VN_CU_TOI_DA];
+    uint8_t so_cu;
+    float som_x, som_y;       /* 30/11: vật lạ thấy sớm trên đường vòng đang chờ xác nhận ... */
+    uint8_t som_dem;          /* ... và số mẫu liên tiếp đã thấy nó */
 } vat_ngau_t;
 void vn_dat_lai(vat_ngau_t *vn);
+/* 30/11 (xe thật, sân trường): đang đi đường vòng A* (khối ngẫu nhiên đã chốt) mà ToF thấy vật lạ cách
+ * VN_SOM_MIN_MM..VN_SOM_MAX_MM, nằm sát đường phía trước, không phải khối cố định của map, không phải khối đã
+ * chốt hay vật đã tránh, trong sân: sau VN_SOM_XAC_NHAN mẫu liên tiếp cùng chỗ thì thêm tâm vật vào cu_x/cu_y
+ * và trả true để tìm đường lại ngay khi đang chạy (trước: chạy tới khi bị chặn ở 11 cm rồi lùi). goc_y_cm: y
+ * của gốc hệ xuất phát trên sân (bỏ vật ngoài vạch xuất phát / đích). */
+bool vn_som_vat_tren_duong(vat_ngau_t *vn, const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_t khoang_cach_mm,
+                           const duong_t *duong, float s_xe, float goc_y_cm, float *x_cm, float *y_cm);
+/* 30/11: điểm ToF chạm nằm ngoài vạch xuất phát / đích (y sân < 0): ngoài sân, không phải vật lạ cần tránh. */
+bool tia_tof_ngoai_vach(const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_t khoang_cach_mm, float goc_y_cm);
 
 /* Mẫu ToF Lượt 1 (29/11, ý của nhóm Tuấn): số đo NHỎ NHẤT của từng ToF trên mỗi đoạn MTL_O_CM của
  * đường chính, ghi ở lượt chạy sạch đầu tiên (chưa có khối ngẫu nhiên). Lượt sau so với mẫu này thay vì
@@ -971,7 +986,8 @@ uint16_t mau_tof_so_o(const mau_tof_t *m);  /* số đoạn đã ghi (đủ cả
 uint16_t mau_tof_lay(const mau_tof_t *m, float s_cm, uint8_t cam_bien);
 /* Mã kiểm tra của bảng số đo (lưu mẫu vào flash sector 7, chỗ đường lái mẫu cũ không dùng khi chạy theo map). */
 uint32_t mau_tof_crc(const mau_tof_t *m);
-#define MTL_MA_LUU   0x4D544C32U            /* "MTL2": mẫu ToF lượt 1 trong flash (29/11: đổi khi nới khe đường chính, mẫu cũ bỏ) */
+#define MTL_MA_LUU   0x4D544C33U            /* "MTL3": mẫu ToF lượt 1 trong flash (29/11: MTL2 khi nới khe đường chính; 30/11:
+                                              * MTL3 khi dời chỗ xuất phát ra giữa làn, đoạn đầu đường đổi: mẫu cũ bỏ, chạy lại Lượt 1) */
 
 /* Nạp một số đo ToF (mọi ToF, mọi số đo). true: vừa chốt khối, hoặc ước lượng đã dời quá
  * VN_DOI_CM (bên gọi tìm đường quanh nó). goc_x/y: gốc đường trên sân (cm), để chỉ nhận vật
@@ -983,8 +999,16 @@ bool vn_nap(vat_ngau_t *vn, const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_t k
  * chặn (29/11, xe thật: đoán khối ở (135, 33), vật thật chặn ở làn phải, xe lùi rồi lao lại 3 lần). */
 /* Chốt khối ngẫu nhiên ở đúng (cx, cy) (hệ xuất phát, cm): vật chặn xe, hoặc vật đặt trên Hub ($CUBE). */
 void vn_chot_tai(vat_ngau_t *vn, float cx, float cy);
-bool vn_chot_tai_vat_chan(vat_ngau_t *vn, const vi_tri_t *vi_tri, const uint16_t tof_mm[SO_TOF], const uint16_t *mau_mm,
-                          float *x_cm, float *y_cm);   /* mau_mm: mẫu lượt 1 của 4 ToF ở chỗ này (NULL: không có) */
+/* Trả VN_CHAN_KHONG (không làm gì), VN_CHAN_CHOT_LAI (đã chốt lại khối ngẫu nhiên ở vật chặn) hoặc
+ * VN_CHAN_KHOI_LECH (30/11: vật chặn gần một khối cố định của map trong khi khối ngẫu nhiên đã chốt ở chỗ
+ * khác: đó là khối cố định đặt lệch / xe lệch vị trí; giữ khối đã chốt, thêm vật này vào cu_x/cu_y để tránh). */
+#define VN_CHAN_KHONG      0U
+#define VN_CHAN_CHOT_LAI   1U
+#define VN_CHAN_KHOI_LECH  2U
+/* 01/12: điểm (toạ độ sân, cm) nằm trong vùng có thể có khối ngẫu nhiên (các ô làn trái cột phải). */
+bool vn_trong_vung(float x_san_cm, float y_san_cm);
+uint8_t vn_chot_tai_vat_chan(vat_ngau_t *vn, const vi_tri_t *vi_tri, const uint16_t tof_mm[SO_TOF], const uint16_t *mau_mm,
+                             float *x_cm, float *y_cm);   /* mau_mm: mẫu lượt 1 của 4 ToF ở chỗ này (NULL: không có) */
 /* Lấy ngay chỗ khớp nhất làm khối đã chốt (bỏ ngưỡng chống nhảy): dùng khi bộ an toàn phải phanh
  * vì khối, nghĩa là chỗ đang dùng đã sai. */
 void vn_chot_lai(vat_ngau_t *vn);
@@ -1309,6 +1333,31 @@ void luoi_chan_khoi_noi_cm(float tam_x_cm, float tam_y_cm, float noi_cm);
 /* A* tới từng đích trong danh sách, giữ đường ngắn nhất. false: không đích nào tới được. */
 bool luoi_tim_duong_nhieu_dich_cm(float dau_x_cm, float dau_y_cm, const float *dich_x_cm, const float *dich_y_cm,
                                   uint8_t so_dich, ds_diem_den_t *ra);
+
+/* 30/11: như trên, nhưng bắt đầu bằng đoạn thẳng VN_DAN_CM theo hướng xe huong_rad (nếu đoạn đó trống và
+ * đường sau nó không quay ngược), để đường mới không bắt xe đứng xoay tại chỗ. Không được thì như trên. */
+bool luoi_tim_duong_theo_huong_cm(float dau_x_cm, float dau_y_cm, float huong_rad, const float *dich_x_cm,
+                                  const float *dich_y_cm, uint8_t so_dich, ds_diem_den_t *ra);
+/* 01/12: cổng T17-T16 (cau_hinh.h CONG_*). Pha: */
+enum { CONG_KHONG = 0, CONG_TOI, CONG_XOAY, CONG_DO, CONG_LUI, CONG_TIEN, CONG_QUA, CONG_XONG };
+typedef struct {
+    uint8_t pha, dem, sau_xoay;
+    float huong;                 /* hướng đích khi xoay (rad, hệ đường) */
+    float x0, y0, quang;         /* điểm bắt đầu lùi / đi chéo, quãng đi chéo (cm) */
+    float t_s, tong_mm;          /* đứng đo: thời gian, tổng số đo */
+    uint16_t so_mm;
+    float xc, x16;               /* tâm khe, mặt trái T16 (x sân, cm) */
+} cong_t;
+/* Một nhịp của cổng ở các pha tự lái (XOAY, DO, LUI, TIEN): ra v, w. Trả về false khi cổng không tự lái
+ * (TOI / QUA / ...); vừa chuyển sang QUA thì *vao_qua = true (bên gọi lập đường thẳng xuống ở x = c->xc). */
+bool cong_buoc(cong_t *c, const vi_tri_t *vi_tri, uint16_t mm_cheo_trai, float ox, float oy, float w_truoc, float dt, float *v, float *w,
+               bool *vao_qua);
+/* Bắt đầu pha xoay thẳng xuống (xe vừa tới điểm đứng). */
+void cong_bat_dau_xoay(cong_t *c);
+/* Đường A* (toạ độ sân, cm) có đi qua khe giữa T17 và T16 không. */
+bool cong_duong_qua_khe(const ds_diem_den_t *wp);
+/* x sân của tâm khe, từ số đo ToF chéo trái (mm, 0 = không có) khi xe đứng nhìn xuống; ox = gốc đường trên sân. */
+float cong_tam_x(const vi_tri_t *vi_tri, uint16_t mm_cheo_trai, float ox, float oy, float *x16_ra);
 
 #ifdef __cplusplus
 }
