@@ -143,6 +143,9 @@ static void dung_luoi_sim(int buoc_lan, int bo_cu, bool dong_khe)
         if (LUAT_4_O) (void)luat_o_kh(&s_vn, ux, uy, SAN_X0, SAN_Y0, &kx, &ky);   /* như firmware 09:45: khối thuộc ô thì chỉ tâm ô */
         luoi_chan_khoi_noi_cm(kx + SAN_X0, ky + SAN_Y0, noi_khoi);
     }
+    if (LUAT_4_O && (s_vn.luat_mask & 0x08U) != 0U && (s_vn.luat_mask & 0x03U) == 0U) {   /* như firmware (03/12): ô 4 có khối thì chặn ô 1, ô 2 */
+        float tx, ty; luat_o_tam(1, &tx, &ty); luoi_chan_khoi_noi_cm(tx, ty, noi_khoi); luat_o_tam(2, &tx, &ty); luoi_chan_khoi_noi_cm(tx, ty, noi_khoi);
+    }
     for (int o = 1; LUAT_4_O && o <= 4; o++) {
         if ((s_vn.luat_mask & (1U << (o - 1))) != 0U) { float tx, ty; luat_o_tam(o, &tx, &ty); luoi_chan_khoi_noi_cm(tx, ty, noi_khoi); }
     }
@@ -299,8 +302,8 @@ static kq_t chay(khoi_t ngau, float dat_x, float dat_th_deg)
     vn_dat_lai(&s_vn);
     bool can_tim = false;
     bool ghi_mau = !s_khong_mau && !s_mau_l1.co && !s_dat_san, da_dich_sai = false;   /* như bat_dau_chay */
-    duong_chon_bang_luot1(ghi_mau);                                  /* như bat_dau_chay (01/12 thi) */
-    duong_dat_v_banh_toi_da(ghi_mau ? LUOT1_V_BANH_CMS : 0.0f);
+    duong_chon_bang_luot1(ghi_mau || LUOT2_NHANH);                                  /* như bat_dau_chay (01/12 thi) */
+    duong_dat_v_banh_toi_da((ghi_mau || LUOT2_NHANH) ? LUOT1_V_BANH_CMS : 0.0f);
     bool kn_cho = false, lui_ve_duong = false, da_vong = false;
     if (s_dat_san) { vn_chot_tai(&s_vn, ngau.x, ngau.y); kn_cho = true; }
     if (ghi_mau) mau_tof_xoa(&s_mau_ghi);
@@ -444,6 +447,10 @@ static kq_t chay(khoi_t ngau, float dat_x, float dat_th_deg)
             uint16_t r_mau = (mau != NULL && mau->co) ? mau_tof_lay(mau, pp.s, (uint8_t)k) : 0U;
             bool giong_mau = r_mau != 0U && mm + (uint16_t)(VN_MAU_GIONG_CM * 10.0f) >= r_mau;
             /* khi_co_mau_tof: khối ngẫu nhiên (mọi số đo, kể cả "không thấy gì") */
+            if (LUOT2_NHANH && LUAT_4_O && VN_BAT && !ghi_mau && luat_o4_nap(&s_vn, &vt, (uint8_t)k, mm, SAN_X0, SAN_Y0)) {   /* như firmware (03/12): dò ô 4 */
+                can_tim = true;
+                if (s_vet) printf("  t=%.2f Ô 4 CÓ KHỐI (cb %d mm %u), xe (%.1f,%.1f,%.0f°)\n", (double)t, k, mm, (double)(vt.x + SAN_X0), (double)(vt.y + SAN_Y0), (double)(vt.th * 57.3f));
+            }
             if (VN_BAT && !ghi_mau && vn_nap(&s_vn, &vt, (uint8_t)k, mm, SAN_X0, SAN_Y0, pp.duong, pp.s, mau)) {   /* lượt 1: chỉ 17 khối */
                 can_tim = true;
                 if (s_sai_cm > 0.0f && !da_dich_sai) {      /* ước lượng đầu sai xa (xe thật 29/11) */
@@ -717,23 +724,28 @@ static kq_t chay(khoi_t ngau, float dat_x, float dat_th_deg)
             float nhin = NHIN_TRUOC_TOI_THIEU_CM + NHIN_TRUOC_KV_S * fabsf(v_cmd);
             nhin = fminf(fmaxf(nhin, NHIN_TRUOC_TOI_THIEU_CM), NHIN_TRUOC_TOI_DA_CM);
             bam_duong_cap_nhat(&pp, &vt, nhin, v_cmd, &ra);
-            float v_tran = (VN_BAT && pp.duong == &s_tl.duong) ? fminf(s_cruise, VN_V_CMS) : s_cruise;
+            float v_tran = (VN_BAT && pp.duong == &s_tl.duong) ? (LUOT2_NHANH ? LUOT2_V_VONG_CMS : fminf(s_cruise, VN_V_CMS)) : s_cruise;
             if (pp.duong == &g_duong_chinh) {
                 v_tran = vn_toc_do_vung(s_cruise, true, ghi_mau ? 0.0f : vt.x + SAN_X0);   /* như buoc_chay: tốc độ theo vùng */
                 if (ghi_mau) v_tran = LUOT1_V_CMS;   /* như buoc_chay (01/12 thi): Lượt 1 nhanh */
+                if (LUOT2_NHANH && !ghi_mau) {      /* như buoc_chay (03/12): Lượt 2 nhanh, chậm khi vào cột phải tới khi qua ô 4 */
+                    v_tran = LUOT1_V_CMS;
+                    if (s_vn.o4 == 0 && vt.x + SAN_X0 >= VN_X_NHANH_CM && vt.y + SAN_Y0 > LUOT2_DO_Y_CM && v_tran > LUOT2_V_DO_CMS) v_tran = LUOT2_V_DO_CMS;
+                }
                 if (ra.s < SK_DAU_CM && (ra.lech_ngang > XQ_NHAP_LECH_CM || fabsf(ra.sai_huong) > XQ_NHAP_GOC_RAD) && v_tran > XQ_NHAP_V_CMS) v_tran = XQ_NHAP_V_CMS;   /* nhập đường chậm */
                 if (ra.s < XP_CHAM_S_CM && v_tran > XP_CHAM_V_CMS) v_tran = XP_CHAM_V_CMS;          /* như buoc_chay: qua chữ S chậm */
                 if (ra.s < cham_den && v_tran > KHOI_CHAM_V_CMS) v_tran = KHOI_CHAM_V_CMS;          /* như buoc_chay: sau khi bị chặn */
             }
             if (VN_PHONG_BAT && VN_BAT && pp.duong == &s_tl.duong && s_vn.co && s_cong.pha != CONG_TOI && s_cong.pha != CONG_QUA &&
                 sinf(vt.th) < VN_PHONG_SIN && vt.y < s_vn.y - VN_PHONG_QUA_CM) {
-                v_tran = fmaxf(v_tran, fminf(s_cruise * VN_HE_SO_NHANH, VN_PHONG_V_CMS));   /* như buoc_chay: phóng sau khối */
+                v_tran = fmaxf(v_tran, LUOT2_NHANH ? LUOT2_V_PHONG_CMS : fminf(s_cruise * VN_HE_SO_NHANH, VN_PHONG_V_CMS));   /* như buoc_chay: phóng sau khối */
             }
             if (CONG_LIEN && s_cong.pha == CONG_LAN && hypotf(vt.x + SAN_X0 - CONG_LAN_VAO_X_CM, vt.y + SAN_Y0 - CONG_LAN_TREN_Y_CM) < CONG_GOC_GAN_CM &&
-                v_tran > CONG_GOC_V_CMS) v_tran = CONG_GOC_V_CMS;   /* như buoc_chay 10:30 */
+                v_tran > (LUOT2_NHANH ? LUOT2_V_LAN_CMS : CONG_GOC_V_CMS)) v_tran = LUOT2_NHANH ? LUOT2_V_LAN_CMS : CONG_GOC_V_CMS;   /* như buoc_chay 10:30 */
             trong_lan = CONG_LIEN && s_cong.pha == CONG_LAN && cong_trong_lan(&vt, SAN_X0, SAN_Y0);   /* như buoc_chay */
-            if (trong_lan && vt.y + SAN_Y0 > CONG_KHE_Y0_CM && vt.y + SAN_Y0 < CONG_KHE_Y1_CM && v_tran > CONG_KHE_V_CMS) v_tran = CONG_KHE_V_CMS;   /* như buoc_chay 10:50 */
-            if (trong_lan && v_tran > CONG_LAN_V_CMS) v_tran = CONG_LAN_V_CMS;
+            const float v_khe = LUOT2_NHANH ? LUOT2_V_KHE_CMS : CONG_KHE_V_CMS, v_lan = LUOT2_NHANH ? LUOT2_V_LAN_CMS : CONG_LAN_V_CMS;
+            if (trong_lan && vt.y + SAN_Y0 > CONG_KHE_Y0_CM && vt.y + SAN_Y0 < CONG_KHE_Y1_CM && v_tran > v_khe) v_tran = v_khe;   /* như buoc_chay 10:50 */
+            if (trong_lan && v_tran > v_lan) v_tran = v_lan;
             if (trong_lan) {                            /* như buoc_chay (01/12 07:10): keepLane */
                 bool gan_trai = cuoi_mm[0] >= TOF_RAC_MM && cuoi_mm[0] < CONG_LAN_GIU_MM;
                 bool gan_phai = cuoi_mm[3] >= TOF_RAC_MM && cuoi_mm[3] < CONG_LAN_GIU_MM;
@@ -744,7 +756,7 @@ static kq_t chay(khoi_t ngau, float dat_x, float dat_th_deg)
                 float lech_l;
                 lan_thay = vt.y + SAN_Y0 < CONG_LAN_TOF_Y_CM && cong_qua_lech(cuoi_mm, &lech_l);   /* như buoc_chay 07:55 */
             }
-            const bool l1 = ghi_mau && pp.duong == &g_duong_chinh;   /* như buoc_chay (01/12 thi) */
+            const bool l1 = (ghi_mau && pp.duong == &g_duong_chinh) || (LUOT2_NHANH && !ghi_mau);   /* như buoc_chay (01/12 thi; 03/12 cả Lượt 2) */
             float v_muc = ho_so_toc_do_gioi_han(pp.duong, ra.s, v_tran, l1 ? LUOT1_GIAM_CMS2 : GIA_TOC_GIAM_CMS2, l1 ? LUOT1_NGANG_CMS2 : GIA_TOC_NGANG_TOI_DA_CMS2);
             v_cmd = ho_so_toc_do_tang_dan(v_cmd, v_muc, l1 ? LUOT1_TANG_CMS2 : GIA_TOC_TANG_CMS2, l1 ? LUOT1_GIAM_CMS2 : GIA_TOC_GIAM_CMS2, DT);
             if (s_cong.pha == CONG_QUA) v_cmd = fminf(v_cmd, CONG_V_CMS);
@@ -772,7 +784,7 @@ static kq_t chay(khoi_t ngau, float dat_x, float dat_th_deg)
             wc = xoay_em(w_lenh, ra.sai_huong, DT);           /* như buoc_chay: tăng dần */
         } else {
             wc = vc * ra.do_cong;
-            const float w_max = (ghi_mau && pp.duong == &g_duong_chinh) ? LUOT1_OMEGA_RADS : OMEGA_TOI_DA_RADS;   /* như buoc_chay (01/12 thi) */
+            const float w_max = ((ghi_mau && pp.duong == &g_duong_chinh) || (LUOT2_NHANH && !ghi_mau)) ? LUOT1_OMEGA_RADS : OMEGA_TOI_DA_RADS;   /* như buoc_chay (01/12 thi) */
             if (fabsf(wc) > w_max) { wc = wc > 0.0f ? w_max : -w_max; vc = v_cmd = wc / ra.do_cong; }
         }
         w_lenh = wc;

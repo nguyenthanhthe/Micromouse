@@ -1094,7 +1094,14 @@ void vn_chot_tai(vat_ngau_t *vn, float cx, float cy)
         cu_y[so_cu] = vn->y;
         so_cu++;
     }
+    /* 03/12: ô luật đã biết có khối và trạng thái dò ô 4 nhớ suốt lượt (trước: chốt lại là quên) */
+    const uint8_t luat_mask = vn->luat_mask, o4_co = vn->o4_co, o4_trong = vn->o4_trong;
+    const int8_t o4 = vn->o4;
     memset(vn, 0, sizeof *vn);
+    vn->luat_mask = luat_mask;
+    vn->o4 = o4;
+    vn->o4_co = o4_co;
+    vn->o4_trong = o4_trong;
     memcpy(vn->cu_x, cu_x, sizeof cu_x);
     memcpy(vn->cu_y, cu_y, sizeof cu_y);
     vn->so_cu = so_cu;
@@ -1117,8 +1124,10 @@ bool vn_giai_thich(const vat_ngau_t *vn, const vi_tri_t *vi_tri, uint8_t cam_bie
     }
     /* 01/12 09:20 (LUAT_4_O): số đo khớp một khối ở ô luật đã biết có khối cũng là vật đã biết (xe thật 08:56 / 09:07:
      * vật lạ giả ở (148, 65), ngay cạnh khối ô 4 thật, làm xe bỏ lối hẹp). */
+    /* 03/12: ô 4 có khối mà chưa biết khối kia ở ô 1 hay ô 2: cả hai là chỗ đã biết có thể có khối (A* đã tránh cả hai) */
+    const uint8_t mask = (uint8_t)(vn->luat_mask | (((vn->luat_mask & 0x08U) != 0U && (vn->luat_mask & 0x03U) == 0U) ? 0x03U : 0x00U));
     for (int o = 1; LUAT_4_O && o <= 4; o++) {
-        if ((vn->luat_mask & (1U << (o - 1))) == 0U) {
+        if ((mask & (1U << (o - 1))) == 0U) {
             continue;
         }
         float sx, sy;
@@ -1751,6 +1760,47 @@ bool cong_buoc(cong_t *c, const vi_tri_t *vi_tri, uint16_t mm_cheo_trai, float o
             c->dem = 0U;
         }
         return true;
+    }
+    return false;
+}
+
+bool luat_o4_nap(vat_ngau_t *vn, const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_t khoang_cach_mm, float ox, float oy)
+{
+    if (vn->o4 != 0 || cam_bien >= SO_TOF) {
+        return false;
+    }
+    const float cx = k_luat_o[3][0] - ox, cy = k_luat_o[3][1] - oy;   /* tâm ô 4, toạ độ đường */
+    float c = cosf(vi_tri->th), s = sinf(vi_tri->th);
+    float px = vi_tri->x + c * k_gan_x[cam_bien] - s * k_gan_y[cam_bien];
+    float py = vi_tri->y + s * k_gan_x[cam_bien] + c * k_gan_y[cam_bien];
+    float a = vi_tri->th + k_goc_gan[cam_bien], dx = cosf(a), dy = sinf(a);
+    float t = (cx - px) * dx + (cy - py) * dy;                        /* tâm ô chiếu lên tia */
+    float lech = fabsf((cx - px) * dy - (cy - py) * dx);              /* tâm ô cách tia */
+    if (t <= DD_NUA_KHOI_CM || t > LUOT2_O4_TAM_CM || lech > LUOT2_O4_LOI_CM) {
+        return false;                                                 /* tia không đi qua lõi ô 4 */
+    }
+    float d = tia_cham_khoi(px, py, dx, dy, cx, cy);                  /* tới mặt khối nếu ô 4 có khối */
+    if (d < 0.0f) {
+        return false;
+    }
+    float r = khoang_cach_mm >= TOF_RAC_MM && khoang_cach_mm < 0xFFFFU ? 0.1f * (float)khoang_cach_mm : 1e9f;
+    const float hx = px + r * dx + ox, hy = py + r * dy + oy;         /* điểm chạm, toạ độ sân */
+    if (fabsf(r - d) <= LUOT2_O4_KHOP_CM && kc_hop(hx, hy, k_luat_o[3][0], k_luat_o[3][1]) <= LUOT2_O4_SAT_CM &&
+        kc_hop(hx, hy, k_luat_o[1][0], k_luat_o[1][1]) >= LUOT2_O4_XA_O2_CM && !tia_tof_cham_khoi_co_dinh(vi_tri, cam_bien, khoang_cach_mm)) {
+        vn->o4_trong = 0U;
+        if (++vn->o4_co >= LUOT2_O4_CO) {
+            vn->o4 = 1;
+            vn->luat_mask |= 0x08U;
+            if (!vn->co) {
+                vn_chot_tai(vn, cx, cy);
+            }
+            return true;
+        }
+    } else if (r > d + LUOT2_O4_DU_CM) {
+        vn->o4_co = 0U;
+        if (++vn->o4_trong >= LUOT2_O4_TRONG) {
+            vn->o4 = -1;
+        }
     }
     return false;
 }

@@ -963,8 +963,13 @@ typedef struct {
     float som_x, som_y;       /* 30/11: vật lạ thấy sớm trên đường vòng đang chờ xác nhận ... */
     uint8_t som_dem;          /* ... và số mẫu liên tiếp đã thấy nó */
     uint8_t luat_mask;        /* 01/12 08:45 (LUAT_4_O): bit o-1 = đã biết ô luật o có khối (nhớ suốt lượt) */
+    int8_t o4;                /* 03/12 (LUOT2_NHANH): ô 4 0 chưa biết, 1 có khối, -1 trống (luat_o4_nap) */
+    uint8_t o4_co, o4_trong;  /* ... số lần thấy có / thấy trống */
 } vat_ngau_t;
 void vn_dat_lai(vat_ngau_t *vn);
+/* 03/12: dò riêng ô 4 bằng một số đo ToF (toạ độ đường + gốc ox, oy trên sân). Trả true lúc vừa biết ô 4 có khối (đã chốt
+ * khối ở tâm ô 4 nếu chưa chốt khối nào, đã đánh dấu ô): bên gọi tìm đường lại. */
+bool luat_o4_nap(vat_ngau_t *vn, const vi_tri_t *vi_tri, uint8_t cam_bien, uint16_t khoang_cach_mm, float ox, float oy);
 /* 30/11 (xe thật, sân trường): đang đi đường vòng A* (khối ngẫu nhiên đã chốt) mà ToF thấy vật lạ cách
  * VN_SOM_MIN_MM..VN_SOM_MAX_MM, nằm sát đường phía trước, không phải khối cố định của map, không phải khối đã
  * chốt hay vật đã tránh, trong sân: sau VN_SOM_XAC_NHAN mẫu liên tiếp cùng chỗ thì thêm tâm vật vào cu_x/cu_y

@@ -352,6 +352,44 @@
                                      * trần tốc độ trên đường chính, không theo CRUISE đã lưu; khúc cua vẫn giới hạn theo bảng
                                      * tốc độ đường và gia tốc ngang */
 #endif
+/* 03/12 (Hưng: "cả 2 lượt chạy nhanh nhất có thể, dưới 5 giây; Lượt 1 đã 5 s, dựa vào đó cho Lượt 2"): Lượt 2 dùng bộ thông
+ * số Lượt 1 (LUOT1_*: trần, gia tốc, gia tốc ngang, quay, tốc độ bánh, bảng tốc độ đường nhanh) trên đường chính và đường
+ * vòng. Khối ngẫu nhiên chỉ ở cột phải (luật 01/12: ô 1-4), nên chỉ đoạn vào cột phải trước khi qua ô 4 (khối ô 4 chắn
+ * đường chính) là chậm lại để kịp thấy khối và rẽ. LUOT2_NHANH 0: như bản thi (bảng Lượt 2 chậm, CRUISE, VN_V_CMS...). */
+#ifndef LUOT2_NHANH
+#define LUOT2_NHANH           1
+#endif
+#ifndef LUOT2_V_DO_CMS
+#define LUOT2_V_DO_CMS        45.0f  /* đường chính, sân x >= VN_X_NHANH_CM và y > LUOT2_DO_Y_CM: tốc độ dò khối ô 4 */
+#endif
+#ifndef LUOT2_DO_Y_CM
+#define LUOT2_DO_Y_CM         45.0f
+#endif
+#ifndef LUOT2_V_VONG_CMS
+#define LUOT2_V_VONG_CMS      65.0f  /* đường vòng A* (bản thi: CRUISE 26 / VN_V_CMS 30). Mô phỏng ô 4: 45 / 55 / 65 / 75 -> 7,6 / 6,9 / 6,4 / 6,4 s */
+#endif
+#ifndef LUOT2_V_PHONG_CMS
+#define LUOT2_V_PHONG_CMS     75.0f  /* phóng sau khi né (bản thi: VN_PHONG_V_CMS 40) */
+#endif
+#ifndef LUOT2_V_LAN_CMS
+#define LUOT2_V_LAN_CMS       55.0f  /* làn qua khe T17-T16 và góc vào làn (bản thi: CONG_LAN_V_CMS / CONG_GOC_V_CMS 20) */
+#endif
+/* Dò riêng ô 4 (luat_o4_nap): tia giữa của một ToF đi qua lõi ô 4 (cách tâm ô dưới LUOT2_O4_LOI_CM) mà chạm mặt khối ở đó
+ * (lệch dưới LUOT2_O4_KHOP_CM, khối cố định không giải thích được) LUOT2_O4_CO lần: ô 4 có khối (luật: khối kia ở ô 1 hoặc
+ * ô 2, chặn cả hai khi tìm đường); đo xa quá mặt sau ô 4 LUOT2_O4_DU_CM, LUOT2_O4_TRONG lần: ô 4 trống, hết chậm. */
+#ifndef LUOT2_O4_TAM_CM
+#define LUOT2_O4_TAM_CM       30.0f  /* xa hơn: nón ToF rộng ~20 cm ở 46 cm, khối ô 2 đặt lệch bị tưởng là khối ô 4 (mô phỏng) */
+#endif
+#define LUOT2_O4_LOI_CM       2.5f
+#define LUOT2_O4_KHOP_CM      3.0f
+#define LUOT2_O4_DU_CM        12.0f
+#define LUOT2_O4_SAT_CM       1.0f   /* điểm chạm cách hộp ô 4 dưới chừng này ... */
+#define LUOT2_O4_XA_O2_CM     4.0f   /* ... và cách hộp ô 2 trên chừng này (khối ô 2 đặt lệch 5 cm về ô 4 làm tưởng ô 4 có khối) */
+#define LUOT2_O4_CO           2U
+#define LUOT2_O4_TRONG        3U
+#ifndef LUOT2_V_KHE_CMS
+#define LUOT2_V_KHE_CMS       35.0f  /* ngay trên khe (bản thi: CONG_KHE_V_CMS 12) */
+#endif
 /* 30/11: đổi đường khi đang chạy, A* bắt đầu bằng một đoạn thẳng theo hướng xe (nếu trống) rồi mới quẹo:
  * trước đó đường mới chĩa thẳng tới góc đầu tiên, lệch hướng xe tới 85 độ, xe phải đứng xoay tại chỗ
  * (xe thật trường 30/11 15:23, giật ở khúc cua). */
