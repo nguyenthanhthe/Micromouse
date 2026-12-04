@@ -1,5 +1,0 @@
-"Mạch đo điện áp pin dùng phân áp 100k / 33k đưa vào PA4. Tại sao lại chọn tỉ lệ này?",
-  "Dạ, pin LiPo 2S khi sạc đầy có điện áp tối đa là $8.4$ V, trong khi chân ADC của STM32F411 chỉ chịu được điện áp tối đa $3.3$ V. Tỉ lệ phân áp là:
-   $K = 33 / (100 + 33) = 33 / 133 approx 1 / 4.03.$
-   Khi pin đầy $8.4$ V, áp đưa vào chân PA4 là $8.4 / 4.03 = 2.08$ V (nằm an toàn trong dải đo $0 - 3.3$ V của ADC 12-bit). Giá trị trở tổng $133\" k\"Omega$ vừa đủ lớn để dòng rò qua mạch phân áp cực nhỏ chỉ $60 mu$A (không làm hao pin), vừa đủ nhỏ để không làm suy giảm trở kháng đầu vào của bộ lấy mẫu ADC.",
-  ref-code: "firmware/bsp/bsp_adc.c, robot_config.h"

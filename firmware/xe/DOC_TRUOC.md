@@ -2,8 +2,7 @@
 
 Thư mục này là **bản firmware tiếng Việt tự build và tự nạp được**: 16 file, tên hàm, tên biến và chú thích bằng tiếng Việt.
 
-- **Từ 22/11/2026 Hưng làm việc trong thư mục này.** Code của Thế trong `firmware/app`, `bsp`, `control`, `drivers`, `navigation` vẫn giữ nguyên, có CMake, `flash.ps1` và test riêng; hai bản không đụng nhau.
-- Gốc là code của Thế ở commit `d67e6e8` (21/11/2026). Thế sửa code chính sau ngày đó thì phải chép tay sang đây (bảng tên ở `BANG_DOI_TEN.md`).
+- **Đây là firmware thi đấu, firmware duy nhất trên nhánh `main`.** Gốc là firmware C trước đó của nhóm ở commit `d67e6e8` (21/11/2026), được gộp và đổi tên sang tiếng Việt (bảng tên ở `BANG_DOI_TEN.md`); bản gốc đã được dọn khỏi `main`, vẫn tra được trong lịch sử git.
 - **Khác code chính** (chỉ có ở đây):
   - 23/11/2026 (bản thứ sáu): **thoát khi bị bịt (Bug2)**: lùi theo đúng vệt vừa đi (tối đa 30 cm), rồi men theo mép vật bằng ToF chéo (mỗi lệnh thử trước trên bản đồ), gặp lại đường dạy ở chỗ gần đích hơn thì nhập lại; ra tới rào 16 cm hoặc quá 25 s thì quay đầu thử phía kia; cả hai không thoát thì `RECOVERY (no way out ...)`. Log `# ESCAPE: ...` mỗi lần đổi chế độ. Số ở `KH_THOAT_*`, `KH_DOAN_*` trong `cau_hinh.h`.
   - 23/11/2026 (bản thứ năm): **tìm đường mỗi lần một lớp** (lâu nhất trên chip đo được 91 ms trước đó); **khe không lọt thì cấm chỗ đó** (bit `KH_CAM`, tia ToF không xoá) rồi tìm lối khác; lùi xem bản đồ sau đuôi trước. Thứ tự khi bế tắc: nới lớp → lách khe → cấm khe không lọt → cú luồn → lùi (nếu sau đuôi trống) → 15 s không tiến thì dừng.
@@ -46,7 +45,7 @@ Thư mục này là **bản firmware tiếng Việt tự build và tự nạp đ
 | `tim_duong_astar.cpp` | Tìm đường A* trên chip khi bị chặn (C++17) | `a_star_grid.hpp/.cpp`, `nav_bridge.cpp` |
 | `nut_bam_led.c` | Nút SW3 (bấm ngắn, giữ 0,5 s) và kiểu nháy LED | `ui.c` |
 | `may_trang_thai.c` | **Máy trạng thái 7 trạng thái**, `buoc_chay()` chạy tự động, lái tay, lệnh Bluetooth | `app_fsm.c` |
-| `du_lieu_duong_di.c` | Bảng đường đi tính sẵn, chép từ `golden_path_data.c` (do `gen_golden_path.py` sinh cho code chính) | `golden_path_data.c` |
+| `du_lieu_duong_di.c` | Bảng đường đi tính sẵn, sinh bằng `firmware/tools/gen_golden_path.py` rồi đổi tên sang tiếng Việt | `golden_path_data.c` |
 | `stm32f4xx_hal_conf.h` | Cấu hình thư viện ST – **phải giữ nguyên tên** vì thư viện ST tự tìm đúng tên này | `bsp/stm32f4xx_hal_conf.h` |
 
 Bỏ hẳn: `drivers/tcrt5000.h` (tên cũ không dùng nữa; các bí danh `tcrt_*` vẫn nằm trong `xe.h`).
@@ -72,7 +71,7 @@ Mẹo VS Code: **Ctrl+P** gõ tên file; **Ctrl+Shift+O** xem danh sách hàm tr
 - Nạp bản này xong thì **dạy lại đường (Lượt 1)** cho chắc: bảng đường lái mẫu cũ trong flash có thể không còn hợp lệ.
 - **Test trên máy tính** (không cần xe): `python firmware/xe/kiem_thu/chay_test.py`. Gồm host_sim + matrix 12 tình huống, `test_mat_vach` (mắt trái), `test_ne_vat` (hành lang, bảng hướng né), `test_luon` (mô phỏng luồn qua khối), `test_ke_hoach` (mô phỏng cả Lượt 2 bằng bản đồ + tìm đường), `test_path_rec`, `test_path_smooth`, `test_link`, `test_binlink`, `test_a_star`. Test biên dịch với `-DCHAY_TREN_MAY_TINH`, và `kiem_thu/gia_lap_phan_cung.c` thay cho `phan_cung.c`.
 - Desktop Hub dùng được nguyên như cũ: chuỗi gửi qua Bluetooth và tên tham số `$SET` không đổi.
-- `du_lieu_duong_di.c` chép từ `golden_path_data.c` của code chính. Đổi bản đồ thì chạy `python firmware/tools/gen_golden_path.py` rồi chép bảng mới sang, đổi tên theo `BANG_DOI_TEN.md`.
+- `du_lieu_duong_di.c` sinh từ `firmware/tools/gen_golden_path.py`. Đổi bản đồ thì chạy script này rồi chép bảng mới sang, đổi tên theo `BANG_DOI_TEN.md`.
 
 ## Kiểm tra mắt vạch trên xe (làm trước khi chạy thật)
 

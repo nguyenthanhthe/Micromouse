@@ -1,4 +1,0 @@
-"Khẳng định đề tài kỹ thuật cao, không phải xe đồ chơi dò line đơn thuần.",
-  "Kính thưa thầy cô trong hội đồng và các bạn. Hôm nay, Nhóm 16 xin phép được báo cáo tiến độ giữa kỳ đồ án môn Nhập môn Hệ thống nhúng với đề tài: 'Thiết kế và chế tạo Robot tự hành Micromouse né vật cản'. Đề tài của chúng em giải quyết bài toán định vị chính xác và điều hướng tốc độ cao trong không gian hẹp trên nền tảng vi điều khiển STM32F411, cảm biến Laser ToF và hệ thống cơ khí in 3D tùy biến.",
-  "Đứng thẳng, mắt nhìn bao quát hội đồng, tay chỉ vào ảnh render 3D xe thật trên slide.",
-  pitfall: "Không đọc ê a từng chữ trên slide, không nói 'nhóm em làm xe dò line'."

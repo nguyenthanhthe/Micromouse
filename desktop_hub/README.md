@@ -155,7 +155,7 @@ liên tục), xe từ chối mọi lệnh chạy, kể cả giữ SW3, và báo
 `# RUN refused (...): hub E-STOP latched`; nhấn A để nhả.
 
 Hai phía đối xứng: Python `core/framing.py` ↔ firmware `app/binlink.c`, đã
-cross-verify bằng test host `firmware/tools/test_binlink.c` (khung C in ra
+cross-verify bằng test host `firmware/xe/kiem_thu/test_binlink.c` (khung C in ra
 được giải mã lại trong `tests/test_framing.py::test_frame_from_firmware_c`).
 
 Giao thức ASCII `$` cũ (link.c) vẫn sống chung cho `$SET`, `$STOP`, `$TEST`...:

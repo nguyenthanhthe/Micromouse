@@ -2,7 +2,7 @@
 
 Tài liệu này dành cho người chưa đụng vào repo. Làm lần lượt từ trên xuống. Mọi lệnh gõ trong **PowerShell** trên Windows.
 
-Firmware dùng ở đây là bản tiếng Việt trong `firmware/xe/`. Code trong `firmware/app`, `bsp`, `control`, `drivers`, `navigation` là của Thế: **không sửa, không xoá**.
+Firmware dùng ở đây là bản tiếng Việt trong `firmware/xe/`, cũng là firmware duy nhất trên nhánh `main`.
 
 ---
 
@@ -22,7 +22,7 @@ Firmware dùng ở đây là bản tiếng Việt trong `firmware/xe/`. Code tro
 
 ## 1. Tải code về
 
-> Repo có **2 nhánh**: `main` là code chính của Thế, `firmware-xe` là firmware tiếng Việt `firmware/xe/` của Hưng (bản chạy Lượt 2 có bản đồ). Hướng dẫn này dùng nhánh **`firmware-xe`**: chỉ nhánh này có `firmware/xe/nap_xe.ps1`.
+> Hướng dẫn này dùng nhánh **`main`**: nhánh này chứa firmware thi đấu `firmware/xe/` (kèm `firmware/xe/nap_xe.ps1`), Desktop Hub, trình mô phỏng và báo cáo.
 
 Cách 1, dùng Git (nên dùng, sau này cập nhật chỉ một lệnh):
 
@@ -31,7 +31,7 @@ cd $HOME\Documents
 ```
 
 ```powershell
-git clone -b firmware-xe https://github.com/nguyenthanhthe/Micromouse.git
+git clone https://github.com/nguyenthanhthe/Micromouse.git
 ```
 
 ```powershell
@@ -41,18 +41,18 @@ cd Micromouse
 Cập nhật bản mới nhất về sau (đứng trong thư mục `Micromouse`):
 
 ```powershell
-git pull --ff-only origin firmware-xe
+git pull --ff-only origin main
 ```
 
-Đã clone từ trước (đang ở nhánh `main`) thì chuyển sang nhánh này một lần:
+Đã clone từ trước (đang ở nhánh khác) thì chuyển về `main` một lần:
 
 ```powershell
-git fetch origin; git checkout firmware-xe
+git fetch origin; git checkout main
 ```
 
-Cách 2, không cài Git: vào https://github.com/nguyenthanhthe/Micromouse/tree/firmware-xe , bấm **Code → Download ZIP**, giải nén, mở PowerShell trong thư mục vừa giải nén. Cách này muốn bản mới thì phải tải lại ZIP.
+Cách 2, không cài Git: vào https://github.com/nguyenthanhthe/Micromouse , bấm **Code → Download ZIP**, giải nén, mở PowerShell trong thư mục vừa giải nén. Cách này muốn bản mới thì phải tải lại ZIP.
 
-> Từ đây trở đi, "thư mục repo" là thư mục có file `CLAUDE.md`, `CHANGELOG.md`, `firmware/`, `desktop_hub/`.
+> Từ đây trở đi, "thư mục repo" là thư mục có file `README.md`, `CHANGELOG.md`, `firmware/`, `desktop_hub/`.
 
 ---
 
@@ -317,8 +317,8 @@ Khi cần nhờ người khác xem lỗi, gửi kèm:
 
 ## 13. Quy ước khi sửa code
 
-- Chỉ sửa trong `firmware/xe/` (Hưng) hoặc phần mình được giao. Không đụng code của Thế.
-- `firmware/xe/` sửa trên nhánh `firmware-xe`; code chính của Thế, Hub dùng chung, sim và tài liệu chung trên `main`. Không tạo nhánh khác.
-- Trước khi sửa: `git pull --ff-only origin firmware-xe` (hoặc `origin main` nếu làm trên `main`).
+- Chỉ sửa phần mình được giao.
+- Mọi thứ nằm trên nhánh `main`.
+- Trước khi sửa: `git pull --ff-only origin main`.
 - Sau khi sửa: chạy test (mục 10), ghi vào `CHANGELOG.md` (tiếng Việt) đã đổi gì và kiểm tra gì, rồi commit và push lên đúng nhánh đang làm.
-- Đọc thêm `firmware/xe/DOC_TRUOC.md` (bản đồ các file firmware) và `docs/KE_HOACH_CAC_GIAI_DOAN.md` (kế hoạch tới ngày thi).
+- Đọc thêm `firmware/xe/DOC_TRUOC.md` (bản đồ các file firmware).

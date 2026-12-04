@@ -1,8 +1,0 @@
-"Cả 4 cảm biến VL53L0X đều có địa chỉ mặc định là 0x29, làm sao em cắm chung 1 bus I2C mà không bị xung đột?",
-  "Dạ, em dùng 4 chân GPIO từ PB12 đến PB15 nối vào chân `XSHUT` của 4 module. Chân `XSHUT` là chân ngắt nguồn mềm của chip VL53L0X. Quy trình khởi động tuần tự như sau:
-   1. Kéo cả 4 chân PB12..PB15 xuống mức LOW để đưa cả 4 chip vào trạng thái ngủ (Standby).
-   2. Kéo chân PB12 lên HIGH để đánh thức cảm biến 1 (lúc này địa chỉ nó là 0x29). Gửi lệnh ghi vào thanh ghi `0x212` đổi địa chỉ thành `0x30`.
-   3. Kéo tiếp PB13 lên HIGH để đánh thức cảm biến 2 (địa chỉ 0x29, không xung đột với cảm biến 1 vì nó đã là 0x30), đổi thành `0x31`.
-   4. Lặp lại với cảm biến 3 (`0x32`) và cảm biến 4 (`0x33`).
-   Sau khi hoàn tất, cả 4 cảm biến hoạt động độc lập trên cùng 1 bus I2C1 ở tốc độ 400 kHz.",
-  ref-code: "firmware/app/sensor_hub.c (hàm `sensor_hub_init_tof()`)"

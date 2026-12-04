@@ -1,6 +1,0 @@
-"Tại sao nhóm chọn điện trở kéo I2C là 4.7 kOhm? Nếu chọn 10 kOhm hoặc 1 kOhm thì có vấn đề gì?",
-  "Dạ, bus I2C chạy ở chế độ Fast-mode 400 kHz có quy định thời gian sườn lên cực đại $t_r <= 300$ ns. Điện dung ký sinh tổng trên đường mạch $C_b$ (gồm dây đồng KiCad và chân của 5 module) ước tính khoảng $50$ pF.
-   - Nếu dùng trở quá lớn ($10\" k\"Omega$), thời gian sườn lên $t_r approx 2.2 times R times C_b approx 1.1 mu$s, quá lớn làm xung vuông bị tù góc, gây lỗi bit ở tốc độ 400 kHz.
-   - Nếu dùng trở quá nhỏ ($1\" k\"Omega$), dòng chìm $I_\"OL\" = 3.3\"V\" / 1\"k\" = 3.3$ mA, vượt quá khả năng kéo của chân STM32 làm mức LOW không đạt chuẩn dưới 0.4V.
-   Giá trị $4.7\" k\"Omega$ cho $t_r approx 500$ ns, dòng chìm $0.7$ mA, là điểm tối ưu tuyệt đối cho chuẩn I2C Fast-mode.",
-  ref-code: "hardware/Mircomouse.kicad_sch (Sheet 04_SENS)"

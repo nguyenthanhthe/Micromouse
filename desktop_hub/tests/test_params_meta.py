@@ -9,9 +9,10 @@ REPO = Path(__file__).resolve().parents[2]
 
 
 def _firmware_table():
-    src = (REPO / "firmware" / "control" / "params.c").read_text(encoding="utf-8")
+    # Bảng k_bang_tham_so của firmware thi đấu (firmware/xe), mỗi dòng P("TÊN", trường, mặc định, min, max).
+    src = (REPO / "firmware" / "xe" / "dieu_khien_banh_xe.c").read_text(encoding="utf-8")
     out = {}
-    for name, lo, hi in re.findall(r'P\("(\w+)",\s*\w+,\s*\w+,\s*([-\d.]+)f?,\s*([-\d.]+)f?\)', src):
+    for name, lo, hi in re.findall(r'P\("(\w+)",\s*\w+,\s*[\w.]+,\s*([-\d.]+)f?,\s*([-\d.]+)f?\)', src):
         out[name] = (float(lo), float(hi))
     return out
 

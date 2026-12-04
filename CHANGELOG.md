@@ -1,8 +1,19 @@
 # CHANGELOG
 
-Nhật ký dự án Micromouse, cập nhật 01/12/2026. Chỉ ghi kết quả đã kiểm tra được; số đo trên xe thật sẽ thêm khi có.
+Nhật ký dự án Micromouse, cập nhật 04/12/2026. Chỉ ghi kết quả đã kiểm tra được; số đo trên xe thật sẽ thêm khi có.
 
 ## Đã làm
+
+### Dọn nhánh `main`: chỉ giữ firmware thi đấu `firmware/xe`, bản báo cáo cuối và các công cụ còn dùng (04/12/2026)
+- **Gộp nhánh `firmware-xe` vào `main`**: `firmware/xe` là firmware duy nhất trên `main`. Xoá firmware cũ `firmware/app`, `bsp`, `control`, `drivers`, `navigation`, `bench`, `firmware/CMakeLists.txt`, `firmware_audit_bundle.md` và các công cụ cũ trong `firmware/tools` (giữ `gen_golden_path.py`: sinh `firmware/xe/du_lieu_duong_di.c` và được `desktop_hub/tests/test_taught.py` dùng). Giữ `firmware/vendor`, `firmware/cmake`, `STM32F411CEUx_FLASH.ld`. Các bản cũ vẫn tra được trong lịch sử git.
+- **Xoá tài liệu và file cũ**: kịch bản, slide, hỏi đáp và quiz giữa kỳ; kế hoạch các giai đoạn; quy trình ngày thi; đề xuất dọn repo; kế hoạch audit firmware; đánh giá giao diện Hub; hướng dẫn bring-up; `HUONG_DAN_TU_CODE_FIRMWARE.md` (dựa trên firmware cũ); `HARDWARE_UPGRADE_ROADMAP.md` (kế hoạch 19/10); ảnh trích xuất và slide xuất; ghi chú bàn giao (`ban_giao_claude/`, `BAN_GIAO_CHO_CLAUDE.md`, `CLAUDE.md`, `.mcp.json`); `.vscode/`; `gerbers/` (trùng `hardware/Mircomouse_Gerber_JLCPCB.zip`); bản PDF sơ đồ nguyên lý trùng; các script cũ trong `scripts/` (giữ `photo_to_layout.py` vì có test). Giữ lại `docs/GPIO_MAP.md` và `docs/TELEMETRY_PROTOCOL.md` vì chú thích trong `firmware/xe` trỏ tới.
+- **Báo cáo**: `report/` chỉ còn bản cuối `Bao_Cao_Nhung_Micromouse.pdf` (67 trang) và `Bao_Cao_Nhung_Micromouse.docx`; bỏ mã nguồn Typst và ảnh của bản 41 trang cũ.
+- **README**: thống nhất kết quả Lượt 2 tại buổi thi là **4,22 s** theo báo cáo (README trước ghi 4,28 s); mô tả firmware `firmware/xe` (4 lớp dẫn đường, ngắt 1 kHz, tham số và mẫu Lượt 1 trong Flash); cập nhật số liệu bộ nhớ, đường dẫn báo cáo và cây thư mục. GIF lượt chạy đổi tên thành `docs/luot_chay_chinh_thuc.gif`.
+- **Sửa đường dẫn cũ**: viết lại `firmware/README.md` cho `firmware/xe`; `docs/HUONG_DAN_CHAY_XE_CHO_NHOM.md` dùng nhánh `main`; `firmware/xe/DOC_TRUOC.md`, chú thích `firmware/xe/CMakeLists.txt`, `firmware/xe/xe.h`, `desktop_hub/README.md`. `desktop_hub/tests/test_params_meta.py` đọc bảng tham số của `firmware/xe/dieu_khien_banh_xe.c` thay cho `firmware/control/params.c` (đã xoá).
+- **Kiểm tra đã thực hiện**:
+  * Build `firmware/xe` (`nap_xe.ps1 -ChiBuild`): flash 118 992 B, không heap. So với bản build trước khi dọn: cùng kích thước, chỉ khác 7 byte là chuỗi ngày giờ build; mã máy không đổi.
+  * `chay_test.py`: host_sim matrix 24/24, `test_mat_vach` 12, `test_an_toan` 9, `test_path_rec` 161, `test_ne_vat` 99, `test_ke_hoach` 282, `test_luon` 215, `test_path_smooth`, `test_link` 99, `test_binlink` 28, `test_a_star` đều đạt. `test_ngau_nhien` (luật cũ 1 khối ở mọi chỗ cột phải) vẫn báo chạm như đã ghi ở bản `cd25f47`; đầu ra giống hệt từng dòng (3 167 dòng) với `cd25f47`.
+  * `pytest desktop_hub/tests` (bỏ qua `test_photo_to_layout.py`, `test_hub_ui.py` vì máy thiếu gói `cv2`, `httpx`): 101 đạt, 1 hỏng: `test_every_firmware_param_is_on_the_dashboard_and_ranges_match`. Bảng tham số của Hub lệch `firmware/xe`: Hub có `LINE_EN`, `LINE_THR`, `YAW_K` mà firmware không có; firmware có `ODO_K`, `TOF_BU0..3` mà Hub không hiện; min/max của các tham số chung khớp. Lệch này có từ trước (test cũ so với firmware cũ nên không thấy); **chưa sửa**.
 
 ### Tổng kết môn học (`v1.0-final`): Top 2 thành tích `4,28s`, điều khiển WASD BLE trên Hub & mở public repository (01/12/2026)
 - **Kết quả thi đấu chính thức**: Hoàn thành sa bàn chữ U $180 \times 120\text{ cm}$ với **thành tích `4,28s` — Top 2 toàn khóa** (chỉ sau Top 1 `3,88s`). Đã chốt toàn bộ phần cứng PCB V3 và firmware thuật toán trên `main` và `firmware-xe` (`08fffe9` / `update_map_obstacles`), dành các tính năng mở rộng (**Camera thị giác máy tính**, **Android Bluetooth App**) cho giai đoạn phát triển sau.

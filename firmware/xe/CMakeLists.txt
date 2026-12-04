@@ -1,8 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
-# Build riêng cho bản tiếng Việt trong firmware/xe (16 file).
-# Dùng chung thư viện ST (../vendor), file linker và toolchain của firmware/,
-# nhưng không đụng tới code chính của Thế trong ../app, ../bsp, ...
+# Build firmware thi đấu trong firmware/xe.
+# Dùng chung thư viện ST (../vendor), file linker và toolchain (../cmake) của firmware/.
 #   cmake -S firmware/xe -B firmware/xe/build/Release -G Ninja -DCMAKE_BUILD_TYPE=Release
 #   cmake --build firmware/xe/build/Release
 # Hoặc dùng luôn: .\firmware\xe\nap_xe.ps1

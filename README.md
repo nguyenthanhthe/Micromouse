@@ -1,13 +1,13 @@
 # 🐭 Autonomous Micromouse Carrier Board & Embedded System (STM32F411CEU6)
 
-[![Achievement](https://img.shields.io/badge/Result-Top%202%20(4.28s%20vs%20Top%201%203.88s)-gold?style=flat-square&logo=trophy)]()
+[![Achievement](https://img.shields.io/badge/Result-Top%202%20(4.22s%20vs%20Top%201%203.88s)-gold?style=flat-square&logo=trophy)]()
 [![Status](https://img.shields.io/badge/Course%20Status-Completed%20%26%20Frozen%20(v1.0)-16a34a?style=flat-square)]()
 [![Platform](https://img.shields.io/badge/Platform-STM32F411CEU6%20(Arm%20Cortex--M4%20%40%20100MHz)-002855?style=flat-square&logo=stmicroelectronics)](https://www.st.com/en/microcontrollers-microprocessors/stm32f411ce.html)
 [![EDA](https://img.shields.io/badge/EDA-KiCad%2010.0-blue?style=flat-square&logo=kicad)](https://www.kicad.org/)
 [![DRC](https://img.shields.io/badge/KiCad%20DRC-0%20Unconnected%20%7C%200%20Clearance%20Errors-brightgreen?style=flat-square)]()
-[![Firmware](https://img.shields.io/badge/Firmware-Bare--Metal%20C%2FC%2B%2B17%20%7C%2075.9KB%20Flash%20%7C%2059.1KB%20RAM-orange?style=flat-square)]()
-[![Simulation](https://img.shields.io/badge/Verification-109%20Hub%20Tests%20%26%2012%2F12%20Matrix%20Pass-success?style=flat-square)]()
-[![Academic Report](https://img.shields.io/badge/Report-41%20Pages%20PDF%20%7C%20Typst%20(UET%20Standard)-red?style=flat-square)](report/Bao_Cao_Nhung_Micromouse.pdf)
+[![Firmware](https://img.shields.io/badge/Firmware-Bare--Metal%20C11%2FC%2B%2B17%20%7C%20116KB%20Flash%20%7C%2096.6KB%20RAM-orange?style=flat-square)](firmware/xe/)
+[![Tests](https://img.shields.io/badge/Verification-Host%20Sim%2024%2F24%20%7C%20A*%2020%2F20%20Pass-success?style=flat-square)]()
+[![Academic Report](https://img.shields.io/badge/Report-67%20Pages%20PDF%20%7C%20DOCX-red?style=flat-square)](report/Bao_Cao_Nhung_Micromouse.pdf)
 
 > **Dự án Bài tập lớn Môn học: Nhập môn Hệ thống nhúng (Lớp học phần: `2627I_ELT3240_1`)**  
 > **Trường Đại học Công nghệ — Đại học Quốc gia Hà Nội (VNU-UET)**  
@@ -19,15 +19,15 @@
 
 ---
 
-## 🏆 THÀNH TÍCH TỔNG KẾT MÔN HỌC — TOP 2 CHUNG CUỘC (`4,28s`)
+## 🏆 THÀNH TÍCH TỔNG KẾT MÔN HỌC — TOP 2 CHUNG CUỘC (`4,22s`)
 
-Môn học **Nhập môn Hệ thống nhúng** đã khép lại với thành tích **Top 2 toàn khóa — `4,28 giây`** hoàn thành toàn bộ sa bàn chữ U **180 × 120 cm** (chỉ đứng sau **Top 1: `3,88s`**) trong điều kiện thi đấu chính thức có **17 vật cản tĩnh + 2 vật cản ngẫu nhiên** và vượt dải phân cách về đích sạch sẽ.
+Môn học **Nhập môn Hệ thống nhúng** đã khép lại với thành tích **Top 2 toàn khóa — `4,22 giây`** hoàn thành toàn bộ sa bàn chữ U **180 × 120 cm** (chỉ đứng sau **Top 1: `3,88s`**) trong điều kiện thi đấu chính thức có **17 vật cản tĩnh + 2 vật cản ngẫu nhiên** và vượt dải phân cách về đích sạch sẽ.
 
-### Video lượt chạy chính thức (`4,28s` — Top 2)
+### Video lượt chạy chính thức (`4,22s` — Top 2)
 
-![Lượt chạy chính thức 4,28s — Top 2](docs/run_4_28s.gif)
+![Lượt chạy chính thức 4,22s — Top 2](docs/luot_chay_chinh_thuc.gif)
 
-*Video lượt chạy thực tế `4,28 giây` trên sa bàn thi đấu chính thức (tự động phát trực tiếp trên cả Desktop, Mobile Web và GitHub Mobile App).*
+*Video lượt chạy thực tế `4,22 giây` trên sa bàn thi đấu chính thức (tự động phát trực tiếp trên cả Desktop, Mobile Web và GitHub Mobile App).*
 
 ### Ảnh thực tế robot Micromouse thành phẩm
 
@@ -39,12 +39,12 @@ Môn học **Nhập môn Hệ thống nhúng** đã khép lại với thành tí
 
 ## 🔒 CHỐT FIRMWARE & LỘ TRÌNH PHÁT TRIỂN SAU MÔN HỌC
 
-* **Chốt trạng thái hiện tại (Frozen — Kết thúc môn học):** Toàn bộ thiết kế phần cứng PCB V3 (`hardware/`), thuật toán điều khiển & firmware tự hành được **chốt đóng băng thuật toán** tại mốc hoàn thành môn học (`v1.0-final`):
-  * **Nhánh [`main`](https://github.com/nguyenthanhthe/Micromouse/tree/main):** Kiến trúc C99/C++17 (`firmware/`) với tự khởi động `PWR+NRST`, định vị nón 9 tia VL53L0X, bộ bám đường Pure Pursuit + lập lịch lại A\* 2D đa mục tiêu, trình mô phỏng [`sim/`](sim/) và trạm điều khiển [`desktop_hub/`](desktop_hub/) (hỗ trợ cả tay cầm Xbox và bàn phím `W/A/S/D` qua Bluetooth BLE).
-  * **Nhánh [`firmware-xe`](https://github.com/nguyenthanhthe/Micromouse/tree/firmware-xe):** Firmware thi đấu gọn nhẹ (`firmware/xe/`) đã nạp trực tiếp lên xe đạt thành tích **`4,28s` (Top 2)** trên sân thi thực tế (xem thêm bản cập nhật map tại nhánh [`update_map_obstacles`](https://github.com/nguyenthanhthe/Micromouse/tree/update_map_obstacles)).
+* **Chốt trạng thái hiện tại (Frozen — Kết thúc môn học):** Thiết kế phần cứng PCB V3 (`hardware/`) và firmware thi đấu được **chốt** tại mốc hoàn thành môn học (`v1.0-final`):
+  * **Firmware thi đấu:** [`firmware/xe/`](firmware/xe/) — bản firmware viết lại bằng tiếng Việt (C11/C++17, không cấp phát động) đã nạp lên xe và chạy Lượt 2 **`4,22s` (Top 2)** tại buổi thi chính thức. Đây là firmware duy nhất trên nhánh `main`; các phiên bản firmware cũ đã được dọn khỏi nhánh này (vẫn tra được trong lịch sử git).
+  * **Công cụ đi kèm:** trình mô phỏng [`sim/`](sim/), trạm điều khiển [`desktop_hub/`](desktop_hub/) (Web + tay cầm Xbox / bàn phím `W/A/S/D` qua Bluetooth BLE), ứng dụng Android [`android_hub/`](android_hub/) và CLI Rust [`tools/mm_rs/`](tools/mm_rs/).
 * **Tính năng phát triển tiếp ở giai đoạn sau (Future Work):**
   * **📷 Tích hợp Camera & Thị giác máy tính:** Bổ sung camera xử lý ảnh nhận diện sa bàn / vật cản tầm xa, mở rộng khả năng quan sát ngoài mảng ToF đơn điểm.
-  * **📱 Android Bluetooth App:** Phát triển ứng dụng di động Android kết nối trực tiếp BLE `HM-10` (`0xFFE1`) để điều khiển từ xa, giám sát telemetry trực tiếp và nạp tham số/quỹ đạo không cần laptop.
+  * **📱 Android Bluetooth App:** Hoàn thiện ứng dụng di động Android (`android_hub/`) kết nối trực tiếp BLE `HM-10` (`0xFFE1`) để điều khiển từ xa, giám sát telemetry và nạp tham số/quỹ đạo không cần laptop.
 
 ---
 
@@ -65,21 +65,21 @@ Bo mạch carrier 2 lớp kích thước $90.0 \times 81.5\text{ mm}$ được t
 ## 2. BÀI TOÁN THI ĐẤU & CHIẾN LƯỢC ĐIỀU KHIỂN
 
 ### 2.1. Sa bàn thi đấu và Vật cản
-Robot hoạt động trong sa bàn chữ U kích thước $180 \times 120\text{ cm}$ với đường biên và dải phân cách giữa sân bằng băng dính đen. Vùng khe giữa là khu vực **CẤM ĐI TẮT**.
+Robot hoạt động trong sa bàn chữ U kích thước $180 \times 120\text{ cm}$ với đường biên và dải phân cách giữa sân bằng băng dính đen. Vùng khe giữa là khu vực **CẤM ĐI TẮT**. Luật thi đầy đủ: [`docs/LUAT_THI_NHUNG_CHINH_THUC.md`](docs/LUAT_THI_NHUNG_CHINH_THUC.md).
 
-![Sơ đồ sa bàn thi đấu](report/images/01_so_do_san_dau.png)
-*Hình 2.1: Sơ đồ sa bàn thi đấu chữ U và các vùng vật cản theo quy định chính thức.*
+*   **17 vật cản tĩnh:** Các khối xốp $10 \times 10 \times 10\text{ cm}$ cố định theo sơ đồ chính thức trong cả hai lượt; tọa độ được nạp sẵn vào firmware.
+*   **Lượt 1 (quét bản đồ, không tính điểm):** sân chỉ có 17 vật cản tĩnh.
+*   **Lượt 2 (tự hành, tính điểm):** theo luật áp dụng tại buổi thi, có **2 vật cản ngẫu nhiên** đặt ở 2 trong 4 ô đánh dấu sẵn ở cột phải. Tại buổi thi chính thức, hai vật nằm ở **ô 1 và ô 3**.
 
-*   **17 vật cản tĩnh:** Các khối xốp $10 \times 10 \times 10\text{ cm}$ cố định theo sơ đồ chính thức; tọa độ được nạp sẵn vào bộ theo dõi đường chạy.
-*   **1 vật cản ngẫu nhiên (Lượt 2):** Bốc thăm 1 trong 4 vị trí đánh dấu sẵn trên nhánh phải (ô góc phải và ô đích) — robot phải tự phát hiện bằng mảng ToF và phản ứng tại chỗ.
+### 2.2. Chiến lược chạy theo bản đồ và Tối ưu hóa điểm số
+Công thức tính điểm Lượt 2 phạt rất nặng lỗi đè vạch ($-5$ điểm phạt + mất $10$ điểm thưởng chạy sạch $= -15$ điểm) và lỗi xô vật cản ngẫu nhiên ($-5$ điểm phạt + mất $10$ điểm chạy sạch + mất $15$ điểm của hộp $= -30$ điểm), trong khi chạy nhanh hơn chỉ được thêm vài điểm. Vì vậy nhóm ưu tiên **chạy sạch trước, tăng tốc dần** qua từng phiên bản firmware, mỗi lần dựa trên nhật ký các lượt chạy thử. Bộ dẫn đường của `firmware/xe` gồm 4 lớp:
 
-### 2.2. Chiến lược đường chạy vàng và Tối ưu hóa điểm số
-Công thức tính điểm Lượt 2 phạt cực nặng lỗi đè vạch ($-5$ điểm phạt + mất trắng $10$ điểm thưởng chạy sạch $= -15$ điểm) và lỗi xô vật cản ngẫu nhiên ($-5$ điểm phạt + mất $10$ điểm chạy sạch + mất $15$ điểm của hộp $= -30$ điểm). Do đó, chiến lược tối thượng là: **"Chạy sạch & Né vật cản" $\gg$ "Tốc độ"**.
+1.  **Đường chính tính sẵn:** 138 điểm cách đều $20\text{ mm}$ (dài $272,9\text{ cm}$) đi qua 17 khối, kèm bảng tốc độ tối đa theo độ cong và 24 mốc vạch chia phần. Xe bám đường bằng **Pure Pursuit**, tốc độ trần $80\text{ cm/s}$; ở Lượt 2, đoạn cột phải chạy chậm hơn ($45\text{ cm/s}$) cho tới khi xe biết ô 4 có khối hay không.
+2.  **Tự sửa vị trí liên tục:** mỗi số đo ToF chạm vào một khối cố định được so với mô hình nón tia để sửa vị trí và góc của xe ngay khi đang chạy.
+3.  **Nhận ra vật cản ngẫu nhiên:** số đo của 4 ToF ở Lượt 1 (sân chưa có vật ngẫu nhiên) được lưu làm **mẫu Lượt 1** trong Flash; ở Lượt 2, số đo ngắn hơn hẳn mẫu là dấu hiệu có vật mới. Ô 4 — ô duy nhất chắn đường chính — được dò riêng.
+4.  **Tìm đường vòng A\* ngay trên chip:** khi vật chắn đường chính, vi điều khiển tự tìm đường vòng tới vạch đích và chuyển sang đường đó **mà không dừng bánh** (A\* chạy xong trong $29$–$36\text{ ms}$).
 
-*   Robot chạy theo **đường chạy vàng (golden path)** duy nhất dài $270\text{ cm}$ (~$10\text{ s}$), tính toán offline trên simulator để né trọn 17 vật tĩnh, với tốc độ hành trình $28\text{ cm/s}$.
-*   Bộ theo dõi **Pure Pursuit thích ứng**: lookahead co giãn theo tốc độ (gọn ở khúc cua, dài ở đường thẳng), curvature bị chặn bởi giới hạn gia tốc ngang $3.5\text{ m/s}^2$ nên các vòng cung luôn trơn tru, không cut-corner.
-*   Khi chạy thẳng, cặp ToF chéo $\pm 45^\circ$ **re-localize odometry** về tâm hành lang theo thời gian thực, triệt tiêu trượt encoder tích lũy; sai số chéo làn (XTE) được bù liên tục.
-*   Khi gặp vật ngẫu nhiên không có trong bản đồ, mảng ToF phát hiện return "lạ" và **guard dừng an toàn trước vật**: khoảng cách mũi xe thực đo $8.6\text{ cm}$ — không xô khối, giữ trọn điểm chạy sạch.
+Kết quả: ở phiên bản cuối, Lượt 1 khi chạy thử về đích trong $3,8$–$4,2\text{ s}$ với sai lệch ngang tối đa $11\text{ mm}$ (theo nhật ký trên xe); tại buổi thi chính thức, hai vật ngẫu nhiên ở ô 1 và ô 3 không chắn đường chính nên xe đi đúng đường chính và về đích Lượt 2 sau **$4,22\text{ s}$**. Chi tiết và số liệu: Chương 4–5 của [báo cáo](report/Bao_Cao_Nhung_Micromouse.pdf).
 
 ---
 
@@ -136,45 +136,60 @@ Danh sách các chân ngoại vi vi điều khiển STM32F411CEU6 thực sự k�
 
 ---
 
-## 5. KIẾN TRÚC PHẦN MỀM NHÚNG (BARE-METAL C / C++17)
+## 5. KIẾN TRÚC PHẦN MỀM NHÚNG — `firmware/xe` (BARE-METAL C11 / C++17)
 
-Toàn bộ mã nguồn firmware chính nằm tại thư mục [`firmware/`](firmware/) được thiết kế phân tầng rõ ràng, biên dịch không dùng RTOS và **không cấp phát động (0 heap)**:
+Firmware thi đấu nằm tại [`firmware/xe/`](firmware/xe/): tên hàm, tên biến và chú thích bằng tiếng Việt, không dùng RTOS và **không cấp phát động (0 heap)**. Thư viện ST HAL/CMSIS ([`firmware/vendor/`](firmware/vendor/)), toolchain ([`firmware/cmake/`](firmware/cmake/)) và file linker [`firmware/STM32F411CEUx_FLASH.ld`](firmware/STM32F411CEUx_FLASH.ld) dùng chung ở thư mục `firmware/`. Bản đồ các file và thứ tự nên đọc: [`firmware/xe/DOC_TRUOC.md`](firmware/xe/DOC_TRUOC.md).
 
 ```
-firmware/
-├── app/               ← Vòng lặp chính, máy trạng thái FSM, PWR+NRST auto-start (app_fsm.c, robot_config.h)
-├── bsp/               ← Tầng trừu tượng phần cứng (PWM, ADC, Encoder, I2C, UART, IWDG, RTC Backup)
-├── control/           ← PI vận tốc 200Hz, Pure Pursuit, profile tốc độ, guard an toàn, odometry
-├── drivers/           ← Trình điều khiển linh kiện (DRV8833, VL53L0X, ITR1502, MPU6050, HM-10)
-├── navigation/        ← Đường chạy vàng, A* 2D đa mục tiêu (C++17), suy rộng ToF nón 9 tia, ghi đường mẫu
-└── tools/             ← Bộ kiểm thử trên máy tính (host_sim.c, test_matrix.c, test_a_star.cpp...)
+firmware/xe/
+├── main.c                 ← Điểm bắt đầu: dựng phần cứng → khởi động → lặp mãi
+├── xe.h, cau_hinh.h       ← Khai báo chung; hằng số cấu hình (bánh xe, chân, ngưỡng, tốc độ, PI)
+├── phan_cung.c            ← Clock 100 MHz, GPIO, ngắt 1 kHz, IWDG, PWM, encoder, ADC, I2C, UART, Flash
+├── dong_co.c              ← Lái 2 động cơ qua DRV8833
+├── cam_bien.c             ← 4 ToF VL53L0X, IMU MPU-6050, mắt dò vạch, đo pin
+├── bluetooth.c            ← HM-10: lệnh chữ `$...` và giao thức nhị phân với Desktop Hub
+├── dieu_khien_banh_xe.c   ← Ngắt 1 kHz: odometry, PI tốc độ bánh, bảng tham số chỉnh qua BLE
+├── bam_duong.c            ← Pure Pursuit, hồ sơ tốc độ, tra cứu đường, mô hình tia ToF
+├── du_lieu_duong_di.c     ← Bảng đường chính tính sẵn (sinh bằng firmware/tools/gen_golden_path.py)
+├── tim_duong_astar.cpp    ← Tìm đường vòng A* trên chip (C++17, không exception/RTTI/heap)
+├── lai_mau.c, ke_hoach.c  ← Chế độ học – lặp lại (dự phòng) và bản đồ ToF + tìm đường
+├── an_toan.c              ← Lớp an toàn: phanh khi chạm vạch / gặp vật, lùi, thử lại
+├── may_trang_thai.c       ← Máy trạng thái thi đấu 7 trạng thái, lái tay, lệnh Bluetooth
+├── nut_bam_led.c          ← Nút bấm và kiểu nháy LED
+├── nap_xe.ps1             ← Build + nạp (tự tìm cmake, ninja, arm-none-eabi-gcc, STM32CubeProgrammer)
+└── kiem_thu/              ← Kiểm thử trên máy tính: chạy chính mã nguồn firmware với phần cứng giả lập
 ```
 
 ### Các tính năng nhúng nổi bật:
-1. **Máy trạng thái 7 pha:** `ARMED` $\rightarrow$ `START_DELAY` $\rightarrow$ `RUN` $\rightarrow$ `RECOVERY` $\rightarrow$ `FINISHED`, kèm `MANUAL` (điều khiển Lượt 1 qua Bluetooth) và `CALIBRATE` (hiệu chuẩn ngưỡng sàn ngay trên bo); nút bấm chống dội hai cạnh hỗ trợ đa cử chỉ (nhấn đơn / đếm số lần / giữ).
-2. **Bộ điều khiển vòng kín:** Vòng lặp PI vận tốc $200\text{ Hz}$ bù điện áp phi tuyến và ma sát tĩnh của động cơ N20.
-3. **Re-localization thời gian thực:** cặp ToF chéo $\pm45^\circ$ đo khoảng lệch tới 2 tường hành lang, nudge odometry về tâm làn với hằng số thời gian $\approx 0.7\text{ s}$ — XTE về đích chỉ còn $\approx 1.4\text{ cm}$.
-4. **Ngưỡng halt hình học cho mảng ToF:** cảm biến chéo sườn chỉ phanh khi vật cạn $< 28\text{ mm}$ (tránh halt nhầm ở đặt lệch/trôi gyro), cảm biến nhìn thẳng giữ $40\text{ mm}$ chống đâm đầu; return "lạ" không có trong bản đồ dừng sớm từ $110\text{ mm}$.
-5. **Phản xạ phanh Analog Watchdog:** Ngắt phần cứng ADC ngắt cầu H trong $\approx 33\ \mu\text{s}$ khi chớm chạm vạch băng dính đen, sau đó kích hoạt chuỗi hành vi lùi xe và quay vào lòng đường chạy.
-6. **IWDG watchdog độc lập ($\approx 200\text{ ms}$):** khởi động sau khi toàn bộ cảm biến boot thành công, auto-reset nếu vòng lặp chính treo — xe không bao giờ chạy mù.
-7. **Kiểm chứng mô phỏng tự động (`test_matrix.c`):** ma trận 12 kịch bản 3 chiều — 4 lỗi phần cứng (trượt bánh, lệch motor, trôi gyro, rớt ToF), 5 lỗi bản đồ (4 toạ độ bốc thăm + sân dán lệch $\pm 2\text{ cm}$), 3 điều kiện ban đầu (đặt lệch, failover encoder) — **12/12 PASSED**, chạy bằng `build/host_sim matrix`.
+1. **Ngắt điều khiển 1 kHz:** encoder → odometry → PI tốc độ bánh → PWM, đo trên chip chỉ tốn $8$–$10\ \mu\text{s}$ mỗi lần (dưới 1% CPU); giao tiếp I2C với cảm biến chạy ở vòng lặp nền.
+2. **Máy trạng thái 7 trạng thái** cho bài thi, kèm lái tay Lượt 1 qua Bluetooth; xe chạy tiếp được từ 24 vạch chia phần.
+3. **34 tham số chỉnh qua BLE khi đang chạy**, lưu bền vào Flash Sector 6 (`$SAVE`, kèm tổng kiểm FNV-1a); dùng hai bộ đệm tĩnh để ngắt 1 kHz không bao giờ đọc bộ tham số nửa cũ nửa mới.
+4. **Mẫu Lượt 1** (96 ô × 4 ToF) lưu vào Flash Sector 7 để nhận ra vật cản ngẫu nhiên ở Lượt 2.
+5. **IWDG độc lập ($\approx 200\text{ ms}$):** tự khởi động lại nếu vòng lặp chính treo.
+6. **Dùng FPU đúng cách:** toàn bộ phép tính dùng `float` đơn chính xác, biên dịch với `-Wdouble-promotion -Werror`.
+
+### Build, nạp và kiểm thử
+```powershell
+# Chỉ build
+.\firmware\xe\nap_xe.ps1 -ChiBuild
+
+# Build + nạp lên xe qua ST-Link (bản thi: thêm -Thi)
+.\firmware\xe\nap_xe.ps1
+
+# Kiểm thử firmware trên máy tính (không cần xe)
+python firmware/xe/kiem_thu/chay_test.py
+
+# Kiểm thử Desktop Hub
+cd desktop_hub; python -m pytest tests -q
+```
 
 ---
 
-## 6. BÁO CÁO HỌC THUẬT UET (TYPST)
+## 6. BÁO CÁO HỌC THUẬT UET
 
-Báo cáo chính thức của đề tài gồm **41 trang** được soạn thảo bằng **Typst** theo quy chuẩn nghiêm ngặt của Trường ĐH Công nghệ – ĐHQGHN:
-*   File báo cáo PDF hoàn chỉnh: [**`report/Bao_Cao_Nhung_Micromouse.pdf`**](report/Bao_Cao_Nhung_Micromouse.pdf)
-*   Mã nguồn báo cáo: [`report/main.typ`](report/main.typ) và template [`report/uet_template.typ`](report/uet_template.typ)
-
-### Lệnh biên dịch báo cáo ra PDF:
-```powershell
-# Biên dịch một lần ra file PDF hoàn thiện:
-typst compile report/main.typ report/Bao_Cao_Nhung_Micromouse.pdf
-
-# Chế độ theo dõi tự động cập nhật khi chỉnh sửa:
-typst watch report/main.typ report/Bao_Cao_Nhung_Micromouse.pdf
-```
+Báo cáo chính thức của đề tài (**67 trang**) mô tả phần cứng, firmware `firmware/xe`, cách kiểm chứng và kết quả buổi thi:
+*   File PDF: [**`report/Bao_Cao_Nhung_Micromouse.pdf`**](report/Bao_Cao_Nhung_Micromouse.pdf)
+*   File Word: [`report/Bao_Cao_Nhung_Micromouse.docx`](report/Bao_Cao_Nhung_Micromouse.docx)
 
 ---
 
@@ -199,38 +214,35 @@ $KICAD = "C:\Program Files\KiCad\10.0\bin\kicad-cli.exe"
 Mircomouse/
 ├── README.md                           ← Tài liệu tổng quan & thành tích dự án (file này)
 ├── CHANGELOG.md                        ← Nhật ký thay đổi và kết quả kiểm thử chi tiết
-├── desktop_hub/                        ← Trạm điều khiển & Telemetry BLE (FastAPI Web + PyQt6 + WASD/Xbox)
-├── sim/                                ← Bộ mô phỏng sa bàn động học (Python) & layout chính thức
-├── scripts/                            ← Công cụ số hóa ảnh sân ngày thi & pipeline nạp nhanh
-├── report/                             ← Thư mục báo cáo học thuật Typst (PDF 41 trang)
-│   ├── Bao_Cao_Nhung_Micromouse.pdf    ← File PDF báo cáo hoàn chỉnh
-│   ├── main.typ                        ← Mã nguồn văn bản báo cáo
-│   ├── uet_template.typ                ← Template phom dáng chuẩn UET
-│   └── images/                         ← Hình ảnh phục vụ in ấn báo cáo
-├── firmware/                           ← Mã nguồn C/C++ nhúng chính (bare-metal, 0 heap)
-│   ├── app/                            ← Logic ứng dụng, FSM và cấu hình hệ thống
-│   ├── bsp/                            ← Trình khởi tạo ngoại vi STM32F4 (kèm IWDG)
-│   ├── control/                        ← Thuật toán điều khiển PI, Pure Pursuit & safety guard
-│   ├── drivers/                        ← Driver linh kiện (VL53L0X, DRV8833, MPU6050...)
-│   ├── navigation/                     ← Đường chạy vàng, A* 2D, suy rộng ToF, re-localization tường
-│   └── tools/                          ← Kiểm thử máy tính: host_sim.c, test_matrix.c, test_a_star.cpp
+├── firmware/
+│   ├── xe/                             ← Firmware thi đấu (C11/C++17, 0 heap) + kiem_thu/
+│   ├── tools/gen_golden_path.py        ← Sinh bảng đường chính cho firmware từ trình mô phỏng
+│   ├── vendor/                         ← Thư viện ST HAL/CMSIS
+│   ├── cmake/                          ← Toolchain arm-none-eabi, kiểm tra không dùng heap
+│   └── STM32F411CEUx_FLASH.ld          ← File linker
+├── desktop_hub/                        ← Trạm điều khiển & Telemetry BLE (FastAPI Web + WASD/Xbox)
+├── android_hub/                        ← Ứng dụng Android điều khiển qua BLE
+├── tools/mm_rs/                        ← CLI Rust giao tiếp với xe
+├── sim/                                ← Bộ mô phỏng sa bàn (Python) & layout chính thức
+├── scripts/photo_to_layout.py          ← Số hóa ảnh sân thành layout
+├── report/
+│   ├── Bao_Cao_Nhung_Micromouse.pdf    ← Báo cáo PDF (67 trang)
+│   └── Bao_Cao_Nhung_Micromouse.docx   ← Báo cáo Word
 ├── hardware/                           ← Thiết kế phần cứng trên KiCad 10
 │   ├── Mircomouse.kicad_pcb            ← Bản vẽ mạch in PCB 2 lớp
 │   ├── Mircomouse.kicad_pro            ← File dự án KiCad
-│   ├── 01_Power.kicad_sch              ← Nguyên lý: Khối nguồn & Pin
-│   ├── 02_MCU_Socket.kicad_sch         ← Nguyên lý: Socket STM32F411
-│   ├── 03_Motor_Drive.kicad_sch        ← Nguyên lý: Cầu H & Động cơ
-│   ├── 04_Sensors_ToF.kicad_sch        ← Nguyên lý: Mảng ToF & Mắt Line
-│   ├── 05_User_Interface.kicad_sch     ← Nguyên lý: Nút bấm & Đèn LED
-│   └── Mircomouse.pretty/              ← Thư viện footprint linh kiện
-└── docs/                               ← Tài liệu kỹ thuật, ảnh thực tế & media dự án
-    ├── img_robot_real.jpg              ← Ảnh robot Micromouse thành phẩm thực tế
-    ├── run_4_28s.gif                   ← Bản xem nhanh lượt chạy 4,28s (Top 2)
-    ├── FIELD_BRINGUP_AND_TUNING_GUIDE.md ← Hướng dẫn bring-up phần cứng & tuning PID tại sân
-    ├── TELEMETRY_PROTOCOL.md           ← Giao thức lệnh $-command qua Bluetooth (ground station)
-    ├── GPIO_MAP.md                     ← Sơ đồ chân chi tiết V3.0
-    ├── LUAT_THI_NHUNG_CHINH_THUC.md    ← Thể thức luật thi đấu chính thức
+│   ├── 01_Power.kicad_sch … 05_User_Interface.kicad_sch ← Nguyên lý theo khối
+│   ├── Mircomouse.pretty/, 3dmodels/   ← Thư viện footprint & mô hình 3D
+│   ├── Mircomouse_Gerber_JLCPCB.zip    ← Bộ Gerber gửi gia công
+│   └── Assembly_Guide.html             ← Hướng dẫn lắp ráp
+└── docs/                               ← Tài liệu kỹ thuật, ảnh thực tế & media
+    ├── luot_chay_chinh_thuc.gif        ← Lượt chạy chính thức 4,22s (Top 2)
+    ├── img_robot_real.jpg              ← Ảnh robot thành phẩm
+    ├── img_pcb_top.png, img_pcb_bottom.png ← Ảnh render 3D bo mạch
     ├── Mircomouse_Schematic.pdf        ← Sơ đồ nguyên lý xuất từ KiCad 10
-    ├── img_pcb_top.png                 ← Ảnh render 3D mặt trước (1920x1080)
-    └── img_pcb_bottom.png              ← Ảnh render 3D mặt sau (1920x1080)
+    ├── GPIO_MAP.md                     ← Sơ đồ chân chi tiết V3.0
+    ├── TELEMETRY_PROTOCOL.md           ← Giao thức lệnh $-command qua Bluetooth
+    ├── LUAT_THI_NHUNG_CHINH_THUC.md, Luat thi Nhung.pdf ← Luật thi
+    ├── HUONG_DAN_CHAY_XE_CHO_NHOM.md   ← Hướng dẫn build, nạp và chạy xe cho nhóm
+    └── DS_stm32f411ce.pdf, bluetooth40_en.pdf, n20 … ← Datasheet linh kiện
 ```

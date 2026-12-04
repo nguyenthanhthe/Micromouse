@@ -22,7 +22,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* Các bài test chạy trên máy tính (firmware/tools/test_*.c) biên dịch với
+/* Các bài test chạy trên máy tính (firmware/xe/kiem_thu/test_*.c) biên dịch với
  * -DCHAY_TREN_MAY_TINH: máy tính không có thư viện ST, và chỉ phan_cung.c
  * mới thật sự dùng nó. */
 #ifndef CHAY_TREN_MAY_TINH
