@@ -1,6 +1,6 @@
 """Mô tả tham số xe cho bảng chỉnh trên dashboard, và hồ sơ giá trị lưu trên máy tính.
 
-Tên phải khớp bảng k_defs trong firmware/control/params.c (có test kiểm tra). Khoảng
+Tên phải khớp bảng k_bang_tham_so trong firmware/xe/dieu_khien_banh_xe.c (có test kiểm tra). Khoảng
 min/max ở đây chỉ để gợi ý; xe vẫn tự từ chối giá trị ngoài khoảng của nó.
 """
 from __future__ import annotations
@@ -60,8 +60,6 @@ GROUPS = [
         _p("XTEK", "Hệ số kéo về đường", "", 0.05, 0, 1.5),
         _p("GYRO_K", "Hệ số thang gyro", "", 0.001, 0.9, 1.1,
            "Xoay tay 5 vòng: 1800 ÷ số độ xe đọc được, nhân với giá trị đang đặt"),
-        _p("YAW_K", "Giảm chấn quay theo Gyro", "", 0.05, 0, 2,
-           "0 = tắt; 0,35–0,45 chống trượt đuôi khi bo cua tốc độ cao"),
     ]},
     {"title": "VÒNG TỐC ĐỘ BÁNH", "params": [
         _p("KV", "KV", "V/(cm/s)", 0.001, 0, 0.5),
@@ -71,11 +69,14 @@ GROUPS = [
         _p("KD", "KD", "", 0.005, 0, 1.275),
         _p("SLEW", "Giới hạn đổi duty", "", 0.01, 0.01, 2),
     ]},
-    {"title": "CẢM BIẾN VẠCH ĐEN (SENS1 — TRÁI)", "params": [
-        _p("LINE_EN", "Bật bảo vệ băng dính đen (SENS1)", "0/1", 1, 0, 1,
-           "1 = tự phanh và lùi khi SENS1 chạm vạch đen; 0 = chỉ đo không phanh"),
-        _p("LINE_THR", "Ngưỡng phân biệt vạch đen (SENS1)", "ADC", 50, 100, 4000,
-           "Dưới ngưỡng = băng dính đen, trên ngưỡng = sàn trắng (0–4095)"),
+    {"title": "HIỆU CHUẨN TRÊN XE", "params": [
+        _p("ODO_K", "Hệ số quãng đường bánh xe", "", 0.001, 0.9, 1.1,
+           "$CAL,ODO,0 rồi đẩy xe thẳng đúng N cm, gửi $CAL,ODO,N để xe tự đặt"),
+        _p("TOF_BU0", "Bù ToF chéo trái", "mm", 1, -80, 80,
+           "Tấm phẳng vuông góc cách mặt cảm biến đúng mm: $CAL,TOF,0,mm"),
+        _p("TOF_BU1", "Bù ToF trước trái", "mm", 1, -80, 80, "$CAL,TOF,1,mm"),
+        _p("TOF_BU2", "Bù ToF trước phải", "mm", 1, -80, 80, "$CAL,TOF,2,mm"),
+        _p("TOF_BU3", "Bù ToF chéo phải", "mm", 1, -80, 80, "$CAL,TOF,3,mm"),
     ]},
 ]
 
@@ -85,19 +86,19 @@ BUILTIN_PRESETS: dict[str, dict[str, float]] = {
         "CRUISE": 18.0, "ACCEL": 90.0, "DECEL": 120.0,
         "OMEGA_MAX": 4.2, "ALAT": 350.0,
         "LA_MIN": 7.5, "LA_MAX": 13.0, "LA_KV": 0.20,
-        "XTEK": 0.55, "YAW_K": 0.35, "EARLY_MAX": 420.0,
+        "XTEK": 0.55, "EARLY_MAX": 420.0,
     },
     "Fast 32 (Nhanh êm)": {
         "CRUISE": 32.0, "ACCEL": 140.0, "DECEL": 170.0,
         "OMEGA_MAX": 6.0, "ALAT": 480.0,
         "LA_MIN": 8.0, "LA_MAX": 16.0, "LA_KV": 0.25,
-        "XTEK": 0.40, "YAW_K": 0.40, "EARLY_MAX": 450.0,
+        "XTEK": 0.40, "EARLY_MAX": 450.0,
     },
     "Race 45 (Tốc độ)": {
         "CRUISE": 45.0, "ACCEL": 180.0, "DECEL": 220.0,
         "OMEGA_MAX": 7.2, "ALAT": 580.0,
         "LA_MIN": 8.5, "LA_MAX": 18.0, "LA_KV": 0.28,
-        "XTEK": 0.35, "YAW_K": 0.45, "EARLY_MAX": 450.0,
+        "XTEK": 0.35, "EARLY_MAX": 450.0,
     },
 }
 

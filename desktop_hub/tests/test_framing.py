@@ -18,7 +18,7 @@ from core.ipc import dispatch                                   # noqa: E402
 from core.link_policy import Backoff, Command, DropTailSlot, ModeChannel, RateLimiter  # noqa: E402
 
 
-# ---- bản sao Python của state machine C trong firmware/app/binlink.c -------
+# ---- bản sao Python của state machine C trong firmware/xe/bluetooth.c-------
 class CBinlinkParser:
     """Đối chứng: frame do Python đóng phải parse được đúng như C sẽ parse."""
 
@@ -358,7 +358,7 @@ if __name__ == "__main__":
 
 # ---- khung 20 byte do firmware C (tools/test_binlink.c) đóng --------------
 def test_frame_from_firmware_c():
-    """Khung in ra bởi firmware/tools/test_binlink.c: C và Python phải khớp từng byte."""
+    """Khung in ra bởi firmware/xe/kiem_thu/test_binlink.c: C và Python phải khớp từng byte."""
     fr = bytes.fromhex("55AAFF8501C800000CFEFFFF4A8203840486045F")
     (t,) = F.TelemetryParser().feed(fr)
     assert (t.pitch_deg, t.roll_deg, t.yaw_deg) == (-12.3, 45.6, 90.0)
@@ -616,7 +616,7 @@ def test_pid_bytes_above_100_are_not_clamped():
 
 # ---- khung 10 byte dò vạch (55 AB) từ firmware C và luồng xen kẽ -----------
 def test_line_frame_from_firmware_c():
-    """Khung in ra bởi firmware/tools/test_binlink.c (line_frame): C và Python khớp từng byte."""
+    """Khung in ra bởi firmware/xe/kiem_thu/test_binlink.c (line_frame): C và Python khớp từng byte."""
     fr = bytes.fromhex("55AB015E00000708155B")
     p = F.TelemetryParser()
     assert p.feed(fr) == []

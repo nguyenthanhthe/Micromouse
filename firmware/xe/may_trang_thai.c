@@ -3451,7 +3451,8 @@ static void ghi_ket_thuc(void)
  * Việc xuất dữ liệu được ghi_xuat_phuc_vu() chia nhịp, vì bộ đệm vòng UART bỏ mất phần
  * không vừa. */
 /* $REF: báo mẫu ToF Lượt 1 (có chưa, mấy đoạn); $REF,0: xoá mẫu, lượt sau ghi lại (sân chưa có khối
- * ngẫu nhiên). Mẫu chỉ ở RAM: tắt nguồn cũng là xoá. */
+ * ngẫu nhiên). Mẫu được lưu cả vào flash (sector đường đi) và nạp lại khi khởi động; $REF,0 xoá cả bản
+ * trong flash. */
 static void lenh_mau(const lenh_chu_t *c)
 {
     uint32_t v = 1U;

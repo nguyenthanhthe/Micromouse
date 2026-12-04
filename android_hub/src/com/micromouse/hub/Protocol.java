@@ -8,7 +8,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Binary + ASCII protocol codec mirroring firmware/app/binlink.h and desktop_hub/core/framing.py.
+ * Binary + ASCII protocol codec mirroring firmware/xe/bluetooth.c and desktop_hub/core/framing.py.
  * Big-endian multi-byte fields, CRC-8 poly 0x07 init 0x00, 20B HM-10 MTU discipline.
  */
 public final class Protocol {

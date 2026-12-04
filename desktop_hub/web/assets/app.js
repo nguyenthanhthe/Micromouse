@@ -193,12 +193,6 @@
     b.addEventListener("click", () => sendCmd(b.dataset.cmd));
   });
 
-  $("btn-line-thr").addEventListener("click", () => {
-    const v = Math.round(Number($("line-thr-in").value));
-    if (v >= 100 && v <= 4000) sendCmd("$SET,LINE_THR," + v);
-    else tprint("Ngưỡng phải nằm trong khoảng 100..4000 ADC", "err");
-  });
-
   $("btn-reset-trail").addEventListener("click", () => {
     resetPose(true);
     drawRunMap();
@@ -1000,8 +994,6 @@
         ? "ĐANG PHANH BẢO VỆ"
         : (ln.guard_armed ? "Đang bảo vệ · SENS2 đã đóng" : "Chỉ đo (SENS2 đã đóng)");
       $("line-thr-val").textContent = thr;
-      const thrIn = $("line-thr-in");
-      if (document.activeElement !== thrIn) thrIn.value = thr;
     } else {
       lp.className = "tcell live";
       ltop.textContent = "--";

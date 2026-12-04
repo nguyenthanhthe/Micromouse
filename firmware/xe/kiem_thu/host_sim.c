@@ -156,7 +156,7 @@ static void run_corridor(bool realign_on)
            realign_on ? "ON " : "OFF", (double)max_xte, (double)truth.x, (double)ra.s);
 }
 
-/* Mirror of the Run-2 bypass in app_fsm.c (vong_phat_hien / vong_giai_thich):
+/* Mirror of the Run-2 bypass in may_trang_thai.c (vong_phat_hien / vong_giai_thich):
  * three in-band forward returns in a row from one front sensor, landing on a
  * candidate spot, swap the tracker onto that spot's pre-computed branch. */
 static uint8_t bp_streak[SO_TOF];

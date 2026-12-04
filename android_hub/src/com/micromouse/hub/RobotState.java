@@ -88,19 +88,19 @@ public final class RobotState {
                     {"CRUISE", 18.0f}, {"ACCEL", 90.0f}, {"DECEL", 120.0f},
                     {"OMEGA_MAX", 4.2f}, {"ALAT", 350.0f},
                     {"LA_MIN", 7.5f}, {"LA_MAX", 13.0f}, {"LA_KV", 0.20f},
-                    {"XTEK", 0.55f}, {"YAW_K", 0.35f}, {"EARLY_MAX", 420.0f}
+                    {"XTEK", 0.55f}, {"EARLY_MAX", 420.0f}
             },
             {
                     {"CRUISE", 32.0f}, {"ACCEL", 140.0f}, {"DECEL", 170.0f},
                     {"OMEGA_MAX", 6.0f}, {"ALAT", 480.0f},
                     {"LA_MIN", 8.0f}, {"LA_MAX", 16.0f}, {"LA_KV", 0.25f},
-                    {"XTEK", 0.40f}, {"YAW_K", 0.40f}, {"EARLY_MAX", 450.0f}
+                    {"XTEK", 0.40f}, {"EARLY_MAX", 450.0f}
             },
             {
                     {"CRUISE", 45.0f}, {"ACCEL", 180.0f}, {"DECEL", 220.0f},
                     {"OMEGA_MAX", 7.2f}, {"ALAT", 580.0f},
                     {"LA_MIN", 8.5f}, {"LA_MAX", 18.0f}, {"LA_KV", 0.28f},
-                    {"XTEK", 0.35f}, {"YAW_K", 0.45f}, {"EARLY_MAX", 450.0f}
+                    {"XTEK", 0.35f}, {"EARLY_MAX", 450.0f}
             }
     };
 

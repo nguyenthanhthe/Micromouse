@@ -64,7 +64,7 @@ static void test_fmt(void)
     check_fmt("-07", "%03d", -7);
     check_fmt("  7", "%3u", 7U);
     check_fmt("a,b c%", "%c,%s %s%%", 'a', "b", "c");
-    check_fmt("12.5s", "%lu.%lus", 12UL, 5UL);    /* app_fsm prints tenths this way */
+    check_fmt("12.5s", "%lu.%lus", 12UL, 5UL);    /* may_trang_thai.c prints tenths this way */
 
     int n = in_chuoi(small, sizeof small, "%s", "abcdefgh");
     CHECK(n == 8 && strcmp(small, "abcde") == 0, "truncation: n=%d buf=\"%s\"", n, small);

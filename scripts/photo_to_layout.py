@@ -400,7 +400,8 @@ def run_interactive_edit(photo_path: Path, out_path: Path, base_path: Path | Non
         for e in errs:
             print(f"  - {e}")
         return 1
-    print(f"\nChay tiep de tao golden_path & nap xe:\n  .\\scripts\\exam_option2.ps1 -Layout {out_path} -Flash")
+    print(f"\nChay tiep de tao duong chinh cho firmware:\n  python firmware/tools/gen_golden_path.py --layout {out_path}\n"
+          "  roi chep bang moi sang firmware/xe/du_lieu_duong_di.c (ten theo firmware/xe/BANG_DOI_TEN.md)")
     return 0
 
 

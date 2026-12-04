@@ -1,7 +1,7 @@
 # LUẬT THI XE DÒ MÊ CUNG — NHẬP MÔN HỆ THỐNG NHÚNG
-> **Nguồn trích xuất chính thức:** [`docs/Luat thi Nhung.pdf`](file:///d:/Project/Mircomouse/docs/Luat%20thi%20Nhung.pdf)  
+> **Nguồn trích xuất chính thức:** [`docs/Luat thi Nhung.pdf`](Luat%20thi%20Nhung.pdf)  
 > **Phiên bản cập nhật:** 12/10/2026  
-> **Thư mục ảnh trích xuất:** [`docs/extracted_images/`](file:///d:/Project/Mircomouse/docs/extracted_images/)
+> **Thư mục ảnh trích xuất:** [`docs/extracted_images/`](extracted_images/)
 
 ---
 

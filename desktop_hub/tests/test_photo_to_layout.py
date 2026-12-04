@@ -6,8 +6,10 @@ import json
 import sys
 from pathlib import Path
 
-import cv2
-import numpy as np
+import pytest
+
+cv2 = pytest.importorskip("cv2", reason="cần gói opencv-python (pip install opencv-python)")
+import numpy as np  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "scripts"))

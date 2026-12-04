@@ -11,7 +11,7 @@ Sources
 * hardware/*.kicad_sch (Konnect netlist)  - rails, resistor values, pin map
 * docs/O1CN01*.{jpg,webp} (seller sheet)  - N20 gearmotor table, drawing, encoder
 * docs/GPIO_MAP.md                        - peripherals
-* firmware/app/robot_config.h             - controller limits
+* firmware/xe/cau_hinh.h                  - controller limits
 
 Units: centimetres, seconds, degrees where noted.
 """
@@ -153,7 +153,7 @@ LINE_ENABLED = (True, False)  # SENS1 (PB0) active; SENS2 (PB1) hardware broken 
 I2C_FREQ_HZ = 400_000
 
 # --------------------------------------------------------------------------
-# Control (firmware/app/robot_config.h)
+# Control (firmware/xe/cau_hinh.h)
 # --------------------------------------------------------------------------
 V_CRUISE = 25.0            # cm/s, firmware CRUISE_SPEED_CMS
 A_ACCEL = 120.0            # cm/s^2

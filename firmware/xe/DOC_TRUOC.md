@@ -28,7 +28,7 @@ Thư mục này là **bản firmware tiếng Việt tự build và tự nạp đ
 
 ## Danh sách file
 
-| File | Là gì | Tương ứng file gốc trong code chính |
+| File | Là gì | File gốc (firmware cũ, xem lịch sử git) |
 |---|---|---|
 | `main.c` | Điểm bắt đầu: dựng phần cứng → khởi động → lặp mãi | `app/main.c` |
 | `xe.h` | **Khai báo chung** cho cả xe: mọi `.c` chỉ cần `#include "xe.h"` | 24 file `.h` |

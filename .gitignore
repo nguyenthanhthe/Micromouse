@@ -114,3 +114,6 @@ dfu-util.zip
 firmware/tools/dfu-util/
 
 scratch/
+
+# Bảng đường chính do firmware/tools/gen_golden_path.py sinh ra (chép sang firmware/xe/du_lieu_duong_di.c)
+firmware/tools/golden_path_data.c

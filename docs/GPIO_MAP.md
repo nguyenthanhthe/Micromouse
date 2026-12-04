@@ -56,7 +56,7 @@
 
 | Chân MCU | Chức năng | Tên Net | Peripheral | Đánh giá kỹ thuật |
 |---|---|---|---|---|
-| **PA9** | UART TX | `UART1_TX` | **USART1_TX** (AF7) | Nối chân RX của HM-10. Tốc độ baud $115200\text{ bps}$, phục vụ nhận lệnh lái thủ công ở Lượt 1. |
+| **PA9** | UART TX | `UART1_TX` | **USART1_TX** (AF7) | Nối chân RX của HM-10. Tốc độ baud $9600\text{ bps}$ (mặc định của HM-10, `firmware/xe/phan_cung.c`), phục vụ nhận lệnh lái thủ công ở Lượt 1. |
 | **PA10** | UART RX | `UART1_RX` | **USART1_RX** (AF7) | Nối chân TX của HM-10. |
 | **PA4** | Đo điện áp Pin LiPo | `VBAT_SENSE` | **ADC1_IN4** | Phân áp $R_1 = 100\text{ k}\Omega / R_2 = 33\text{ k}\Omega$ (hệ số chia 4.03). Mạch chống ngược pin dùng P-MOSFET Q2 (AO3401A) sụt áp $\approx 0\text{ V}$. Khi pin đầy $8.4\text{ V} \rightarrow 2.08\text{ V}$ an toàn. Ngưỡng báo pin yếu đặt tại $6.6\text{ V}$. |
 

@@ -94,7 +94,7 @@ Kết quả: ở phiên bản cuối, Lượt 1 khi chạy thử về đích tro
 | **Cảm biến khoảng cách** | 4× **VL53L0X** Laser Time-of-Flight (ToF) | Mảng gắn ngang $0^\circ$ đối xứng ($+45^\circ, +10^\circ, -10^\circ, -45^\circ$), đổi địa chỉ động `0x30..0x33` |
 | **Cảm biến dò vạch biên** | 2× **ITR1502SR40A** SMD quang phản xạ tại mũi xe | Đọc trực tiếp ADC1 12-bit, bản thực tế dùng đơn cảm biến trái `SENS1 (PB0)` (`SENS2` ngắt phần cứng), ngắt AWD $\approx 33\ \mu\text{s}$ |
 | **Cảm biến quán tính** | **MPU-6050** 6-DoF IMU Module | Giao tiếp bus I2C1 chung, ngắt Data Ready qua `PC13` (EXTI13) |
-| **Truyền thông không dây** | Module Bluetooth **HM-10** | UART1 ($115200\text{ bps}$), nhận lệnh điều khiển thủ công ở Lượt 1 |
+| **Truyền thông không dây** | Module Bluetooth **HM-10** | UART1 ($9600\text{ bps}$, tốc độ mặc định của HM-10), nhận lệnh điều khiển thủ công ở Lượt 1 |
 | **Khối nguồn** | Pin **Li-Po 2S** ($7.4\text{V} - 8.4\text{V}$) + Buck **MP1584EN** ($5\text{V}/3\text{A}$) | P-MOSFET AO3401A (Q1) chống cắm ngược; cầu phân áp đo pin $R_1=100\text{k}, R_2=33\text{k}$ |
 | **Quy tắc an toàn cơ khí** | 4 lỗ ốc gá động cơ $H_1 - H_4$ | Bán kính cách ly đồng $2.6\text{ mm}$, khoảng hở an toàn thực tế $> 1.45\text{ mm}$ |
 | **Kiểm tra quy tắc thiết kế** | **KiCad 10 DRC: 100% Pass** | **0 unconnected items** · **0 copper clearance violations** |
@@ -116,12 +116,12 @@ Danh sách các chân ngoại vi vi điều khiển STM32F411CEU6 thực sự k�
 | **PA6** | `ENC_L_A` | **TIM3_CH1** (AF2) | Encoder Trái pha A (Giải mã phần cứng $\times 4$) |
 | **PA7** | `ENC_L_B` | **TIM3_CH2** (AF2) | Encoder Trái pha B |
 | **PA8** | `LINE_LED_EN` | GPIO Output | Kích hoạt N-MOSFET Q2 cấp nguồn LED phát hồng ngoại ITR1502 |
-| **PA9** | `UART1_TX` | **USART1_TX** (AF7) | Truyền dữ liệu telemetry Bluetooth ($115200\text{ baud}$) |
+| **PA9** | `UART1_TX` | **USART1_TX** (AF7) | Truyền dữ liệu telemetry Bluetooth ($9600\text{ baud}$) |
 | **PA10** | `UART1_RX` | **USART1_RX** (AF7) | Nhận lệnh điều khiển thủ công Lượt 1 từ máy tính |
-| **PA15** | `BTN_START` | GPIO Input (Pull-up) | Nút nhấn xuất phát Lượt 2 (tích hợp chống dội $20\text{ ms}$) |
+| **PA15** | `BTN_START` | GPIO Input (Pull-up) | Nút SW4 trên bo; `firmware/xe` không dùng nút này |
 | **PB0** | `LINE_SENS_L` | **ADC1_IN8** | Tín hiệu tương tự cảm biến dò vạch mép mũi trái |
 | **PB1** | `LINE_SENS_R` | **ADC1_IN9** | Tín hiệu tương tự cảm biến dò vạch mép mũi phải |
-| **PB5** | `BTN_MODE` | GPIO Input (Pull-up) | Nút chọn chế độ hoạt động (Quét map / Đặt lại vị trí) |
+| **PB5** | `BTN_MODE` | GPIO Input (Pull-up) | Nút SW3: giữ $0,5\text{ s}$ để xe bắt đầu chạy tự động, bấm ngắn để chuyển chế độ |
 | **PB6** | `ENC_R_A` | **TIM4_CH1** (AF2) | Encoder Phải pha A (Giải mã phần cứng $\times 4$) |
 | **PB7** | `ENC_R_B` | **TIM4_CH2** (AF2) | Encoder Phải pha B |
 | **PB8** | `I2C1_SCL` | **I2C1_SCL** (AF4) | Xung nhịp I2C chung ($400\text{ kHz}$) cho 4 ToF & IMU |

@@ -1,4 +1,4 @@
-"""Offline generator for the Run-2 trajectory (firmware/navigation/golden_path_data.c).
+"""Offline generator for the Run-2 trajectory table (golden_path_data.c, English names).
 
 The static map is published with the rules, so the route through the 17 fixed
 cubes is planned here with the simulator's own solver (sim/solver.py) - the
@@ -8,7 +8,9 @@ pressed, +Y straight ahead. The script prints where on the start line that is.
 
     python firmware/tools/gen_golden_path.py [--layout sim/layouts/official_2026-10-12.json]
 
-Re-run it (then rebuild and flash) whenever the layout or sim/params.py changes.
+Re-run it whenever the layout or sim/params.py changes, copy the new table into
+firmware/xe/du_lieu_duong_di.c with the names in firmware/xe/BANG_DOI_TEN.md, then
+rebuild and flash (firmware/xe/nap_xe.ps1).
 
 With --taught FILE the route comes from a path driven by pad in lap 1 (hub command
 `path pull`) instead of the solver. It passes the same clearance checks and must
@@ -146,7 +148,7 @@ def taught_route(path, start):
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--layout", default=str(A.OFFICIAL_LAYOUT))
-    ap.add_argument("--out", default=str(REPO / "firmware" / "navigation" / "golden_path_data.c"))
+    ap.add_argument("--out", default=str(REPO / "firmware" / "tools" / "golden_path_data.c"))
     ap.add_argument("--min-cube-clearance", type=float, default=7.0,
                     help="cm, path centreline to cube face; below this the script fails")
     ap.add_argument("--min-tape-clearance", type=float, default=6.0,
@@ -264,7 +266,7 @@ def main(argv=None) -> int:
     w("")
 
     # Run-2 candidate spots (start frame) and one pre-computed bypass route
-    # per spot. app_fsm.c matches an unexplained forward ToF return against
+    # per spot. may_trang_thai.c matches an unexplained forward ToF return against
     # the spots and swaps the tracker onto g_bypass_paths[k] while rolling.
     w(f"const uint8_t g_bypass_count = {len(layout.random_candidates)}U;")
     w("const path_pt_t g_candidate_spots[] = {")

@@ -3,7 +3,7 @@ use std::hint::black_box;
 use std::process;
 use std::time::Instant;
 
-// ---- Protocol constants (bit-exact with firmware/app/binlink.h & desktop_hub/core/framing.py) ----
+// ---- Protocol constants (bit-exact with firmware/xe/bluetooth.c & desktop_hub/core/framing.py) ----
 
 pub const DN_SYNC: [u8; 2] = [0xAA, 0x55];
 pub const DN_LEN: usize = 8;
@@ -311,7 +311,7 @@ impl LineTelemetry {
     }
 }
 
-// ---- ASCII $CMD*XX XOR Checksum Framer (matches firmware/app/link.c) ----
+// ---- ASCII $CMD*XX XOR Checksum Framer (matches firmware/xe/bluetooth.c) ----
 
 pub fn ascii_xor(body: &str) -> u8 {
     body.bytes().fold(0u8, |acc, b| acc ^ b)

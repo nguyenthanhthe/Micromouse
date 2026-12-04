@@ -1,7 +1,7 @@
 # Ground-station link protocol (HM-10, USART1)
 
-Firmware: `firmware/app/link.c` (framing/parser), `firmware/app/app_fsm.c` (sentences, commands).
-PC side: `firmware/tools/mm_link.py`, used by every tool and by the `stm32` MCP server.
+Firmware: `firmware/xe/bluetooth.c` (framing/parser, binary Hub protocol), `firmware/xe/may_trang_thai.c` (sentences, command table `k_bang_lenh`).
+PC side: Desktop Hub (`desktop_hub/`), Android app (`android_hub/`), Rust CLI (`tools/mm_rs/`).
 
 ## Framing
 
@@ -28,7 +28,7 @@ Example: `SET,KP,0.05` → `$SET,KP,0.05*42`.
 | Field | Unit | Notes |
 |---|---|---|
 | `t_ms` | ms | robot uptime (`HAL_GetTick`) |
-| `state` | – | 0 ARMED, 1 START_DELAY, 2 RUN, 3 RECOVERY, 4 FINISHED, 5 MANUAL |
+| `state` | – | 0 ARMED, 1 START_DELAY, 2 RUN, 3 RECOVERY, 4 FINISHED, 5 MANUAL, 6 CALIBRATE |
 | `x_mm y_mm th_cdeg` | mm, 0.01° | odometry pose, origin = where the run/mapping started |
 | `tl_mms tr_mms` | mm/s | wheel speed **targets** (after `$SET` gains: compare with measured) |
 | `vl_mms vr_mms` | mm/s | wheel speeds **measured** from the encoders (200 Hz loop, filtered) |
@@ -70,33 +70,33 @@ A frame is about 100 bytes. At 50 Hz that is about 45% of the link. At 100 Hz it
 | `$MAN` | ARMED | enter manual mapping (Run 1), same as `M` |
 | `$ARM` | not running | back to ARMED |
 | `$SET,NAME,value` | not running, **bench** | `$P,NAME,<new>` + `$ACK,SET`, or `$NAK,SET,RANGE` |
-| `$DEF` | not running, **bench** | every parameter back to `robot_config.h` |
+| `$DEF` | not running, **bench** | every parameter back to its default in `firmware/xe/cau_hinh.h` |
+| `$SAVE` | ARMED, **bench** | keep the current parameters in Flash (sector 6) across power-off |
 | `$CAL,LINE` | ARMED, **bench** | commit the floor calibration now: `$ACK,CAL,LINE,<threshold>` |
 | `$CAL,GYRO` | ARMED, **bench** | restart gyro-bias learning (keep the car still) |
+| `$CAL,TOF,k,mm` | ARMED, **bench** | flat target square to ToF `k` at `mm` from its face: sets `TOF_BUk` |
+| `$CAL,ODO,0` / `$CAL,ODO,N` | ARMED, **bench** | zero the wheel counts, push the car straight N cm, then set `ODO_K` |
 | `$RUN` | ARMED, **bench** | start Run 2 as if START had been pressed (300 ms settle) |
+| `$TEST,<part>` | ARMED (any idle state in bench mode) | hardware check: `$TEST,TOF`, `LINE`, `BTN`, `IMU` read sensors; `$TEST,MOTOR` drives raw PWM (stops 1.5 s after the last command) |
+| `$REF` / `$REF,0` | not running | report / clear the Run-1 ToF reference (kept in Flash sector 7) |
+| `$SCAN` / `$SCAN,0` / `$SCAN,1` | not running | ask / turn off / turn on the scan at the start |
+| `$CUBE,x,y` / `$CUBE,0` / `$CUBE` | not running | random cube placed on the Hub map (arena cm) / clear / ask |
+| `$REC,START` `STOP` `INFO` `CLEAR` `DUMP` | not running | teach-and-repeat backup: record, store, report, drop, stream the taught path |
 
-"Not running" means any state except RUN and START_DELAY. **Bench** commands need `LINK_BENCH_MODE 1` in `robot_config.h`, and the robot prints a `# BENCH MODE` banner at boot when it is on.
-Rule 8.2 allows Bluetooth only for map scanning and telemetry. **Set `LINK_BENCH_MODE 0` for competition.**
+"Not running" means any state except RUN and START_DELAY. **Bench** commands need `CHE_DO_BAN_THU 1` in `firmware/xe/cau_hinh.h`, and the robot prints a `# BENCH MODE` banner at boot when it is on.
+Rule 8.2 allows Bluetooth only for map scanning and telemetry. **The competition build (`nap_xe.ps1 -Thi`) sets `CHE_DO_BAN_THU 0`.**
 
-### Tunable parameters (`$GET` / `$SET`, RAM only: a reset restores the defaults)
+### Tunable parameters (`$GET` / `$SET`, `$SAVE` keeps them in Flash)
 
-| Name | Default from | Range |
-|---|---|---|
-| `KV` `KS` `KP` `KI` | `PID_KV_V_PER_CMS` `PID_KS_V` `PID_KP_V_PER_CMS` `PID_KI_V_PER_CM` | 0–0.5, 0–3, 0–1, 0–10 |
-| `SLEW` | `MOTOR_SLEW_RATE_DUTY_MAX` | 0.01–2 |
-| `CRUISE` `ACCEL` `DECEL` | `CRUISE_SPEED_CMS` `ACCEL_CMS2` `DECEL_CMS2` | 0–80, 1–500, 1–500 |
-| `LA_MIN` `LA_MAX` `LA_KV` | `LOOKAHEAD_MIN_CM` `LOOKAHEAD_MAX_CM` `LOOKAHEAD_KV_S` | 2–30, 2–30, 0–2 |
-| `OMEGA_MAX` | `OMEGA_MAX_RADS` | 0.1–10 |
-| `MAN_V` `MAN_W` | `MANUAL_SPEED_CMS` `MANUAL_TURN_RADS` | 0–80, 0–10 |
+All 34 names with their defaults and ranges are the table `k_bang_tham_so` in `firmware/xe/dieu_khien_banh_xe.c`. The Hub dashboard shows the same list (`desktop_hub/core/params_meta.py`), checked by `desktop_hub/tests/test_params_meta.py`.
 
 Values are written as plain decimals (`0.05`, `-1.5`, `28`). Exponents are rejected.
 
 ## Tools
 
 ```
-python -X utf8 firmware/tools/live_telemetry.py --port COM5          # log + console + type commands
-python -X utf8 firmware/tools/link_selftest.py --port COM5           # automated link / loop-budget check
-python -X utf8 firmware/tools/link_selftest.py --offline             # protocol check, no robot
+cd desktop_hub; python server.py          # web Hub at http://localhost:8080 (BLE to the HM-10)
+cd desktop_hub; python server.py --mock   # virtual car in the sim/ arena, no hardware
 ```
 
-The `stm32` MCP server adds `link_command` (framed command, waits for `$ACK`/`$NAK`) and `link_snapshot` (latest decoded `$T` + `$L`, events, obstacles), next to the raw `serial_read`/`serial_write`.
+Host tests of the framing on both sides: `python firmware/xe/kiem_thu/chay_test.py test_link test_binlink` and `python -m pytest desktop_hub/tests/test_framing.py`.

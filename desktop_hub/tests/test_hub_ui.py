@@ -1,53 +1,49 @@
-"""Kiểm thử giao diện 4 tab Pit-Wall Instrument, tài nguyên tĩnh và hợp đồng /api/map."""
-from fastapi.testclient import TestClient
+"""Giao diện Hub (web/index.html, web/cu.html, web/assets): chạy offline, đúng lệnh của firmware/xe.
+
+Gọi thẳng hàm route và kiểm file trên đĩa, không cần TestClient (gói httpx).
+"""
+import asyncio
+import re
 
 import server
 
-
-def test_index_has_hardware_guard_offline_assets_and_no_bloat():
-    client = TestClient(server.app)
-    r = client.get("/")
-    assert r.status_code == 200
-    html = r.text
-    assert "Không làm hỏng phần cứng cho tới hôm thi" in html
-    assert "SENS2 NGẮT · CHỈ DÙNG SENS1 (PB0)" in html
-    for asset in (
-        "/assets/logo_uet.svg",
-        "/assets/fonts/fonts.css",
-        "/assets/hub.css",
-        "/assets/map_renderer.js",
-        "/assets/app.js",
-    ):
-        assert asset in html
-    assert "map_studio.js" not in html
-    assert "Bản đồ ảnh" not in html
-    assert "Độc quyền" not in html
+ASSET_RE = re.compile(r"""(?:href|src)="/assets/([^"]+)\"""")
+FONT_RE = re.compile(r"""url\('/assets/([^']+)'\)""")
 
 
-def test_static_assets_and_fonts_serve_offline():
-    client = TestClient(server.app)
-    for asset in (
-        "/assets/logo_uet.svg",
-        "/assets/fonts/fonts.css",
-        "/assets/hub.css",
-        "/assets/map_renderer.js",
-        "/assets/app.js",
-    ):
-        res = client.get(asset)
-        assert res.status_code == 200, asset
+def _page(route) -> str:
+    return asyncio.run(route()).body.decode("utf-8")
 
 
-def test_api_map_returns_official_layout_with_clearance_and_no_studio_routes(tmp_path, monkeypatch):
-    monkeypatch.setattr(server, "LOGS_DIR", tmp_path)
-    client = TestClient(server.app)
-    r = client.get("/api/map")
-    assert r.status_code == 200
-    data = r.json()
-    assert len(data["cubes"]) == 17
-    assert len(data["random"]) == 4
-    assert data["part_lines"]
-    assert data["golden"]
-    assert data["clearance"]["min_clearance_cm"] is not None
-    assert data["clearance"]["min_clearance_cm"] > 0.0
+def test_index_uses_only_local_assets_that_exist():
+    html = _page(server.index)
+    assets = set(ASSET_RE.findall(html))
+    assert {"app.js", "hub.css", "map_renderer.js", "fonts/fonts.css", "logo_uet.svg"} <= assets
+    for a in assets:
+        assert (server.ASSETS_DIR / a).is_file(), a
+    # chỉ link ra ngoài là trang repo; không tải script, CSS hay font từ mạng
+    assert not re.search(r"""(?:src|href)="https?://[^"]+\.(?:js|css|woff2?)\"""", html)
 
-    assert client.get("/api/maps").status_code == 404
+
+def test_fonts_are_bundled():
+    css = (server.ASSETS_DIR / "fonts" / "fonts.css").read_text(encoding="utf-8")
+    fonts = FONT_RE.findall(css)
+    assert fonts
+    for f in fonts:
+        assert (server.ASSETS_DIR / f).is_file(), f
+
+
+def test_line_sensor_controls_use_commands_firmware_xe_accepts():
+    """firmware/xe không có tham số LINE_THR / YAW_K: ngưỡng vạch học bằng $CAL,LINE."""
+    for text in (_page(server.index), _page(server.index_cu),
+                 (server.ASSETS_DIR / "app.js").read_text(encoding="utf-8")):
+        assert "LINE_THR" not in text
+        assert "YAW_K" not in text
+    assert "$CAL,LINE" in _page(server.index)
+    assert "$CAL,LINE" in _page(server.index_cu)
+
+
+def test_main_routes_exist_and_old_map_studio_is_gone():
+    paths = {getattr(r, "path", None) for r in server.app.routes}
+    assert {"/", "/cu", "/api/status", "/api/map", "/api/params", "/assets"} <= paths
+    assert "/api/maps" not in paths

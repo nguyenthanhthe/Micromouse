@@ -425,9 +425,7 @@ body[data-page="log"] #termhelp{display:block}
         </div>
         <div class="linectrl">
           <span class="k">Ngưỡng: <b id="line-thr-val" class="mono">1800</b> ADC</span>
-          <input type="number" id="line-thr-in" min="100" max="4000" step="50" value="1800" style="width:88px" aria-label="Ngưỡng cảm biến vạch ADC">
-          <button class="btn act primary" id="btn-line-thr" type="button" title="Gửi $SET,LINE_THR xuống xe">Đặt ngưỡng</button>
-          <button class="btn act" data-cmd="$CAL,LINE" type="button" title="Đo nền trắng đang đậu và tự tính ngưỡng">Hiệu chuẩn trắng</button>
+          <button class="btn act primary" data-cmd="$CAL,LINE" type="button" title="Đo nền trắng đang đậu và tự tính ngưỡng">Hiệu chuẩn trắng</button>
           <button class="btn act" data-cmd="$TEST,LINE" type="button" title="Đọc tức thời giá trị ADC và trạng thái vạch">Đọc thử</button>
           <button class="btn act" data-cmd="$SAVE" type="button" title="Lưu ngưỡng vào Flash (xe phải ở ARMED)">Lưu Flash</button>
         </div>
@@ -465,7 +463,7 @@ body[data-page="log"] #termhelp{display:block}
 <script>
 "use strict";
 /* ================= constants ================= */
-const CM_PER_COUNT = 6.2831853*1.71/840;          // robot_config.h
+const CM_PER_COUNT = 6.2831853*1.71/840;          // firmware/xe/cau_hinh.h
 const WHEEL_TRACK  = 7.2;                        // cm
 const ARENA_W = 180, ARENA_H = 120;              // cm
 const TOF_ANG = [45,10,-10,-45];                  // deg, L->R (J3/J6 xoay +-45 độ trên PCB)
@@ -602,11 +600,6 @@ async function sendCmd(cmd, timeoutMs = 6000){
   }
 }
 document.querySelectorAll("button[data-cmd]").forEach(b => b.addEventListener("click", () => sendCmd(b.dataset.cmd)));
-$("btn-line-thr").addEventListener("click", () => {
-  const v = Math.round(Number($("line-thr-in").value));
-  if (v >= 100 && v <= 4000) sendCmd("$SET,LINE_THR," + v);
-  else tprint("Ngưỡng phải nằm trong khoảng 100..4000 ADC", "err");
-});
 // Xe đã được đặt lại chỗ xuất phát bằng tay: xoá vệt, đưa xe về (30; -7), hướng hiện tại = hướng thẳng.
 $("btn-reset-trail").addEventListener("click", () => {
   trailCu = [];
@@ -1139,8 +1132,6 @@ function onStatus(d){
     b.className = "linebadge " + (tape ? "bad" : "ok");
     $("line-guard-badge").textContent = ln.guard_active ? "ĐANG PHANH BẢO VỆ" : (ln.guard_armed ? "Đang bảo vệ · SENS2 đã đóng" : "Chỉ đo (SENS2 đã đóng)");
     $("line-thr-val").textContent = thr;
-    const thrIn = $("line-thr-in");
-    if (document.activeElement !== thrIn) thrIn.value = thr;
   } else {
     lp.className = "pill live";
     ltop.textContent = "Vạch S1: --";
