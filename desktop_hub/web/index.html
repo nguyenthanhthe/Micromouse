@@ -110,17 +110,6 @@
   </div>
 </header>
 
-<div id="hw-guard-banner" role="status" aria-live="polite">
-  <div class="guard-left">
-    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-    <span class="guard-msg">CẢNH BÁO PHẦN CỨNG: Không làm hỏng phần cứng cho tới hôm thi</span>
-  </div>
-  <div class="guard-chips">
-    <span class="guard-chip mono">SENS2 NGẮT · CHỈ DÙNG SENS1 (PB0)</span>
-    <span class="guard-chip mono">PIN 2S ≥ 6,6 V</span>
-  </div>
-</div>
-
 <div id="alert" role="alert"></div>
 
 <main id="main">
@@ -161,7 +150,7 @@
       <div id="mapnote" class="note">
         <div class="pose-group">
           <span id="pose-read" class="live mono">x --  y --  θ --</span>
-          <button class="btn sm" id="btn-reset-trail" type="button" title="Đặt xe lại đúng chỗ xuất phát rồi bấm: xoá vệt đường, đưa xe về điểm xuất phát (19,5; −7 cm), lấy hướng hiện tại làm hướng thẳng. Chỉ đổi bản đồ trên Hub, không gửi gì xuống xe">Xoá lịch sử, về xuất phát</button>
+          <button class="btn sm" id="btn-reset-trail" type="button" title="Đặt xe lại đúng chỗ xuất phát rồi bấm: xoá vệt đường, đưa xe về điểm xuất phát (30; −7 cm, giữa làn), lấy hướng hiện tại làm hướng thẳng. Chỉ đổi bản đồ trên Hub, không gửi gì xuống xe">Xoá lịch sử, về xuất phát</button>
         </div>
         <span id="map-source"></span>
         <span id="map-summary" class="sr-only"></span>
@@ -169,59 +158,42 @@
     </div>
 
     <div id="runcol">
-      <div class="card" id="card-wasd">
-        <div class="chead"><h2>Điều khiển WASD (BLE)</h2><small id="wasd-badge" class="mono">Sẵn sàng (30 Hz BLE)</small></div>
-        <div class="cbody">
-          <div class="wasd-bar">
-            <button class="btn primary sm" id="btn-wasd-toggle" type="button" title="Bật hoặc tắt bắt phím W/A/S/D từ bàn phím PC">Đang bật WASD</button>
-            <span class="wasd-state mono" id="wasd-live">BLE: <b>Đứng yên</b></span>
-          </div>
-          <div class="wasd-grid" role="group" aria-label="Phím lái WASD qua Bluetooth">
-            <button class="wasd-key" type="button" id="k-turbo" data-key="shift" title="Giữ Shift: tăng tốc Turbo x1.6">Shift<small>Turbo ×1.6</small></button>
-            <button class="wasd-key" type="button" id="k-w" data-key="w" title="W hoặc mũi tên lên: Tiến">W<small>Tiến</small></button>
-            <button class="wasd-key stop" type="button" id="k-stop" data-key="stop" title="Space: Dừng ngay lập tức">Space<small>Dừng</small></button>
-            <button class="wasd-key" type="button" id="k-a" data-key="a" title="A hoặc mũi tên trái: Rẽ trái">A<small>Trái</small></button>
-            <button class="wasd-key" type="button" id="k-s" data-key="s" title="S hoặc mũi tên xuống: Lùi">S<small>Lùi</small></button>
-            <button class="wasd-key" type="button" id="k-d" data-key="d" title="D hoặc mũi tên phải: Rẽ phải">D<small>Phải</small></button>
-          </div>
-          <div class="hint-row note">
-            <span>Giữ <code class="mono">W/A/S/D</code> hoặc mũi tên (hỗ trợ <code class="mono">W+A</code>, <code class="mono">W+D</code>). <code class="mono">[</code>/<code class="mono">]</code> đổi trần ±10%, <code class="mono">Shift</code> Turbo, <code class="mono">Space</code> dừng ngay.</span>
-          </div>
-        </div>
-      </div>
-
       <div class="card">
-        <div class="chead"><h2>Quy trình vận hành</h2></div>
+        <div class="chead"><h2>Quy trình vận hành (firmware xe)</h2></div>
         <div class="cbody">
           <div class="step">
-            <b>1. Chuẩn bị tại đồ gá</b>
-            <p>Đặt xe thẳng trên vạch xuất phát, giữ yên khi hiệu&nbsp;chuẩn.</p>
+            <b>1. Chuẩn bị</b>
+            <p>Đặt xe <strong>giữa làn</strong>: tâm trục cách mép ngoài băng dính trái 30 cm, sau vạch xuất phát 7 cm, mũi thẳng. Giữ yên khi hiệu&nbsp;chuẩn.</p>
             <div class="btnrow">
+              <button class="btn act" type="button" data-cmd="$ARM" title="Về ARMED">Về ARMED</button>
               <button class="btn act" type="button" data-cmd="$CAL,GYRO" title="Hiệu chuẩn MPU-6050 và đặt yaw về 0°">Hiệu chuẩn gyro</button>
-              <button class="btn act" type="button" data-cmd="$CAL,LINE" title="Hiệu chuẩn ngưỡng sàn trắng cho SENS1">Hiệu chuẩn vạch</button>
-              <button class="btn act" type="button" data-cmd="$ARM" title="Chuyển trạng thái ARMED">Về ARMED</button>
-              <button class="btn act" type="button" data-cmd="$MAN" title="Chuyển sang MANUAL để lái tay">Lái tay</button>
+              <button class="btn act" type="button" data-cmd="$SET,CRUISE,10" title="Chạy thử chậm 10 cm/s. Không lưu: tắt nguồn là về tốc độ đã lưu">Chậm 10 cm/s</button>
+              <button class="btn act" type="button" data-cmd="$SET,CRUISE,20" title="Tốc độ đã lưu trên xe: 20 cm/s (đoạn không có vật ngẫu nhiên tự lên 30)">20 cm/s</button>
+              <button class="btn act" type="button" data-cmd="$MAN" title="Vào MANUAL để lái bằng tay cầm">Lái tay</button>
             </div>
           </div>
 
           <div class="step">
-            <b>2. Lái mẫu (Lượt 1)</b>
-            <p>Lái tối đa 15 cm/s qua địa hình rồi lưu đường vào Flash. Nút BACK trên tay cầm cũng ghi/lưu.</p>
+            <b>2. Lượt 1: sân CHƯA có vật ngẫu nhiên</b>
+            <p>Xe tự chạy theo map, chỉ né 17 khối và ghi mẫu ToF dọc đường. Đi trọn đường, không đi vòng, thì mẫu mới được lưu (cả trong flash).</p>
             <div class="btnrow">
-              <button class="btn act" type="button" data-cmd="$REC,START" title="Vào MANUAL và bắt đầu ghi quỹ đạo">Bắt đầu ghi</button>
-              <button class="btn act" type="button" data-cmd="$REC,STOP" title="Lưu quỹ đạo vào Flash và về ARMED">Lưu đường</button>
-              <button class="btn act" type="button" id="btn-pull" title="Tải quỹ đạo từ xe về Hub để vẽ lên bản đồ">Tải về Hub</button>
+              <button class="btn act" type="button" id="btn-run" data-cmd="$RUN" title="Chạy (khi ARMED). Lượt 1 hay lượt 2 là do xe đã có mẫu chưa">Chạy</button>
+              <button class="btn act" type="button" data-cmd="$REF" title="Hỏi xe đã có mẫu lượt 1 chưa">Xem mẫu</button>
+              <button class="btn act" type="button" data-cmd="$REF,0" title="Xoá mẫu lượt 1 trên xe: lần chạy sau là lượt 1 (sân phải chưa có vật ngẫu nhiên)">Xoá mẫu</button>
             </div>
+            <p class="refline" id="ref-state">Mẫu lượt 1: chưa biết (bấm Xem mẫu)</p>
           </div>
 
           <div class="step">
-            <b>3. Tự hành (Lượt 2)</b>
-            <p>Đặt xe đúng điểm xuất phát, khóa xe rồi chạy lại.</p>
+            <b>3. Lượt 2: đặt 1 vật ngẫu nhiên ở làn trái cột phải</b>
+            <p>Đặt xe đúng chỗ như lượt 1 rồi bấm Chạy ở bước 2. Đổi sân thì bấm Xoá mẫu và chạy lại lượt 1.</p>
             <div class="btnrow">
-              <button class="btn act" type="button" id="btn-run" data-cmd="$RUN" title="Chạy tự động từ ARMED">Chạy tự động</button>
-              <button class="btn act" type="button" id="btn-resume" data-cmd="$RESUME" title="Chạy tiếp sau RECOVERY">Chạy tiếp</button>
+              <button class="btn act" type="button" id="btn-resume" data-cmd="$RESUME" title="Sau RECOVERY: dọn vật cản rồi chạy tiếp từ chỗ đang đứng">Chạy tiếp</button>
+              <button class="btn act" type="button" id="btn-pull" data-cmd="path pull" hidden>Tải về Hub</button>
             </div>
+            <p class="refline" id="vn-state">Vật ngẫu nhiên: xe chưa thấy</p>
           </div>
+          <p class="note">Hub cũ (có đặt vật trên bản đồ): <a href="/cu">/cu</a></p>
         </div>
       </div>
 
@@ -250,7 +222,7 @@
           </div>
           <div class="hint-row note">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="6" y1="10" x2="6" y2="10.01"/><line x1="10" y1="10" x2="10" y2="10.01"/><line x1="14" y1="10" x2="14" y2="10.01"/><line x1="18" y1="10" x2="18" y2="10.01"/><line x1="8" y1="15" x2="16" y2="15"/></svg>
-            <span>Phím lái <code class="mono">W/A/S/D</code> (BLE): dùng cùng trần tốc độ ở trên; <code class="mono">[</code>/<code class="mono">]</code> đổi ±10%, giữ <code class="mono">Shift</code> Turbo ×1.6.</span>
+            <span>Phím lái W/A/S/D dùng tham số <code class="mono">MAN_V</code> trong tab Tham số.</span>
           </div>
         </div>
       </div>
@@ -264,6 +236,14 @@
           <div class="kv"><span class="k">Điểm cuối</span><span class="v mono" id="res-end">--</span></div>
           <div class="kv"><span class="k">Sửa theo ToF</span><span class="v mono" id="res-fix">--</span></div>
           <p class="note res-foot">Số xe tự ước lượng; sai số đích thực tế phải đo bằng&nbsp;thước.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="chead"><h2>Lịch sử lượt</h2><button class="btn sm" id="btn-ls-xoa" type="button" title="Xoá toàn bộ lịch sử lượt lưu trên máy này">Xoá lịch sử</button></div>
+        <div class="cbody">
+          <p class="note">Mỗi lượt xong được lưu: kết quả, chỗ vật ngẫu nhiên, đường A*, vệt đi. Về đích thì bản đồ tự xoá sau 4 s. Bấm một lượt để vẽ lại, bấm lần nữa để ẩn.</p>
+          <ol id="ls-list" class="lslist"></ol>
         </div>
       </div>
     </div>

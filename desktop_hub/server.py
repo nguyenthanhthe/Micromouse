@@ -45,8 +45,6 @@ from core.link_policy import Command
 
 log = logging.getLogger("micromouse.server")
 HERE = Path(__file__).resolve().parent
-REPO_ROOT = HERE.parent
-LOGS_DIR = HERE / "logs"
 
 engine: BleEngine | None = None
 
@@ -80,6 +78,7 @@ def start_xbox_thread(arb: Arbitrator, hz: float = config.XBOX_POLL_HZ) -> threa
 
 # ---- FastAPI ----------------------------------------------------------------
 app = FastAPI(title="Team 16 · UET — Micromouse Hub", docs_url=None, redoc_url=None)
+# 01/12: giao diện 4 trang của Thế (web/index.html + web/assets) dùng cho firmware xe; Hub cũ ở /cu.
 ASSETS_DIR = HERE / "web" / "assets"
 if ASSETS_DIR.is_dir():
     app.mount("/assets", StaticFiles(directory=str(ASSETS_DIR)), name="assets")
@@ -87,10 +86,13 @@ if ASSETS_DIR.is_dir():
 
 @app.get("/", response_class=HTMLResponse)
 async def index() -> HTMLResponse:
-    return HTMLResponse(
-        (HERE / "web" / "index.html").read_text(encoding="utf-8"),
-        headers={"Cache-Control": "no-store"},
-    )
+    return HTMLResponse((HERE / "web" / "index.html").read_text(encoding="utf-8"), headers={"Cache-Control": "no-store"})
+
+
+@app.get("/cu", response_class=HTMLResponse)
+async def index_cu() -> HTMLResponse:
+    """Hub cũ của firmware xe (trước 01/12), để dự phòng."""
+    return HTMLResponse((HERE / "web" / "cu.html").read_text(encoding="utf-8"), headers={"Cache-Control": "no-store"})
 
 
 @app.post("/api/estop")
@@ -108,12 +110,21 @@ async def api_status() -> JSONResponse:
     return JSONResponse(_finite(engine.status_dict()))
 
 
-def _load_paths(root: Path, logs: Path) -> tuple[list[list[float]], dict | None]:
-    src = (root / "firmware" / "navigation" / "golden_path_data.c").read_text(encoding="utf-8")
-    ox, oy = map(int, re.search(r"g_path_origin_arena = \{ (-?\d+), (-?\d+) \}", src).groups())
-    body = src.split("static const path_pt_t pts[] = {", 1)[1].split("};", 1)[0]
+def map_payload(root: Path, logs: Path) -> dict:
+    """Dữ liệu vẽ bản đồ lấy từ đúng nguồn của sim và firmware, toạ độ sa bàn (cm)."""
+    from core.arena_sim import A                # nhẹ, nhưng chỉ nạp khi có người mở bản đồ
+
+    lay = A.Layout.official()
+    xe = root / "firmware" / "xe" / "du_lieu_duong_di.c"     # 29/11: đường chính của firmware xe (đã nới khe)
+    if xe.exists():
+        src = xe.read_text(encoding="utf-8")
+        ox, oy = map(int, re.search(r"g_goc_duong_tren_san = \{ (-?\d+), (-?\d+) \}", src).groups())
+        body = src.split("static const diem_duong_t diem[] = {", 1)[1].split("};", 1)[0]
+    else:
+        src = (root / "firmware" / "navigation" / "golden_path_data.c").read_text(encoding="utf-8")
+        ox, oy = map(int, re.search(r"g_path_origin_arena = \{ (-?\d+), (-?\d+) \}", src).groups())
+        body = src.split("static const path_pt_t pts[] = {", 1)[1].split("};", 1)[0]
     to_arena = lambda x, y: [(ox + int(x)) / 10.0, (oy + int(y)) / 10.0]
-    golden = [to_arena(x, y) for x, y in re.findall(r"\{(-?\d+),(-?\d+)\}", body)]
     taught = None
     files = sorted(logs.glob("taught_*.json"), key=lambda f: f.name)   # tên có ngày giờ
     if files:
@@ -122,70 +133,29 @@ def _load_paths(root: Path, logs: Path) -> tuple[list[list[float]], dict | None]
             taught = {"name": files[-1].stem, "points": [to_arena(x, y) for x, y in pts]}
         except (ValueError, KeyError, TypeError) as e:
             log.warning("bỏ qua %s: %r", files[-1].name, e)
-    return golden, taught
-
-
-def _compute_clearance(cubes: list[list[float]], ref_pts: list[list[float]], half_w: float = 5.0) -> dict:
-    """Tính khoảng hở nhỏ nhất từ quỹ đạo tham chiếu tới các khối 10×10 cm."""
-    if not cubes or not ref_pts:
-        return {"min_clearance_cm": None, "risky_cubes": []}
-    best = float("inf")
-    risky: list[dict] = []
-    for cx, cy in cubes:
-        x0, x1 = cx - 5.0, cx + 5.0
-        y0, y1 = cy - 5.0, cy + 5.0
-        cmin = float("inf")
-        for px, py in ref_pts:
-            dx = max(x0 - px, 0.0, px - x1)
-            dy = max(y0 - py, 0.0, py - y1)
-            clr = math.hypot(dx, dy) - half_w
-            if clr < cmin:
-                cmin = clr
-        if cmin < best:
-            best = cmin
-        if cmin < 2.5:
-            risky.append({
-                "x": cx, "y": cy,
-                "clearance_cm": round(cmin, 2),
-                "level": "collision" if cmin <= 0 else "tight",
-            })
-    risky.sort(key=lambda r: r["clearance_cm"])
-    return {"min_clearance_cm": round(best, 2), "risky_cubes": risky}
-
-
-def map_payload(root: Path, logs: Path) -> dict:
-    """Bản đồ chuẩn 12/10 (sim/layouts/official_2026-10-12.json) + đường trong firmware/logs."""
-    from core.arena_sim import A                # nhẹ, nhưng chỉ nạp khi có người mở bản đồ
-
-    lay = A.Layout.official()
-    cubes = [[ob.x, ob.y] for ob in lay.static_obstacles]
-    golden, taught = _load_paths(root, logs)
-    ref_pts = taught["points"] if (taught and taught.get("points")) else golden
-    return {
-        "layout_name": lay.name,
-        "cubes": cubes,
-        "random": [list(c) for c in lay.random_candidates],
-        "random_measured": lay.candidates_measured,
-        "part_lines": A.part_lines(),
-        "golden": golden,
-        "taught": taught,
-        "clearance": _compute_clearance(cubes, ref_pts),
-    }
+    return {"layout_name": "official-2026-10-12",
+            "origin": [ox / 10.0, oy / 10.0],              # chỗ đặt xe (tâm trục) trên sân, cm
+            "cubes": [[o.x, o.y] for o in lay.static_obstacles],
+            "random": [list(c) for c in lay.random_candidates],
+            "random_measured": lay.candidates_measured,
+            "part_lines": A.part_lines(),
+            "golden": [to_arena(x, y) for x, y in re.findall(r"\{(-?\d+),(-?\d+)\}", body)],
+            "taught": taught}
 
 
 @app.get("/api/map")
 async def api_map() -> JSONResponse:
-    return JSONResponse(_finite(map_payload(REPO_ROOT, LOGS_DIR)))
+    return JSONResponse(map_payload(HERE.parent, HERE / "logs"))
 
 
 @app.get("/api/params")
 async def api_params(refresh: int = 1) -> JSONResponse:
-    """Tham số trên xe kèm mô tả, đọc lại từ xe khi refresh=1 (bỏ qua chờ khi mock)."""
+    """Tham số trên xe kèm mô tả, đọc lại từ xe khi refresh=1."""
     assert engine is not None
-    if refresh and engine.state == "connected" and not engine.mock:
+    if refresh and engine.state == "connected":
         await asyncio.get_running_loop().run_in_executor(None, engine.pull_params)
     return JSONResponse({"values": engine.params, "groups": params_meta.GROUPS,
-                         "profiles": params_meta.all_profiles(LOGS_DIR / params_meta.PROFILE_FILE)})
+                         "profiles": params_meta.load_profiles(HERE / "logs" / params_meta.PROFILE_FILE)})
 
 
 @app.post("/api/profiles")
@@ -194,8 +164,8 @@ async def api_profiles(req: dict) -> JSONResponse:
     name = str(req.get("name", "")).strip()
     if not name:
         return JSONResponse({"ok": False, "error": "thiếu tên hồ sơ"}, status_code=400)
-    params_meta.save_profile(HERE / "logs" / params_meta.PROFILE_FILE, name, req.get("values"))
-    return JSONResponse({"ok": True, "profiles": params_meta.all_profiles(HERE / "logs" / params_meta.PROFILE_FILE)})
+    profiles = params_meta.save_profile(HERE / "logs" / params_meta.PROFILE_FILE, name, req.get("values"))
+    return JSONResponse({"ok": True, "profiles": profiles})
 
 
 @app.post("/api/tuning")
@@ -298,29 +268,11 @@ async def ws(sock: WebSocket) -> None:
                         ts=time.monotonic()
                     )
                     engine.arb.set_xbox(xb, source="web")
-                elif data.get("type") == "keyboard":
-                    enabled = bool(data.get("enabled", True))
-                    rx = max(-1.0, min(1.0, float(data.get("rx", 0.0))))
-                    ry = max(-1.0, min(1.0, float(data.get("ry", 0.0))))
-                    rt = max(0.0, min(1.0, float(data.get("rt", 0.0))))
-                    xb = XboxState(
-                        connected=enabled,
-                        name="Web Keyboard WASD",
-                        rx=rx if enabled else 0.0,
-                        ry=ry if enabled else 0.0,
-                        rt=rt if enabled else 0.0,
-                        buttons=dict(data.get("buttons", {})) if enabled else {},
-                        hat=(0, 0),
-                        ts=time.monotonic(),
-                    )
-                    engine.arb.set_xbox(xb, source="keyboard")
             except Exception:
                 pass
     except WebSocketDisconnect:
         pass
     finally:
-        if engine.arb.input == "keyboard":
-            engine.arb.set_xbox(XboxState(connected=False, name="Web Keyboard WASD"), source="keyboard")
         task.cancel()
 
 

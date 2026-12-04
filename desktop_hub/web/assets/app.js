@@ -16,12 +16,14 @@
   };
 
   let last = null;
-  let pose = { x: 19.5, y: -7.0, th: START_HEADING };
+  /* 01/12: chỗ đặt xe của firmware xe (giữa làn); /api/map gửi đúng số trong du_lieu_duong_di.c */
+  let XP = [30.0, -7.0];
+  let pose = { x: XP[0], y: XP[1], th: START_HEADING };
   let trail = [];
   let yawOffset = 0;
   let yawLast = 0;
   function resetPose(keepYaw) {
-    pose = { x: 19.5, y: -7.0, th: START_HEADING };
+    pose = { x: XP[0], y: XP[1], th: START_HEADING };
     trail = [];
     yawOffset = keepYaw ? yawLast : 0;
   }
@@ -236,6 +238,7 @@
     for (const l of lines) {
       if (l.startsWith("$ (mock)")) continue;
       tprint(l, lineClass(l));
+      parseMapRun(l);
       parseRunResult(l);
       recAlert(l);
     }
@@ -254,14 +257,171 @@
     $("res-end").textContent = fin ? `${fin[3]}, ${fin[4]} mm` : "--";
     const fix = fin ? [fin[5], fin[6]] : (/tof_fix=(-?\d+)mm n=(\d+)/.exec(l) || []).slice(1);
     $("res-fix").textContent = fix[0] !== undefined ? `${fix[0]} mm, ${fix[1]} lần` : "--";
+    luuLuot(fin ? "Về đích" : "Dừng: " + rec[1], fin ? fin[1] : null);
+    if (fin) setTimeout(xoaBanDoLuot, XOA_SAU_MS);
+  }
+
+  /* ==================== Firmware xe: chạy theo map (đường A*, vật ngẫu nhiên, mẫu lượt 1) ==================== */
+  let vnPos = null;                   // [x, y] sân (cm): chỗ xe đoán vật ngẫu nhiên (# RANDOM cube ...)
+  let planXe = null, planBuf = [];    // đường A* xe báo về (# PLAN i/n: x,y ...)
+  let trailCu = [];                   // vệt lượt trước (vẽ mờ)
+  function setRef(text, cls) {
+    const el = $("ref-state");
+    if (el) { el.textContent = text; el.className = "refline " + (cls || ""); }
+  }
+  function setVn(text, cls) {
+    const el = $("vn-state");
+    if (el) { el.textContent = text; el.className = "refline " + (cls || ""); }
+  }
+  /* Ở ARMED xe tự dò chỗ đặt mỗi giây (# PLACE (map)): đưa xe trên bản đồ về chỗ xuất phát, vệt cũ vẽ mờ. */
+  function veXuatPhat(dy_cm) {
+    if (!last || !last.telemetry || last.telemetry.state !== "ARMED") return;
+    const ty = XP[1] + dy_cm;
+    if (trail.length <= 3 && Math.abs(pose.x - XP[0]) < 0.5 && Math.abs(pose.y - ty) < 0.5) return;
+    if (trail.length > 20) trailCu = trail.slice();
+    resetPose(true);
+    pose.y = ty;
+    trail = [[pose.x, pose.y]];
+    planXe = null;
+    vnPos = null;
+  }
+  function parseMapRun(l) {
+    let m;
+    if ((m = /^# PLACE \(map\): (?:OK: |move the car )(?:(?:left|right) \d+ mm, )?(forward|back) (\d+) mm/.exec(l))) {
+      veXuatPhat((m[1] === "forward" ? -1 : 1) * Number(m[2]) / 10);
+    } else if ((m = /^# SCAN: used: car was at arena \((-?\d+), (-?\d+)\) mm, heading (-?\d+) deg/.exec(l))) {
+      pose.x = Number(m[1]) / 10;
+      pose.y = Number(m[2]) / 10;
+      yawOffset -= Number(m[3]);
+      pose.th = START_HEADING + ((yawLast - yawOffset) * Math.PI / 180);
+      trail = [[pose.x, pose.y]];
+    } else if (/^# RUN request/.test(l)) {
+      vnPos = null;
+      planXe = null;
+      setVn("Vật ngẫu nhiên: xe chưa thấy");
+    } else if ((m = /^# PLAN (\d+)\/(\d+):(.*)/.exec(l))) {
+      if (m[1] === "1") planBuf = [];
+      for (const q of m[3].trim().split(/\s+/)) {
+        const [x, y] = q.split(",").map(Number);
+        if (isFinite(x) && isFinite(y)) planBuf.push([x, y]);
+      }
+      if (m[1] === m[2]) planXe = planBuf.slice();
+    } else if ((m = /^# RANDOM cube (at|re-aimed at) arena \((-?\d+), (-?\d+)\) cm/.exec(l))) {
+      vnPos = [+m[2], +m[3]];
+      setVn((m[1] === "at" ? "Xe thấy vật ngẫu nhiên ở " : "Xe đoán lại vật ở chỗ đang chặn: ") + `(${m[2]}, ${m[3]}) cm, đi vòng qua nó`, "warn");
+    } else if ((m = /^# GATE: (.*)/.exec(l))) {
+      setVn("Cổng T17-T16: " + m[1], "warn");
+    } else if (/^# REF: no run-1 reference yet/.test(l)) {
+      setRef("Lượt 1 đang chạy: ghi mẫu (sân phải chưa có vật ngẫu nhiên), xe chỉ né 17 khối", "warn");
+    } else if ((m = /^# REF: using the run-1 reference \((\d+) of (\d+) bins\)/.exec(l))) {
+      setRef(`Lượt 2: xe so với mẫu lượt 1 (${m[1]}/${m[2]} đoạn) để tìm vật ngẫu nhiên`, "ok");
+    } else if ((m = /^# REF: run-1 reference saved \((\d+) bins(?:, flash (\w+))?/.exec(l))) {
+      setRef(`Đã lưu mẫu lượt 1 (${m[1]} đoạn${m[2] === "ok" ? ", cả trong flash" : m[2] ? ", flash LỖI: tắt nguồn là mất" : ""}). Giờ đặt vật ngẫu nhiên rồi chạy lượt 2`, m[2] && m[2] !== "ok" ? "warn" : "ok");
+    } else if ((m = /^# REF: run-1 reference loaded from flash \((\d+) bins\)/.exec(l))) {
+      setRef(`Xe nạp lại mẫu lượt 1 từ flash (${m[1]} đoạn): lần chạy sau là lượt 2. Sân đã đổi thì bấm Xoá mẫu`, "ok");
+    } else if ((m = /^# REF: NOT saved \(([^,]+), (\d+) of (\d+) bins\)/.exec(l))) {
+      setRef(`Mẫu lượt 1 CHƯA lưu (${m[1] === "detour" ? "xe đã đi vòng" : "thiếu đoạn"}): dọn sân, bấm Xoá mẫu, chạy lại lượt 1`, "bad");
+    } else if (/ACK,REF,CLEARED/.test(l)) {
+      setRef("Đã xoá mẫu: lần chạy sau là lượt 1 (sân chưa có vật ngẫu nhiên)", "warn");
+    } else if ((m = /ACK,REF,([01]),(\d+)/.exec(l))) {
+      if (m[1] === "1") setRef(`Xe đang có mẫu lượt 1 (${m[2]} đoạn): lần chạy sau là lượt 2`, "ok");
+      else setRef("Xe chưa có mẫu: lần chạy sau là lượt 1 (sân chưa có vật ngẫu nhiên)", "warn");
+    }
+  }
+
+  /* Lịch sử lượt (localStorage của máy chạy Hub): mỗi lượt xong lưu kết quả, chỗ vật, đường A*, vệt đi; về đích thì
+   * bản đồ tự xoá đường / vật / vệt sau XOA_SAU_MS. Hub phát lại dòng gần nhất khi mở lại trang: lượt trùng không lưu. */
+  const LS_KEY = "mm-lich-su-luot", LS_TOI_DA = 30, XOA_SAU_MS = 4000;
+  let lichSu = [];
+  try { lichSu = JSON.parse(store.get(LS_KEY) || "[]") || []; } catch (e) { lichSu = []; }
+  let xemLuot = null;
+  const tron1 = p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10];
+  function luuLuot(kq, t_s) {
+    const now = new Date();
+    const khoa = e => JSON.stringify([e.kq, e.t, e.vat, e.plan]);
+    const moi = { kq, t: t_s, vat: vnPos ? vnPos.slice() : null, plan: planXe ? planXe.map(tron1) : null };
+    if (lichSu.some(e => khoa(e) === khoa(moi))) return;
+    lichSu.unshift(Object.assign(moi, { ngay: now.toLocaleDateString("vi-VN"), gio: now.toTimeString().slice(0, 8),
+                                       vet: trail.filter((_, i) => i % 3 === 0).map(tron1) }));
+    lichSu = lichSu.slice(0, LS_TOI_DA);
+    store.set(LS_KEY, JSON.stringify(lichSu));
+    veLichSu();
+  }
+  function xoaBanDoLuot() {
+    const st = last && last.telemetry ? last.telemetry.state : "";
+    if (st === "RUN" || st === "START_DELAY") return;
+    planXe = null; vnPos = null; trail = [[pose.x, pose.y]]; trailCu = [];
+    setVn("Vật ngẫu nhiên: xe chưa thấy");
+  }
+  function veLichSu() {
+    const ol = $("ls-list");
+    if (!ol) return;
+    ol.innerHTML = "";
+    if (!lichSu.length) { ol.innerHTML = '<li class="dim">Chưa có lượt nào</li>'; return; }
+    lichSu.forEach(e => {
+      const li = document.createElement("li");
+      const kq = document.createElement("span");
+      kq.className = /^Về/.test(e.kq) ? "ok" : "bad";
+      kq.textContent = e.kq + (e.t ? " " + e.t + " s" : "");
+      li.append(`${e.ngay} ${e.gio} · `, kq, e.vat ? ` · vật (${e.vat[0]}, ${e.vat[1]})` : " · không thấy vật");
+      li.classList.toggle("on", xemLuot === e);
+      li.addEventListener("click", () => { xemLuot = xemLuot === e ? null : e; veLichSu(); });
+      ol.append(li);
+    });
+  }
+  $("btn-ls-xoa").addEventListener("click", () => {
+    if (!confirm("Xoá toàn bộ lịch sử lượt trên máy này?")) return;
+    lichSu = []; xemLuot = null; store.set(LS_KEY, "[]"); veLichSu();
+  });
+  veLichSu();
+  /* Thử trên trình duyệt (không gửi gì xuống xe): window.hubDongXe("# PLAN 1/1: 130,50 160,39") */
+  window.hubDongXe = l => onChipLines([l]);
+
+  /* Vẽ thêm lên bản đồ (sau MapRenderer.drawArena, cùng phép biến đổi): vệt lượt trước, đường A*, vật xe thấy, lượt chọn. */
+  function veThemXe() {
+    const wrap = runCanvas.parentElement;
+    if (!wrap || !wrap.clientWidth || !wrap.clientHeight) return;
+    const tf = window.MapRenderer.computeTransform(wrap.clientWidth, wrap.clientHeight, runView);
+    const { sc, X, Y } = tf;
+    const ctx = runCanvas.getContext("2d");
+    const path = (pts, color, w, dash) => {
+      if (!pts || pts.length < 2) return;
+      ctx.beginPath();
+      ctx.strokeStyle = color; ctx.lineWidth = w; ctx.setLineDash(dash || []);
+      pts.forEach(([x, y], i) => (i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))));
+      ctx.stroke(); ctx.setLineDash([]);
+    };
+    const khoi = (c, nhan, dam) => {
+      const [cx, cy] = c;
+      if (dam) { ctx.globalAlpha = 0.25; ctx.fillStyle = COL.warn; ctx.fillRect(X(cx - 5), Y(cy + 5), 10 * sc, 10 * sc); ctx.globalAlpha = 1; }
+      ctx.strokeStyle = COL.warn; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
+      ctx.strokeRect(X(cx - 5), Y(cy + 5), 10 * sc, 10 * sc); ctx.setLineDash([]);
+      if (nhan) {
+        ctx.fillStyle = COL.warn; ctx.font = "bold 11px system-ui,sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(nhan, X(cx), Y(cy + 5) - 4); ctx.textAlign = "start";
+      }
+    };
+    if (trailCu.length > 1) { ctx.globalAlpha = 0.45; path(trailCu, COL.dim, 1.5, [3, 3]); ctx.globalAlpha = 1; }
+    if (layerOn.xe !== false) {
+      if (planXe) path(planXe, COL.warn, 2.5);
+      if (vnPos) khoi(vnPos, "vật ngẫu nhiên", true);
+    }
+    if (xemLuot) {
+      ctx.globalAlpha = 0.8;
+      path(xemLuot.vet, COL.primary, 1.5, [2, 3]);
+      path(xemLuot.plan, COL.warn, 2, [5, 3]);
+      if (xemLuot.vat) khoi(xemLuot.vat, "lượt " + xemLuot.gio, false);
+      ctx.globalAlpha = 1;
+    }
   }
 
   /* ==================== Bản đồ trang Chạy xe ==================== */
   const LAYERS = [
     ["cubes", "Khối cố định", true],
+    ["xe", "Đường A* / vật xe thấy", true],
     ["random", "Ô ngẫu nhiên", true],
     ["taught", "Đường đã lái", true],
-    ["golden", "Golden", false],
+    ["golden", "Đường chính", true],
     ["parts", "Chia phần", false],
     ["tof", "Tia ToF", true],
     ["grid", "Lưới 10 cm", true],
@@ -374,6 +534,11 @@
         return;
       }
       mapData = await r.json();
+      if (Array.isArray(mapData.origin) && mapData.origin.length === 2) {
+        const moi = !trail.length || (Math.abs(pose.x - XP[0]) < 0.01 && Math.abs(pose.y - XP[1]) < 0.01);
+        XP = mapData.origin.slice();
+        if (moi) { pose.x = XP[0]; pose.y = XP[1]; }
+      }
       $("run-layout-tag").textContent = `${mapData.layout_name || "official-2026-10-12"} · ${mapData.cubes.length} khối`;
       $("mini-map").textContent = `12/10 · ${mapData.cubes.length}K`;
       applyRandomSelection();
@@ -416,6 +581,7 @@
       line: last ? last.line : null,
       tofColor,
     });
+    veThemXe();
     $("pose-read").textContent = `x ${pose.x.toFixed(1)}  y ${pose.y.toFixed(1)} cm  θ ${(pose.th * 180 / Math.PI).toFixed(0)}°`;
   }
 
@@ -772,16 +938,10 @@
     $("release").classList.toggle("show", !!arb.estop);
 
     const pad = $("pad-pill");
-    const padOk = arb.xbox_connected || (wasdEnabled && !hasWebGamepad);
+    const padOk = arb.xbox_connected;
     pad.className = "tcell live " + (padOk ? "ok" : "warn");
-    const padLabel = arb.input === "keyboard" ? "Phím WASD (BLE)"
-      : (arb.xbox_connected ? (arb.input === "web" ? "Trình duyệt" : "USB")
-      : (wasdEnabled ? "WASD sẵn sàng" : "Chưa có"));
-    $("xbs").textContent = padLabel;
-    pad.title = arb.input === "keyboard"
-      ? "Đang điều khiển giao tiếp BLE bằng phím WASD trên PC"
-      : (wasdEnabled ? "Phím WASD (BLE) đã sẵn sàng — nhấn W/A/S/D để lái"
-        : ((d.hints || []).find(h => /tay cầm/i.test(h)) || "Nguồn tay cầm"));
+    $("xbs").textContent = padOk ? (arb.input === "web" ? "Trình duyệt" : "USB") : "Chưa có";
+    pad.title = (d.hints || []).find(h => /tay cầm/i.test(h)) || "Nguồn tay cầm";
 
     if (t) {
       $("vbat").textContent = t.vbat_v.toFixed(1);
@@ -794,6 +954,7 @@
       $("sw3-val").textContent = t.btn_sw3 ? "NHẤN" : "NHẢ";
 
       if (t.state === "START_DELAY" && fsmPrev === "ARMED") {
+        if (trail.length > 20) trailCu = trail.slice();
         resetPose(false);
       }
       fsmPrev = t.state;
@@ -939,192 +1100,10 @@
     else showStick(0, 0, 0);
   }
 
-  /* ==================== Phím WASD (Giao tiếp BLE PC <-> Xe) ==================== */
-  let wasdEnabled = true;
-  const wasdHeld = { w: false, a: false, s: false, d: false, shift: false, stop: false };
-  let lastWasdSend = 0;
-  let wasdWasActive = false;
-
-  function isTypingTarget(el) {
-    if (!el) return false;
-    const tag = (el.tagName || "").toUpperCase();
-    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || !!el.isContentEditable;
-  }
-
-  function mapCodeToWasd(code) {
-    switch (code) {
-      case "KeyW": case "ArrowUp": return "w";
-      case "KeyS": case "ArrowDown": return "s";
-      case "KeyA": case "ArrowLeft": return "a";
-      case "KeyD": case "ArrowRight": return "d";
-      case "ShiftLeft": case "ShiftRight": return "shift";
-      case "Space": return "stop";
-      default: return null;
-    }
-  }
-
-  function wasdVector() {
-    if (!wasdEnabled || wasdHeld.stop) return { rx: 0, ry: 0, rt: 0, active: false };
-    const thr = (wasdHeld.w ? 1 : 0) - (wasdHeld.s ? 1 : 0);
-    const steer = (wasdHeld.d ? 1 : 0) - (wasdHeld.a ? 1 : 0);
-    const rt = wasdHeld.shift ? 1.0 : 0.0;
-    return { rx: steer, ry: -thr, rt, active: (thr !== 0 || steer !== 0) };
-  }
-
-  function renderWasdUi() {
-    const btn = $("btn-wasd-toggle");
-    const badge = $("wasd-badge");
-    const live = $("wasd-live");
-    if (btn) {
-      btn.classList.toggle("primary", wasdEnabled);
-      btn.textContent = wasdEnabled ? "Đang bật WASD" : "Bật phím WASD";
-    }
-    if (badge) badge.textContent = wasdEnabled ? "Sẵn sàng (30 Hz BLE)" : "Đã tắt";
-    for (const k of ["w", "a", "s", "d", "shift", "stop"]) {
-      const el = $("k-" + (k === "shift" ? "turbo" : k));
-      if (el) el.classList.toggle("on", wasdEnabled && !!wasdHeld[k]);
-    }
-    if (live) {
-      if (!wasdEnabled) {
-        live.innerHTML = "BLE: <b>Đã tắt</b>";
-      } else if (wasdHeld.stop) {
-        live.innerHTML = 'BLE: <b style="color:var(--danger)">DỪNG</b>';
-      } else {
-        const v = wasdVector();
-        const parts = [];
-        if (v.ry < 0) parts.push("Tiến");
-        else if (v.ry > 0) parts.push("Lùi");
-        if (v.rx < 0) parts.push("Trái");
-        else if (v.rx > 0) parts.push("Phải");
-        if (v.active && v.rt > 0.5) parts.push("TURBO");
-        live.innerHTML = "BLE: <b>" + (parts.length ? parts.join(" + ") : "Đứng yên") + "</b>";
-      }
-    }
-  }
-
-  function sendWasdNow(force) {
-    if (hasWebGamepad) return;
-    const v = wasdVector();
-    const shouldSend = force || v.active || wasdWasActive;
-    if (!shouldSend) return;
-    if (ws && ws.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify({
-        type: "keyboard",
-        enabled: wasdEnabled,
-        rx: v.rx,
-        ry: v.ry,
-        rt: v.active ? v.rt : 0.0,
-        buttons: {},
-      }));
-    }
-    if (v.active) showStick(v.rx, v.ry, v.rt);
-    else if (wasdWasActive) showStick(0, 0, 0);
-    wasdWasActive = v.active;
-    lastWasdSend = performance.now();
-  }
-
-  function clearWasdKeys(sendStop) {
-    let changed = false;
-    for (const k of Object.keys(wasdHeld)) {
-      if (wasdHeld[k]) { wasdHeld[k] = false; changed = true; }
-    }
-    renderWasdUi();
-    if (sendStop && (changed || wasdWasActive)) sendWasdNow(true);
-  }
-
-  function stepWasdSpeed(delta) {
-    const cur = (rCap ? parseInt(rCap.value, 10) : 35) || 35;
-    const next = Math.max(15, Math.min(100, cur + delta));
-    if (rCap) rCap.value = String(next);
-    if ($("val-cap-pct")) $("val-cap-pct").textContent = next;
-    if ($("val-cap-cms")) $("val-cap-cms").textContent = Math.round(DRIVE_MAX_CMS * next / 100);
-    applyTuning(next, undefined);
-  }
-
-  function pollKeyboardWasd() {
-    if (!wasdEnabled || hasWebGamepad) return;
-    const v = wasdVector();
-    if (!v.active && !wasdWasActive) return;
-    const now = performance.now();
-    if (now - lastWasdSend >= 33) sendWasdNow(false);
-  }
-
-  window.addEventListener("keydown", e => {
-    if (!wasdEnabled || isTypingTarget(e.target)) return;
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.code === "BracketLeft" || e.code === "Minus") {
-      e.preventDefault(); stepWasdSpeed(-10); return;
-    }
-    if (e.code === "BracketRight" || e.code === "Equal") {
-      e.preventDefault(); stepWasdSpeed(+10); return;
-    }
-    const k = mapCodeToWasd(e.code);
-    if (!k) return;
-    e.preventDefault();
-    if (e.repeat) return;
-    if (k === "stop") {
-      wasdHeld.w = wasdHeld.a = wasdHeld.s = wasdHeld.d = false;
-      wasdHeld.stop = true;
-    } else {
-      wasdHeld.stop = false;
-      wasdHeld[k] = true;
-    }
-    renderWasdUi();
-    sendWasdNow(true);
-  });
-
-  window.addEventListener("keyup", e => {
-    const k = mapCodeToWasd(e.code);
-    if (!k || !wasdHeld[k]) return;
-    wasdHeld[k] = false;
-    renderWasdUi();
-    sendWasdNow(true);
-  });
-
-  window.addEventListener("blur", () => clearWasdKeys(true));
-  document.addEventListener("visibilitychange", () => { if (document.hidden) clearWasdKeys(true); });
-
-  if ($("btn-wasd-toggle")) {
-    $("btn-wasd-toggle").addEventListener("click", () => {
-      wasdEnabled = !wasdEnabled;
-      if (!wasdEnabled) clearWasdKeys(true);
-      else { renderWasdUi(); sendWasdNow(true); }
-    });
-  }
-  document.querySelectorAll("#card-wasd .wasd-key").forEach(btn => {
-    const k = btn.dataset.key;
-    const down = ev => {
-      ev.preventDefault();
-      if (!wasdEnabled) wasdEnabled = true;
-      if (k === "stop") {
-        wasdHeld.w = wasdHeld.a = wasdHeld.s = wasdHeld.d = false;
-        wasdHeld.stop = true;
-      } else {
-        wasdHeld.stop = false;
-        wasdHeld[k] = true;
-      }
-      renderWasdUi();
-      sendWasdNow(true);
-    };
-    const up = ev => {
-      ev.preventDefault();
-      if (!wasdHeld[k]) return;
-      wasdHeld[k] = false;
-      renderWasdUi();
-      sendWasdNow(true);
-    };
-    btn.addEventListener("pointerdown", down);
-    btn.addEventListener("pointerup", up);
-    btn.addEventListener("pointerleave", up);
-    btn.addEventListener("pointercancel", up);
-  });
-  renderWasdUi();
-
   let frameError = "";
   function frame() {
     try {
       pollWebGamepad();
-      pollKeyboardWasd();
       const page = document.body.dataset.page;
       if (page === "run") drawRunMap();
       if (page === "sensors") { drawAvatar(); drawXbox(); }
